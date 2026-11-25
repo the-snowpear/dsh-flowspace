@@ -1,0 +1,46 @@
+{
+  "protocol": 1,
+  "id": "py-csv",
+  "version": "0.1.0",
+  "title": { "zh": "Python CSV 分布过滤", "en": "Python CSV Filter" },
+  "runtime": "python",
+  "entry": "./nodes.py",
+  "python": { "requires": ">=3.10", "wheelsOnly": true, "dependencies": [] },
+  "permissions": { "files": "workspace-read" },
+  "contributes": {
+    "types": [{
+      "id": "py-csv/dataset-handle",
+      "title": { "zh": "CSV 数据集句柄", "en": "CSV Dataset Handle" },
+      "representation": "handle",
+      "serializableToText": false
+    }],
+    "widgets": {
+      "histogram": { "entry": "./widget.html", "surface": "card" }
+    },
+    "nodes": [{
+      "flowType": "py-csv/filter",
+      "version": 1,
+      "family": "data",
+      "icon": "filter",
+      "faces": ["run"],
+      "title": { "zh": "CSV 异常值过滤", "en": "CSV Outlier Filter" },
+      "configSchema": {
+        "type": "object",
+        "properties": { "threshold": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.8 } },
+        "required": ["threshold"],
+        "additionalProperties": false
+      },
+      "widget": { "id": "histogram", "defaultHeight": 160, "minHeight": 120 },
+      "ports": [
+        { "kind": "fixed", "id": "in", "role": "continuation", "direction": "in", "dataType": "signal" },
+        { "kind": "fixed", "id": "csv_file", "role": "reference", "direction": "in", "dataType": "file" },
+        { "kind": "fixed", "id": "out", "role": "continuation", "direction": "out", "dataType": "list" },
+        { "kind": "fixed", "id": "stats", "role": "continuation", "direction": "out", "dataType": "record" },
+        { "kind": "fixed", "id": "handle", "role": "continuation", "direction": "out", "dataType": "py-csv/dataset-handle" },
+        { "kind": "fixed", "id": "error", "role": "continuation", "direction": "out", "dataType": "text", "fixed": "error" }
+      ],
+      "capabilities": { "runsCode": true, "emitsStatusEvents": true },
+      "quickCreate": { "canvas": true, "afterContinuationOut": true, "afterReferenceOut": true }
+    }]
+  }
+}

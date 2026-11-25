@@ -1,3 +1,4 @@
+import type { PortSpec } from "./sdk/index.ts";
 /** Persisted canvas vocabulary. Session history remains owned by DSH. */
 export type NodeKind =
   | "agent"
@@ -488,6 +489,8 @@ export interface FlowNode {
   flowType?: string;
   config?: JsonObject;
   configVersion?: number;
+  /** Cached declared ports; only growth and generic bindings hydrate while a descriptor is present. */
+  resolvedPorts?: PortSpec[];
   title: string;
   x: number;
   y: number;

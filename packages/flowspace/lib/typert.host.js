@@ -181,6 +181,21 @@ const dsh_flowspace_flowspace_bind_result$schema = () => (dsh_flowspace_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -253,7 +268,7 @@ const dsh_flowspace_flowspace_bind_result$schema = () => (dsh_flowspace_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -403,6 +418,21 @@ const dsh_flowspace_flowspace_display_result$schema = () => (dsh_flowspace_flows
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema15()), z.array(z.lazy(() => JsonValueRemoteCodec$schema15()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -475,7 +505,7 @@ const dsh_flowspace_flowspace_display_result$schema = () => (dsh_flowspace_flows
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -620,6 +650,21 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -692,7 +737,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -788,10 +833,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -807,7 +852,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -947,6 +992,21 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -1019,7 +1079,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -1115,10 +1175,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -1134,7 +1194,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -1168,7 +1228,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -1226,6 +1286,21 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -1298,7 +1373,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -1394,10 +1469,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -1413,7 +1488,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -1470,7 +1545,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -1490,7 +1565,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -1549,7 +1624,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
+  'state': z.union([z.literal("error"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -1620,6 +1695,21 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -1692,7 +1782,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -1788,10 +1878,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -1807,7 +1897,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -1876,7 +1966,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -1919,12 +2009,12 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -1933,7 +2023,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -1965,7 +2055,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'endSeq': z.union([z.undefined(), z.number()]).optional(),
   'output': z.union([z.undefined(), z.string()]).optional(),
   'outputContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2073,7 +2163,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'fanoutBatchId': z.union([z.undefined(), z.string()]).optional(),
   'source': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -2082,7 +2172,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2142,7 +2232,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'fanStepId': z.string(),
   'input': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -2151,7 +2241,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2177,10 +2267,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -2189,7 +2279,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2230,7 +2320,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'accumulators': z.union([z.undefined(), z.array(z.object({
   'nodeId': z.string(),
   'content': z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2512,7 +2602,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -2528,7 +2618,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'configKey': z.union([z.undefined(), z.string()]).optional(),
   'queued': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -2537,7 +2627,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -2647,7 +2737,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'watcherNodeId': z.string(),
   'watcherSessionId': z.string(),
   'targetRunIds': z.array(z.string()),
-  'mode': z.union([z.literal("all"), z.literal("any")]),
+  'mode': z.union([z.literal("any"), z.literal("all")]),
   'terminalEvents': z.array(z.string()),
   'edgeEvents': z.array(z.union([z.literal("paused"), z.literal("human_waiting"), z.literal("security_waiting")])),
   'cursors': z.record(z.string(), z.object({
@@ -2905,6 +2995,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -2977,7 +3082,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -3073,10 +3178,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -3092,7 +3197,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -3232,6 +3337,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -3304,7 +3424,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -3400,10 +3520,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -3419,7 +3539,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -3453,7 +3573,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -3511,6 +3631,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -3583,7 +3718,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -3679,10 +3814,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -3698,7 +3833,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -3806,6 +3941,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -3878,7 +4028,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -3974,10 +4124,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -3993,7 +4143,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -4027,7 +4177,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -4149,6 +4299,21 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -4221,7 +4386,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -4317,10 +4482,10 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -4336,7 +4501,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -4476,6 +4641,21 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -4548,7 +4728,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -4644,10 +4824,10 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -4663,7 +4843,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -4697,7 +4877,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -4755,6 +4935,21 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -4827,7 +5022,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -4923,10 +5118,10 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -4942,7 +5137,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5006,7 +5201,7 @@ const dsh_flowspace_flowspace_inspectEdgePayload_parameter_0$schema = () => (dsh
 let dsh_flowspace_flowspace_inspectEdgePayload_result$schema$value
 const dsh_flowspace_flowspace_inspectEdgePayload_result$schema = () => (dsh_flowspace_flowspace_inspectEdgePayload_result$schema$value ??= z.object({
   'edgeId': z.string(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'mode': z.string(),
   'sourceTitle': z.string(),
   'targetTitle': z.string(),
@@ -5042,7 +5237,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -5062,7 +5257,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -5121,7 +5316,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
+  'state': z.union([z.literal("error"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -5192,6 +5387,21 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -5264,7 +5474,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -5360,10 +5570,10 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -5379,7 +5589,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5448,7 +5658,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -5491,12 +5701,12 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -5505,7 +5715,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5537,7 +5747,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'endSeq': z.union([z.undefined(), z.number()]).optional(),
   'output': z.union([z.undefined(), z.string()]).optional(),
   'outputContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5645,7 +5855,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'fanoutBatchId': z.union([z.undefined(), z.string()]).optional(),
   'source': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -5654,7 +5864,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5714,7 +5924,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'fanStepId': z.string(),
   'input': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -5723,7 +5933,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5749,10 +5959,10 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -5761,7 +5971,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5802,7 +6012,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'accumulators': z.union([z.undefined(), z.array(z.object({
   'nodeId': z.string(),
   'content': z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -5921,7 +6131,7 @@ const dsh_flowspace_flowspace_previewData_parameter_0$schema = () => (dsh_flowsp
 }))
 let dsh_flowspace_flowspace_previewData_result$schema$value
 const dsh_flowspace_flowspace_previewData_result$schema = () => (dsh_flowspace_flowspace_previewData_result$schema$value ??= z.object({
-  'state': z.union([z.literal("waiting"), z.literal("error"), z.literal("ready"), z.literal("trial")]),
+  'state': z.union([z.literal("error"), z.literal("waiting"), z.literal("ready"), z.literal("trial")]),
   'lines': z.array(z.string()),
   'count': z.number(),
   'remaining': z.number(),
@@ -6016,7 +6226,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -6036,7 +6246,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -6095,7 +6305,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
+  'state': z.union([z.literal("error"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -6166,6 +6376,21 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -6238,7 +6463,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -6334,10 +6559,10 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -6353,7 +6578,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6422,7 +6647,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -6465,12 +6690,12 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -6479,7 +6704,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6511,7 +6736,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'endSeq': z.union([z.undefined(), z.number()]).optional(),
   'output': z.union([z.undefined(), z.string()]).optional(),
   'outputContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6619,7 +6844,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'fanoutBatchId': z.union([z.undefined(), z.string()]).optional(),
   'source': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -6628,7 +6853,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6688,7 +6913,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'fanStepId': z.string(),
   'input': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -6697,7 +6922,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6723,10 +6948,10 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -6735,7 +6960,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6776,7 +7001,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'accumulators': z.union([z.undefined(), z.array(z.object({
   'nodeId': z.string(),
   'content': z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -6867,6 +7092,21 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -6939,7 +7179,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -7035,10 +7275,10 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -7054,7 +7294,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -7194,6 +7434,21 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -7266,7 +7521,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -7362,10 +7617,10 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -7381,7 +7636,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -7415,7 +7670,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -7473,6 +7728,21 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -7545,7 +7815,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -7641,10 +7911,10 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -7660,7 +7930,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -7790,6 +8060,21 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -7862,7 +8147,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -7958,10 +8243,10 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -7977,7 +8262,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -8117,6 +8402,21 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -8189,7 +8489,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -8285,10 +8585,10 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -8304,7 +8604,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -8338,7 +8638,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -8396,6 +8696,21 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -8468,7 +8783,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -8564,10 +8879,10 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -8583,7 +8898,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -8686,6 +9001,21 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -8758,7 +9088,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -8854,10 +9184,10 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -8873,7 +9203,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -9013,6 +9343,21 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -9085,7 +9430,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -9181,10 +9526,10 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -9200,7 +9545,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -9234,7 +9579,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -9292,6 +9637,21 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -9364,7 +9724,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -9460,10 +9820,10 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -9479,7 +9839,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -9745,6 +10105,21 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -9817,7 +10192,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -9913,10 +10288,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -9932,7 +10307,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -10072,6 +10447,21 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -10144,7 +10534,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -10240,10 +10630,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10259,7 +10649,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -10293,7 +10683,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'ports': z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -10351,6 +10741,21 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -10423,7 +10828,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -10519,10 +10924,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10538,7 +10943,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -10595,7 +11000,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -10615,7 +11020,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -10674,7 +11079,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
+  'state': z.union([z.literal("error"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -10745,6 +11150,21 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -10817,7 +11237,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -10913,10 +11333,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10932,7 +11352,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11001,7 +11421,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -11044,12 +11464,12 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -11058,7 +11478,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11090,7 +11510,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'endSeq': z.union([z.undefined(), z.number()]).optional(),
   'output': z.union([z.undefined(), z.string()]).optional(),
   'outputContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11198,7 +11618,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'fanoutBatchId': z.union([z.undefined(), z.string()]).optional(),
   'source': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -11207,7 +11627,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11267,7 +11687,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'fanStepId': z.string(),
   'input': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -11276,7 +11696,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11302,10 +11722,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -11314,7 +11734,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11355,7 +11775,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'accumulators': z.union([z.undefined(), z.array(z.object({
   'nodeId': z.string(),
   'content': z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11637,7 +12057,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -11653,7 +12073,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'configKey': z.union([z.undefined(), z.string()]).optional(),
   'queued': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -11662,7 +12082,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema2()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -11772,7 +12192,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'watcherNodeId': z.string(),
   'watcherSessionId': z.string(),
   'targetRunIds': z.array(z.string()),
-  'mode': z.union([z.literal("all"), z.literal("any")]),
+  'mode': z.union([z.literal("any"), z.literal("all")]),
   'terminalEvents': z.array(z.string()),
   'edgeEvents': z.array(z.union([z.literal("paused"), z.literal("human_waiting"), z.literal("security_waiting")])),
   'cursors': z.record(z.string(), z.object({
@@ -11807,7 +12227,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -11827,7 +12247,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")]),
+  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -11886,7 +12306,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
+  'state': z.union([z.literal("error"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("cancelled"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -11957,6 +12377,21 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.object({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}), z.record(z.string(), z.string()))]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -12029,7 +12464,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'ports': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -12125,10 +12560,10 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -12144,7 +12579,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12213,7 +12648,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'id': z.string(),
   'name': z.string(),
   'scope': z.union([z.literal("canvas"), z.literal("run"), z.literal("lane")]),
-  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("list"), z.literal("text"), z.literal("record")]),
+  'type': z.union([z.literal("number"), z.literal("boolean"), z.literal("text"), z.literal("list"), z.literal("record")]),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
@@ -12256,12 +12691,12 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -12270,7 +12705,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12302,7 +12737,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'endSeq': z.union([z.undefined(), z.number()]).optional(),
   'output': z.union([z.undefined(), z.string()]).optional(),
   'outputContent': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12410,7 +12845,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'fanoutBatchId': z.union([z.undefined(), z.string()]).optional(),
   'source': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -12419,7 +12854,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12479,7 +12914,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'fanStepId': z.string(),
   'input': z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -12488,7 +12923,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12514,10 +12949,10 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("cancelled"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'id': z.string(),
-  'kind': z.union([z.literal("file"), z.literal("conclusion"), z.literal("session"), z.literal("fork"), z.literal("text")]),
+  'kind': z.union([z.literal("file"), z.literal("text"), z.literal("conclusion"), z.literal("session"), z.literal("fork")]),
   'referenceKind': z.union([z.undefined(), z.literal("board"), z.literal("note"), z.literal("file"), z.literal("display"), z.literal("git"), z.literal("changes"), z.literal("terminal"), z.literal("board-card"), z.literal("variable")]).optional(),
   'missing': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'sourceNodeId': z.string(),
@@ -12526,7 +12961,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'title': z.string(),
   'text': z.string(),
   'content': z.union([z.undefined(), z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12567,7 +13002,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'accumulators': z.union([z.undefined(), z.array(z.object({
   'nodeId': z.string(),
   'content': z.object({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'key': z.string(),
@@ -12797,6 +13232,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -12869,7 +13319,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -12965,10 +13415,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -12984,7 +13434,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -13124,6 +13574,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -13196,7 +13661,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -13292,10 +13757,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13311,7 +13776,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -13345,7 +13810,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -13403,6 +13868,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -13475,7 +13955,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -13571,10 +14051,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13590,7 +14070,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -13698,6 +14178,21 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -13770,7 +14265,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -13866,10 +14361,10 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13885,7 +14380,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -13919,7 +14414,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'ports': z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -14111,6 +14606,21 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -14183,7 +14693,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -14279,10 +14789,10 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -14298,7 +14808,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -14438,6 +14948,21 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -14510,7 +15035,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -14606,10 +15131,10 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -14625,7 +15150,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -14659,7 +15184,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'ports': z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -14717,6 +15242,21 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'flowType': z.union([z.undefined(), z.string()]).optional(),
   'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
+  'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
+  'id': z.string(),
+  'role': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
+  'direction': z.union([z.literal("in"), z.literal("out")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("any")]),
+  'purpose': z.union([z.undefined(), z.literal("tool"), z.literal("check")]).optional().describe('标记此引用输出口专供 Agent 挂载：工具口或收尾检查口'),
+  'typeGroup': z.union([z.undefined(), z.templateLiteral(["$", z.string(), ""])]).optional(),
+  'allowedTypes': z.union([z.undefined(), z.array(z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal"), z.templateLiteral(["", z.string(), "/", z.string(), ""])]))]).optional(),
+  'labelKey': z.union([z.undefined(), z.string()]).optional(),
+  'label': z.union([z.undefined(), z.string(), z.object({
+  'zh': z.string(),
+  'en': z.string(),
+}).catchall(z.string())]).optional(),
+  'fixed': z.union([z.undefined(), z.literal("error")]).optional(),
+}))]).optional().describe('Cached declared ports; only growth and generic bindings hydrate while a descriptor is present.'),
   'title': z.string(),
   'x': z.number(),
   'y': z.number(),
@@ -14789,7 +15329,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'ports': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
   'portId': z.union([z.undefined(), z.string()]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'direction': z.union([z.literal("in"), z.literal("out")]),
   'name': z.string(),
   'nodes': z.array(z.string()),
@@ -14885,10 +15425,10 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
   'delayMs': z.union([z.undefined(), z.number()]).optional(),
 })]).optional(),
-  'kind': z.union([z.literal("reference"), z.literal("continuation"), z.literal("event")]),
+  'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("error"), z.literal("budget"), z.literal("output"), z.literal("tool"), z.literal("usage"), z.literal("container")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage"), z.literal("container")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -14904,7 +15444,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotTitle': z.union([z.undefined(), z.string()]).optional(),
   'snapshotText': z.union([z.undefined(), z.string()]).optional(),
   'snapshotContent': z.union([z.undefined(), z.strictObject({
-  'dataType': z.union([z.literal("file"), z.literal("list"), z.literal("text"), z.literal("record"), z.literal("signal")]),
+  'dataType': z.union([z.literal("file"), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
   'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'key': z.string(),
@@ -15562,7 +16102,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#EdgePayloadPreview',
         create: dsh_flowspace_flowspace_inspectEdgePayload_result$schema,
-        jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["reference","continuation","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["always","pending","sent","updated","live"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["always","pending","sent","updated","live"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/flowspace/src/index.ts","line":926,"column":3},
     },
@@ -15747,7 +16287,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#DataPreview',
         create: dsh_flowspace_flowspace_previewData_result$schema,
-        jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["waiting","error","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["error","waiting","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/flowspace/src/index.ts","line":875,"column":3},
     },
@@ -16778,6 +17318,10 @@ export const TYPERT = {
             "declaration": "export interface BudgetLimits {\n    tokens?: number;\n    seconds?: number;\n    rounds?: number;\n}"
           },
           {
+            "name": "BuiltInDataType",
+            "declaration": "export type BuiltInDataType = \"text\" | \"list\" | \"record\" | \"signal\" | \"file\";"
+          },
+          {
             "name": "CanvasAgentControlSettings",
             "declaration": "export interface CanvasAgentControlSettings {\n    defaultHumanPolicy?: AgentHumanPolicy;\n    defaultReleasePolicy?: AgentHumanPolicy;\n    proposalDelaySec?: number;\n    autoWakeWatchesOnRestart?: boolean;\n    limits?: CanvasControlLimits;\n}"
           },
@@ -16854,6 +17398,10 @@ export const TYPERT = {
             "declaration": "export interface ControlAuditEntry {\n    id: string;\n    at: number;\n    actorNodeId: string;\n    actorSessionId: string;\n    actorRole: CanvasAgentRole;\n    runId?: string;\n    stepId?: string;\n    turn?: number;\n    tool: string;\n    targetIds: string[];\n    summary: string;\n    approved?: boolean;\n    ok: boolean;\n    error?: string;\n}"
           },
           {
+            "name": "CustomTypeId",
+            "declaration": "export type CustomTypeId = `${string}/${string}`;"
+          },
+          {
             "name": "DataCallTrace",
             "declaration": "export interface DataCallTrace {\n    id: string;\n    operation: string;\n    itemKey?: string;\n    index?: number;\n    provider: string;\n    model: string;\n    startedAt: number;\n    endedAt: number;\n    inputTokens: number;\n    outputTokens: number;\n    error?: string;\n    inputSummary: string;\n    outputSummary?: string;\n}"
           },
@@ -16864,10 +17412,6 @@ export const TYPERT = {
           {
             "name": "DataPreviewRequest",
             "declaration": "export interface DataPreviewRequest {\n    nodeId: string;\n    tryModel?: boolean;\n}"
-          },
-          {
-            "name": "DataType",
-            "declaration": "export type DataType = FlowDataType;"
           },
           {
             "name": "DebugStepRequest",
@@ -16926,6 +17470,10 @@ export const TYPERT = {
             "declaration": "export interface FanoutPairIds {\n    fanId: string;\n    mergeId: string;\n}"
           },
           {
+            "name": "FieldUiMeta",
+            "declaration": "export interface FieldUiMeta {\n    label?: LocalizedText;\n    placeholder?: LocalizedText;\n    help?: LocalizedText;\n    widget?: \"text\" | \"textarea\" | \"code\" | \"number\" | \"slider\" | \"select\" | \"dynamic-select\" | \"connection\" | \"model\" | \"file\";\n    connectionKey?: string;\n    mono?: boolean;\n    rows?: number;\n    order?: number;\n    visibleWhen?: PortCondition;\n}"
+          },
+          {
             "name": "FilePreviewRequest",
             "declaration": "export interface FilePreviewRequest {\n    path: string;\n    cwd?: string;\n}"
           },
@@ -16955,7 +17503,7 @@ export const TYPERT = {
           },
           {
             "name": "FlowNode",
-            "declaration": "export interface FlowNode {\n    id: string;\n    canvasRole?: CanvasAgentRole;\n    trustTier?: CanvasTrustTier;\n    canvasPolicy?: CanvasControlPolicy;\n    agentAuthored?: boolean;\n    agentAuthoredApproved?: string;\n    authoredByDirectorNodeId?: string;\n    directorRevision?: number;\n    breakpoint?: boolean;\n    budget?: BudgetLimits;\n    laneBindings?: { provider?: string; model?: string; persona?: string; cwd?: string; };\n    lanePersona?: string;\n    canvasToolsOnly?: boolean;\n    kind: NodeKind;\n    flowType?: string;\n    config?: JsonObject;\n    configVersion?: number;\n    title: string;\n    x: number;\n    y: number;\n    width: number;\n    height: number;\n    expanded: boolean;\n    parentId?: string;\n    fanout?: FanoutPairIds;\n    masterOf?: string;\n    generatedBy?: string;\n    masterNodeId?: string;\n    itemKey?: string;\n    itemTitle?: string;\n    laneIndex?: number;\n    overridden?: boolean;\n    removed?: boolean;\n    generatedRevision?: number;\n    sessionId?: string;\n    workspaceId?: string;\n    cwd?: string;\n    branch?: string;\n    worktreePath?: string;\n    agentPreset?: string;\n    teamRef?: TeamReference;\n    teamConfig?: CanvasTeamConfig;\n    teamLayout?: TeamLayout;\n    roleRef?: string;\n    teamModel?: TeamModel;\n    maxInstances?: number;\n    staffOf?: string;\n    slotId?: string;\n    planMode?: boolean;\n    customTitle?: boolean;\n    subAgentsExpanded?: boolean;\n    task: string;\n    draft: string;\n    continuationPrompt?: string;\n    continuationCollapsed?: boolean;\n    nativeTrigger: NativeTrigger;\n    participation: ParticipationMode;\n    text: string;\n    sourceNodeId?: string;\n    sourceSeq?: number;\n    fixed: boolean;\n    collapsed: boolean;\n    lastSubmittedTask?: string;\n    tab?: AgentTab;\n    pinned?: boolean;\n    roleLabel?: string;\n    rerun?: RerunRule;\n    color?: GroupColor;\n    ports?: GroupPort[];\n    templateId?: string;\n    templateRevision?: number;\n    templateSlotId?: string;\n    titleKey?: string;\n    window?: WindowState | null;\n    columns?: BoardColumn[];\n    boardSettings?: BoardSettings;\n    items?: string[];\n    selectedItems?: string[];\n    nudge?: NodeNudge;\n    gitTab?: GitPanelTab;\n    gitCommitOid?: string;\n    changesSessionId?: string;\n    changesSeq?: number;\n    changesTurn?: number;\n    terminalSessionId?: string;\n    terminalId?: string;\n}"
+            "declaration": "export interface FlowNode {\n    id: string;\n    canvasRole?: CanvasAgentRole;\n    trustTier?: CanvasTrustTier;\n    canvasPolicy?: CanvasControlPolicy;\n    agentAuthored?: boolean;\n    agentAuthoredApproved?: string;\n    authoredByDirectorNodeId?: string;\n    directorRevision?: number;\n    breakpoint?: boolean;\n    budget?: BudgetLimits;\n    laneBindings?: { provider?: string; model?: string; persona?: string; cwd?: string; };\n    lanePersona?: string;\n    canvasToolsOnly?: boolean;\n    kind: NodeKind;\n    flowType?: string;\n    config?: JsonObject;\n    configVersion?: number;\n    resolvedPorts?: PortSpec[];\n    title: string;\n    x: number;\n    y: number;\n    width: number;\n    height: number;\n    expanded: boolean;\n    parentId?: string;\n    fanout?: FanoutPairIds;\n    masterOf?: string;\n    generatedBy?: string;\n    masterNodeId?: string;\n    itemKey?: string;\n    itemTitle?: string;\n    laneIndex?: number;\n    overridden?: boolean;\n    removed?: boolean;\n    generatedRevision?: number;\n    sessionId?: string;\n    workspaceId?: string;\n    cwd?: string;\n    branch?: string;\n    worktreePath?: string;\n    agentPreset?: string;\n    teamRef?: TeamReference;\n    teamConfig?: CanvasTeamConfig;\n    teamLayout?: TeamLayout;\n    roleRef?: string;\n    teamModel?: TeamModel;\n    maxInstances?: number;\n    staffOf?: string;\n    slotId?: string;\n    planMode?: boolean;\n    customTitle?: boolean;\n    subAgentsExpanded?: boolean;\n    task: string;\n    draft: string;\n    continuationPrompt?: string;\n    continuationCollapsed?: boolean;\n    nativeTrigger: NativeTrigger;\n    participation: ParticipationMode;\n    text: string;\n    sourceNodeId?: string;\n    sourceSeq?: number;\n    fixed: boolean;\n    collapsed: boolean;\n    lastSubmittedTask?: string;\n    tab?: AgentTab;\n    pinned?: boolean;\n    roleLabel?: string;\n    rerun?: RerunRule;\n    color?: GroupColor;\n    ports?: GroupPort[];\n    templateId?: string;\n    templateRevision?: number;\n    templateSlotId?: string;\n    titleKey?: string;\n    window?: WindowState | null;\n    columns?: BoardColumn[];\n    boardSettings?: BoardSettings;\n    items?: string[];\n    selectedItems?: string[];\n    nudge?: NodeNudge;\n    gitTab?: GitPanelTab;\n    gitCommitOid?: string;\n    changesSessionId?: string;\n    changesSeq?: number;\n    changesTurn?: number;\n    terminalSessionId?: string;\n    terminalId?: string;\n}"
           },
           {
             "name": "FlowNotice",
@@ -17054,6 +17602,14 @@ export const TYPERT = {
             "declaration": "export interface JsonObject {\n    [key: string]: JsonValue;\n}"
           },
           {
+            "name": "JsonObject",
+            "declaration": "export interface JsonObject {\n    [key: string]: JsonValue;\n}"
+          },
+          {
+            "name": "JsonValue",
+            "declaration": "export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;"
+          },
+          {
             "name": "JsonValue",
             "declaration": "export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;"
           },
@@ -17070,6 +17626,18 @@ export const TYPERT = {
             "declaration": "export interface LiveNodeState {\n    nodeId: string;\n    sessionId: string;\n    running: boolean;\n    output: string;\n    seq: number;\n    pendingInput: string[];\n    updatedAt?: number;\n    effectiveCwd?: string;\n    changesTurns?: SessionChangeTurn[];\n}"
           },
           {
+            "name": "LocalizedText",
+            "declaration": "export type LocalizedText = string | { zh: string; en: string; [locale: string]: string; };"
+          },
+          {
+            "name": "ManifestNodeDecl",
+            "declaration": "export interface ManifestNodeDecl {\n    flowType: `${string}/${string}`;\n    version: number;\n    family: \"logic\" | \"data\" | \"trigger\" | \"human\" | \"exec\" | \"container\";\n    icon: string;\n    title: LocalizedText;\n    description?: LocalizedText;\n    faces: NodeFace[];\n    configSchema: Record<string, unknown>;\n    ui?: Record<string, FieldUiMeta>;\n    toolSchema?: { name?: string; description: LocalizedText; parameters: Record<string, unknown>; };\n    ports: PortTemplate[];\n    messagePort?: MessagePortDecl;\n    widget?: { id: string; defaultHeight?: number; minHeight?: number; maxHeight?: number; };\n    actions?: Array<{ id: string; label: LocalizedText; confirm?: LocalizedText; }>;\n    size?: { compact: [number, number]; full: [number, number]; };\n    capabilities: NodeCapabilities;\n    quickCreate?: { canvas: boolean; afterContinuationOut?: boolean; afterReferenceOut?: boolean; };\n}"
+          },
+          {
+            "name": "MessagePortDecl",
+            "declaration": "export interface MessagePortDecl {\n    label?: LocalizedText;\n    send?: boolean;\n    receive?: boolean;\n    maxLinks?: number;\n}"
+          },
+          {
             "name": "NativeAgentMessage",
             "declaration": "export interface NativeAgentMessage {\n    id: string;\n    fromSessionId: string;\n    toSessionId: string;\n    kind: \"agent-message\" | \"subagent-settled\" | \"team-message\";\n    text: string;\n    summary?: string;\n    seq: number;\n    time: number;\n}"
           },
@@ -17082,12 +17650,20 @@ export const TYPERT = {
             "declaration": "export type NativeTrigger = \"inherit\" | \"enabled\" | \"disabled\";"
           },
           {
+            "name": "NodeCapabilities",
+            "declaration": "export interface NodeCapabilities {\n    resourceOnly?: boolean;\n    callsModel?: boolean;\n    runsCode?: boolean;\n    sideEffects?: boolean;\n    needsHuman?: boolean;\n    emitsTriggerTokens?: boolean;\n    exposesAgentTool?: boolean;\n    acceptsEvents?: boolean;\n    emitsStatusEvents?: boolean;\n    acceptsStream?: boolean;\n    writableContainer?: boolean;\n}"
+          },
+          {
             "name": "NodeDescriptor",
-            "declaration": "export interface NodeDescriptor<C extends JsonObject = JsonObject> {\n    flowType: string;\n    version: number;\n    family: \"logic\" | \"data\" | \"trigger\" | \"human\" | \"exec\" | \"container\";\n    icon: string;\n    titleKey: string;\n    descKey: string;\n    configSchema: z.ZodType<C>;\n    defaultConfig: C;\n    migrate?(old: unknown, fromVersion: number): C;\n    ports(config: C): PortSpec[];\n    size: { compact: [number, number]; full: [number, number]; };\n    capabilities: { resourceOnly?: boolean; callsModel?: boolean; runsCode?: boolean; sideEffects?: boolean; needsHuman?: boolean; };\n    quickCreate: { canvas: boolean; afterContinuationOut?: boolean; afterReferenceOut?: boolean; };\n    experimental: true;\n}"
+            "declaration": "export interface NodeDescriptor<C extends JsonObject = JsonObject> {\n    flowType: string;\n    version: number;\n    family: \"logic\" | \"data\" | \"trigger\" | \"human\" | \"exec\" | \"container\";\n    icon: string;\n    titleKey: string;\n    descKey: string;\n    configSchema: z.ZodType<C>;\n    defaultConfig: C;\n    migrate?(old: unknown, fromVersion: number): C;\n    ports(config: C): PortSpec[];\n    size: { compact: [number, number]; full: [number, number]; };\n    capabilities: NodeCapabilities;\n    portTemplates?: PortTemplate[];\n    manifest?: ManifestNodeDecl;\n    quickCreate: { canvas: boolean; afterContinuationOut?: boolean; afterReferenceOut?: boolean; };\n    experimental: true;\n}"
           },
           {
             "name": "NodeExecutor",
             "declaration": "export type NodeExecutor = (node: FlowNode, step: RunStep, signal: AbortSignal, options?: ExecutionOptions) => Promise<ExecResult>;"
+          },
+          {
+            "name": "NodeFace",
+            "declaration": "export type NodeFace = \"run\" | \"tool\" | \"poll\" | \"webhook\" | \"manual\" | \"sample\" | \"options\" | \"actions\" | \"message\" | \"read\" | \"check\" | \"migrate\";"
           },
           {
             "name": "NodeKind",
@@ -17102,12 +17678,28 @@ export const TYPERT = {
             "declaration": "export type ParticipationMode = \"global\" | \"manual\" | \"paused\" | \"bypassed\";"
           },
           {
-            "name": "PortRole",
-            "declaration": "export type PortRole = \"continuation\" | \"reference\" | \"event\";"
+            "name": "PortCondition",
+            "declaration": "export type PortCondition = { field?: string; eq?: JsonValue; neq?: JsonValue; in?: JsonValue[]; notEmpty?: boolean; and?: PortCondition[]; or?: PortCondition[]; not?: PortCondition; };"
+          },
+          {
+            "name": "PortDataType",
+            "declaration": "export type PortDataType = ValueDataType | \"any\";"
           },
           {
             "name": "PortSpec",
-            "declaration": "export interface PortSpec {\n    id: string;\n    role: PortRole;\n    direction: \"in\" | \"out\";\n    dataType: DataType;\n    labelKey?: string;\n    label?: string;\n    fixed?: \"error\";\n}"
+            "declaration": "export interface PortSpec extends ProtocolPortSpec {\n}"
+          },
+          {
+            "name": "PortSpec",
+            "declaration": "export interface PortSpec {\n    id: string;\n    role: \"continuation\" | \"reference\" | \"event\";\n    direction: \"in\" | \"out\";\n    dataType: PortDataType;\n    purpose?: \"tool\" | \"check\";\n    typeGroup?: `$${string}`;\n    allowedTypes?: ValueDataType[];\n    labelKey?: string;\n    label?: LocalizedText;\n    fixed?: \"error\";\n}"
+          },
+          {
+            "name": "PortTemplate",
+            "declaration": "export type PortTemplate = { kind: \"fixed\"; id: string; role: \"continuation\" | \"reference\" | \"event\"; direction: \"in\" | \"out\"; dataType?: PortDataType; purpose?: \"tool\" | \"check\"; typeCases?: PortTypeCase[]; defaultDataType?: PortDataType; typeGroup?: `$${string}`; allowedTypes?: ValueDataType[]; label?: LocalizedText; labelKey?: string; fixed?: \"error\"; when?: PortCondition; } | { kind: \"each\"; field: string; idPrefix?: string; itemIdField?: string; itemLabelField?: string; role: \"continuation\" | \"reference\"; direction: \"in\" | \"out\"; dataType: PortDataType; typeGroup?: `$${string}`; allowedTypes?: ValueDataType[]; when?: PortCondition; } | { kind: \"grow\"; prefix: string; min: number; max: number; role: \"continuation\" | \"reference\"; direction: \"in\" | \"out\"; dataType: PortDataType; typeGroup?: `$${string}`; allowedTypes?: ValueDataType[]; when?: PortCondition; };"
+          },
+          {
+            "name": "PortTypeCase",
+            "declaration": "export type PortTypeCase = { when: PortCondition; dataType: PortDataType; };"
           },
           {
             "name": "PreparedOperation",
@@ -17296,6 +17888,10 @@ export const TYPERT = {
           {
             "name": "TriggerStatus",
             "declaration": "export interface TriggerStatus {\n    id: string;\n    nextAt?: number;\n    lastAt?: number;\n    missed: number;\n    day?: string;\n    hits: number;\n    configKey?: string;\n    queued?: ContextSnapshot[];\n    observed?: Record<string, string>;\n}"
+          },
+          {
+            "name": "ValueDataType",
+            "declaration": "export type ValueDataType = BuiltInDataType | CustomTypeId;"
           },
           {
             "name": "VariableRecord",

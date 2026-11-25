@@ -1,0 +1,52 @@
+{
+  "protocol": 1,
+  "id": "demo.feed-trigger",
+  "version": "0.1.0",
+  "title": { "zh": "外部订阅源触发器", "en": "External Feed Trigger" },
+  "runtime": "sandbox",
+  "entry": "./index.ts",
+  "permissions": { "connections": ["feed"] },
+  "connections": {
+    "feed": {
+      "type": "oauth2-pkce",
+      "title": { "zh": "Feed OAuth 账号", "en": "Feed Account" },
+      "hosts": ["api.example.com"],
+      "oauth2": {
+        "authorizeUrl": "https://auth.example.com/oauth2/authorize",
+        "tokenUrl": "https://auth.example.com/oauth2/token",
+        "scopes": ["feed:read"],
+        "client": "user-provided",
+        "allowClientSecret": true,
+        "extraAuthParams": { "access_type": "offline", "prompt": "consent" }
+      }
+    }
+  },
+  "contributes": {
+    "nodes": [{
+      "flowType": "demo.feed-trigger/new-item",
+      "version": 1,
+      "family": "trigger",
+      "icon": "bolt",
+      "faces": ["poll", "options", "sample"],
+      "title": { "zh": "收到新订阅条目", "en": "On New Feed Item" },
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "account": { "type": "string", "default": "" },
+          "channelId": { "type": "string", "default": "" }
+        },
+        "additionalProperties": false
+      },
+      "ui": {
+        "account": { "widget": "connection", "connectionKey": "feed" },
+        "channelId": { "widget": "dynamic-select" }
+      },
+      "ports": [
+        { "kind": "fixed", "id": "out", "role": "continuation", "direction": "out", "dataType": "record", "label": "Item" },
+        { "kind": "fixed", "id": "text", "role": "continuation", "direction": "out", "dataType": "text", "label": "Text" }
+      ],
+      "capabilities": { "resourceOnly": true, "emitsTriggerTokens": true },
+      "quickCreate": { "canvas": true }
+    }]
+  }
+}

@@ -3,7 +3,8 @@ import type { FlowspaceRun, JsonObject, RunStep } from "../../../types.ts";
 import { portsOf } from "../../../core/nodes/registry.ts";
 import { PayloadPeekCard } from "../../PayloadPeekPopover.tsx";
 import { Icon } from "../../icons.tsx";
-import { t } from "../../i18n.ts";
+import { getLanguage, t } from "../../i18n.ts";
+import { localizedText } from "../../../core/nodes/portTemplates.ts";
 import { AnswerFields } from "../AnswerFields.tsx";
 import { FlowCountdown } from "../FlowCountdown.tsx";
 import type { NodeViewProps } from "../types.ts";
@@ -100,7 +101,7 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
   const labelOf = (id: string) => human.operation
     ? t(id === "execute" ? "flow_exec_now" : id === "retry" ? "flow_exec_retry" : "flow_exec_skip")
     : human.fields ? t(id === "out" ? "flow_human_submit" : "flow_exec_skip")
-      : labels.find(port => port.id === id)?.label ?? id;
+      : localizedText(labels.find(port => port.id === id)?.label ?? id, getLanguage());
   const primary = human.operation ? "execute" : human.fields ? "out" : undefined;
   const ordered = primary && human.options.includes(primary)
     ? [primary, ...human.options.filter(id => id !== primary)] : human.options;

@@ -1,0 +1,60 @@
+{
+  "protocol": 1,
+  "id": "demo.tracker",
+  "version": "0.1.0",
+  "title": { "zh": "工单追踪集成", "en": "Issue Tracker" },
+  "runtime": "sandbox",
+  "entry": "./index.ts",
+  "permissions": { "connections": ["tracker"] },
+  "connections": {
+    "tracker": {
+      "type": "api-key",
+      "title": { "zh": "Tracker 实例账号", "en": "Tracker Account" },
+      "allowUserBaseUrl": true,
+      "apiKey": { "in": "header", "name": "Authorization", "prefix": "Bearer " }
+    }
+  },
+  "contributes": {
+    "nodes": [{
+      "flowType": "demo.tracker/create-ticket",
+      "version": 1,
+      "family": "exec",
+      "icon": "bolt",
+      "faces": ["run", "tool"],
+      "title": { "zh": "创建工单", "en": "Create Ticket" },
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "account": { "type": "string", "default": "" },
+          "projectKey": { "type": "string", "minLength": 1, "default": "OPS" }
+        },
+        "required": ["projectKey"],
+        "additionalProperties": false
+      },
+      "ui": {
+        "account": { "widget": "connection", "connectionKey": "tracker", "label": { "zh": "连接账号", "en": "Account" } },
+        "projectKey": { "label": { "zh": "项目代号", "en": "Project Key" }, "mono": true }
+      },
+      "toolSchema": {
+        "description": { "zh": "在指定项目中创建一条新工单", "en": "Create a ticket in the configured project" },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "body": { "type": "string", "default": "" }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        }
+      },
+      "ports": [
+        { "kind": "fixed", "id": "in", "role": "continuation", "direction": "in", "dataType": "record" },
+        { "kind": "fixed", "id": "tool", "role": "reference", "direction": "out", "dataType": "signal", "purpose": "tool", "label": "Tool" },
+        { "kind": "fixed", "id": "out", "role": "continuation", "direction": "out", "dataType": "record" },
+        { "kind": "fixed", "id": "error", "role": "continuation", "direction": "out", "dataType": "text", "fixed": "error" }
+      ],
+      "capabilities": { "sideEffects": true, "exposesAgentTool": true, "emitsStatusEvents": true },
+      "quickCreate": { "canvas": true, "afterContinuationOut": true }
+    }]
+  }
+}

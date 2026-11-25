@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<div id="app"><input id="th" type="range" min="0" max="1" step="0.05" /><span id="label"></span></div>
+<script>
+  const input = document.getElementById("th"), label = document.getElementById("label");
+  window.addEventListener("message", (ev) => {
+    if (ev.data?.method === "widget.init") {
+      input.value = String(ev.data.params.config?.threshold ?? 0.8);
+      label.textContent = ev.data.params.summary ?? "";
+    }
+  });
+  input.addEventListener("change", () => {
+    parent.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "config.patch", params: { threshold: Number(input.value) } }, "*");
+  });
+</script>

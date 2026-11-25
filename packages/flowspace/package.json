@@ -36,7 +36,11 @@
       "types": "./lib/typert.remote-client.d.ts",
       "default": "./lib/typert.remote-client.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./sdk": {
+      "types": "./lib/sdk.d.ts",
+      "default": "./lib/sdk.js"
+    }
   },
   "files": [
     "lib",
@@ -49,7 +53,9 @@
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "lib/sdk.js",
+    "lib/sdk.d.ts"
   ],
   "dsh": {
     "bundle": {

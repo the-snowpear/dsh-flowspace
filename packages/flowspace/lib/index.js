@@ -2961,6 +2961,110 @@ function seededIndex(seed, iteration, count) {
   return (state >>> 0) % count;
 }
 
+// packages/flowspace/src/core/nodes/portTemplates.ts
+function localizedText(text, locale = "zh") {
+  return typeof text === "string" ? text : text[locale] ?? text[locale.split("-")[0]] ?? text.en ?? text.zh;
+}
+function fieldValue(value, field) {
+  for (const key of field.split(".")) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return void 0;
+    value = value[key];
+  }
+  return value;
+}
+function matchesPortCondition(condition3, config) {
+  if (!condition3) return true;
+  const value = condition3.field === void 0 ? void 0 : fieldValue(config, condition3.field);
+  if (Object.hasOwn(condition3, "eq") && canonicalJson(value) !== canonicalJson(condition3.eq)) return false;
+  if (Object.hasOwn(condition3, "neq") && canonicalJson(value) === canonicalJson(condition3.neq)) return false;
+  if (condition3.in && !condition3.in.some((candidate) => canonicalJson(value) === canonicalJson(candidate))) return false;
+  if (condition3.notEmpty !== void 0) {
+    const present = value !== void 0 && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0) && (typeof value !== "object" || value === null || Object.keys(value).length > 0);
+    if (present !== condition3.notEmpty) return false;
+  }
+  if (condition3.and && !condition3.and.every((entry) => matchesPortCondition(entry, config))) return false;
+  if (condition3.or && !condition3.or.some((entry) => matchesPortCondition(entry, config))) return false;
+  return !condition3.not || !matchesPortCondition(condition3.not, config);
+}
+function templateGroupTypes(templates) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const template3 of templates) {
+    if (!template3.typeGroup || !template3.allowedTypes) continue;
+    const current = groups.get(template3.typeGroup);
+    groups.set(template3.typeGroup, current ? current.filter((type) => template3.allowedTypes.includes(type)) : [...new Set(template3.allowedTypes)]);
+  }
+  return groups;
+}
+function evalPortTemplates(templates, config, options = {}) {
+  const groups = templateGroupTypes(templates);
+  const resolved = options.resolvedPorts ?? [];
+  const groupTypes = { ...options.groupTypes };
+  for (const [group, allowed] of groups) {
+    if (groupTypes[group] !== void 0) continue;
+    const prior = resolved.find((port) => port.typeGroup === group && port.dataType !== "any" && allowed.includes(port.dataType));
+    if (prior && prior.dataType !== "any") groupTypes[group] = prior.dataType;
+  }
+  const ports2 = [];
+  const add = (template3, id, label) => {
+    if (!id.trim()) throw new Error("Port ID must not be empty");
+    if (ports2.some((port) => port.id === id && port.role === template3.role && port.direction === template3.direction)) {
+      throw new Error("Duplicate port: " + template3.role + "/" + template3.direction + "/" + id);
+    }
+    let dataType2 = template3.kind === "fixed" ? template3.typeCases?.find((entry) => matchesPortCondition(entry.when, config))?.dataType ?? template3.defaultDataType ?? template3.dataType ?? "text" : template3.dataType;
+    const allowedTypes = template3.typeGroup ? groups.get(template3.typeGroup) : void 0;
+    const binding = template3.typeGroup ? groupTypes[template3.typeGroup] : void 0;
+    if (binding && allowedTypes?.includes(binding)) dataType2 = binding;
+    ports2.push({
+      id,
+      role: template3.role,
+      direction: template3.direction,
+      dataType: dataType2,
+      ...template3.typeGroup ? { typeGroup: template3.typeGroup } : {},
+      ...allowedTypes ? { allowedTypes: [...allowedTypes] } : {},
+      ...label === void 0 ? {} : { label },
+      ...template3.kind === "fixed" ? {
+        ...template3.purpose ? { purpose: template3.purpose } : {},
+        ...template3.labelKey ? { labelKey: template3.labelKey } : {},
+        ...template3.fixed ? { fixed: template3.fixed } : {}
+      } : {}
+    });
+  };
+  for (const template3 of templates) {
+    if (!matchesPortCondition(template3.when, config)) continue;
+    if (template3.kind === "fixed") add(template3, template3.id, template3.label);
+    else if (template3.kind === "each") {
+      const items = fieldValue(config, template3.field);
+      if (items === void 0) continue;
+      if (!Array.isArray(items)) throw new Error("Port field must be an array: " + template3.field);
+      for (const item of items) {
+        const object = item !== null && typeof item === "object" && !Array.isArray(item) ? item : void 0;
+        const rawId = object ? fieldValue(object, template3.itemIdField ?? "id") : item;
+        if (typeof rawId !== "string" && typeof rawId !== "number" || !String(rawId).trim()) {
+          throw new Error("Port item ID must not be empty: " + template3.field);
+        }
+        const label = object ? fieldValue(object, template3.itemLabelField ?? "label") : void 0;
+        add(
+          template3,
+          (template3.idPrefix ?? template3.field + ":") + rawId,
+          typeof label === "string" || label && typeof label === "object" && !Array.isArray(label) ? label : void 0
+        );
+      }
+    } else {
+      if (!Number.isInteger(template3.min) || !Number.isInteger(template3.max) || template3.min < 0 || template3.max < template3.min) {
+        throw new Error("Invalid grow port range");
+      }
+      let count = template3.min;
+      for (const port of resolved) {
+        if (port.role !== template3.role || port.direction !== template3.direction || !port.id.startsWith(template3.prefix)) continue;
+        const suffix = port.id.slice(template3.prefix.length);
+        if (/^(0|[1-9][0-9]*)$/.test(suffix)) count = Math.max(count, Number(suffix) + 1);
+      }
+      for (let index = 0; index < Math.min(count, template3.max); index++) add(template3, template3.prefix + index);
+    }
+  }
+  return ports2;
+}
+
 // packages/flowspace/src/core/nodes/registry.ts
 var DEFAULT_FLOW_SIZE = {
   compact: [256, 96],
@@ -3003,7 +3107,8 @@ function isExecutable(node2) {
 }
 function portsOf(node2) {
   const descriptor = node2.kind === "flow" ? descriptorOf(node2.flowType) : void 0;
-  return descriptor ? descriptor.ports(node2.config ?? descriptor.defaultConfig) : [];
+  if (!descriptor) return node2.resolvedPorts ?? [];
+  return descriptor.portTemplates ? evalPortTemplates(descriptor.portTemplates, node2.config ?? descriptor.defaultConfig, { resolvedPorts: node2.resolvedPorts }) : descriptor.ports(node2.config ?? descriptor.defaultConfig);
 }
 function sizeOf(node2, compact) {
   const size = descriptorOf(node2.flowType)?.size ?? DEFAULT_FLOW_SIZE;
@@ -3014,7 +3119,7 @@ function sizeOf(node2, compact) {
 function workflowNodes(document) {
   return [
     ...document.nodes,
-    ...(document.templates ?? []).flatMap((template2) => template2.nodes),
+    ...(document.templates ?? []).flatMap((template3) => template3.nodes),
     ...(document.snapshots ?? []).flatMap((snapshot3) => snapshot3.nodes)
   ];
 }
@@ -3240,9 +3345,9 @@ function dataItems(inputs, limit2 = DEFAULT_LIST_LIMIT) {
   });
   return concatenate(parts, limit2);
 }
-function formatTemplate(template2, fields, item) {
+function formatTemplate(template3, fields, item) {
   const names = [...fields.keys()].sort((a, b) => b.length - a.length);
-  return template2.replace(/\{\{([^{}]+)\}\}/g, (_token, field) => {
+  return template3.replace(/\{\{([^{}]+)\}\}/g, (_token, field) => {
     const key = field.trim();
     if (fields.has(key)) return asText(fields.get(key));
     const name = names.find((name2) => key.startsWith(name2 + ".") || key.startsWith(name2 + "["));
@@ -3251,9 +3356,9 @@ function formatTemplate(template2, fields, item) {
     return pathValues(root, name === void 0 ? key : key.slice(name.length)).map(asText).join(", ");
   });
 }
-function formatItem(template2, item, index) {
+function formatItem(template3, item, index) {
   const value = itemValue(item);
-  return formatTemplate(template2, /* @__PURE__ */ new Map([
+  return formatTemplate(template3, /* @__PURE__ */ new Map([
     ["item", value],
     ["key", item.key],
     ["index", index],
@@ -3473,21 +3578,199 @@ function rebaseContainerChanges(document, changes, history = false) {
   return next;
 }
 
+// packages/flowspace/src/core/nodes/catalog.ts
+import { z as z12 } from "zod";
+var packId = /^(?!flowspace$)[a-z0-9][a-z0-9._-]{1,62}$/;
+var namespacedId = /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/;
+var semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
+var localized = z12.union([z12.string(), z12.object({ zh: z12.string(), en: z12.string() }).catchall(z12.string())]);
+var jsonObject = z12.record(z12.string(), z12.json());
+var valueType = z12.union([z12.enum(["text", "list", "record", "signal", "file"]), z12.string().regex(namespacedId)]);
+var portType = z12.union([valueType, z12.literal("any")]);
+var relativePath = z12.string().min(1).refine(
+  (path) => !/^(?:[a-zA-Z]:|[/\\])/.test(path) && !path.split(/[/\\]/).includes("..") && !path.includes("\0"),
+  "Entry must be a relative path within the pack"
+);
+var concreteHost = z12.string().refine((host) => {
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || host.includes("..")) return false;
+  const name = new URL("http://" + host).hostname.toLowerCase();
+  if (name === "localhost" || name.endsWith(".localhost") || name.endsWith(".local")) return false;
+  if (/^\d+(?:\.\d+){3}$/.test(name)) {
+    const [a, b, c, d] = name.split(".").map(Number);
+    return [a, b, c, d].every((n) => n <= 255) && a !== 0 && a !== 10 && a !== 127 && a < 224 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127);
+  }
+  return name.includes(".");
+}, "Hosts must be concrete public domains or public IP addresses");
+var condition2 = z12.lazy(() => z12.strictObject({
+  field: z12.string().min(1).optional(),
+  eq: z12.json().optional(),
+  neq: z12.json().optional(),
+  in: z12.array(z12.json()).optional(),
+  notEmpty: z12.boolean().optional(),
+  and: z12.array(condition2).optional(),
+  or: z12.array(condition2).optional(),
+  not: condition2.optional()
+}).refine((entry) => entry.field !== void 0 || !["eq", "neq", "in", "notEmpty"].some((key) => Object.hasOwn(entry, key)), "Value conditions require a field"));
+var genericFields = {
+  typeGroup: z12.string().regex(/^\$[a-zA-Z][a-zA-Z0-9_]*$/).optional(),
+  allowedTypes: z12.array(valueType).min(1).optional(),
+  when: condition2.optional()
+};
+var direction = z12.enum(["in", "out"]);
+var template2 = z12.discriminatedUnion("kind", [
+  z12.strictObject({
+    kind: z12.literal("fixed"),
+    id: z12.string().refine((id) => id.trim().length > 0, "Port ID must not be empty"),
+    role: z12.enum(["continuation", "reference", "event"]),
+    direction,
+    dataType: portType.optional(),
+    purpose: z12.enum(["tool", "check"]).optional(),
+    typeCases: z12.array(z12.strictObject({ when: condition2, dataType: portType })).optional(),
+    defaultDataType: portType.optional(),
+    label: localized.optional(),
+    labelKey: z12.string().optional(),
+    fixed: z12.literal("error").optional(),
+    ...genericFields
+  }),
+  z12.strictObject({
+    kind: z12.literal("each"),
+    field: z12.string().min(1),
+    idPrefix: z12.string().optional(),
+    itemIdField: z12.string().min(1).optional(),
+    itemLabelField: z12.string().min(1).optional(),
+    role: z12.enum(["continuation", "reference"]),
+    direction,
+    dataType: portType,
+    ...genericFields
+  }),
+  z12.strictObject({
+    kind: z12.literal("grow"),
+    prefix: z12.string().min(1),
+    min: z12.number().int().nonnegative(),
+    max: z12.number().int().positive(),
+    role: z12.enum(["continuation", "reference"]),
+    direction,
+    dataType: portType,
+    ...genericFields
+  })
+]);
+var capabilities = z12.strictObject({
+  resourceOnly: z12.boolean().optional(),
+  callsModel: z12.boolean().optional(),
+  runsCode: z12.boolean().optional(),
+  sideEffects: z12.boolean().optional(),
+  needsHuman: z12.boolean().optional(),
+  emitsTriggerTokens: z12.boolean().optional(),
+  exposesAgentTool: z12.boolean().optional(),
+  acceptsEvents: z12.boolean().optional(),
+  emitsStatusEvents: z12.boolean().optional(),
+  acceptsStream: z12.boolean().optional(),
+  writableContainer: z12.boolean().optional()
+});
+var fieldUi = z12.strictObject({
+  label: localized.optional(),
+  placeholder: localized.optional(),
+  help: localized.optional(),
+  widget: z12.enum(["text", "textarea", "code", "number", "slider", "select", "dynamic-select", "connection", "model", "file"]).optional(),
+  connectionKey: z12.string().optional(),
+  mono: z12.boolean().optional(),
+  rows: z12.number().int().positive().optional(),
+  order: z12.number().optional(),
+  visibleWhen: condition2.optional()
+});
+var nodeDecl = z12.strictObject({
+  flowType: z12.string().regex(namespacedId),
+  version: z12.number().int().positive(),
+  family: z12.enum(["logic", "data", "trigger", "human", "exec", "container"]),
+  icon: z12.string().min(1),
+  title: localized,
+  description: localized.optional(),
+  faces: z12.array(z12.enum(["run", "tool", "poll", "webhook", "manual", "sample", "options", "actions", "message", "read", "check", "migrate"])),
+  configSchema: jsonObject,
+  ui: z12.record(z12.string(), fieldUi).optional(),
+  toolSchema: z12.strictObject({ name: z12.string().optional(), description: localized, parameters: jsonObject }).optional(),
+  ports: z12.array(template2),
+  messagePort: z12.strictObject({ label: localized.optional(), send: z12.boolean().optional(), receive: z12.boolean().optional(), maxLinks: z12.number().int().positive().optional() }).optional(),
+  widget: z12.strictObject({ id: z12.string().min(1), defaultHeight: z12.number().positive().optional(), minHeight: z12.number().positive().optional(), maxHeight: z12.number().positive().optional() }).optional(),
+  actions: z12.array(z12.strictObject({ id: z12.string().min(1), label: localized, confirm: localized.optional() })).optional(),
+  size: z12.strictObject({ compact: z12.tuple([z12.number().positive(), z12.number().positive()]), full: z12.tuple([z12.number().positive(), z12.number().positive()]) }).optional(),
+  capabilities,
+  quickCreate: z12.strictObject({ canvas: z12.boolean(), afterContinuationOut: z12.boolean().optional(), afterReferenceOut: z12.boolean().optional() }).optional()
+});
+var connectionDecl = z12.strictObject({
+  type: z12.enum(["oauth2-pkce", "api-key", "basic"]),
+  title: localized,
+  description: localized.optional(),
+  hosts: z12.array(concreteHost).optional(),
+  allowUserBaseUrl: z12.boolean().optional(),
+  oauth2: z12.strictObject({
+    authorizeUrl: z12.url(),
+    tokenUrl: z12.url(),
+    scopes: z12.array(z12.string()),
+    client: z12.union([z12.literal("user-provided"), z12.strictObject({ clientId: z12.string().min(1) })]),
+    allowClientSecret: z12.boolean().optional(),
+    extraAuthParams: z12.record(z12.string(), z12.string()).optional()
+  }).optional(),
+  apiKey: z12.strictObject({ in: z12.enum(["header", "query"]), name: z12.string().min(1), prefix: z12.string().optional() }).optional()
+});
+var manifestSchema = z12.strictObject({
+  protocol: z12.literal(1),
+  id: z12.string().regex(packId),
+  version: z12.string().regex(semver),
+  title: localized,
+  description: localized.optional(),
+  author: z12.string().optional(),
+  runtime: z12.enum(["sandbox", "node", "python"]),
+  entry: relativePath.optional(),
+  isolation: z12.strictObject({ dedicatedProcess: z12.boolean().optional(), memoryLimitMb: z12.number().positive().optional(), cpuSliceMs: z12.number().positive().optional(), timeoutMs: z12.number().positive().optional() }).optional(),
+  python: z12.strictObject({ requires: z12.string().optional(), wheelsOnly: z12.literal(true).optional(), dependencies: z12.array(z12.string()).optional() }).optional(),
+  permissions: z12.strictObject({
+    hosts: z12.array(concreteHost).optional(),
+    connections: z12.array(z12.string()).optional(),
+    llm: z12.boolean().optional(),
+    vars: z12.enum(["none", "read", "write"]).optional(),
+    files: z12.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
+    webhook: z12.boolean().optional()
+  }),
+  connections: z12.record(z12.string(), connectionDecl).optional(),
+  contributes: z12.strictObject({
+    nodes: z12.array(nodeDecl).optional(),
+    types: z12.array(z12.strictObject({
+      id: z12.string().regex(namespacedId),
+      title: localized,
+      color: z12.string().optional(),
+      representation: z12.enum(["json", "spill", "handle"]),
+      schema: jsonObject.optional(),
+      serializableToText: z12.boolean().optional()
+    })).optional(),
+    converters: z12.array(z12.strictObject({ from: valueType, to: valueType, nodeFlowType: z12.string().regex(namespacedId), lossy: z12.boolean().optional() })).optional(),
+    widgets: z12.record(z12.string(), z12.strictObject({ entry: relativePath, surface: z12.enum(["card", "inspector", "both"]) })).optional(),
+    templates: z12.array(z12.json()).optional(),
+    commands: z12.array(z12.json()).optional(),
+    locales: z12.record(z12.string(), z12.record(z12.string(), z12.string())).optional(),
+    agentStrategies: z12.array(z12.json()).optional()
+  })
+});
+var manifests = /* @__PURE__ */ new Map();
+function customTypeOf(id) {
+  return manifests.get(id.split("/")[0])?.contributes.types?.find((type) => type.id === id);
+}
+
 // packages/flowspace/src/core/connect.ts
-function connectionPort(node2, role, direction, portId) {
-  const id = portId ?? direction;
+function connectionPort(node2, role, direction2, portId) {
+  const id = portId ?? direction2;
   if (role === "event") {
-    if (direction === "out") return hasStatusPort(node2.kind, node2.flowType, !!node2.fanout) ? { id, role, direction, dataType: "signal" } : void 0;
+    if (direction2 === "out") return hasStatusPort(node2.kind, node2.flowType, !!node2.fanout) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
     return connectionPort(node2, "continuation", "in", portId);
   }
   if (node2.kind === "flow")
-    return portsOf(node2).find((port) => port.id === id && port.role === role && port.direction === direction);
-  if (id !== direction || node2.kind === "role") return void 0;
-  if (role === "continuation" && direction === "in" && isContainer(node2))
-    return { id, role, direction, dataType: "text" };
-  if ((direction === "in" || role === "continuation") && node2.kind !== "agent") return void 0;
+    return portsOf(node2).find((port) => port.id === id && port.role === role && port.direction === direction2);
+  if (id !== direction2 || node2.kind === "role") return void 0;
+  if (role === "continuation" && direction2 === "in" && isContainer(node2))
+    return { id, role, direction: direction2, dataType: "text" };
+  if ((direction2 === "in" || role === "continuation") && node2.kind !== "agent") return void 0;
   const dataType2 = node2.kind === "board" ? "list" : node2.kind === "file" ? "file" : "text";
-  return { id, role, direction, dataType: dataType2 };
+  return { id, role, direction: direction2, dataType: dataType2 };
 }
 function structuredInput(target, portId) {
   const type = connectionPort(target, "continuation", "in", portId)?.dataType;
@@ -3514,6 +3797,40 @@ function connectionOutput(source, target, edge2) {
     return { ...port, dataType: structuredInput(target, edge2.targetPort) ?? port.dataType };
   return port;
 }
+function matchPortTypes(output, input, options) {
+  const mismatch = { ok: false, reason: "flow_type_mismatch" };
+  if (output.purpose) {
+    return options.kind === "reference" && options.targetKind === "agent" ? { ok: true } : { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
+  }
+  if (output.typeGroup || input.typeGroup) {
+    if (output.dataType === "any" && input.dataType === "any") {
+      if (!output.typeGroup || !input.typeGroup) return mismatch;
+      return output.allowedTypes?.some((type) => input.allowedTypes?.includes(type)) ? { ok: true } : mismatch;
+    }
+    if (output.typeGroup && output.dataType === "any") {
+      return input.dataType !== "any" && output.allowedTypes?.includes(input.dataType) ? { ok: true } : mismatch;
+    }
+    if (input.typeGroup && input.dataType === "any") {
+      return output.dataType !== "any" && input.allowedTypes?.includes(output.dataType) ? { ok: true } : mismatch;
+    }
+    return output.dataType === input.dataType ? { ok: true } : mismatch;
+  }
+  const customTarget = options.targetKind === "flow" && !options.targetFlowType?.startsWith("flowspace/");
+  if (!customTarget) {
+    if (output.dataType !== input.dataType) {
+      if (options.kind === "reference") return { ok: true, convert: "text" };
+      if (input.dataType !== "text") return mismatch;
+    }
+    return { ok: true };
+  }
+  if (output.dataType === input.dataType || input.dataType === "any" || options.kind === "continuation" && input.dataType === "signal") return { ok: true };
+  if (input.dataType === "text" && output.dataType !== "any" && (!output.dataType.includes("/") || options.customTypeToText?.(output.dataType))) return { ok: true, convert: "text" };
+  return mismatch;
+}
+function occupiedGrowPort(node2, port, connection) {
+  const template3 = descriptorOf(node2.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" && entry.role === port.role && entry.direction === port.direction && port.id.startsWith(entry.prefix) && /^(0|[1-9][0-9]*)$/.test(port.id.slice(entry.prefix.length)));
+  return !!template3 && !!connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === port.role && (port.direction === "in" ? edge2.target : edge2.source) === node2.id && ((port.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? port.direction) === port.id);
+}
 function canConnect(connection) {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
   if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
@@ -3535,14 +3852,23 @@ function canConnect(connection) {
   const output = connectionOutput(source, target, connection);
   const input = connectionPort(target, kind, "in", targetPort);
   if (!output) return { ok: false, reason: "flow_invalid_output" };
+  if (output.purpose && (kind !== "reference" || target.kind !== "agent"))
+    return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
   if (!input) return { ok: false, reason: "flow_invalid_input" };
+  if (output.purpose && (connection.snapshotContent !== void 0 || connection.snapshotText !== void 0))
+    return { ok: false, reason: "flow_tool_snapshot" };
+  if (occupiedGrowPort(source, output, connection) || occupiedGrowPort(target, input, connection))
+    return { ok: false, reason: "flow_port_occupied" };
   if (connection.mode === "fork" && (source.kind === "flow" || target.kind !== "agent" || target.sessionId || connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.target === target.id && edge2.mode === "fork")))
     return { ok: false, reason: "flow_invalid_fork" };
-  if (output.dataType !== input.dataType) {
-    if (kind === "reference") return { ok: true, convert: "text" };
-    if (input.dataType !== "text") return { ok: false, reason: "flow_type_mismatch" };
-  }
-  return { ok: true };
+  if (customTypeOf(output.dataType)?.representation === "handle" && target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
+    return { ok: false, reason: "flow_handle_pack_only" };
+  return matchPortTypes(output, input, {
+    kind,
+    targetKind: target.kind,
+    targetFlowType: target.flowType,
+    customTypeToText: (id) => customTypeOf(id)?.serializableToText === true
+  });
 }
 
 // packages/flowspace/src/core/emission.ts
@@ -4514,25 +4840,25 @@ function inferGroupPorts(doc, group, locale = "zh") {
   const inside = new Set(members(doc, group.id));
   const inferred = [];
   for (const kind of ["reference", "continuation"]) {
-    for (const direction of ["in", "out"]) {
+    for (const direction2 of ["in", "out"]) {
       const matching = doc.edges.filter(
-        (e) => e.kind === kind && (direction === "in" ? inside.has(e.target) && !inside.has(e.source) : inside.has(e.source) && !inside.has(e.target))
+        (e) => e.kind === kind && (direction2 === "in" ? inside.has(e.target) && !inside.has(e.source) : inside.has(e.source) && !inside.has(e.target))
       );
       for (const edge2 of matching) {
-        const nodeId = direction === "in" ? edge2.target : edge2.source;
-        const portId = direction === "in" ? edge2.targetPort : edge2.sourcePort;
+        const nodeId = direction2 === "in" ? edge2.target : edge2.source;
+        const portId = direction2 === "in" ? edge2.targetPort : edge2.sourcePort;
         const targetNode = doc.nodes.find((n) => n.id === nodeId);
         if (!targetNode) continue;
         if (!inferred.some(
-          (p) => p.kind === kind && p.direction === direction && (p.portId ?? direction) === (portId ?? direction) && p.nodes.includes(nodeId)
+          (p) => p.kind === kind && p.direction === direction2 && (p.portId ?? direction2) === (portId ?? direction2) && p.nodes.includes(nodeId)
         )) {
           const port = portId && portsOf(targetNode).find((item) => item.id === portId);
           inferred.push({
-            id: `${kind}-${direction}-${nodeId}${portId && portId !== direction ? "-" + portId : ""}`,
+            id: `${kind}-${direction2}-${nodeId}${portId && portId !== direction2 ? "-" + portId : ""}`,
             ...portId ? { portId } : {},
             kind,
-            direction,
-            name: port ? `${targetNode.title} \xB7 ${port.label ?? tFor(locale, port.labelKey ?? port.id)}` : targetNode.title,
+            direction: direction2,
+            name: port ? `${targetNode.title} \xB7 ${port.label === void 0 ? tFor(locale, port.labelKey ?? port.id) : localizedText(port.label, locale)}` : targetNode.title,
             nodes: [nodeId],
             hidden: false
           });
@@ -4548,7 +4874,7 @@ function inferGroupPorts(doc, group, locale = "zh") {
       kind: port.role,
       direction: port.direction,
       portId: port.id,
-      name: port.label ?? (port.labelKey ? tFor(locale, port.labelKey) : node2.title),
+      name: port.label === void 0 ? port.labelKey ? tFor(locale, port.labelKey) : node2.title : localizedText(port.label, locale),
       nodes: [node2.id],
       hidden: false
     })));
@@ -8011,10 +8337,10 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
 
 // packages/flowspace/src/host/containers.ts
 import { createHash as createHash2 } from "node:crypto";
-import { z as z13 } from "zod";
+import { z as z14 } from "zod";
 
 // packages/flowspace/src/host/toolPrimitives.ts
-import { z as z12 } from "zod";
+import { z as z13 } from "zod";
 
 // packages/flowspace/src/host/dshServices.ts
 import { createHash } from "node:crypto";
@@ -8052,7 +8378,7 @@ var jsonToolOutput = {
 };
 function zodToolSchema(schema5) {
   return JSON.parse(
-    JSON.stringify(z12.toJSONSchema(schema5, { target: "draft-7" }))
+    JSON.stringify(z13.toJSONSchema(schema5, { target: "draft-7" }))
   );
 }
 async function requestToolApproval(ctx, exec, toolName, reason, deniedMessage = "\u64CD\u4F5C\u672A\u83B7\u6279\u51C6", signalOverride) {
@@ -8077,15 +8403,15 @@ async function approveWrite(ctx, exec, toolName, title, deniedMessage = "\u5BB9\
 }
 
 // packages/flowspace/src/host/containers.ts
-var lookup = z13.strictObject({ edgeId: z13.string() });
-var update = lookup.extend({ expectedVersion: z13.string(), text: z13.string() });
+var lookup = z14.strictObject({ edgeId: z14.string() });
+var update = lookup.extend({ expectedVersion: z14.string(), text: z14.string() });
 var boardUpdate = lookup.extend({
-  action: z13.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z13.string().optional(),
-  expectedVersion: z13.string(),
-  text: z13.string().optional(),
-  columnId: z13.string().optional(),
-  checklistId: z13.string().optional()
+  action: z14.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z14.string().optional(),
+  expectedVersion: z14.string(),
+  text: z14.string().optional(),
+  columnId: z14.string().optional(),
+  checklistId: z14.string().optional()
 });
 var versionOf = (entry) => {
   if (!entry) return "absent";
@@ -8573,7 +8899,7 @@ var DataFileWatch = class {
 };
 
 // packages/flowspace/src/host/nodes/data.ts
-import { z as z14 } from "zod";
+import { z as z15 } from "zod";
 
 // packages/flowspace/src/host/llm.ts
 async function runLlmStream(llm, req, finalize) {
@@ -8708,10 +9034,10 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
 }
 
 // packages/flowspace/src/host/nodes/data.ts
-var mapped = z14.strictObject({ value: z14.json() });
-var filtered = z14.strictObject({ keep: z14.boolean() });
-var parsed = z14.strictObject({ items: z14.array(z14.json()) });
-var ordered = z14.strictObject({ indexes: z14.array(z14.number().int().nonnegative()) });
+var mapped = z15.strictObject({ value: z15.json() });
+var filtered = z15.strictObject({ keep: z15.boolean() });
+var parsed = z15.strictObject({ items: z15.array(z15.json()) });
+var ordered = z15.strictObject({ indexes: z15.array(z15.number().int().nonnegative()) });
 var responseInstructions = {
   map: 'Transform the item. Return only JSON {"value":<JSON value>}.',
   filter: 'Decide whether to keep the item. Return only JSON {"keep":true|false}.',
@@ -8926,7 +9252,7 @@ async function previewDataNode(ctx, runtime, doc, runs, request, signal) {
 }
 
 // packages/flowspace/src/core/documentPatch.ts
-import { z as z15 } from "zod";
+import { z as z16 } from "zod";
 
 // packages/flowspace/src/core/laneIds.ts
 function remapFanout(pair, ids) {
@@ -8950,25 +9276,25 @@ function remapLaneNode(node2, ids) {
 }
 
 // packages/flowspace/src/core/templates.ts
-function instantiateTemplate(doc, template2, x, y, displayTitle, placement, allocateId = uid) {
+function instantiateTemplate(doc, template3, x, y, displayTitle, placement, allocateId = uid) {
   const group = {
     ...newNode("group", x, y, displayTitle),
     id: allocateId(),
-    color: template2.color ?? "blue",
-    width: template2.w,
-    height: template2.h,
-    templateId: template2.id,
-    templateRevision: template2.revision,
-    ...template2.builtin ? { titleKey: template2.title } : {}
+    color: template3.color ?? "blue",
+    width: template3.w,
+    height: template3.h,
+    templateId: template3.id,
+    templateRevision: template3.revision,
+    ...template3.builtin ? { titleKey: template3.title } : {}
   };
   delete group.window;
   const idMap = /* @__PURE__ */ new Map();
-  for (const n of template2.nodes) {
+  for (const n of template3.nodes) {
     idMap.set(n.templateSlotId ?? n.id, allocateId());
     idMap.set(n.id, idMap.get(n.templateSlotId ?? n.id));
   }
-  if (template2.fanout) group.fanout = remapFanout(template2.fanout, idMap);
-  const createdNodes = template2.nodes.map((n) => {
+  if (template3.fanout) group.fanout = remapFanout(template3.fanout, idMap);
+  const createdNodes = template3.nodes.map((n) => {
     const clone = structuredClone(n);
     remapLaneNode(clone, idMap);
     if (clone.ports) clone.ports = remapGroupPorts(clone.ports, idMap);
@@ -8994,7 +9320,7 @@ function instantiateTemplate(doc, template2, x, y, displayTitle, placement, allo
       } : (n.kind === "git" || n.kind === "file") && placement?.cwd ? { cwd: placement.cwd } : {}
     };
   });
-  const createdEdges = template2.edges.filter((e) => idMap.has(e.source) && idMap.has(e.target)).map((e) => {
+  const createdEdges = template3.edges.filter((e) => idMap.has(e.source) && idMap.has(e.target)).map((e) => {
     const clone = {
       ...structuredClone(e),
       id: allocateId(),
@@ -9005,7 +9331,7 @@ function instantiateTemplate(doc, template2, x, y, displayTitle, placement, allo
     remapAgentReleasePolicy(clone, idMap);
     return clone;
   });
-  group.ports = remapGroupPorts(template2.ports, idMap);
+  group.ports = remapGroupPorts(template3.ports, idMap);
   doc.nodes.push(group, ...createdNodes);
   doc.edges.push(...createdEdges);
   return group;
@@ -9026,83 +9352,83 @@ function remapGroupPorts(ports2, ids, previous = [], keepNames = false) {
 }
 
 // packages/flowspace/src/core/documentPatch.ts
-var strict = z15.strictObject;
-var jsonObject = z15.record(z15.string(), z15.json());
+var strict = z16.strictObject;
+var jsonObject2 = z16.record(z16.string(), z16.json());
 var boardColumn = strict({
-  id: z15.string(),
-  name: z15.string(),
-  cards: z15.array(z15.record(z15.string(), z15.json())),
-  role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(),
-  color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(),
-  wipLimit: z15.number().int().positive().optional(),
-  collapsed: z15.boolean().optional()
+  id: z16.string(),
+  name: z16.string(),
+  cards: z16.array(z16.record(z16.string(), z16.json())),
+  role: z16.enum(["backlog", "todo", "doing", "done", "custom"]).optional(),
+  color: z16.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(),
+  wipLimit: z16.number().int().positive().optional(),
+  collapsed: z16.boolean().optional()
 });
 var controlPolicy = strict({
-  scope: strict({ kind: z15.enum(["canvas", "groups", "nodes"]), ids: z15.array(z15.string()).optional(), canvasId: z15.string().optional() }).optional(),
-  humanHandling: z15.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z15.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z15.array(z15.enum(["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"])).optional(),
-  limits: z15.record(z15.string(), z15.number()).optional()
+  scope: strict({ kind: z16.enum(["canvas", "groups", "nodes"]), ids: z16.array(z16.string()).optional(), canvasId: z16.string().optional() }).optional(),
+  humanHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z16.array(z16.enum(["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"])).optional(),
+  limits: z16.record(z16.string(), z16.number()).optional()
 });
 var patchField = strict({
-  title: z15.string().optional(),
-  task: z15.string().optional(),
-  continuationPrompt: z15.string().optional(),
-  text: z15.string().optional(),
-  config: jsonObject.optional(),
-  x: z15.number().finite().optional(),
-  y: z15.number().finite().optional(),
-  width: z15.number().positive().optional(),
-  height: z15.number().positive().optional(),
-  parentId: z15.string().optional(),
-  color: z15.enum(["violet", "teal", "blue", "amber"]).optional(),
-  participation: z15.enum(["global", "manual", "paused", "bypassed"]).optional(),
-  staffOf: z15.string().optional(),
-  nativeTrigger: z15.enum(["inherit", "enabled", "disabled"]).optional(),
-  planMode: z15.boolean().optional(),
-  canvasToolsOnly: z15.boolean().optional(),
-  rerun: z15.enum(["change", "update", "always"]).optional(),
-  roleLabel: z15.string().optional(),
-  breakpoint: z15.boolean().optional(),
-  budget: strict({ tokens: z15.number().int().positive().optional(), seconds: z15.number().positive().optional(), rounds: z15.number().int().positive().optional() }).optional(),
-  canvasRole: z15.enum(["director", "operator"]).optional(),
-  trustTier: z15.enum(["observe", "collaborate", "autonomous"]).optional(),
+  title: z16.string().optional(),
+  task: z16.string().optional(),
+  continuationPrompt: z16.string().optional(),
+  text: z16.string().optional(),
+  config: jsonObject2.optional(),
+  x: z16.number().finite().optional(),
+  y: z16.number().finite().optional(),
+  width: z16.number().positive().optional(),
+  height: z16.number().positive().optional(),
+  parentId: z16.string().optional(),
+  color: z16.enum(["violet", "teal", "blue", "amber"]).optional(),
+  participation: z16.enum(["global", "manual", "paused", "bypassed"]).optional(),
+  staffOf: z16.string().optional(),
+  nativeTrigger: z16.enum(["inherit", "enabled", "disabled"]).optional(),
+  planMode: z16.boolean().optional(),
+  canvasToolsOnly: z16.boolean().optional(),
+  rerun: z16.enum(["change", "update", "always"]).optional(),
+  roleLabel: z16.string().optional(),
+  breakpoint: z16.boolean().optional(),
+  budget: strict({ tokens: z16.number().int().positive().optional(), seconds: z16.number().positive().optional(), rounds: z16.number().int().positive().optional() }).optional(),
+  canvasRole: z16.enum(["director", "operator"]).optional(),
+  trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: controlPolicy.optional(),
-  columns: z15.array(boardColumn).optional()
+  columns: z16.array(boardColumn).optional()
 });
 var edgePatch = strict({
-  sourcePort: z15.string().optional(),
-  targetPort: z15.string().optional(),
-  mode: z15.enum(["conclusion", "session", "fork"]).optional(),
-  trigger: z15.enum(["off", "auto", "confirm"]).optional(),
-  maxRounds: z15.number().int().positive().optional(),
-  always: z15.boolean().optional(),
-  emitMode: z15.enum(["stream", "end"]).optional(),
-  permission: z15.enum(["read", "advance", "edit"]).optional(),
-  ask: z15.boolean().optional(),
-  delivery: strict({ mode: z15.enum(["lines", "paragraph", "list"]), columnId: z15.string().optional() }).optional(),
-  logic: strict({ negate: z15.boolean().optional(), fromRound: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().nonnegative().optional(), delayMs: z15.number().int().nonnegative().optional() }).optional(),
-  event: strict({ mode: z15.enum(["end", "change", "continuous"]), kinds: z15.array(z15.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z15.array(z15.string()).optional(), cooldownMs: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().positive().optional(), full: z15.boolean().optional() }).optional(),
-  agentReleasePolicy: strict({ mode: z15.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z15.array(z15.string()).optional() }).optional()
+  sourcePort: z16.string().optional(),
+  targetPort: z16.string().optional(),
+  mode: z16.enum(["conclusion", "session", "fork"]).optional(),
+  trigger: z16.enum(["off", "auto", "confirm"]).optional(),
+  maxRounds: z16.number().int().positive().optional(),
+  always: z16.boolean().optional(),
+  emitMode: z16.enum(["stream", "end"]).optional(),
+  permission: z16.enum(["read", "advance", "edit"]).optional(),
+  ask: z16.boolean().optional(),
+  delivery: strict({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(),
+  logic: strict({ negate: z16.boolean().optional(), fromRound: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().nonnegative().optional(), delayMs: z16.number().int().nonnegative().optional() }).optional(),
+  event: strict({ mode: z16.enum(["end", "change", "continuous"]), kinds: z16.array(z16.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z16.array(z16.string()).optional(), cooldownMs: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().positive().optional(), full: z16.boolean().optional() }).optional(),
+  agentReleasePolicy: strict({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional()
 });
-var clientId = z15.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
-var documentPatchSchema = z15.discriminatedUnion("op", [
-  strict({ op: z15.literal("add_node"), clientId, kind: z15.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z15.string().optional(), title: z15.string(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), width: z15.number().positive().optional(), height: z15.number().positive().optional(), parentId: z15.string().optional(), task: z15.string().optional(), continuationPrompt: z15.string().optional(), text: z15.string().optional(), config: jsonObject.optional(), columns: z15.array(boardColumn).optional(), color: z15.enum(["violet", "teal", "blue", "amber"]).optional(), participation: z15.enum(["global", "manual", "paused", "bypassed"]).optional(), planMode: z15.boolean().optional(), rerun: z15.enum(["change", "update", "always"]).optional(), roleLabel: z15.string().optional(), canvasRole: z15.enum(["director", "operator"]).optional(), trustTier: z15.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z15.string().optional(), slotId: z15.string().optional(), roleRef: z15.string().optional(), teamModel: z15.object({ provider: z15.string(), model: z15.string(), reasoningEffort: z15.string().optional() }).optional() }),
-  strict({ op: z15.literal("update_node"), nodeId: z15.string().min(1), patch: patchField }),
-  strict({ op: z15.literal("remove_node"), nodeId: z15.string().min(1), cascadeChildren: z15.boolean().optional() }),
-  strict({ op: z15.literal("add_edge"), clientId, source: z15.string().min(1), target: z15.string().min(1), kind: z15.enum(["reference", "continuation", "event"]), sourcePort: z15.string().optional(), targetPort: z15.string().optional(), mode: z15.enum(["conclusion", "session", "fork"]).optional(), trigger: z15.enum(["off", "auto", "confirm"]).optional(), maxRounds: z15.number().int().positive().optional(), always: z15.boolean().optional(), emitMode: z15.enum(["stream", "end"]).optional(), permission: z15.enum(["read", "advance", "edit"]).optional(), ask: z15.boolean().optional(), delivery: z15.object({ mode: z15.enum(["lines", "paragraph", "list"]), columnId: z15.string().optional() }).optional(), logic: z15.object({ negate: z15.boolean().optional(), fromRound: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().nonnegative().optional(), delayMs: z15.number().int().nonnegative().optional() }).optional(), event: z15.object({ mode: z15.enum(["end", "change", "continuous"]), kinds: z15.array(z15.string()), reasons: z15.array(z15.string()).optional(), cooldownMs: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().positive().optional(), full: z15.boolean().optional() }).optional(), agentReleasePolicy: z15.object({ mode: z15.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z15.array(z15.string()).optional() }).optional() }),
-  strict({ op: z15.literal("update_edge"), edgeId: z15.string().min(1), patch: edgePatch }),
-  strict({ op: z15.literal("remove_edge"), edgeId: z15.string().min(1) }),
-  strict({ op: z15.literal("instantiate_template"), templateId: z15.string().min(1), groupClientId: clientId.optional(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), title: z15.string().optional() }),
-  strict({ op: z15.literal("move_to_group"), groupId: z15.string().min(1), nodeIds: z15.array(z15.string().min(1)).min(1) }),
-  strict({ op: z15.literal("group_nodes"), groupClientId: clientId, nodeIds: z15.array(z15.string().min(1)).min(1), title: z15.string().optional(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), width: z15.number().positive().optional(), height: z15.number().positive().optional(), parentId: z15.string().optional() }),
-  strict({ op: z15.literal("upsert_board_columns"), nodeId: z15.string().min(1), columns: z15.array(boardColumn) }),
-  strict({ op: z15.literal("add_board_column"), nodeId: z15.string().min(1), columnId: z15.string().trim().min(1).optional(), name: z15.string(), role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(), afterColumnId: z15.string().optional() }),
-  strict({ op: z15.literal("rename_board_column"), nodeId: z15.string().min(1), columnId: z15.string().min(1), name: z15.string().optional(), role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional() })
+var clientId = z16.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
+var documentPatchSchema = z16.discriminatedUnion("op", [
+  strict({ op: z16.literal("add_node"), clientId, kind: z16.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z16.string().optional(), title: z16.string(), x: z16.number().finite().optional(), y: z16.number().finite().optional(), width: z16.number().positive().optional(), height: z16.number().positive().optional(), parentId: z16.string().optional(), task: z16.string().optional(), continuationPrompt: z16.string().optional(), text: z16.string().optional(), config: jsonObject2.optional(), columns: z16.array(boardColumn).optional(), color: z16.enum(["violet", "teal", "blue", "amber"]).optional(), participation: z16.enum(["global", "manual", "paused", "bypassed"]).optional(), planMode: z16.boolean().optional(), rerun: z16.enum(["change", "update", "always"]).optional(), roleLabel: z16.string().optional(), canvasRole: z16.enum(["director", "operator"]).optional(), trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z16.string().optional(), slotId: z16.string().optional(), roleRef: z16.string().optional(), teamModel: z16.object({ provider: z16.string(), model: z16.string(), reasoningEffort: z16.string().optional() }).optional() }),
+  strict({ op: z16.literal("update_node"), nodeId: z16.string().min(1), patch: patchField }),
+  strict({ op: z16.literal("remove_node"), nodeId: z16.string().min(1), cascadeChildren: z16.boolean().optional() }),
+  strict({ op: z16.literal("add_edge"), clientId, source: z16.string().min(1), target: z16.string().min(1), kind: z16.enum(["reference", "continuation", "event"]), sourcePort: z16.string().optional(), targetPort: z16.string().optional(), mode: z16.enum(["conclusion", "session", "fork"]).optional(), trigger: z16.enum(["off", "auto", "confirm"]).optional(), maxRounds: z16.number().int().positive().optional(), always: z16.boolean().optional(), emitMode: z16.enum(["stream", "end"]).optional(), permission: z16.enum(["read", "advance", "edit"]).optional(), ask: z16.boolean().optional(), delivery: z16.object({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(), logic: z16.object({ negate: z16.boolean().optional(), fromRound: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().nonnegative().optional(), delayMs: z16.number().int().nonnegative().optional() }).optional(), event: z16.object({ mode: z16.enum(["end", "change", "continuous"]), kinds: z16.array(z16.string()), reasons: z16.array(z16.string()).optional(), cooldownMs: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().positive().optional(), full: z16.boolean().optional() }).optional(), agentReleasePolicy: z16.object({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional() }),
+  strict({ op: z16.literal("update_edge"), edgeId: z16.string().min(1), patch: edgePatch }),
+  strict({ op: z16.literal("remove_edge"), edgeId: z16.string().min(1) }),
+  strict({ op: z16.literal("instantiate_template"), templateId: z16.string().min(1), groupClientId: clientId.optional(), x: z16.number().finite().optional(), y: z16.number().finite().optional(), title: z16.string().optional() }),
+  strict({ op: z16.literal("move_to_group"), groupId: z16.string().min(1), nodeIds: z16.array(z16.string().min(1)).min(1) }),
+  strict({ op: z16.literal("group_nodes"), groupClientId: clientId, nodeIds: z16.array(z16.string().min(1)).min(1), title: z16.string().optional(), x: z16.number().finite().optional(), y: z16.number().finite().optional(), width: z16.number().positive().optional(), height: z16.number().positive().optional(), parentId: z16.string().optional() }),
+  strict({ op: z16.literal("upsert_board_columns"), nodeId: z16.string().min(1), columns: z16.array(boardColumn) }),
+  strict({ op: z16.literal("add_board_column"), nodeId: z16.string().min(1), columnId: z16.string().trim().min(1).optional(), name: z16.string(), role: z16.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z16.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(), afterColumnId: z16.string().optional() }),
+  strict({ op: z16.literal("rename_board_column"), nodeId: z16.string().min(1), columnId: z16.string().min(1), name: z16.string().optional(), role: z16.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z16.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional() })
 ]);
 function parseDocumentPatchOps(input) {
-  const parsed2 = z15.array(documentPatchSchema).safeParse(input);
-  if (!parsed2.success) throw new Error(`\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z15.prettifyError(parsed2.error)}`);
+  const parsed2 = z16.array(documentPatchSchema).safeParse(input);
+  if (!parsed2.success) throw new Error(`\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z16.prettifyError(parsed2.error)}`);
   const ids = /* @__PURE__ */ new Set();
   for (const op of parsed2.data) {
     const client = op.op === "add_node" || op.op === "add_edge" ? op.clientId : op.op === "instantiate_template" || op.op === "group_nodes" ? op.groupClientId : void 0;
@@ -9318,10 +9644,10 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "instantiate_template") {
-      const template2 = document.templates?.find((item) => item.id === op.templateId);
-      if (!template2) throw new Error(`\u6A21\u677F\u4E0D\u5B58\u5728\uFF1A${op.templateId}`);
+      const template3 = document.templates?.find((item) => item.id === op.templateId);
+      if (!template3) throw new Error(`\u6A21\u677F\u4E0D\u5B58\u5728\uFF1A${op.templateId}`);
       const beforeIds = new Set(document.nodes.map((node2) => node2.id));
-      const group = instantiateTemplate(document, template2, op.x ?? 0, op.y ?? 0, op.title ?? template2.title, void 0, allocateId);
+      const group = instantiateTemplate(document, template3, op.x ?? 0, op.y ?? 0, op.title ?? template3.title, void 0, allocateId);
       const reserved = op.groupClientId ? idMap.get(op.groupClientId) : void 0;
       if (reserved) {
         const old = group.id;
@@ -9560,12 +9886,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "instantiate_template") {
-      const template2 = doc.templates?.find((item) => item.id === op.templateId);
-      if (!template2) {
+      const template3 = doc.templates?.find((item) => item.id === op.templateId);
+      if (!template3) {
         errors.push(issue("error", "unknown_ref", `\u6A21\u677F\u4E0D\u5B58\u5728\uFF1A${op.templateId}`, `${path}.templateId`));
         continue;
       }
-      const group = instantiateTemplate(doc, template2, op.x ?? 0, op.y ?? 0, op.title ?? template2.title);
+      const group = instantiateTemplate(doc, template3, op.x ?? 0, op.y ?? 0, op.title ?? template3.title);
       if (op.groupClientId) {
         if (idMap.has(op.groupClientId) || doc.nodes.some((node2) => node2.id === op.groupClientId) || edgeIds.has(op.groupClientId)) {
           errors.push(issue("error", "duplicate_client_id", `\u4E34\u65F6 ID \u91CD\u590D\uFF1A${op.groupClientId}`, `${path}.groupClientId`));
@@ -9632,8 +9958,8 @@ function validateDocument(input, options = {}) {
   const doc = structuredClone(input);
   if (options.ops && options.ops.length > 60) errors.push(issue("error", "ops_limit", "\u5355\u6B21\u8865\u4E01\u6700\u591A\u5305\u542B 60 \u4E2A\u64CD\u4F5C", "ops"));
   if (options.ops?.length) {
-    const parsed2 = z15.array(documentPatchSchema).safeParse(options.ops.slice(0, 60));
-    if (!parsed2.success) errors.push(issue("error", "invalid_op", `\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z15.prettifyError(parsed2.error)}`, "ops"));
+    const parsed2 = z16.array(documentPatchSchema).safeParse(options.ops.slice(0, 60));
+    if (!parsed2.success) errors.push(issue("error", "invalid_op", `\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z16.prettifyError(parsed2.error)}`, "ops"));
     else applyPreviewOps(doc, parsed2.data, errors, new Set(input.nodes.filter((node2) => node2.kind === "board").map((node2) => node2.id)));
   }
   const nodesById = /* @__PURE__ */ new Map();
@@ -9806,7 +10132,7 @@ function validateDocument(input, options = {}) {
     errors.push(...nested.errors.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
     warnings.push(...nested.warnings.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
   };
-  for (const [index, template2] of (doc.templates ?? []).entries()) validateNestedGraph(template2, `templates[${index}]`);
+  for (const [index, template3] of (doc.templates ?? []).entries()) validateNestedGraph(template3, `templates[${index}]`);
   for (const [index, snapshot3] of (doc.snapshots ?? []).entries()) validateNestedGraph(snapshot3, `snapshots[${index}]`);
   const healthScore = Math.max(0, Math.min(100, 100 - errors.length * 10 - warnings.length * 3));
   return { ok: errors.length === 0, errors, warnings, healthScore };
@@ -10629,94 +10955,94 @@ function pruneHostState(state) {
 }
 
 // packages/flowspace/src/host/storage.ts
-import { z as z16 } from "zod";
+import { z as z17 } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
-var variableRecordSchema = z16.object({
-  id: z16.string(),
-  key: z16.string(),
-  name: z16.string(),
-  scope: z16.enum(VARIABLE_SCOPES),
-  type: z16.enum(VARIABLE_TYPES),
-  runId: z16.string().optional(),
-  lane: z16.string().optional(),
-  version: z16.number().int().nonnegative(),
-  value: z16.json(),
-  history: z16.array(
-    z16.object({
-      id: z16.string(),
-      writer: z16.string(),
-      at: z16.number(),
-      version: z16.number().int().positive(),
-      from: z16.json(),
-      to: z16.json(),
-      runId: z16.string().optional(),
-      stepId: z16.string().optional()
+var variableRecordSchema = z17.object({
+  id: z17.string(),
+  key: z17.string(),
+  name: z17.string(),
+  scope: z17.enum(VARIABLE_SCOPES),
+  type: z17.enum(VARIABLE_TYPES),
+  runId: z17.string().optional(),
+  lane: z17.string().optional(),
+  version: z17.number().int().nonnegative(),
+  value: z17.json(),
+  history: z17.array(
+    z17.object({
+      id: z17.string(),
+      writer: z17.string(),
+      at: z17.number(),
+      version: z17.number().int().positive(),
+      from: z17.json(),
+      to: z17.json(),
+      runId: z17.string().optional(),
+      stepId: z17.string().optional()
     })
   )
 });
-var assetId = z16.string().trim().min(1);
-var teamModelSchema = z16.object({
+var assetId = z17.string().trim().min(1);
+var teamModelSchema = z17.object({
   provider: assetId,
   model: assetId,
   reasoningEffort: assetId.optional()
 });
-var saveRoleSchema = z16.object({
+var saveRoleSchema = z17.object({
   id: assetId,
   title: assetId,
-  description: z16.string(),
-  persona: z16.string(),
+  description: z17.string(),
+  persona: z17.string(),
   model: teamModelSchema,
-  revision: z16.number().int().nonnegative()
+  revision: z17.number().int().nonnegative()
 });
 var maxTeamSlots = 8;
-var saveTeamSchema = z16.object({
+var saveTeamSchema = z17.object({
   id: assetId,
   title: assetId,
-  lead: z16.object({ persona: z16.string(), model: teamModelSchema }),
-  slots: z16.array(z16.object({
-    slotId: z16.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
+  lead: z17.object({ persona: z17.string(), model: teamModelSchema }),
+  slots: z17.array(z17.object({
+    slotId: z17.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
     roleId: assetId,
     label: assetId,
     model: teamModelSchema.optional(),
-    maxInstances: z16.number().int().positive().optional(),
+    maxInstances: z17.number().int().positive().optional(),
     nodeId: assetId.optional()
   })).min(1).max(maxTeamSlots),
-  norms: z16.string(),
-  revision: z16.number().int().nonnegative()
+  norms: z17.string(),
+  revision: z17.number().int().nonnegative()
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
   path: ["slots"],
   message: "Slot names must be unique"
 });
 var revisionFields = {
-  revision: z16.number().int().positive(),
-  archived: z16.boolean().optional()
+  revision: z17.number().int().positive(),
+  archived: z17.boolean().optional()
 };
 var roleDefinitionSchema = saveRoleSchema.extend(revisionFields);
 var teamBlueprintSchema = saveTeamSchema.safeExtend(revisionFields);
-var archiveTeamAssetSchema = z16.object({
+var archiveTeamAssetSchema = z17.object({
   id: assetId,
   revision: revisionFields.revision
 });
-var teamReferenceSchema = z16.object({
+var teamReferenceSchema = z17.object({
   teamId: assetId,
   revision: revisionFields.revision.optional()
 });
-var teamDependenciesSchema = z16.object({
-  teams: z16.array(teamBlueprintSchema),
-  roles: z16.array(roleDefinitionSchema)
+var teamDependenciesSchema = z17.object({
+  teams: z17.array(teamBlueprintSchema),
+  roles: z17.array(roleDefinitionSchema)
 }).refine(
   ({ teams, roles }) => new Set(teams.map((team) => team.id)).size === teams.length && new Set(roles.map((role) => role.id)).size === roles.length,
   "Team dependency IDs must be unique"
 );
-var teamModelReplacementSchema = z16.array(z16.object({ from: teamModelSchema, to: teamModelSchema }));
-var teamSessionSchema = z16.object({
+var teamModelReplacementSchema = z17.array(z17.object({ from: teamModelSchema, to: teamModelSchema }));
+var teamSessionSchema = z17.object({
   leadSessionId: assetId,
   nodeId: assetId,
-  roster: z16.object({
+  roster: z17.object({
     team: teamBlueprintSchema,
-    roles: z16.array(roleDefinitionSchema)
+    roles: z17.array(roleDefinitionSchema)
   }),
-  delegations: z16.array(z16.object({
+  delegations: z17.array(z17.object({
     sessionId: assetId,
     slotId: assetId,
     roleId: assetId,
@@ -10726,90 +11052,90 @@ var teamSessionSchema = z16.object({
     nodeId: assetId.optional()
   })),
   /** Subagents the session already had when it became a team; they stay plain subagents. */
-  priorChildren: z16.array(assetId).optional(),
+  priorChildren: z17.array(assetId).optional(),
   /** The node lost its roles: the session is a plain agent again, its member record kept. */
-  released: z16.boolean().optional()
+  released: z17.boolean().optional()
 });
-var groupPort = z16.object({
-  id: z16.string(),
-  portId: z16.string().optional(),
-  kind: z16.enum(["reference", "continuation", "event"]),
-  direction: z16.enum(["in", "out"]),
-  name: z16.string(),
-  nodes: z16.array(z16.string()),
-  hidden: z16.boolean()
+var groupPort = z17.object({
+  id: z17.string(),
+  portId: z17.string().optional(),
+  kind: z17.enum(["reference", "continuation", "event"]),
+  direction: z17.enum(["in", "out"]),
+  name: z17.string(),
+  nodes: z17.array(z17.string()),
+  hidden: z17.boolean()
 });
-var budget = z16.object({
-  tokens: z16.number().int().positive().optional(),
-  seconds: z16.number().positive().optional(),
-  rounds: z16.number().int().positive().optional()
+var budget = z17.object({
+  tokens: z17.number().int().positive().optional(),
+  seconds: z17.number().positive().optional(),
+  rounds: z17.number().int().positive().optional()
 });
-var boardChecklistItem = z16.object({
-  id: z16.string(),
-  text: z16.string().max(BOARD_LIMITS.checklistText),
-  done: z16.boolean()
+var boardChecklistItem = z17.object({
+  id: z17.string(),
+  text: z17.string().max(BOARD_LIMITS.checklistText),
+  done: z17.boolean()
 });
-var boardCard = z16.object({
-  id: z16.string(),
-  text: z16.string(),
-  description: z16.string().max(BOARD_LIMITS.description).optional(),
-  done: z16.boolean().optional(),
-  priority: z16.enum(BOARD_PRIORITIES).optional(),
-  tags: z16.array(z16.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
-  dueDate: z16.iso.date().optional(),
-  checklist: z16.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
-  comments: z16.array(z16.object({ id: z16.string(), by: z16.string(), text: z16.string(), createdAt: z16.number() })).optional(),
-  author: z16.string().optional(),
-  previousColumnId: z16.string().optional(),
-  createdAt: z16.number().int().nonnegative().optional(),
-  updatedAt: z16.number().int().nonnegative().optional()
+var boardCard = z17.object({
+  id: z17.string(),
+  text: z17.string(),
+  description: z17.string().max(BOARD_LIMITS.description).optional(),
+  done: z17.boolean().optional(),
+  priority: z17.enum(BOARD_PRIORITIES).optional(),
+  tags: z17.array(z17.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
+  dueDate: z17.iso.date().optional(),
+  checklist: z17.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
+  comments: z17.array(z17.object({ id: z17.string(), by: z17.string(), text: z17.string(), createdAt: z17.number() })).optional(),
+  author: z17.string().optional(),
+  previousColumnId: z17.string().optional(),
+  createdAt: z17.number().int().nonnegative().optional(),
+  updatedAt: z17.number().int().nonnegative().optional()
 });
-var boardColumn2 = z16.object({
-  id: z16.string(),
-  name: z16.string(),
-  cards: z16.array(boardCard),
-  role: z16.enum(BOARD_ROLES).optional(),
-  color: z16.enum(BOARD_COLORS).optional(),
-  wipLimit: z16.number().int().positive().max(BOARD_LIMITS.wip).optional(),
-  collapsed: z16.boolean().optional()
+var boardColumn2 = z17.object({
+  id: z17.string(),
+  name: z17.string(),
+  cards: z17.array(boardCard),
+  role: z17.enum(BOARD_ROLES).optional(),
+  color: z17.enum(BOARD_COLORS).optional(),
+  wipLimit: z17.number().int().positive().max(BOARD_LIMITS.wip).optional(),
+  collapsed: z17.boolean().optional()
 });
-var boardSettings = z16.object({
-  view: z16.enum(["board", "list"]).optional(),
-  autoMoveDone: z16.boolean().optional(),
-  showCompleted: z16.boolean().optional(),
-  refScope: z16.enum(BOARD_REF_SCOPES).optional()
+var boardSettings = z17.object({
+  view: z17.enum(["board", "list"]).optional(),
+  autoMoveDone: z17.boolean().optional(),
+  showCompleted: z17.boolean().optional(),
+  refScope: z17.enum(BOARD_REF_SCOPES).optional()
 });
-var windowState = z16.object({
-  x: z16.number().finite(),
-  y: z16.number().finite(),
-  w: z16.number().positive(),
-  h: z16.number().positive(),
-  snap: z16.enum(["left", "right", "max"]).nullable().optional(),
-  z: z16.number().optional()
+var windowState = z17.object({
+  x: z17.number().finite(),
+  y: z17.number().finite(),
+  w: z17.number().positive(),
+  h: z17.number().positive(),
+  snap: z17.enum(["left", "right", "max"]).nullable().optional(),
+  z: z17.number().optional()
 });
-var fanoutPairIds = z16.object({ fanId: assetId, mergeId: assetId });
-var generationRevision = z16.number().int().nonnegative().optional();
-var canvasScope = z16.object({
-  kind: z16.enum(["canvas", "groups", "nodes"]),
-  ids: z16.array(assetId).optional(),
+var fanoutPairIds = z17.object({ fanId: assetId, mergeId: assetId });
+var generationRevision = z17.number().int().nonnegative().optional();
+var canvasScope = z17.object({
+  kind: z17.enum(["canvas", "groups", "nodes"]),
+  ids: z17.array(assetId).optional(),
   canvasId: assetId.optional()
 });
-var canvasLimits = z16.object({
-  maxSpawnDepth: z16.number().int().nonnegative().optional(),
-  maxStartsPerStep: z16.number().int().positive().optional(),
-  maxStartsPerTurn: z16.number().int().positive().optional(),
-  maxTreeRuns: z16.number().int().positive().optional(),
-  maxAutoRetries: z16.number().int().nonnegative().optional(),
-  maxLoopExtensions: z16.number().int().nonnegative().optional(),
-  maxWakeupsPerStep: z16.number().int().positive().optional(),
-  maxWatchRegistrationsPerStep: z16.number().int().positive().optional(),
-  maxWatchDurationSec: z16.number().positive().optional()
+var canvasLimits = z17.object({
+  maxSpawnDepth: z17.number().int().nonnegative().optional(),
+  maxStartsPerStep: z17.number().int().positive().optional(),
+  maxStartsPerTurn: z17.number().int().positive().optional(),
+  maxTreeRuns: z17.number().int().positive().optional(),
+  maxAutoRetries: z17.number().int().nonnegative().optional(),
+  maxLoopExtensions: z17.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z17.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z17.number().int().positive().optional(),
+  maxWatchDurationSec: z17.number().positive().optional()
 });
-var canvasPolicy = z16.object({
+var canvasPolicy = z17.object({
   scope: canvasScope.optional(),
-  humanHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z16.array(z16.enum([
+  humanHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z17.array(z17.enum([
     "inspect",
     "read_doc",
     "validate",
@@ -10825,33 +11151,33 @@ var canvasPolicy = z16.object({
   ])).optional(),
   limits: canvasLimits.optional()
 });
-var agentControlSettings = z16.object({
-  defaultHumanPolicy: z16.enum(["allow", "confirm", "human-only"]).optional(),
-  defaultReleasePolicy: z16.enum(["allow", "confirm", "human-only"]).optional(),
-  proposalDelaySec: z16.number().nonnegative().optional(),
-  autoWakeWatchesOnRestart: z16.boolean().optional(),
+var agentControlSettings = z17.object({
+  defaultHumanPolicy: z17.enum(["allow", "confirm", "human-only"]).optional(),
+  defaultReleasePolicy: z17.enum(["allow", "confirm", "human-only"]).optional(),
+  proposalDelaySec: z17.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z17.boolean().optional(),
   limits: canvasLimits.optional()
 });
-var node = z16.object({
-  canvasRole: z16.enum(["director", "operator"]).optional(),
-  trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(),
+var node = z17.object({
+  canvasRole: z17.enum(["director", "operator"]).optional(),
+  trustTier: z17.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: canvasPolicy.optional(),
-  agentAuthored: z16.boolean().optional(),
-  agentAuthoredApproved: z16.string().optional(),
-  authoredByDirectorNodeId: z16.string().optional(),
-  directorRevision: z16.number().int().nonnegative().optional(),
-  breakpoint: z16.boolean().optional(),
+  agentAuthored: z17.boolean().optional(),
+  agentAuthoredApproved: z17.string().optional(),
+  authoredByDirectorNodeId: z17.string().optional(),
+  directorRevision: z17.number().int().nonnegative().optional(),
+  breakpoint: z17.boolean().optional(),
   budget: budget.optional(),
-  laneBindings: z16.object({
-    provider: z16.string().optional(),
-    model: z16.string().optional(),
-    persona: z16.string().optional(),
-    cwd: z16.string().optional()
+  laneBindings: z17.object({
+    provider: z17.string().optional(),
+    model: z17.string().optional(),
+    persona: z17.string().optional(),
+    cwd: z17.string().optional()
   }).optional(),
-  lanePersona: z16.string().optional(),
-  canvasToolsOnly: z16.boolean().optional(),
-  id: z16.string(),
-  kind: z16.enum([
+  lanePersona: z17.string().optional(),
+  canvasToolsOnly: z17.boolean().optional(),
+  id: z17.string(),
+  kind: z17.enum([
     "agent",
     "note",
     "file",
@@ -10865,108 +11191,108 @@ var node = z16.object({
     "role",
     "flow"
   ]),
-  flowType: z16.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
-  config: z16.record(z16.string(), z16.json()).optional(),
-  configVersion: z16.number().int().nonnegative().optional(),
-  title: z16.string(),
-  x: z16.number().finite(),
-  y: z16.number().finite(),
-  width: z16.number().positive(),
-  height: z16.number().positive(),
-  expanded: z16.boolean(),
-  parentId: z16.string().optional(),
+  flowType: z17.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
+  config: z17.record(z17.string(), z17.json()).optional(),
+  configVersion: z17.number().int().nonnegative().optional(),
+  title: z17.string(),
+  x: z17.number().finite(),
+  y: z17.number().finite(),
+  width: z17.number().positive(),
+  height: z17.number().positive(),
+  expanded: z17.boolean(),
+  parentId: z17.string().optional(),
   fanout: fanoutPairIds.optional(),
   masterOf: assetId.optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
-  itemTitle: z16.string().optional(),
+  itemTitle: z17.string().optional(),
   masterNodeId: assetId.optional(),
-  laneIndex: z16.number().int().nonnegative().optional(),
-  overridden: z16.boolean().optional(),
-  removed: z16.boolean().optional(),
+  laneIndex: z17.number().int().nonnegative().optional(),
+  overridden: z17.boolean().optional(),
+  removed: z17.boolean().optional(),
   generatedRevision: generationRevision,
-  sessionId: z16.string().optional(),
-  workspaceId: z16.string().optional(),
-  cwd: z16.string().optional(),
-  branch: z16.string().optional(),
-  worktreePath: z16.string().optional(),
-  agentPreset: z16.string().optional(),
+  sessionId: z17.string().optional(),
+  workspaceId: z17.string().optional(),
+  cwd: z17.string().optional(),
+  branch: z17.string().optional(),
+  worktreePath: z17.string().optional(),
+  agentPreset: z17.string().optional(),
   teamRef: teamReferenceSchema.optional(),
-  teamConfig: z16.object({
-    persona: z16.string(),
-    norms: z16.string(),
+  teamConfig: z17.object({
+    persona: z17.string(),
+    norms: z17.string(),
     model: teamModelSchema.optional()
   }).optional(),
-  teamLayout: z16.enum(["row", "orbit", "tree"]).optional(),
+  teamLayout: z17.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z16.number().int().positive().max(8).optional(),
-  staffOf: z16.string().optional(),
-  slotId: z16.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
-  planMode: z16.boolean().optional(),
-  customTitle: z16.boolean().optional(),
-  subAgentsExpanded: z16.boolean().optional(),
-  task: z16.string(),
-  draft: z16.string(),
-  continuationPrompt: z16.string().optional(),
-  continuationCollapsed: z16.boolean().optional(),
-  nativeTrigger: z16.enum(["inherit", "enabled", "disabled"]),
-  participation: z16.enum(["global", "manual", "paused", "bypassed"]),
-  text: z16.string(),
-  sourceNodeId: z16.string().optional(),
-  sourceSeq: z16.number().optional(),
-  fixed: z16.boolean(),
-  collapsed: z16.boolean(),
-  lastSubmittedTask: z16.string().optional(),
-  tab: z16.enum(["task", "conversation", "execution", "crew"]).optional(),
-  pinned: z16.boolean().optional(),
-  roleLabel: z16.string().optional(),
-  rerun: z16.enum(["change", "update", "always"]).optional(),
-  color: z16.enum(["violet", "teal", "blue", "amber"]).optional(),
-  ports: z16.array(groupPort).optional(),
-  templateId: z16.string().optional(),
-  templateRevision: z16.number().int().positive().optional(),
-  templateSlotId: z16.string().optional(),
-  titleKey: z16.string().optional(),
+  maxInstances: z17.number().int().positive().max(8).optional(),
+  staffOf: z17.string().optional(),
+  slotId: z17.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
+  planMode: z17.boolean().optional(),
+  customTitle: z17.boolean().optional(),
+  subAgentsExpanded: z17.boolean().optional(),
+  task: z17.string(),
+  draft: z17.string(),
+  continuationPrompt: z17.string().optional(),
+  continuationCollapsed: z17.boolean().optional(),
+  nativeTrigger: z17.enum(["inherit", "enabled", "disabled"]),
+  participation: z17.enum(["global", "manual", "paused", "bypassed"]),
+  text: z17.string(),
+  sourceNodeId: z17.string().optional(),
+  sourceSeq: z17.number().optional(),
+  fixed: z17.boolean(),
+  collapsed: z17.boolean(),
+  lastSubmittedTask: z17.string().optional(),
+  tab: z17.enum(["task", "conversation", "execution", "crew"]).optional(),
+  pinned: z17.boolean().optional(),
+  roleLabel: z17.string().optional(),
+  rerun: z17.enum(["change", "update", "always"]).optional(),
+  color: z17.enum(["violet", "teal", "blue", "amber"]).optional(),
+  ports: z17.array(groupPort).optional(),
+  templateId: z17.string().optional(),
+  templateRevision: z17.number().int().positive().optional(),
+  templateSlotId: z17.string().optional(),
+  titleKey: z17.string().optional(),
   window: windowState.nullable().optional(),
-  columns: z16.array(boardColumn2).optional(),
+  columns: z17.array(boardColumn2).optional(),
   boardSettings: boardSettings.optional(),
-  items: z16.array(z16.string()).optional(),
-  selectedItems: z16.array(z16.string()).optional(),
-  nudge: z16.object({
-    by: z16.string(),
-    origX: z16.number().finite().optional(),
-    origY: z16.number().finite().optional(),
-    origW: z16.number().positive().optional(),
-    origH: z16.number().positive().optional()
+  items: z17.array(z17.string()).optional(),
+  selectedItems: z17.array(z17.string()).optional(),
+  nudge: z17.object({
+    by: z17.string(),
+    origX: z17.number().finite().optional(),
+    origY: z17.number().finite().optional(),
+    origW: z17.number().positive().optional(),
+    origH: z17.number().positive().optional()
   }).optional(),
-  gitTab: z16.enum(["changes", "history", "branches"]).optional(),
-  gitCommitOid: z16.string().optional(),
-  changesSessionId: z16.string().optional(),
-  changesSeq: z16.number().optional(),
-  changesTurn: z16.number().optional(),
-  terminalSessionId: z16.string().optional(),
-  terminalId: z16.string().optional()
+  gitTab: z17.enum(["changes", "history", "branches"]).optional(),
+  gitCommitOid: z17.string().optional(),
+  changesSessionId: z17.string().optional(),
+  changesSeq: z17.number().optional(),
+  changesTurn: z17.number().optional(),
+  terminalSessionId: z17.string().optional(),
+  terminalId: z17.string().optional()
 });
-var waypoint = z16.object({
-  x: z16.number().finite(),
-  y: z16.number().finite()
+var waypoint = z17.object({
+  x: z17.number().finite(),
+  y: z17.number().finite()
 });
-var spill = z16.object({
-  locator: z16.string().min(1),
-  preview: z16.string(),
-  bytes: z16.number().int().nonnegative()
+var spill = z17.object({
+  locator: z17.string().min(1),
+  preview: z17.string(),
+  bytes: z17.number().int().nonnegative()
 });
-var contentItem = z16.object({
-  key: z16.string().min(1),
-  value: z16.json().optional(),
+var contentItem = z17.object({
+  key: z17.string().min(1),
+  value: z17.json().optional(),
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
-var flowContentSchema = z16.object({
-  dataType: z16.enum(["text", "record", "list", "signal", "file"]),
-  value: z16.json().optional(),
-  items: z16.array(contentItem).optional(),
-  originalCount: z16.number().int().nonnegative().optional(),
+var flowContentSchema = z17.object({
+  dataType: z17.enum(["text", "record", "list", "signal", "file"]),
+  value: z17.json().optional(),
+  items: z17.array(contentItem).optional(),
+  originalCount: z17.number().int().nonnegative().optional(),
   spill: spill.optional()
 }).superRefine((content, ctx) => {
   if (content.dataType === "list") {
@@ -10984,209 +11310,209 @@ var flowContentSchema = z16.object({
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
-var edge = z16.object({
-  id: z16.string(),
-  source: z16.string(),
-  target: z16.string(),
+var edge = z17.object({
+  id: z17.string(),
+  source: z17.string(),
+  target: z17.string(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
-  sourcePort: z16.string().optional(),
-  targetPort: z16.string().optional(),
-  emitMode: z16.enum(["stream", "end"]).optional(),
-  permission: z16.enum(["read", "advance", "edit"]).optional(),
-  ask: z16.boolean().optional(),
-  delivery: z16.object({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(),
-  logic: z16.object({
-    negate: z16.boolean().optional(),
-    fromRound: z16.number().int().nonnegative().optional(),
-    maxTimes: z16.number().int().nonnegative().optional(),
-    delayMs: z16.number().int().nonnegative().optional()
+  sourcePort: z17.string().optional(),
+  targetPort: z17.string().optional(),
+  emitMode: z17.enum(["stream", "end"]).optional(),
+  permission: z17.enum(["read", "advance", "edit"]).optional(),
+  ask: z17.boolean().optional(),
+  delivery: z17.object({ mode: z17.enum(["lines", "paragraph", "list"]), columnId: z17.string().optional() }).optional(),
+  logic: z17.object({
+    negate: z17.boolean().optional(),
+    fromRound: z17.number().int().nonnegative().optional(),
+    maxTimes: z17.number().int().nonnegative().optional(),
+    delayMs: z17.number().int().nonnegative().optional()
   }).optional(),
-  kind: z16.enum(["reference", "continuation", "event"]),
-  event: z16.object({
-    mode: z16.enum(["end", "change", "continuous"]),
-    kinds: z16.array(z16.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-    reasons: z16.array(z16.string()).optional(),
-    cooldownMs: z16.number().int().nonnegative().optional(),
-    maxTimes: z16.number().int().positive().optional(),
-    full: z16.boolean().optional()
+  kind: z17.enum(["reference", "continuation", "event"]),
+  event: z17.object({
+    mode: z17.enum(["end", "change", "continuous"]),
+    kinds: z17.array(z17.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+    reasons: z17.array(z17.string()).optional(),
+    cooldownMs: z17.number().int().nonnegative().optional(),
+    maxTimes: z17.number().int().positive().optional(),
+    full: z17.boolean().optional()
   }).optional(),
-  mode: z16.enum(["conclusion", "session", "fork"]),
-  trigger: z16.enum(["off", "auto", "confirm"]),
-  maxRounds: z16.number().int().positive(),
-  always: z16.boolean(),
-  sentVersion: z16.string().optional(),
-  currentVersion: z16.string().optional(),
-  sourceItemKey: z16.string().optional(),
-  snapshotTitle: z16.string().optional(),
-  snapshotText: z16.string().optional(),
+  mode: z17.enum(["conclusion", "session", "fork"]),
+  trigger: z17.enum(["off", "auto", "confirm"]),
+  maxRounds: z17.number().int().positive(),
+  always: z17.boolean(),
+  sentVersion: z17.string().optional(),
+  currentVersion: z17.string().optional(),
+  sourceItemKey: z17.string().optional(),
+  snapshotTitle: z17.string().optional(),
+  snapshotText: z17.string().optional(),
   snapshotContent: flowContentSchema.optional(),
-  originMode: z16.enum(["conclusion", "session", "fork"]).optional(),
-  waypoints: z16.array(waypoint).optional(),
-  placedCapsules: z16.array(z16.string()).optional(),
-  agentReleasePolicy: z16.object({
-    mode: z16.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z16.array(z16.string()).optional()
+  originMode: z17.enum(["conclusion", "session", "fork"]).optional(),
+  waypoints: z17.array(waypoint).optional(),
+  placedCapsules: z17.array(z17.string()).optional(),
+  agentReleasePolicy: z17.object({
+    mode: z17.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z17.array(z17.string()).optional()
   }).optional(),
-  authoredByDirectorNodeId: z16.string().optional(),
-  directorRevision: z16.number().int().nonnegative().optional()
+  authoredByDirectorNodeId: z17.string().optional(),
+  directorRevision: z17.number().int().nonnegative().optional()
 });
-var workflowTemplateSchema = z16.object({
-  id: z16.string(),
+var workflowTemplateSchema = z17.object({
+  id: z17.string(),
   fanout: fanoutPairIds.optional(),
-  title: z16.string(),
-  description: z16.string(),
-  revision: z16.number().int().positive(),
-  builtin: z16.boolean().optional(),
-  color: z16.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z16.number().positive(),
-  h: z16.number().positive(),
-  nodes: z16.array(node),
-  edges: z16.array(edge),
-  ports: z16.array(groupPort)
+  title: z17.string(),
+  description: z17.string(),
+  revision: z17.number().int().positive(),
+  builtin: z17.boolean().optional(),
+  color: z17.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z17.number().positive(),
+  h: z17.number().positive(),
+  nodes: z17.array(node),
+  edges: z17.array(edge),
+  ports: z17.array(groupPort)
 });
-var canvasSnapshotSchema = z16.object({
-  id: z16.string(),
-  title: z16.string(),
-  createdAt: z16.number(),
-  nodes: z16.array(node),
-  edges: z16.array(edge),
-  viewport: z16.object({
-    x: z16.number(),
-    y: z16.number(),
-    zoom: z16.number().positive()
+var canvasSnapshotSchema = z17.object({
+  id: z17.string(),
+  title: z17.string(),
+  createdAt: z17.number(),
+  nodes: z17.array(node),
+  edges: z17.array(edge),
+  viewport: z17.object({
+    x: z17.number(),
+    y: z17.number(),
+    zoom: z17.number().positive()
   }),
-  summary: z16.object({
-    drafts: z16.number(),
-    stopping: z16.number(),
-    awaiting: z16.number(),
-    queued: z16.number(),
-    recentOutputs: z16.array(
-      z16.object({
-        title: z16.string(),
-        snippet: z16.string()
+  summary: z17.object({
+    drafts: z17.number(),
+    stopping: z17.number(),
+    awaiting: z17.number(),
+    queued: z17.number(),
+    recentOutputs: z17.array(
+      z17.object({
+        title: z17.string(),
+        snippet: z17.string()
       })
     )
   }).optional()
 });
-var documentSchema = z16.object({
-  containerRevision: z16.number().int().nonnegative().optional(),
-  version: z16.literal(1),
-  docRevision: z16.number().int().nonnegative().optional(),
-  directorRevision: z16.number().int().nonnegative().optional(),
+var documentSchema = z17.object({
+  containerRevision: z17.number().int().nonnegative().optional(),
+  version: z17.literal(1),
+  docRevision: z17.number().int().nonnegative().optional(),
+  directorRevision: z17.number().int().nonnegative().optional(),
   generationRevision,
-  id: z16.literal("main"),
-  title: z16.string(),
-  nodes: z16.array(node),
-  edges: z16.array(edge),
-  viewport: z16.object({
-    x: z16.number(),
-    y: z16.number(),
-    zoom: z16.number().positive()
+  id: z17.literal("main"),
+  title: z17.string(),
+  nodes: z17.array(node),
+  edges: z17.array(edge),
+  viewport: z17.object({
+    x: z17.number(),
+    y: z17.number(),
+    zoom: z17.number().positive()
   }),
-  settings: z16.object({
-    nativeChatTriggers: z16.boolean(),
-    reducedMotion: z16.boolean(),
-    automaticTriggers: z16.boolean().optional(),
+  settings: z17.object({
+    nativeChatTriggers: z17.boolean(),
+    reducedMotion: z17.boolean(),
+    automaticTriggers: z17.boolean().optional(),
     budget: budget.optional(),
-    triggerGuards: z16.object({
-      cooldownSec: z16.number().nonnegative().optional(),
-      dailyLimit: z16.number().int().positive().optional(),
-      busy: z16.enum(["skip", "queue", "interrupt"]).optional()
+    triggerGuards: z17.object({
+      cooldownSec: z17.number().nonnegative().optional(),
+      dailyLimit: z17.number().int().positive().optional(),
+      busy: z17.enum(["skip", "queue", "interrupt"]).optional()
     }).optional(),
-    listLimit: z16.number().int().positive().optional(),
+    listLimit: z17.number().int().positive().optional(),
     agentControl: agentControlSettings.optional()
   }),
-  prefs: z16.object({
-    theme: z16.enum(["dark", "light", "auto"]).optional(),
-    wheel: z16.enum(["zoom", "pan"]).optional(),
-    wireRouting: z16.enum(["avoid", "overlap"]).optional(),
-    snap: z16.boolean().optional(),
-    filter: z16.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-    hiddenWorkspaces: z16.array(z16.string()).optional(),
-    showBranches: z16.boolean().optional(),
-    showWorktrees: z16.boolean().optional()
+  prefs: z17.object({
+    theme: z17.enum(["dark", "light", "auto"]).optional(),
+    wheel: z17.enum(["zoom", "pan"]).optional(),
+    wireRouting: z17.enum(["avoid", "overlap"]).optional(),
+    snap: z17.boolean().optional(),
+    filter: z17.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+    hiddenWorkspaces: z17.array(z17.string()).optional(),
+    showBranches: z17.boolean().optional(),
+    showWorktrees: z17.boolean().optional()
   }).optional(),
-  templates: z16.array(workflowTemplateSchema).optional(),
-  snapshots: z16.array(canvasSnapshotSchema).optional()
+  templates: z17.array(workflowTemplateSchema).optional(),
+  snapshots: z17.array(canvasSnapshotSchema).optional()
 });
-var directorElementStatus = z16.enum(["applied", "reverted", "superseded", "user_modified"]);
-var directorBatchSummary = z16.object({
-  id: z16.string(),
-  at: z16.number(),
-  actorNodeId: z16.string(),
-  actorSessionId: z16.string(),
-  runId: z16.string().optional(),
-  stepId: z16.string().optional(),
-  kind: z16.enum(["apply", "revert"]),
-  revertOf: z16.string().optional(),
-  turnKey: z16.string(),
-  baseDocRevision: z16.number().int().nonnegative(),
-  resultDirectorRevision: z16.number().int().nonnegative(),
-  summary: z16.string(),
-  reason: z16.string().optional(),
-  opsCount: z16.number().int().nonnegative(),
-  createdNodeIds: z16.array(z16.string()),
-  updatedNodeIds: z16.array(z16.string()),
-  deletedNodeIds: z16.array(z16.string()),
-  createdEdgeIds: z16.array(z16.string()),
-  updatedEdgeIds: z16.array(z16.string()),
-  deletedEdgeIds: z16.array(z16.string()),
-  elementStatuses: z16.record(z16.string(), directorElementStatus),
-  revertedAt: z16.number().optional(),
-  revertedBy: z16.string().optional()
+var directorElementStatus = z17.enum(["applied", "reverted", "superseded", "user_modified"]);
+var directorBatchSummary = z17.object({
+  id: z17.string(),
+  at: z17.number(),
+  actorNodeId: z17.string(),
+  actorSessionId: z17.string(),
+  runId: z17.string().optional(),
+  stepId: z17.string().optional(),
+  kind: z17.enum(["apply", "revert"]),
+  revertOf: z17.string().optional(),
+  turnKey: z17.string(),
+  baseDocRevision: z17.number().int().nonnegative(),
+  resultDirectorRevision: z17.number().int().nonnegative(),
+  summary: z17.string(),
+  reason: z17.string().optional(),
+  opsCount: z17.number().int().nonnegative(),
+  createdNodeIds: z17.array(z17.string()),
+  updatedNodeIds: z17.array(z17.string()),
+  deletedNodeIds: z17.array(z17.string()),
+  createdEdgeIds: z17.array(z17.string()),
+  updatedEdgeIds: z17.array(z17.string()),
+  deletedEdgeIds: z17.array(z17.string()),
+  elementStatuses: z17.record(z17.string(), directorElementStatus),
+  revertedAt: z17.number().optional(),
+  revertedBy: z17.string().optional()
 });
 var directorBatchSchema = directorBatchSummary.extend({
-  beforeNodes: z16.array(node),
-  beforeEdges: z16.array(edge),
-  afterNodes: z16.array(node),
-  afterEdges: z16.array(edge)
+  beforeNodes: z17.array(node),
+  beforeEdges: z17.array(edge),
+  afterNodes: z17.array(node),
+  afterEdges: z17.array(edge)
 });
-var controlAuditSchema = z16.object({
-  id: z16.string(),
-  at: z16.number(),
-  actorNodeId: z16.string(),
-  actorSessionId: z16.string(),
-  actorRole: z16.enum(["director", "operator"]),
-  runId: z16.string().optional(),
-  stepId: z16.string().optional(),
-  turn: z16.number().int().nonnegative().optional(),
-  tool: z16.string(),
-  targetIds: z16.array(z16.string()),
-  summary: z16.string(),
-  approved: z16.boolean().optional(),
-  ok: z16.boolean(),
-  error: z16.string().optional()
+var controlAuditSchema = z17.object({
+  id: z17.string(),
+  at: z17.number(),
+  actorNodeId: z17.string(),
+  actorSessionId: z17.string(),
+  actorRole: z17.enum(["director", "operator"]),
+  runId: z17.string().optional(),
+  stepId: z17.string().optional(),
+  turn: z17.number().int().nonnegative().optional(),
+  tool: z17.string(),
+  targetIds: z17.array(z17.string()),
+  summary: z17.string(),
+  approved: z17.boolean().optional(),
+  ok: z17.boolean(),
+  error: z17.string().optional()
 });
-var watchRecordSchema = z16.object({
-  id: z16.string(),
-  watcherRunId: z16.string(),
-  watcherStepId: z16.string(),
-  watcherNodeId: z16.string(),
-  watcherSessionId: z16.string(),
-  targetRunIds: z16.array(z16.string()),
-  mode: z16.enum(["any", "all"]),
-  terminalEvents: z16.array(z16.string()),
-  edgeEvents: z16.array(z16.enum(["human_waiting", "security_waiting", "paused"])),
-  cursors: z16.record(z16.string(), z16.object({
-    stateSeq: z16.number().int().nonnegative(),
-    seenPendingKeys: z16.array(z16.string())
+var watchRecordSchema = z17.object({
+  id: z17.string(),
+  watcherRunId: z17.string(),
+  watcherStepId: z17.string(),
+  watcherNodeId: z17.string(),
+  watcherSessionId: z17.string(),
+  targetRunIds: z17.array(z17.string()),
+  mode: z17.enum(["any", "all"]),
+  terminalEvents: z17.array(z17.string()),
+  edgeEvents: z17.array(z17.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z17.record(z17.string(), z17.object({
+    stateSeq: z17.number().int().nonnegative(),
+    seenPendingKeys: z17.array(z17.string())
   })),
-  state: z16.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
-  createdAt: z16.number(),
-  deadlineAt: z16.number(),
-  triggeredAt: z16.number().optional(),
-  triggerPayload: z16.string().optional(),
-  deliveryAttempt: z16.number().int().nonnegative(),
-  wakeupRequestId: z16.string().optional(),
-  idempotencyScopeKey: z16.string().optional()
+  state: z17.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z17.number(),
+  deadlineAt: z17.number(),
+  triggeredAt: z17.number().optional(),
+  triggerPayload: z17.string().optional(),
+  deliveryAttempt: z17.number().int().nonnegative(),
+  wakeupRequestId: z17.string().optional(),
+  idempotencyScopeKey: z17.string().optional()
 });
-var containerEntrySchema = z16.discriminatedUnion("kind", [
-  z16.object({ kind: z16.literal("board"), columnId: z16.string(), beforeId: z16.string().optional(), card: boardCard }),
-  z16.object({ kind: z16.literal("note"), text: z16.string() }),
-  z16.object({ kind: z16.literal("file"), text: z16.string(), path: z16.string(), cwd: z16.string() })
+var containerEntrySchema = z17.discriminatedUnion("kind", [
+  z17.object({ kind: z17.literal("board"), columnId: z17.string(), beforeId: z17.string().optional(), card: boardCard }),
+  z17.object({ kind: z17.literal("note"), text: z17.string() }),
+  z17.object({ kind: z17.literal("file"), text: z17.string(), path: z17.string(), cwd: z17.string() })
 ]).nullable();
 var flowspaceDomain = defineDomain({
   name: "flowspace",
@@ -11194,7 +11520,7 @@ var flowspaceDomain = defineDomain({
   tables: {
     documents: domainTable(documentSchema),
     runs: domainTable(
-      z16.custom(
+      z17.custom(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v
       ).transform((run) => {
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
@@ -11207,40 +11533,40 @@ var flowspaceDomain = defineDomain({
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
     variables: domainTable(variableRecordSchema),
-    play_counters: domainTable(z16.object({ next: z16.number().int().nonnegative(), lastStep: z16.string(), index: z16.number().int().nonnegative() })),
-    arena_results: domainTable(z16.object({ id: z16.string(), runId: z16.string(), tag: z16.string(), model: teamModelSchema, won: z16.boolean() })),
-    triggers: domainTable(z16.object({
-      id: z16.string(),
-      nextAt: z16.number().optional(),
-      lastAt: z16.number().optional(),
-      hits: z16.number(),
-      missed: z16.number(),
-      day: z16.string().optional(),
-      configKey: z16.string().optional(),
-      queued: z16.array(z16.custom()).optional(),
-      observed: z16.record(z16.string(), z16.string()).optional()
+    play_counters: domainTable(z17.object({ next: z17.number().int().nonnegative(), lastStep: z17.string(), index: z17.number().int().nonnegative() })),
+    arena_results: domainTable(z17.object({ id: z17.string(), runId: z17.string(), tag: z17.string(), model: teamModelSchema, won: z17.boolean() })),
+    triggers: domainTable(z17.object({
+      id: z17.string(),
+      nextAt: z17.number().optional(),
+      lastAt: z17.number().optional(),
+      hits: z17.number(),
+      missed: z17.number(),
+      day: z17.string().optional(),
+      configKey: z17.string().optional(),
+      queued: z17.array(z17.custom()).optional(),
+      observed: z17.record(z17.string(), z17.string()).optional()
     })),
     content_spills: domainTable(spill.extend({
-      encoding: z16.enum(["text", "json"]),
-      retrievalHint: z16.string()
+      encoding: z17.enum(["text", "json"]),
+      retrievalHint: z17.string()
     })),
-    container_changes: domainTable(z16.object({
-      id: z16.string(),
-      nodeId: z16.string(),
-      itemId: z16.string().optional(),
-      edgeId: z16.string().optional(),
-      sessionId: z16.string().optional(),
-      runId: z16.string().optional(),
-      stepId: z16.string().optional(),
-      by: z16.string(),
-      at: z16.number(),
-      revision: z16.number().int().positive(),
+    container_changes: domainTable(z17.object({
+      id: z17.string(),
+      nodeId: z17.string(),
+      itemId: z17.string().optional(),
+      edgeId: z17.string().optional(),
+      sessionId: z17.string().optional(),
+      runId: z17.string().optional(),
+      stepId: z17.string().optional(),
+      by: z17.string(),
+      at: z17.number(),
+      revision: z17.number().int().positive(),
       before: containerEntrySchema,
       after: containerEntrySchema,
-      beforeVersion: z16.string(),
-      afterVersion: z16.string(),
-      pending: z16.boolean().optional(),
-      revertedBy: z16.string().optional()
+      beforeVersion: z17.string(),
+      afterVersion: z17.string(),
+      pending: z17.boolean().optional(),
+      revertedBy: z17.string().optional()
     })),
     director_batches: domainTable(directorBatchSchema),
     control_audit: domainTable(controlAuditSchema),
@@ -11278,7 +11604,7 @@ function checkGraph(graph) {
     if (n.config && version < descriptor.version && descriptor.migrate)
       config = descriptor.migrate(n.config, version);
     const parsed2 = descriptor.configSchema.safeParse(config);
-    if (!parsed2.success) throw new Error(`${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z16.prettifyError(parsed2.error)}\uFF09`);
+    if (!parsed2.success) throw new Error(`${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z17.prettifyError(parsed2.error)}\uFF09`);
     n.config = parsed2.data;
     n.configVersion = descriptor.version;
   }
@@ -11319,7 +11645,7 @@ function checkGraph(graph) {
 }
 function checkDocument(doc) {
   checkGraph(doc);
-  for (const template2 of doc.templates ?? []) checkGraph(template2);
+  for (const template3 of doc.templates ?? []) checkGraph(template3);
   for (const snapshot3 of doc.snapshots ?? []) checkGraph(snapshot3);
   const ids = new Set(doc.nodes.map((n) => n.id));
   if (ids.size !== doc.nodes.length) throw new Error("\u8282\u70B9\u8EAB\u4EFD\u91CD\u590D");
@@ -11839,16 +12165,16 @@ var DocumentService = class {
       if (!!request.document === !!request.template) {
         throw new Error("Choose one canvas or workflow template to import.");
       }
-      const template2 = request.template && workflowTemplateSchema.parse(request.template);
+      const template3 = request.template && workflowTemplateSchema.parse(request.template);
       const next = request.document ? documentSchema.parse(sanitizeDocumentForWire(request.document)) : structuredClone(state.doc);
-      if (template2) {
-        if (next.templates?.some((existing) => existing.id === template2.id)) {
-          template2.id = uid();
+      if (template3) {
+        if (next.templates?.some((existing) => existing.id === template3.id)) {
+          template3.id = uid();
         }
-        delete template2.builtin;
-        next.templates = [...next.templates ?? [], template2];
+        delete template3.builtin;
+        next.templates = [...next.templates ?? [], template3];
       }
-      const nodes = template2?.nodes ?? workflowNodes(next);
+      const nodes = template3?.nodes ?? workflowNodes(next);
       if (!request.enableAgentControl) {
         for (const node2 of nodes) {
           delete node2.canvasRole;
@@ -11863,7 +12189,7 @@ var DocumentService = class {
         delete node2.directorRevision;
         if (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") node2.config = { ...node2.config, approved: [] };
       }
-      for (const edge2 of [...next.edges, ...template2?.edges ?? [], ...(next.templates ?? []).flatMap((item) => item.edges)]) {
+      for (const edge2 of [...next.edges, ...template3?.edges ?? [], ...(next.templates ?? []).flatMap((item) => item.edges)]) {
         delete edge2.authoredByDirectorNodeId;
         delete edge2.directorRevision;
       }
@@ -12063,7 +12389,7 @@ var DocumentService = class {
 };
 
 // packages/flowspace/src/host/directorService.ts
-import { z as z17 } from "zod";
+import { z as z18 } from "zod";
 
 // packages/flowspace/src/core/layout.ts
 var GAP = 48;
@@ -12231,31 +12557,31 @@ function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {})
 }
 
 // packages/flowspace/src/host/directorService.ts
-var readArgs = z17.object({
-  section: z17.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
-  groupId: z17.string().optional(),
-  nodeIds: z17.array(z17.string()).optional(),
-  flowTypes: z17.array(z17.string()).optional()
+var readArgs = z18.object({
+  section: z18.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
+  groupId: z18.string().optional(),
+  nodeIds: z18.array(z18.string()).optional(),
+  flowTypes: z18.array(z18.string()).optional()
 });
-var validateArgs = z17.object({ ops: z17.array(z17.unknown()).optional() });
-var presentArgs = z17.object({
-  batchId: z17.string().optional(),
-  nodeIds: z17.array(z17.string()).optional(),
-  groupIds: z17.array(z17.string()).optional(),
-  title: z17.string().min(1),
-  summary: z17.string(),
-  usageHint: z17.string().optional(),
-  steps: z17.array(z17.object({ title: z17.string(), detail: z17.string(), nodeIds: z17.array(z17.string()) })).optional(),
-  canTryRun: z17.boolean().optional(),
-  expandGroups: z17.boolean().optional()
+var validateArgs = z18.object({ ops: z18.array(z18.unknown()).optional() });
+var presentArgs = z18.object({
+  batchId: z18.string().optional(),
+  nodeIds: z18.array(z18.string()).optional(),
+  groupIds: z18.array(z18.string()).optional(),
+  title: z18.string().min(1),
+  summary: z18.string(),
+  usageHint: z18.string().optional(),
+  steps: z18.array(z18.object({ title: z18.string(), detail: z18.string(), nodeIds: z18.array(z18.string()) })).optional(),
+  canTryRun: z18.boolean().optional(),
+  expandGroups: z18.boolean().optional()
 });
-var applyArgs = z17.object({
-  expectedRevision: z17.number().int().nonnegative(),
-  summary: z17.string().min(1),
-  reason: z17.string().optional(),
-  turnKey: z17.string().optional(),
-  layout: z17.object({ mode: z17.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z17.string().optional(), anchorNodeIds: z17.array(z17.string()).optional() }).optional(),
-  ops: z17.array(z17.unknown()).max(60)
+var applyArgs = z18.object({
+  expectedRevision: z18.number().int().nonnegative(),
+  summary: z18.string().min(1),
+  reason: z18.string().optional(),
+  turnKey: z18.string().optional(),
+  layout: z18.object({ mode: z18.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z18.string().optional(), anchorNodeIds: z18.array(z18.string()).optional() }).optional(),
+  ops: z18.array(z18.unknown()).max(60)
 });
 var controlToolParameters = {
   type: "object",
@@ -12269,7 +12595,7 @@ var controlToolParameters = {
 };
 function jsonSchema(schema5) {
   try {
-    return z17.toJSONSchema(schema5);
+    return z18.toJSONSchema(schema5);
   } catch {
     return void 0;
   }
@@ -13297,8 +13623,8 @@ ${preview.content.slice(0, 4e3)}${preview.truncated || preview.content.length > 
 }
 
 // packages/flowspace/src/host/flowEmit.ts
-import { z as z18 } from "zod";
-var emission = z18.strictObject({ items: z18.array(z18.json()) });
+import { z as z19 } from "zod";
+var emission = z19.strictObject({ items: z19.array(z19.json()) });
 function registerFlowEmit(ctx, scheduler) {
   return ctx.tools.register({
     name: "flow_emit",
@@ -13883,11 +14209,11 @@ function parsePorcelainWorktrees(stdout) {
 }
 
 // packages/flowspace/src/host/nodes/judge/ai.ts
-import { z as z19 } from "zod";
-var response = z19.object({
-  branch: z19.string(),
-  reason: z19.string(),
-  confidence: z19.number().min(0).max(1)
+import { z as z20 } from "zod";
+var response = z20.object({
+  branch: z20.string(),
+  reason: z20.string(),
+  confidence: z20.number().min(0).max(1)
 });
 async function aiJudge(llm, config, input, signal) {
   const { provider, model, branches } = config;
@@ -14041,9 +14367,9 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
-import { z as z20 } from "zod";
-var stringValues = z20.record(z20.string(), z20.string());
-var operationRequest = z20.strictObject({ nodeId: z20.string(), values: stringValues.default({}) });
+import { z as z21 } from "zod";
+var stringValues = z21.record(z21.string(), z21.string());
+var operationRequest = z21.strictObject({ nodeId: z21.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -14122,7 +14448,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z20.object({ value: z20.string().min(1) }).parse(JSON.parse(text)).value;
+      return z21.object({ value: z21.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -14400,70 +14726,70 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
 };
 
 // packages/flowspace/src/host/operatorService.ts
-import { z as z21 } from "zod";
-var inspectArgs = z21.object({
-  view: z21.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
-  ids: z21.array(z21.string()).optional(),
-  runId: z21.string().optional(),
-  includeOutputs: z21.boolean().optional(),
-  limit: z21.number().int().positive().max(200).optional()
+import { z as z22 } from "zod";
+var inspectArgs = z22.object({
+  view: z22.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  ids: z22.array(z22.string()).optional(),
+  runId: z22.string().optional(),
+  includeOutputs: z22.boolean().optional(),
+  limit: z22.number().int().positive().max(200).optional()
 });
-var pendingArgs = z21.object({
-  runId: z21.string().optional(),
-  kind: z21.enum(["all", "human", "release", "security"]).optional()
+var pendingArgs = z22.object({
+  runId: z22.string().optional(),
+  kind: z22.enum(["all", "human", "release", "security"]).optional()
 });
-var startArgs = z21.object({
-  kind: z21.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
-  nodeIds: z21.array(z21.string()).optional(),
-  excludeRootIds: z21.array(z21.string()).optional(),
-  triggerNodeId: z21.string().optional(),
-  values: z21.record(z21.string(), z21.unknown()).optional(),
-  triggerValues: z21.record(z21.string(), z21.unknown()).optional(),
-  inputText: z21.string().optional(),
-  idempotencyKey: z21.string().optional(),
-  dryRun: z21.boolean().optional()
+var startArgs = z22.object({
+  kind: z22.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z22.array(z22.string()).optional(),
+  excludeRootIds: z22.array(z22.string()).optional(),
+  triggerNodeId: z22.string().optional(),
+  values: z22.record(z22.string(), z22.unknown()).optional(),
+  triggerValues: z22.record(z22.string(), z22.unknown()).optional(),
+  inputText: z22.string().optional(),
+  idempotencyKey: z22.string().optional(),
+  dryRun: z22.boolean().optional()
 });
-var controlArgs = z21.object({
-  runId: z21.string(),
-  action: z21.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
-  edgeId: z21.string().optional(),
-  nodeId: z21.string().optional(),
-  extraRounds: z21.number().int().positive().optional()
+var controlArgs = z22.object({
+  runId: z22.string(),
+  action: z22.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z22.string().optional(),
+  nodeId: z22.string().optional(),
+  extraRounds: z22.number().int().positive().optional()
 });
-var watchArgs = z21.object({
-  runIds: z21.array(z21.string()).min(1),
-  mode: z21.enum(["any", "all"]).optional(),
-  terminalEvents: z21.array(z21.string()).optional(),
-  edgeEvents: z21.array(z21.enum(["human_waiting", "security_waiting", "paused"])).optional(),
-  timeoutSec: z21.number().positive().optional(),
-  reason: z21.string().optional(),
-  idempotencyKey: z21.string().optional()
+var watchArgs = z22.object({
+  runIds: z22.array(z22.string()).min(1),
+  mode: z22.enum(["any", "all"]).optional(),
+  terminalEvents: z22.array(z22.string()).optional(),
+  edgeEvents: z22.array(z22.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z22.number().positive().optional(),
+  reason: z22.string().optional(),
+  idempotencyKey: z22.string().optional()
 });
-var watchCancelArgs = z21.object({
-  watchId: z21.string().optional(),
-  all: z21.boolean().optional()
+var watchCancelArgs = z22.object({
+  watchId: z22.string().optional(),
+  all: z22.boolean().optional()
 });
-var answerArgs = z21.strictObject({
-  runId: z21.string(),
-  stepId: z21.string(),
-  option: z21.string(),
-  values: z21.record(z21.string(), z21.json()).optional(),
-  rationale: z21.string()
+var answerArgs = z22.strictObject({
+  runId: z22.string(),
+  stepId: z22.string(),
+  option: z22.string(),
+  values: z22.record(z22.string(), z22.json()).optional(),
+  rationale: z22.string()
 });
-var releaseArgs = z21.strictObject({
-  runId: z21.string(),
-  tokenId: z21.string(),
-  accept: z21.boolean(),
-  rationale: z21.string()
+var releaseArgs = z22.strictObject({
+  runId: z22.string(),
+  tokenId: z22.string(),
+  accept: z22.boolean(),
+  rationale: z22.string()
 });
-var boardActionArgs = z21.strictObject({
-  nodeId: z21.string(),
-  action: z21.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z21.string().optional(),
-  expectedVersion: z21.string().optional(),
-  text: z21.string().optional(),
-  columnId: z21.string().optional(),
-  checklistId: z21.string().optional()
+var boardActionArgs = z22.strictObject({
+  nodeId: z22.string(),
+  action: z22.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z22.string().optional(),
+  expectedVersion: z22.string().optional(),
+  text: z22.string().optional(),
+  columnId: z22.string().optional(),
+  checklistId: z22.string().optional()
 });
 function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
@@ -17844,9 +18170,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z22 } from "zod";
+import { z as z23 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z22.object({ slot: z22.string().min(1), task: z22.string().trim().min(1) });
+var inputSchema = z23.object({ slot: z23.string().min(1), task: z23.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -18596,13 +18922,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z23 } from "zod";
-var humanWrite = z23.strictObject({
-  id: z23.string(),
-  runId: z23.string().optional(),
-  lane: z23.string().optional(),
-  expectedVersion: z23.number().int().nonnegative(),
-  value: z23.json().optional()
+import { z as z24 } from "zod";
+var humanWrite = z24.strictObject({
+  id: z24.string(),
+  runId: z24.string().optional(),
+  lane: z24.string().optional(),
+  expectedVersion: z24.number().int().nonnegative(),
+  value: z24.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -18788,12 +19114,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z23.strictObject({ edgeId: z23.string().optional() });
-    const set = z23.strictObject({
-      edgeId: z23.string(),
-      expectedVersion: z23.number().int().nonnegative().optional(),
-      operation: z23.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z23.json()
+    const get = z24.strictObject({ edgeId: z24.string().optional() });
+    const set = z24.strictObject({
+      edgeId: z24.string(),
+      expectedVersion: z24.number().int().nonnegative().optional(),
+      operation: z24.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z24.json()
     });
     ctx.tools.register({
       name: "var_get",

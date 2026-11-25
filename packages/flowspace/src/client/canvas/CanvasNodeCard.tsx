@@ -1,3 +1,4 @@
+import { labelOf } from "../nodes/FlowShell.tsx";
 import {
   useCallback,
   type Dispatch,
@@ -1069,8 +1070,7 @@ export function useNodeCardRenderer({
                         port.role,
                         port.direction,
                         port.id,
-                        port.label ??
-                          (port.labelKey ? t(port.labelKey) : port.id),
+                        labelOf(port),
                       ),
                   )}
                 {node.kind !== "flow" &&

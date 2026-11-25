@@ -4,11 +4,14 @@ import type { PortSpec } from "../../core/nodes/types.ts";
 import type { RunStep } from "../../types.ts";
 import { flowBranchTop } from "../geometry.ts";
 import { Icon } from "../icons.tsx";
-import { t } from "../i18n.ts";
+import { getLanguage, t } from "../i18n.ts";
+import { localizedText } from "../../core/nodes/portTemplates.ts";
 import { CanvasPreviewContext } from "./previewContext.ts";
 import type { NodeViewProps } from "./types.ts";
 
-export const labelOf = (port: PortSpec) => port.label ?? (port.labelKey ? t(port.labelKey) : port.id);
+export const labelOf = (port: PortSpec) => port.label === undefined
+  ? (port.labelKey ? t(port.labelKey) : port.id)
+  : localizedText(port.label, getLanguage());
 const ROW = 32;
 
 export function MissingView({ node }: NodeViewProps) {

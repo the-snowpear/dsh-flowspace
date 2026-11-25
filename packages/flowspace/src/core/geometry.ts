@@ -8,6 +8,7 @@ import { DEFAULT_NODE_FULL_SIZE, groupDescendants, members } from "./document.ts
 import { judges } from "./nodes/judge/index.ts";
 import { DEFAULT_FLOW_SIZE, descriptorOf, portsOf, sizeOf } from "./nodes/registry.ts";
 import { dataMode } from "./nodes/data/descriptors.ts";
+import { localizedText } from "./nodes/portTemplates.ts";
 import { tFor, type Locale } from "./i18n.ts";
 import { bounds, type Box } from "./boxes.ts";
 export { bounds, type Box } from "./boxes.ts";
@@ -302,7 +303,7 @@ export function inferGroupPorts(
             ...(portId ? { portId } : {}),
             kind,
             direction,
-            name: port ? `${targetNode.title} · ${port.label ?? tFor(locale, port.labelKey ?? port.id)}` : targetNode.title,
+            name: port ? `${targetNode.title} · ${port.label === undefined ? tFor(locale, port.labelKey ?? port.id) : localizedText(port.label, locale)}` : targetNode.title,
             nodes: [nodeId],
             hidden: false,
           });
@@ -317,7 +318,7 @@ export function inferGroupPorts(
       .filter(port => port.role !== "event" && port.direction === (node === fan ? "in" : "out"))
       .map((port): GroupPort => ({
         id: `${node.id}:${port.role}:${port.id}`, kind: port.role as GroupPort["kind"], direction: port.direction,
-        portId: port.id, name: port.label ?? (port.labelKey ? tFor(locale, port.labelKey) : node.title),
+        portId: port.id, name: port.label === undefined ? (port.labelKey ? tFor(locale, port.labelKey) : node.title) : localizedText(port.label, locale),
         nodes: [node.id], hidden: false,
       })));
     const realExternal = inferred.filter(port => port.nodes.every(id => {

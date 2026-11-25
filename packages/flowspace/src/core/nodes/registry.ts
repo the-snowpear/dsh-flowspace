@@ -7,6 +7,7 @@ import { assignmentNode, variableNode } from "./variables.ts";
 import { gitExec, terminalExec } from "./operations.ts";
 import { humanNodes, noticeNode, triggerNode } from "./interactions.ts";
 import { randomNode } from "./play.ts";
+import { evalPortTemplates } from "./portTemplates.ts";
 
 export const DEFAULT_FLOW_SIZE: NodeDescriptor["size"] = {
   compact: [256, 96],
@@ -50,7 +51,10 @@ export function flowRunsCode(node: FlowNode): boolean {
 
 export function portsOf(node: FlowNode): PortSpec[] {
   const descriptor = node.kind === "flow" ? descriptorOf(node.flowType) : undefined;
-  return descriptor ? descriptor.ports(node.config ?? descriptor.defaultConfig) : [];
+  if (!descriptor) return node.resolvedPorts ?? [];
+  return descriptor.portTemplates
+    ? evalPortTemplates(descriptor.portTemplates, node.config ?? descriptor.defaultConfig, { resolvedPorts: node.resolvedPorts })
+    : descriptor.ports(node.config ?? descriptor.defaultConfig);
 }
 
 export function sizeOf(node: Pick<FlowNode, "flowType">, compact: boolean): [number, number] {

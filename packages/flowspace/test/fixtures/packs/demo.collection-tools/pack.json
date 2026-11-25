@@ -1,0 +1,36 @@
+{
+  "protocol": 1,
+  "id": "demo.collection-tools",
+  "version": "0.1.0",
+  "title": { "zh": "泛型聚合工具", "en": "Generic Collection Tools" },
+  "runtime": "sandbox",
+  "entry": "./index.ts",
+  "permissions": {},
+  "contributes": {
+    "nodes": [{
+      "flowType": "demo.collection-tools/concat",
+      "version": 1,
+      "family": "data",
+      "icon": "merge-in",
+      "faces": ["run"],
+      "title": { "zh": "多路同型合并", "en": "Typed Variadic Merge" },
+      "configSchema": {
+        "type": "object",
+        "properties": { "separator": { "type": "string", "default": "\n" } },
+        "additionalProperties": false
+      },
+      "ports": [
+        { "kind": "fixed", "id": "in", "role": "continuation", "direction": "in", "dataType": "signal" },
+        {
+          "kind": "grow", "prefix": "item_", "min": 2, "max": 12,
+          "role": "reference", "direction": "in", "dataType": "any",
+          "typeGroup": "$T", "allowedTypes": ["list", "record", "text"]
+        },
+        { "kind": "fixed", "id": "out", "role": "continuation", "direction": "out", "dataType": "any", "typeGroup": "$T" },
+        { "kind": "fixed", "id": "error", "role": "continuation", "direction": "out", "dataType": "text", "fixed": "error" }
+      ],
+      "capabilities": { "emitsStatusEvents": true },
+      "quickCreate": { "canvas": true, "afterContinuationOut": true, "afterReferenceOut": true }
+    }]
+  }
+}

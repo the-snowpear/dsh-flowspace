@@ -1,10 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true },
+  "compilerOptions": {
+    "composite": true
+  },
   "include": [
     "src/index.ts",
     "src/types.ts",
     "src/host/**/*.ts",
-    "src/core/**/*.ts"
+    "src/core/**/*.ts",
+    "src/sdk/**/*.ts",
+    "src/sdk.ts"
   ]
 }

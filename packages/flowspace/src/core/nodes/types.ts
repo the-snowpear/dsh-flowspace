@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { ManifestNodeDecl, NodeCapabilities, PortSpec as ProtocolPortSpec, PortTemplate } from "../../sdk/index.ts";
 import type { ContextSnapshot, DataCallTrace, FlowContent, FlowDataType, FlowNode, JsonObject, RunStep, StepTelemetry } from "../../types.ts";
 
 export type PortRole = "continuation" | "reference" | "event";
@@ -16,15 +17,7 @@ export interface ExecutionOptions {
 }
 export type NodeExecutor = (node: FlowNode, step: RunStep, signal: AbortSignal, options?: ExecutionOptions) => Promise<ExecResult>;
 
-export interface PortSpec {
-  id: string;
-  role: PortRole;
-  direction: "in" | "out";
-  dataType: DataType;
-  labelKey?: string;
-  label?: string;
-  fixed?: "error";
-}
+export interface PortSpec extends ProtocolPortSpec {}
 
 export interface NodeDescriptor<C extends JsonObject = JsonObject> {
   flowType: string;
@@ -38,13 +31,9 @@ export interface NodeDescriptor<C extends JsonObject = JsonObject> {
   migrate?(old: unknown, fromVersion: number): C;
   ports(config: C): PortSpec[];
   size: { compact: [number, number]; full: [number, number] };
-  capabilities: {
-    resourceOnly?: boolean;
-    callsModel?: boolean;
-    runsCode?: boolean;
-    sideEffects?: boolean;
-    needsHuman?: boolean;
-  };
+  capabilities: NodeCapabilities;
+  portTemplates?: PortTemplate[];
+  manifest?: ManifestNodeDecl;
   quickCreate: { canvas: boolean; afterContinuationOut?: boolean; afterReferenceOut?: boolean };
   experimental: true;
 }

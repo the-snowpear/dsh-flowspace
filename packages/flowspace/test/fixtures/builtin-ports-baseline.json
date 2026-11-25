@@ -1,0 +1,1783 @@
+[
+  {
+    "flowType": "flowspace/condition",
+    "config": {
+      "branches": [
+        {
+          "id": "pass",
+          "label": "A",
+          "match": "all",
+          "rules": [
+            {
+              "field": "text",
+              "op": "contains",
+              "value": "PASS"
+            }
+          ]
+        }
+      ]
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "pass",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "else",
+        "labelKey": "flow_else"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/code",
+    "config": {
+      "source": "(input) => Boolean(input.text)",
+      "timeoutMs": 1000,
+      "branches": [
+        {
+          "id": "pass",
+          "label": "A"
+        }
+      ]
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "pass",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "else",
+        "labelKey": "flow_else"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/ai-judge",
+    "config": {
+      "provider": "",
+      "model": "",
+      "instruction": "",
+      "branches": [
+        {
+          "id": "pass",
+          "label": "A",
+          "description": "PASS"
+        },
+        {
+          "id": "review",
+          "label": "B",
+          "description": "REVIEW"
+        }
+      ]
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "pass",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "review",
+        "label": "B"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-choice",
+    "config": {
+      "question": "等待回答，再将输入发往所选分支。",
+      "options": [
+        {
+          "id": "pass",
+          "label": "A"
+        },
+        {
+          "id": "review",
+          "label": "B"
+        }
+      ],
+      "timeoutAction": "wait"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "pass",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "review",
+        "label": "B"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/fanout",
+    "config": {
+      "concurrency": 4,
+      "followMaster": true
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_fanout_item"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/merge-sort",
+    "config": {
+      "wait": "all",
+      "quorum": 1,
+      "output": "list",
+      "cancelRest": false,
+      "scoreBy": "human",
+      "arena": false,
+      "taskTag": "",
+      "sortMode": "off",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "code": {
+        "source": "(input) => Boolean(input.text)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": "",
+        "passDescription": "PASS",
+        "failDescription": "FAIL",
+        "threshold": 0
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "list",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list",
+        "labelKey": "flow_merge_list"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "id": "out",
+        "labelKey": "flow_merge_out"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/variable",
+    "config": {
+      "name": "variable",
+      "type": "text",
+      "scope": "run",
+      "initial": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "reference",
+        "dataType": "text",
+        "labelKey": "flow_variable_ref"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/assign",
+    "config": {
+      "name": "variable",
+      "operation": "set",
+      "value": "",
+      "inputValue": true
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "reference",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/exec-git",
+    "config": {
+      "cwd": "",
+      "parameters": [],
+      "timeoutSec": 60,
+      "provider": "",
+      "model": "",
+      "approved": [],
+      "retryUpstream": false,
+      "action": "stage"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "reference",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "reference",
+        "dataType": "text",
+        "labelKey": "flow_exec_tool"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_exec_success"
+      },
+      {
+        "id": "error",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_exec_failure",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/exec-terminal",
+    "config": {
+      "cwd": "",
+      "parameters": [],
+      "timeoutSec": 60,
+      "provider": "",
+      "model": "",
+      "approved": [],
+      "retryUpstream": false,
+      "program": "",
+      "mode": "once",
+      "outputMode": "text",
+      "terminalId": "",
+      "readyPattern": "",
+      "sandbox": false
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "reference",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "reference",
+        "dataType": "text",
+        "labelKey": "flow_exec_tool"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_exec_success"
+      },
+      {
+        "id": "error",
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "labelKey": "flow_exec_failure",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/trigger",
+    "config": {
+      "mode": "launchpad",
+      "enabled": false,
+      "intervalSec": 60,
+      "timeZone": "Asia/Shanghai",
+      "schedule": "",
+      "cwd": "",
+      "path": "",
+      "sourceNodeId": "",
+      "match": "",
+      "fields": []
+    },
+    "ports": [
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "labelKey": "flow_trig_out",
+        "dataType": "text"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/notice",
+    "config": {
+      "title": "",
+      "message": "",
+      "system": false,
+      "sound": false
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_notice_sent"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/random",
+    "config": {
+      "mode": "random",
+      "seed": "",
+      "branches": [
+        {
+          "id": "first",
+          "label": "A",
+          "value": "A"
+        },
+        {
+          "id": "second",
+          "label": "B",
+          "value": "B"
+        }
+      ]
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "first",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "second",
+        "label": "B"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-form",
+    "config": {
+      "question": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "timeoutAction": "wait",
+      "defaultAnswer": "{}",
+      "aiPrefill": false,
+      "rating": "stars",
+      "provider": "",
+      "model": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "record",
+        "labelKey": "flow_human_submit"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "fixed": "error",
+        "labelKey": "flow_error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-score",
+    "config": {
+      "question": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "timeoutAction": "wait",
+      "defaultAnswer": "{}",
+      "aiPrefill": false,
+      "rating": "stars",
+      "provider": "",
+      "model": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "record",
+        "labelKey": "flow_human_submit"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "fixed": "error",
+        "labelKey": "flow_error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-review",
+    "config": {
+      "question": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "timeoutAction": "wait",
+      "defaultAnswer": "{}",
+      "aiPrefill": false,
+      "rating": "stars",
+      "provider": "",
+      "model": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_human_submit"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "fixed": "error",
+        "labelKey": "flow_error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/split",
+    "config": {
+      "mode": "lines",
+      "delimiter": ",",
+      "pattern": "\\s+"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/join",
+    "config": {
+      "mode": "delimiter",
+      "delimiter": "\n",
+      "template": "{{item}}"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/extract",
+    "config": {
+      "mode": "regex",
+      "pattern": "\\S+",
+      "path": "$",
+      "heading": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/template",
+    "config": {
+      "inputs": [
+        "in"
+      ],
+      "template": "{{in}}"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text",
+        "label": "in"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text",
+        "label": "in"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/map",
+    "config": {
+      "mode": "template",
+      "template": "{{item}}",
+      "code": {
+        "source": "(input) => input.item",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": ""
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/filter",
+    "config": {
+      "mode": "rule",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "code": {
+        "source": "(input) => Boolean(input.item)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": ""
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/sort",
+    "config": {
+      "mode": "field",
+      "path": "$",
+      "order": "asc",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": ""
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/dedupe",
+    "config": {
+      "mode": "exact",
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": ""
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/constant",
+    "config": {
+      "mode": "text",
+      "value": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "out",
+        "role": "reference",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_constant_ref"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/accumulate",
+    "config": {},
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "list"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/parse",
+    "config": {
+      "mode": "rule",
+      "kind": "todos",
+      "code": {
+        "source": "(input) => input.text.split(/\\r?\\n/).filter(Boolean)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": ""
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/merge-sort",
+    "config": {},
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "list",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list",
+        "labelKey": "flow_merge_list"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "id": "out",
+        "labelKey": "flow_merge_out"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/merge-sort",
+    "config": {
+      "wait": "all",
+      "quorum": 1,
+      "output": "text",
+      "cancelRest": false,
+      "scoreBy": "human",
+      "arena": false,
+      "taskTag": "",
+      "sortMode": "off",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "code": {
+        "source": "(input) => Boolean(input.text)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": "",
+        "passDescription": "PASS",
+        "failDescription": "FAIL",
+        "threshold": 0
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "list",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list",
+        "labelKey": "flow_merge_list"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "id": "out",
+        "labelKey": "flow_merge_out"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/merge-sort",
+    "config": {
+      "wait": "all",
+      "quorum": 1,
+      "output": "list",
+      "cancelRest": false,
+      "scoreBy": "human",
+      "arena": false,
+      "taskTag": "",
+      "sortMode": "condition",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "code": {
+        "source": "(input) => Boolean(input.text)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": "",
+        "passDescription": "PASS",
+        "failDescription": "FAIL",
+        "threshold": 0
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "list",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list",
+        "labelKey": "flow_merge_list"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "id": "pass",
+        "labelKey": "flow_merge_pass"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "id": "fail",
+        "labelKey": "flow_merge_fail"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/merge-sort",
+    "config": {
+      "wait": "all",
+      "quorum": 1,
+      "output": "text",
+      "cancelRest": false,
+      "scoreBy": "human",
+      "arena": false,
+      "taskTag": "",
+      "sortMode": "code",
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "field": "text",
+            "op": "contains",
+            "value": "PASS"
+          }
+        ]
+      },
+      "code": {
+        "source": "(input) => Boolean(input.text)",
+        "timeoutMs": 1000
+      },
+      "ai": {
+        "provider": "",
+        "model": "",
+        "instruction": "",
+        "passDescription": "PASS",
+        "failDescription": "FAIL",
+        "threshold": 0
+      }
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "list",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "list",
+        "labelKey": "flow_merge_list"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "id": "pass",
+        "labelKey": "flow_merge_pass"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "id": "fail",
+        "labelKey": "flow_merge_fail"
+      },
+      {
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/constant",
+    "config": {},
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "out",
+        "role": "reference",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_constant_ref"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/constant",
+    "config": {
+      "mode": "list",
+      "value": "[]"
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "out",
+        "role": "reference",
+        "direction": "out",
+        "dataType": "list",
+        "labelKey": "flow_data_constant_ref"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/variable",
+    "config": {
+      "name": "variable",
+      "type": "list",
+      "scope": "run",
+      "initial": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "reference",
+        "dataType": "list",
+        "labelKey": "flow_variable_ref"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/variable",
+    "config": {
+      "name": "variable",
+      "type": "record",
+      "scope": "run",
+      "initial": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "direction": "out",
+        "role": "reference",
+        "dataType": "record",
+        "labelKey": "flow_variable_ref"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/template",
+    "config": {
+      "inputs": [
+        "first",
+        "second"
+      ],
+      "template": "{{first}}"
+    },
+    "ports": [
+      {
+        "id": "first",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text",
+        "label": "first"
+      },
+      {
+        "id": "first",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text",
+        "label": "first"
+      },
+      {
+        "id": "second",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text",
+        "label": "second"
+      },
+      {
+        "id": "second",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text",
+        "label": "second"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_data_result"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-choice",
+    "config": {
+      "question": "等待回答，再将输入发往所选分支。",
+      "options": [
+        {
+          "id": "pass",
+          "label": "A"
+        },
+        {
+          "id": "review",
+          "label": "B"
+        }
+      ],
+      "timeoutAction": "timeout-port",
+      "timeoutSec": 1
+    },
+    "ports": [
+      {
+        "id": "in",
+        "direction": "in",
+        "role": "continuation",
+        "dataType": "text"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "pass",
+        "label": "A"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "review",
+        "label": "B"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "timeout",
+        "labelKey": "flow_timeout"
+      },
+      {
+        "direction": "out",
+        "role": "continuation",
+        "dataType": "text",
+        "id": "error",
+        "labelKey": "flow_error",
+        "fixed": "error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-form",
+    "config": {
+      "question": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "timeoutAction": "timeout-port",
+      "defaultAnswer": "{}",
+      "aiPrefill": false,
+      "rating": "stars",
+      "provider": "",
+      "model": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "record",
+        "labelKey": "flow_human_submit"
+      },
+      {
+        "id": "timeout",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_timeout"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "fixed": "error",
+        "labelKey": "flow_error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/human-review",
+    "config": {
+      "question": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "timeoutAction": "timeout-port",
+      "defaultAnswer": "{}",
+      "aiPrefill": false,
+      "rating": "stars",
+      "provider": "",
+      "model": ""
+    },
+    "ports": [
+      {
+        "id": "in",
+        "role": "continuation",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "in",
+        "role": "reference",
+        "direction": "in",
+        "dataType": "text"
+      },
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_human_submit"
+      },
+      {
+        "id": "timeout",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "labelKey": "flow_timeout"
+      },
+      {
+        "id": "error",
+        "role": "continuation",
+        "direction": "out",
+        "dataType": "text",
+        "fixed": "error",
+        "labelKey": "flow_error"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/trigger",
+    "config": {
+      "mode": "file",
+      "enabled": false,
+      "intervalSec": 60,
+      "timeZone": "Asia/Shanghai",
+      "schedule": "",
+      "cwd": "",
+      "path": "",
+      "sourceNodeId": "",
+      "match": "",
+      "fields": []
+    },
+    "ports": [
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "labelKey": "flow_trig_out",
+        "dataType": "list"
+      }
+    ]
+  },
+  {
+    "flowType": "flowspace/trigger",
+    "config": {
+      "mode": "launchpad",
+      "enabled": false,
+      "intervalSec": 60,
+      "timeZone": "Asia/Shanghai",
+      "schedule": "",
+      "cwd": "",
+      "path": "",
+      "sourceNodeId": "",
+      "match": "",
+      "fields": [
+        {
+          "name": "answer",
+          "label": "Answer",
+          "type": "text"
+        }
+      ]
+    },
+    "ports": [
+      {
+        "id": "out",
+        "role": "continuation",
+        "direction": "out",
+        "labelKey": "flow_trig_out",
+        "dataType": "record"
+      }
+    ]
+  }
+]

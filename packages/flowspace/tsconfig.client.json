@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true },
+  "compilerOptions": {
+    "composite": true
+  },
   "include": [
     "src/client/**/*.ts",
     "src/client/**/*.tsx",
@@ -25,6 +27,10 @@
     "src/core/nodes/**/*.ts",
     "src/core/team.ts",
     "src/core/templates.ts",
-    "src/core/utils.ts"
+    "src/core/utils.ts",
+    "src/sdk/**/*.ts",
+    "src/core/messages.ts",
+    "src/core/agentSlots.ts",
+    "src/sdk.ts"
   ]
 }

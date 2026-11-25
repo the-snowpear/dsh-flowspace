@@ -3,6 +3,7 @@ import { findBoardCard } from "./board.ts";
 import { isContainer } from "./containers.ts";
 import { hasStatusPort } from "./nodes/interactions.ts";
 import { descriptorOf, portsOf } from "./nodes/registry.ts";
+import { customTypeOf } from "./nodes/catalog.ts";
 import type { PortSpec } from "./nodes/types.ts";
 
 export function connectionPort(
@@ -69,6 +70,7 @@ interface Connection {
   mode?: FlowEdge["mode"];
   sourceItemKey?: string;
   snapshotContent?: FlowEdge["snapshotContent"];
+  snapshotText?: string;
   edges?: readonly FlowEdge[];
   edgeId?: string;
   permission?: FlowEdge["permission"];
@@ -78,6 +80,58 @@ interface Connection {
 }
 
 export type ConnectionResult = { ok: true; convert?: "text" } | { ok: false; reason: string };
+
+export interface PortMatchOptions {
+  kind: FlowEdge["kind"];
+  targetKind: FlowNode["kind"];
+  targetFlowType?: string;
+  customTypeToText?: (id: string) => boolean;
+}
+
+/** Pure matching contract; native non-generic destinations retain their existing conversion rules. */
+export function matchPortTypes(output: PortSpec, input: PortSpec, options: PortMatchOptions): ConnectionResult {
+  const mismatch: ConnectionResult = { ok: false, reason: "flow_type_mismatch" };
+  if (output.purpose) {
+    return options.kind === "reference" && options.targetKind === "agent"
+      ? { ok: true }
+      : { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
+  }
+  if (output.typeGroup || input.typeGroup) {
+    if (output.dataType === "any" && input.dataType === "any") {
+      if (!output.typeGroup || !input.typeGroup) return mismatch;
+      return output.allowedTypes?.some((type) => input.allowedTypes?.includes(type)) ? { ok: true } : mismatch;
+    }
+    if (output.typeGroup && output.dataType === "any") {
+      return input.dataType !== "any" && output.allowedTypes?.includes(input.dataType) ? { ok: true } : mismatch;
+    }
+    if (input.typeGroup && input.dataType === "any") {
+      return output.dataType !== "any" && input.allowedTypes?.includes(output.dataType) ? { ok: true } : mismatch;
+    }
+    return output.dataType === input.dataType ? { ok: true } : mismatch;
+  }
+  const customTarget = options.targetKind === "flow" && !options.targetFlowType?.startsWith("flowspace/");
+  if (!customTarget) {
+    if (output.dataType !== input.dataType) {
+      if (options.kind === "reference") return { ok: true, convert: "text" };
+      if (input.dataType !== "text") return mismatch;
+    }
+    return { ok: true };
+  }
+  if (output.dataType === input.dataType || input.dataType === "any" ||
+      options.kind === "continuation" && input.dataType === "signal") return { ok: true };
+  if (input.dataType === "text" && output.dataType !== "any" &&
+      (!output.dataType.includes("/") || options.customTypeToText?.(output.dataType))) return { ok: true, convert: "text" };
+  return mismatch;
+}
+
+function occupiedGrowPort(node: FlowNode, port: PortSpec, connection: Connection): boolean {
+  const template = descriptorOf(node.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" &&
+    entry.role === port.role && entry.direction === port.direction && port.id.startsWith(entry.prefix) &&
+    /^(0|[1-9][0-9]*)$/.test(port.id.slice(entry.prefix.length)));
+  return !!template && !!connection.edges?.some((edge) => edge.id !== connection.edgeId && edge.kind === port.role &&
+    (port.direction === "in" ? edge.target : edge.source) === node.id &&
+    ((port.direction === "in" ? edge.targetPort : edge.sourcePort) ?? port.direction) === port.id);
+}
 
 export function canConnect(connection: Connection): ConnectionResult {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
@@ -106,13 +160,21 @@ export function canConnect(connection: Connection): ConnectionResult {
   const output = connectionOutput(source, target, connection);
   const input = connectionPort(target, kind, "in", targetPort);
   if (!output) return { ok: false, reason: "flow_invalid_output" };
+  if (output.purpose && (kind !== "reference" || target.kind !== "agent"))
+    return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
   if (!input) return { ok: false, reason: "flow_invalid_input" };
+  if (output.purpose && (connection.snapshotContent !== undefined || connection.snapshotText !== undefined))
+    return { ok: false, reason: "flow_tool_snapshot" };
+  if (occupiedGrowPort(source, output, connection) || occupiedGrowPort(target, input, connection))
+    return { ok: false, reason: "flow_port_occupied" };
   if (connection.mode === "fork" && (source.kind === "flow" || target.kind !== "agent" || target.sessionId ||
       connection.edges?.some((edge) => edge.id !== connection.edgeId && edge.target === target.id && edge.mode === "fork")))
     return { ok: false, reason: "flow_invalid_fork" };
-  if (output.dataType !== input.dataType) {
-    if (kind === "reference") return { ok: true, convert: "text" };
-    if (input.dataType !== "text") return { ok: false, reason: "flow_type_mismatch" };
-  }
-  return { ok: true };
+  if (customTypeOf(output.dataType)?.representation === "handle" &&
+      target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
+    return { ok: false, reason: "flow_handle_pack_only" };
+  return matchPortTypes(output, input, {
+    kind, targetKind: target.kind, targetFlowType: target.flowType,
+    customTypeToText: (id) => customTypeOf(id)?.serializableToText === true,
+  });
 }

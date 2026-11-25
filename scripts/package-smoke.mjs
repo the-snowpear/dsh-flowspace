@@ -9,6 +9,9 @@ import {
 import { gunzipSync } from "node:zlib";
 import { dirname, resolve, relative, isAbsolute, join } from "node:path";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import ts from "typescript";
 import { root, boot } from "./environment.mjs";
 const output = resolve(root, ".local/package-smoke-" + Date.now());
 await mkdir(output, { recursive: true });
@@ -70,6 +73,31 @@ for (const name of await readdir(sourceModules)) {
       "junction",
     );
 }
+
+// Consumers resolve the SDK from the packed package without loading the DSH Host.
+const packageRequire = createRequire(join(pkg, "package.json"));
+const sdk = await import(pathToFileURL(packageRequire.resolve("dsh-flowspace/sdk")).href);
+const nodeDefinition = { run: async () => ({ outputs: { out: "hello" } }) };
+assert.equal(sdk.defineNode(nodeDefinition), nodeDefinition);
+const packDefinition = { "smoke/example": nodeDefinition };
+assert.equal(sdk.definePack(packDefinition), packDefinition);
+const sdkSmokePath = join(pkg, "sdk-consumer-smoke.ts");
+await writeFile(sdkSmokePath, [
+  'import { defineNode, definePack, type PackManifest, type PortTemplate } from "dsh-flowspace/sdk";',
+  'const port: PortTemplate = { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "any" };',
+  'const manifest: PackManifest = { protocol: 1, id: "smoke", version: "0.1.0", title: "Smoke", runtime: "sandbox", permissions: {}, contributes: { nodes: [] } };',
+  'const implementation = definePack({ "smoke/example": defineNode({ run: async () => ({ outputs: { out: "hello" } }) }) });',
+  'void [port, manifest, implementation];',
+].join("\n"));
+const sdkProgram = ts.createProgram([sdkSmokePath], {
+  strict: true, skipLibCheck: true, noEmit: true, types: [],
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.NodeNext,
+  moduleResolution: ts.ModuleResolutionKind.NodeNext,
+});
+assert.deepEqual(ts.getPreEmitDiagnostics(sdkProgram).map(item =>
+  ts.flattenDiagnosticMessageText(item.messageText, "\n")), [], "Packed SDK type declarations resolve for authors");
+
 const { ctx, shutdown } = await boot({
   name: "package-smoke-host-" + Date.now(),
   mock: true,

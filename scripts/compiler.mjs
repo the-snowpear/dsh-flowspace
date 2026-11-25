@@ -3,6 +3,8 @@ import { mkdir, writeFile, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import ts from "typescript";
+import { adaptPublishedTypert } from "./typert-compat.mjs";
 
 export const root = resolve(import.meta.dirname, "..");
 export const pkg = resolve(root, "packages/flowspace");
@@ -50,11 +52,12 @@ export async function ensureTypertTooling({ force = false } = {}) {
   let needsRebuild = force;
   if (!needsRebuild) {
     try {
-      const [srcStat, outStat] = await Promise.all([
+      const [srcStat, compatibilityStat, outStat] = await Promise.all([
         stat(generatorEntry),
+        stat(resolve(root, "scripts/typert-compat.mjs")),
         stat(typertBundlePath),
       ]);
-      if (srcStat.mtimeMs > outStat.mtimeMs) needsRebuild = true;
+      if (Math.max(srcStat.mtimeMs, compatibilityStat.mtimeMs) > outStat.mtimeMs) needsRebuild = true;
     } catch {
       needsRebuild = true;
     }
@@ -76,10 +79,7 @@ export async function ensureTypertTooling({ force = false } = {}) {
               { filter: /dsh-typert-generator[\\/]lib[\\/]index\.js$/ },
               async ({ path }) => ({
                 loader: "js",
-                contents: (await readFile(path, "utf8")).replace(
-                  'if (declaration === void 0) return false;\n\t\tif (this.registrationForFile(declaration.getSourceFile().fileName)?.name === "@deepseek-ai/dsh-typert-protocol") return true;',
-                  'if (declaration === void 0) return false;\n\t\tif (/[/\\\\]@deepseek-ai[/\\\\]dsh-typert-protocol[/\\\\]/.test(declaration.getSourceFile().fileName)) return true;\n\t\tif (this.registrationForFile(declaration.getSourceFile().fileName)?.name === "@deepseek-ai/dsh-typert-protocol") return true;',
-                ),
+                contents: adaptPublishedTypert(await readFile(path, "utf8")),
               }),
             );
           },
@@ -134,6 +134,51 @@ export function hostEsbuildOptions() {
     sourcemap: true,
     logLevel: "silent",
   };
+}
+
+
+export function sdkEsbuildOptions() {
+  return {
+    entryPoints: [resolve(pkg, "src/sdk/index.ts")],
+    outfile: resolve(pkg, "lib/sdk.js"),
+    platform: "neutral",
+    format: "esm",
+    bundle: true,
+    target: "es2022",
+    logLevel: "silent",
+  };
+}
+
+async function emitSdkDeclarations() {
+  const entry = resolve(pkg, "src/sdk/index.ts");
+  const program = ts.createProgram([entry], {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    declaration: true,
+    emitDeclarationOnly: true,
+    strict: true,
+    skipLibCheck: true,
+    noEmitOnError: true,
+    types: [],
+    lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.esnext.disposable.d.ts"],
+    rootDir: resolve(pkg, "src/sdk"),
+    outDir: resolve(pkg, "lib"),
+  });
+  let declaration;
+  const emitted = program.emit(undefined, (fileName, text) => {
+    if (fileName.endsWith("index.d.ts")) declaration = text;
+  });
+  const diagnostics = [...ts.getPreEmitDiagnostics(program), ...emitted.diagnostics];
+  if (emitted.emitSkipped || diagnostics.some(item => item.category === ts.DiagnosticCategory.Error)) {
+    throw new Error(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCurrentDirectory: () => root,
+      getCanonicalFileName: fileName => fileName,
+      getNewLine: () => "\n",
+    }));
+  }
+  if (!declaration) throw new Error("SDK declaration output is missing");
+  await writeIfChanged(resolve(pkg, "lib/sdk.d.ts"), declaration);
 }
 
 export function clientEsbuildOptions({ dev = false } = {}) {
@@ -199,13 +244,13 @@ async function emitClientOutput(result) {
 export async function buildAll({ forceTypert = true, withLicenses = true } = {}) {
   await mkdir(resolve(pkg, "lib"), { recursive: true });
   await generateTypert({ force: forceTypert });
-  await build(hostEsbuildOptions());
+  await Promise.all([build(hostEsbuildOptions()), build(sdkEsbuildOptions()), emitSdkDeclarations()]);
   const clientResult = await build(clientEsbuildOptions({ dev: false }));
   const js = clientResult.outputFiles.find((f) => f.path.endsWith(".js")).text;
   const css =
     clientResult.outputFiles.find((f) => f.path.endsWith(".css"))?.text ?? "";
   await writeFile(resolve(pkg, "lib/client.js"), wrapClientModule(js, css));
-  console.log("Built dsh-flowspace Host, typed Remote, and DSH client bundle.");
+  console.log("Built dsh-flowspace Host, SDK, typed Remote, and DSH client bundle.");
   if (withLicenses) {
     await import(`./licenses.mjs?t=${Date.now()}`);
   }
@@ -221,9 +266,10 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
     await generateTypert({ force: false });
   }
 
-  const [hostCtx, clientCtx] = await Promise.all([
+  const [hostCtx, clientCtx, sdkCtx] = await Promise.all([
     context(hostEsbuildOptions()),
     context(clientEsbuildOptions({ dev })),
+    context(sdkEsbuildOptions()),
   ]);
 
   return {
@@ -235,6 +281,8 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
       const [, clientResult] = await Promise.all([
         hostCtx.rebuild(),
         clientCtx.rebuild(),
+        sdkCtx.rebuild(),
+        emitSdkDeclarations(),
       ]);
       await emitClientOutput(clientResult);
       return { durationMs: Math.round(performance.now() - started) };
@@ -257,7 +305,7 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
         typert = await generateTypert({ force: false });
       }
       const prevHost = await readOptional(resolve(pkg, "lib/index.js"));
-      await hostCtx.rebuild();
+      await Promise.all([hostCtx.rebuild(), sdkCtx.rebuild(), emitSdkDeclarations()]);
       const nextHost = await readOptional(resolve(pkg, "lib/index.js"));
       const hostChanged = prevHost !== nextHost || typert.hostChanged;
 
@@ -276,7 +324,7 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
     },
 
     async dispose() {
-      await Promise.allSettled([hostCtx.dispose(), clientCtx.dispose()]);
+      await Promise.allSettled([hostCtx.dispose(), clientCtx.dispose(), sdkCtx.dispose()]);
     },
   };
 }

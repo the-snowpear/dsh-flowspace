@@ -1,0 +1,35 @@
+{
+  "protocol": 1,
+  "id": "demo.keyword-router",
+  "version": "0.1.0",
+  "title": { "zh": "关键词多路分流", "en": "Keyword Router" },
+  "runtime": "sandbox",
+  "entry": "./index.ts",
+  "permissions": {},
+  "contributes": {
+    "nodes": [{
+      "flowType": "demo.keyword-router/route",
+      "version": 1,
+      "family": "logic",
+      "icon": "split",
+      "faces": ["run"],
+      "title": { "zh": "关键词路由", "en": "Keyword Route" },
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "words": { "type": "array", "items": { "type": "string", "minLength": 1 }, "default": ["urgent", "billing"] }
+        },
+        "required": ["words"],
+        "additionalProperties": false
+      },
+      "ports": [
+        { "kind": "fixed", "id": "in", "role": "continuation", "direction": "in", "dataType": "text" },
+        { "kind": "each", "field": "words", "idPrefix": "word:", "role": "continuation", "direction": "out", "dataType": "text" },
+        { "kind": "fixed", "id": "else", "role": "continuation", "direction": "out", "dataType": "text", "label": "Else" },
+        { "kind": "fixed", "id": "error", "role": "continuation", "direction": "out", "dataType": "text", "fixed": "error" }
+      ],
+      "capabilities": { "acceptsEvents": true, "emitsStatusEvents": true },
+      "quickCreate": { "canvas": true, "afterContinuationOut": true }
+    }]
+  }
+}
