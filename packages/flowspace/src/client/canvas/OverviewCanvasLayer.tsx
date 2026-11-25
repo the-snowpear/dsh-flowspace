@@ -47,6 +47,7 @@ class OverviewSurface {
   }
 
   update(props: OverviewProps, scene: OverviewScene) {
+    if (this.scene.catalogVersion !== scene.catalogVersion) this.atlas.invalidateAll(this.palette, this.dpr);
     this.props = props;
     this.scene = scene;
     this.resize();

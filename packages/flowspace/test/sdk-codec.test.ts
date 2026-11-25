@@ -23,3 +23,22 @@ test("published Typert preserves SDK template literal constraints on the RPC bou
     }] } }));
   }
 });
+
+
+test("catalog RPC supports optional recursive port conditions without weakening JSON validation", () => {
+  const method = (TYPERT as { invocations: readonly InvocationDescriptor[] }).invocations
+    .find(method => method.namespace === "flowspace" && method.method === "catalog");
+  assert.ok(method && isTypertRemoteMethod(method));
+  const response = { catalogRevision: 1, packs: [], types: [], converters: [], widgets: {}, nodes: [{
+    flowType: "codec/example", version: 1, family: "data", title: "Codec", icon: "braces", faces: ["run"], capabilities: {},
+    configSchema: { type: "object", properties: { mode: { type: "string" } }, additionalProperties: false },
+    ports: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text", when: {
+      not: { or: [{ field: "mode", eq: "off" }, { and: [{ field: "mode", notEmpty: false }] }] },
+    } }],
+  }] };
+  const schema = method.result.create();
+  assert.deepEqual(schema.parse(response), response);
+  const invalid = structuredClone(response);
+  invalid.nodes[0].ports[0].when.not.or[0].field = 42 as never;
+  assert.throws(() => schema.parse(invalid));
+});

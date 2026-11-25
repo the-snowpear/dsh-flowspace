@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { withPortTemplates } from "../portTemplates.ts";
 import type { NodeDescriptor } from "../types.ts";
-import { branchSchema, judgeBase, judgePorts, uniqueIds } from "./common.ts";
+import { branchSchema, judgeBase, judgePortTemplates, uniqueIds } from "./common.ts";
 
 export const conditionRule = z.object({
   field: z.enum(["text", "json"]),
@@ -76,9 +77,9 @@ export function conditionRoute(config: ConditionConfig, text: string): string {
   )?.id ?? "else";
 }
 
-export const condition: NodeDescriptor<ConditionConfig> = {
+export const condition: NodeDescriptor<ConditionConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/condition", titleKey: "flow_condition", descKey: "flow_condition_desc",
   configSchema: schema, capabilities: {},
   defaultConfig: { branches: [{ id: "pass", label: "A", match: "all", rules: [{ field: "text", op: "contains", value: "PASS" }] }] },
-  ports: config => judgePorts(config.branches, "else"),
-};
+  portTemplates: judgePortTemplates("branches", "else"),
+});

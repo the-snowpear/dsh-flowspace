@@ -5,6 +5,7 @@ import type {
   TypertRemoteInfo,
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
+import type { CatalogResponse } from 'dsh-flowspace/sdk'
 import type { ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -14,6 +15,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     archiveTeam: (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
     bind: (request: BindRequest) => Promise<RemoteResult<FlowNode>>
     canvasPresence: (sessionIds: string[]) => Promise<RemoteResult<void>>
+    catalog: () => Promise<RemoteResult<CatalogResponse>>
     command: (request: RunCommand) => Promise<RemoteResult<void>>
     debugStep: (request: DebugStepRequest) => Promise<RemoteResult<void>>
     dismissPresentation: () => Promise<RemoteResult<void>>
@@ -68,6 +70,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/archiveTeam': (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
     'flowspace/bind': (request: BindRequest) => Promise<RemoteResult<FlowNode>>
     'flowspace/canvasPresence': (sessionIds: string[]) => Promise<RemoteResult<void>>
+    'flowspace/catalog': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/command': (request: RunCommand) => Promise<RemoteResult<void>>
     'flowspace/debugStep': (request: DebugStepRequest) => Promise<RemoteResult<void>>
     'flowspace/dismissPresentation': () => Promise<RemoteResult<void>>
@@ -127,6 +130,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/archiveTeam': TypertRemoteMethod<{ readonly 'request': ArchiveTeamAssetRequest }, TeamBlueprint>
   readonly 'flowspace/bind': TypertRemoteMethod<{ readonly 'request': BindRequest }, FlowNode>
   readonly 'flowspace/canvasPresence': TypertRemoteMethod<{ readonly 'sessionIds': string[] }, void>
+  readonly 'flowspace/catalog': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/command': TypertRemoteMethod<{ readonly 'request': RunCommand }, void>
   readonly 'flowspace/debugStep': TypertRemoteMethod<{ readonly 'request': DebugStepRequest }, void>
   readonly 'flowspace/dismissPresentation': TypertRemoteMethod<{  }, void>

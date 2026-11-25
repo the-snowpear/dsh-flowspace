@@ -77,7 +77,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
   const hoveredEdgeId = useHoveredEdge();
   const visible = useMemo(() => wireLayouts.filter(wire =>
     intersects(wire.extent, wireViewport) &&
-    ((!rasterScene && !lod) || ["waiting", "boundary", "skipped"].includes(wire.evState) ||
+    ((!rasterScene && !lod) || ["waiting", "boundary", "skipped", "broken"].includes(wire.evState) ||
       wire.edge.id === selection.edge || wire.edge.id === hoveredEdgeId ||
       (!rasterScene && !!wire.edge.waypoints?.length))),
   [wireLayouts, wireViewport, rasterScene, lod, selection.edge, hoveredEdgeId]);
@@ -88,7 +88,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     const waitingTok = runtime.waitingByEdge.get(edge.id);
     const isSpotlight = hoveredEdgeId === edge.id;
     const showTag =
-      (!rasterScene && !lod) || !!waitingTok || evState === "boundary" || evState === "skipped" ||
+      (!rasterScene && !lod) || !!waitingTok || evState === "boundary" || evState === "skipped" || evState === "broken" ||
       selection.edge === edge.id || isSpotlight;
     const waypoints = edge.waypoints ?? [];
     if (!showTag && !waypoints.length) return null;
@@ -104,7 +104,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
       );
       const permission = containerPermission(edgeSource, edge);
       const modeLabel =
-        edge.kind === "event"
+        evState === "broken" ? t("flow_graph_disconnected") : edge.kind === "event"
           ? `${t(`flow_evt_${edge.event?.mode ?? "end"}`)} · ${edge.event?.kinds.length ?? 1}`
           : evState === "skipped"
             ? t("flow_skipped")
@@ -116,7 +116,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                 )
               : t(edge.always ? "always" : evState);
       const tagTitle =
-        edge.kind === "continuation"
+        evState === "broken" ? (runtime.edgeDiagnostics.get(edge.id)?.map(item => item.message).join("\n") ?? modeLabel) : edge.kind === "continuation"
           ? `${modeLabel} · ${t(edge.trigger === "auto" ? "automatic" : edge.trigger)}`
           : modeLabel;
       const dimmed = hoveredEdgeId

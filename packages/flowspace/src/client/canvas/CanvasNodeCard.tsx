@@ -172,6 +172,7 @@ export function useNodeCardRenderer({
         startStaffDrag,
       } = cardActions;
 
+      const diagnostics = runtime.nodeDiagnostics.get(node.id);
       const awaiting = runtime.awaiting.get(node.id);
       const flowRun =
         node.kind === "flow"
@@ -710,6 +711,7 @@ export function useNodeCardRenderer({
                 ? "is-invalid-target"
                 : "",
             state ? `status-${state}` : "",
+            diagnostics?.length ? "fs-needs-repair" : "",
             node.removed ? "fs-lane-removed" : "",
             node.pinned ? "is-pinned" : "",
             waitingGates.length || waitingHuman ? "needs-confirmation" : "",
@@ -902,6 +904,9 @@ export function useNodeCardRenderer({
                 </small>
               )}
             </div>
+            {!!diagnostics?.length && <span className="fs-repair-badge" title={diagnostics.map(item => item.message).join("\n")}>
+              {t("flow_graph_repair")}
+            </span>}
             {recentOperatorActivity && (
               <span
                 className="fs-operator-cursor"

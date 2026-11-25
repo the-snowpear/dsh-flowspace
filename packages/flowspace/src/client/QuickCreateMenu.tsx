@@ -1,3 +1,4 @@
+import { catalogVersion, flowDescription, flowTitle } from "./catalog.ts";
 import {
   useEffect,
   useId,
@@ -115,7 +116,7 @@ export function QuickCreateMenu({
       .filter(d => wireContext ? wireContext.direction === "out" &&
         (wireContext.portKind === "continuation" ? d.quickCreate.afterContinuationOut : d.quickCreate.afterReferenceOut) : d.quickCreate.canvas)
       .map(d => ({
-        id: d.flowType, label: t(d.titleKey), description: t(d.descKey), icon: d.icon,
+        id: d.flowType, label: flowTitle(d.flowType), description: flowDescription(d.flowType), icon: d.icon,
         category: d.family === "logic" || d.family === "data" ? d.family : "nodes",
         selection: d.flowType === "flowspace/fanout"
           ? { action: "create-fanout" }
@@ -566,7 +567,7 @@ export function QuickCreateMenu({
       });
     }
     return list;
-  }, [wireContext, allowExistingSession, templates]);
+  }, [wireContext, allowExistingSession, templates, catalogVersion, getLanguage()]);
 
   const compatibleEntries = useMemo(() => {
     if (!wireContext) return entries;

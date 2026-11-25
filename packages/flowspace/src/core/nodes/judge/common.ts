@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { NodeDescriptor, PortSpec } from "../types.ts";
+import type { NodeDescriptor } from "../types.ts";
+import type { PortCondition, PortTemplate } from "../../../sdk/index.ts";
 
 const reservedPorts = new Set(["in", "out", "else", "error", "timeout", "skip"]);
 
@@ -21,12 +22,12 @@ export const judgeBase = {
   experimental: true,
 } satisfies Pick<NodeDescriptor, "version" | "family" | "icon" | "size" | "quickCreate" | "experimental">;
 
-export function judgePorts(branches: { id: string; label: string }[], extra?: "else" | "timeout"): PortSpec[] {
-  const output = { direction: "out", role: "continuation", dataType: "text" } as const;
+export function judgePortTemplates(field: string, extra?: "else" | "timeout", when?: PortCondition): PortTemplate[] {
   return [
-    { id: "in", direction: "in", role: "continuation", dataType: "text" },
-    ...branches.map(({ id, label }) => ({ ...output, id, label })),
-    ...(extra ? [{ ...output, id: extra, labelKey: `flow_${extra}` }] : []),
-    { ...output, id: "error", labelKey: "flow_error", fixed: "error" },
+    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+    { kind: "each", field, idPrefix: "", direction: "out", role: "continuation", dataType: "text" },
+    ...(extra ? [{ kind: "fixed" as const, id: extra, direction: "out" as const, role: "continuation" as const,
+      dataType: "text" as const, labelKey: "flow_" + extra, ...(when ? { when } : {}) }] : []),
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" },
   ];
 }

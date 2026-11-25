@@ -1,3 +1,4 @@
+import { reconcileResolvedPorts } from "./nodes/catalog.ts";
 import type { FlowContent, FlowEdge, FlowItem, FlowNode, FlowspaceDocument } from "../types.ts";
 import { nodeBox } from "./geometry.ts";
 import { tFor, type Locale } from "./i18n.ts";
@@ -369,6 +370,9 @@ export function reconcileFanout(graph: Graph, fanId: string, items: readonly Flo
     group.width = width; group.height = height; changed = true;
   }
   if (oldCount <= 10 && items.length > 10 && !group.collapsed) { group.collapsed = true; changed = true; }
+  const beforePorts = graph.nodes.map((node) => JSON.stringify(node.resolvedPorts));
+  reconcileResolvedPorts(graph);
+  changed ||= graph.nodes.some((node, index) => JSON.stringify(node.resolvedPorts) !== beforePorts[index]);
   return changed;
 }
 

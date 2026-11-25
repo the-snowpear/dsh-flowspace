@@ -214,6 +214,126 @@ ${content.spill.locator}`;
   return typeof content.value === "string" ? content.value : JSON.stringify(content.value);
 }
 
+// packages/flowspace/src/core/nodes/portTemplates.ts
+function localizedText(text, locale = "zh") {
+  return typeof text === "string" ? text : text[locale] ?? text[locale.split("-")[0]] ?? text.en ?? text.zh;
+}
+function fieldValue(value, field) {
+  for (const key of field.split(".")) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return void 0;
+    value = value[key];
+  }
+  return value;
+}
+function matchesPortCondition(condition3, config) {
+  if (!condition3) return true;
+  const value = condition3.field === void 0 ? void 0 : fieldValue(config, condition3.field);
+  if (Object.hasOwn(condition3, "eq") && canonicalJson(value) !== canonicalJson(condition3.eq)) return false;
+  if (Object.hasOwn(condition3, "neq") && canonicalJson(value) === canonicalJson(condition3.neq)) return false;
+  if (condition3.in && !condition3.in.some((candidate) => canonicalJson(value) === canonicalJson(candidate))) return false;
+  if (condition3.notEmpty !== void 0) {
+    const present = value !== void 0 && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0) && (typeof value !== "object" || value === null || Object.keys(value).length > 0);
+    if (present !== condition3.notEmpty) return false;
+  }
+  if (condition3.and && !condition3.and.every((entry) => matchesPortCondition(entry, config))) return false;
+  if (condition3.or && !condition3.or.some((entry) => matchesPortCondition(entry, config))) return false;
+  return !condition3.not || !matchesPortCondition(condition3.not, config);
+}
+function templateGroupTypes(templates) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const template3 of templates) {
+    if (!template3.typeGroup || !template3.allowedTypes) continue;
+    const current = groups.get(template3.typeGroup);
+    groups.set(template3.typeGroup, current ? current.filter((type) => template3.allowedTypes.includes(type)) : [...new Set(template3.allowedTypes)]);
+  }
+  return groups;
+}
+function evalPortTemplates(templates, config, options = {}) {
+  const groups = templateGroupTypes(templates);
+  const resolved = options.resolvedPorts ?? [];
+  const groupTypes = { ...options.groupTypes };
+  for (const [group, allowed] of groups) {
+    if (groupTypes[group] !== void 0) continue;
+    const prior = resolved.find((port) => port.typeGroup === group && port.dataType !== "any" && allowed.includes(port.dataType));
+    if (prior && prior.dataType !== "any") groupTypes[group] = prior.dataType;
+  }
+  const ports = [];
+  const add = (template3, id, label) => {
+    if (!id.trim()) throw new Error("Port ID must not be empty");
+    if (ports.some((port) => port.id === id && port.role === template3.role && port.direction === template3.direction)) {
+      throw new Error("Duplicate port: " + template3.role + "/" + template3.direction + "/" + id);
+    }
+    let dataType = template3.kind === "fixed" ? template3.typeCases?.find((entry) => matchesPortCondition(entry.when, config))?.dataType ?? template3.defaultDataType ?? template3.dataType ?? "text" : template3.dataType;
+    const allowedTypes = template3.typeGroup ? groups.get(template3.typeGroup) : void 0;
+    const binding = template3.typeGroup ? groupTypes[template3.typeGroup] : void 0;
+    if (binding && allowedTypes?.includes(binding)) dataType = binding;
+    ports.push({
+      id,
+      role: template3.role,
+      direction: template3.direction,
+      dataType,
+      ...template3.typeGroup ? { typeGroup: template3.typeGroup } : {},
+      ...allowedTypes ? { allowedTypes: [...allowedTypes] } : {},
+      ...label === void 0 ? {} : { label },
+      ...template3.kind === "fixed" ? {
+        ...template3.purpose ? { purpose: template3.purpose } : {},
+        ...template3.labelKey ? { labelKey: template3.labelKey } : {},
+        ...template3.fixed ? { fixed: template3.fixed } : {}
+      } : {}
+    });
+  };
+  for (let index = 0; index < templates.length; index++) {
+    const template3 = templates[index];
+    if (template3.kind === "each") {
+      const group = [template3];
+      while (index + 1 < templates.length) {
+        const next = templates[index + 1];
+        if (next.kind !== "each" || next.field !== template3.field || next.idPrefix !== template3.idPrefix || next.itemIdField !== template3.itemIdField || next.itemLabelField !== template3.itemLabelField) break;
+        group.push(next);
+        index++;
+      }
+      const active2 = group.filter((entry) => matchesPortCondition(entry.when, config));
+      if (!active2.length) continue;
+      const items = fieldValue(config, template3.field);
+      if (items === void 0) continue;
+      if (!Array.isArray(items)) throw new Error("Port field must be an array: " + template3.field);
+      for (const item of items) {
+        const object = item !== null && typeof item === "object" && !Array.isArray(item) ? item : void 0;
+        const rawId = object ? fieldValue(object, template3.itemIdField ?? "id") : item;
+        if (typeof rawId !== "string" && typeof rawId !== "number" || !String(rawId).trim()) {
+          throw new Error("Port item ID must not be empty: " + template3.field);
+        }
+        const label = object ? fieldValue(object, template3.itemLabelField ?? "label") : String(rawId);
+        for (const entry of active2) add(
+          entry,
+          (entry.idPrefix ?? entry.field + ":") + rawId,
+          typeof label === "string" || label && typeof label === "object" && !Array.isArray(label) ? label : void 0
+        );
+      }
+    } else if (!matchesPortCondition(template3.when, config)) continue;
+    else if (template3.kind === "fixed") add(template3, template3.id, template3.label);
+    else {
+      if (!Number.isInteger(template3.min) || !Number.isInteger(template3.max) || template3.min < 0 || template3.max < template3.min) {
+        throw new Error("Invalid grow port range");
+      }
+      let count = template3.min;
+      for (const port of resolved) {
+        if (port.role !== template3.role || port.direction !== template3.direction || !port.id.startsWith(template3.prefix)) continue;
+        const suffix = port.id.slice(template3.prefix.length);
+        if (/^(0|[1-9][0-9]*)$/.test(suffix)) count = Math.max(count, Number(suffix) + 1);
+      }
+      for (let index2 = 0; index2 < Math.min(count, template3.max); index2++) add(template3, template3.prefix + index2);
+    }
+  }
+  return ports;
+}
+function withPortTemplates(descriptor) {
+  return { ...descriptor, ports: (config) => evalPortTemplates(
+    descriptor.portTemplates,
+    { ...descriptor.defaultConfig, ...config }
+  ) };
+}
+
 // packages/flowspace/src/core/board.ts
 var BOARD_PRIORITIES = ["none", "low", "medium", "high", "urgent"];
 var BOARD_ROLES = ["backlog", "todo", "doing", "done", "custom"];
@@ -446,6 +566,19 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  flow_graph_reconnect_source: ["\u66F4\u6362\u6765\u6E90\u7AEF\u53E3", "Reconnect source"],
+  flow_graph_reconnect_target: ["\u66F4\u6362\u76EE\u6807\u7AEF\u53E3", "Reconnect target"],
+  flow_graph_choose_port: ["\u9009\u62E9\u53EF\u7528\u7AEF\u53E3", "Choose an available port"],
+  flow_graph_no_port: ["\u6682\u65E0\u517C\u5BB9\u7AEF\u53E3", "No compatible port"],
+  flow_tool_agent_only: ["\u5DE5\u5177\u7AEF\u53E3\u53EA\u80FD\u8FDE\u63A5 Agent", "Tool ports can only connect to an Agent"],
+  flow_check_agent_only: ["\u6536\u5C3E\u68C0\u67E5\u7AEF\u53E3\u53EA\u80FD\u8FDE\u63A5 Agent", "Check ports can only connect to an Agent"],
+  flow_graph_repair: ["\u9700\u4FEE\u590D", "Needs repair"],
+  flow_graph_disconnected: ["\u65AD\u5F00", "Disconnected"],
+  flow_graph_config_hint: ["\u68C0\u67E5\u8282\u70B9\u914D\u7F6E\u6216\u542F\u7528\u5BF9\u5E94\u8282\u70B9\u5305\u3002", "Review the configuration or enable the node pack."],
+  flow_graph_reconnect_hint: ["\u9009\u62E9\u53EF\u7528\u7AEF\u53E3\u91CD\u65B0\u8FDE\u63A5\uFF0C\u6216\u5220\u9664\u8FD9\u6761\u8FDE\u7EBF\u3002", "Reconnect to an available port or delete this wire."],
+  flow_graph_delete_wire: ["\u5220\u9664\u8FDE\u7EBF", "Delete wire"],
+  flow_generic_inputs: ["{count} \u4E2A\u8F93\u5165", "{count} inputs"],
+  flow_generic_no_result: ["\u6682\u65E0\u8FD0\u884C\u7ED3\u679C", "No run result yet"],
   control_director: ["\u5BFC\u6F14 Agent", "Director Agent"],
   control_operator: ["\u6267\u884C Agent", "Operator Agent"],
   ctrl_observe: ["\u53EA\u770B", "Observe"],
@@ -2081,13 +2214,20 @@ var judgeBase = {
   quickCreate: { canvas: true, afterContinuationOut: true },
   experimental: true
 };
-function judgePorts(branches, extra) {
-  const output = { direction: "out", role: "continuation", dataType: "text" };
+function judgePortTemplates(field, extra, when) {
   return [
-    { id: "in", direction: "in", role: "continuation", dataType: "text" },
-    ...branches.map(({ id, label }) => ({ ...output, id, label })),
-    ...extra ? [{ ...output, id: extra, labelKey: `flow_${extra}` }] : [],
-    { ...output, id: "error", labelKey: "flow_error", fixed: "error" }
+    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+    { kind: "each", field, idPrefix: "", direction: "out", role: "continuation", dataType: "text" },
+    ...extra ? [{
+      kind: "fixed",
+      id: extra,
+      direction: "out",
+      role: "continuation",
+      dataType: "text",
+      labelKey: "flow_" + extra,
+      ...when ? { when } : {}
+    }] : [],
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }
   ];
 }
 
@@ -2102,7 +2242,7 @@ var schema = z2.object({
   path: ["lowConfidence", "branch"],
   message: "\u4F4E\u7F6E\u4FE1\u5EA6\u51FA\u53E3\u5FC5\u987B\u6307\u5411\u73B0\u6709\u5206\u652F"
 });
-var ai = {
+var ai = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/ai-judge",
   titleKey: "flow_ai",
@@ -2113,8 +2253,8 @@ var ai = {
     { id: "pass", label: "A", description: "PASS" },
     { id: "review", label: "B", description: "REVIEW" }
   ] },
-  ports: (config) => judgePorts(config.branches)
-};
+  portTemplates: judgePortTemplates("branches")
+});
 
 // packages/flowspace/src/core/nodes/judge/code.ts
 import { z as z3 } from "zod";
@@ -2125,7 +2265,7 @@ var codeScript = z3.object({
 var schema2 = codeScript.extend({
   branches: z3.array(branchSchema).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D")
 });
-var code = {
+var code = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/code",
   titleKey: "flow_code",
@@ -2133,8 +2273,8 @@ var code = {
   configSchema: schema2,
   capabilities: { runsCode: true },
   defaultConfig: { source: "(input) => Boolean(input.text)", timeoutMs: 1e3, branches: [{ id: "pass", label: "A" }] },
-  ports: (config) => judgePorts(config.branches, "else")
-};
+  portTemplates: judgePortTemplates("branches", "else")
+});
 
 // packages/flowspace/src/core/nodes/judge/condition.ts
 import { z as z4 } from "zod";
@@ -2215,7 +2355,7 @@ function conditionRoute(config, text) {
     (branch) => branch.match === "all" ? branch.rules.every(evaluate) : branch.rules.some(evaluate)
   )?.id ?? "else";
 }
-var condition = {
+var condition = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/condition",
   titleKey: "flow_condition",
@@ -2223,8 +2363,8 @@ var condition = {
   configSchema: schema3,
   capabilities: {},
   defaultConfig: { branches: [{ id: "pass", label: "A", match: "all", rules: [{ field: "text", op: "contains", value: "PASS" }] }] },
-  ports: (config) => judgePorts(config.branches, "else")
-};
+  portTemplates: judgePortTemplates("branches", "else")
+});
 
 // packages/flowspace/src/core/nodes/judge/human.ts
 import { z as z5 } from "zod";
@@ -2244,7 +2384,7 @@ var schema4 = z5.object({
   if ((defaultOption !== void 0 || timeoutAction === "default") && !options.some((option) => option.id === defaultOption))
     ctx.addIssue({ code: "custom", path: ["defaultOption"], message: "\u9ED8\u8BA4\u9009\u9879\u5FC5\u987B\u6307\u5411\u73B0\u6709\u9009\u9879" });
 });
-var human = {
+var human = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/human-choice",
   titleKey: "flow_human",
@@ -2252,8 +2392,8 @@ var human = {
   configSchema: schema4,
   capabilities: { needsHuman: true },
   defaultConfig: { question: tFor("zh", "flow_human_desc"), options: [{ id: "pass", label: "A" }, { id: "review", label: "B" }], timeoutAction: "wait" },
-  ports: (config) => judgePorts(config.options, config.timeoutAction === "timeout-port" ? "timeout" : void 0)
-};
+  portTemplates: judgePortTemplates("options", "timeout", { field: "timeoutAction", eq: "timeout-port" })
+});
 
 // packages/flowspace/src/core/nodes/judge/index.ts
 var judges = [condition, code, ai, human];
@@ -2297,7 +2437,7 @@ var mergeSchema = z6.object({
     threshold: z6.number().min(0).max(1)
   }).default(defaultAi)
 });
-var fanout = {
+var fanout = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/fanout",
   titleKey: "flow_fanout",
@@ -2307,13 +2447,17 @@ var fanout = {
   defaultConfig: { concurrency: 4, followMaster: true },
   capabilities: {},
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-  ports: () => [
-    { id: "in", role: "continuation", direction: "in", dataType: "list" },
-    { id: "in", role: "reference", direction: "in", dataType: "list" },
-    { id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_fanout_item" }
+  portTemplates: [
+    { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" },
+    { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "list" },
+    { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_fanout_item" }
   ]
+});
+var mergeOutput = {
+  typeCases: [{ when: { field: "output", eq: "text" }, dataType: "text" }],
+  defaultDataType: "list"
 };
-var mergeSort = {
+var mergeSort = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/merge-sort",
   titleKey: "flow_merge_sort",
@@ -2323,20 +2467,30 @@ var mergeSort = {
   defaultConfig: mergeSchema.parse({}),
   capabilities: {},
   quickCreate: { canvas: false },
-  ports: (config) => {
-    const output = { role: "continuation", direction: "out", dataType: config.output ?? "list" };
-    const outputs = !config.sortMode || config.sortMode === "off" ? [{ ...output, id: "out", labelKey: "flow_merge_out" }] : [
-      { ...output, id: "pass", labelKey: "flow_merge_pass" },
-      { ...output, id: "fail", labelKey: "flow_merge_fail" },
-      { ...output, id: "error", labelKey: "flow_error", fixed: "error" }
-    ];
-    return [
-      { id: "in", role: "continuation", direction: "in", dataType: "text" },
-      { id: "list", role: "continuation", direction: "in", dataType: "list", labelKey: "flow_merge_list" },
-      ...outputs
-    ];
-  }
-};
+  portTemplates: [
+    { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+    { kind: "fixed", id: "list", role: "continuation", direction: "in", dataType: "list", labelKey: "flow_merge_list" },
+    {
+      kind: "fixed",
+      id: "out",
+      role: "continuation",
+      direction: "out",
+      ...mergeOutput,
+      labelKey: "flow_merge_out",
+      when: { or: [{ field: "sortMode", notEmpty: false }, { field: "sortMode", eq: "off" }] }
+    },
+    ...["pass", "fail", "error"].map((id) => ({
+      kind: "fixed",
+      id,
+      role: "continuation",
+      direction: "out",
+      ...mergeOutput,
+      labelKey: id === "error" ? "flow_error" : "flow_merge_" + id,
+      ...id === "error" ? { fixed: "error" } : {},
+      when: { field: "sortMode", notEmpty: true, neq: "off" }
+    }))
+  ]
+});
 
 // packages/flowspace/src/core/nodes/data/descriptors.ts
 import { z as z8 } from "zod";
@@ -2558,11 +2712,10 @@ var assignmentConfig = z7.object({
   inputValue: z7.boolean().default(true)
 });
 var inputPorts = [
-  { id: "in", direction: "in", role: "continuation", dataType: "text" },
-  { id: "in", direction: "in", role: "reference", dataType: "text" }
+  { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+  { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" }
 ];
-var dataType = (type) => type === "list" || type === "record" ? type : "text";
-var variableNode = {
+var variableNode = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/variable",
   family: "data",
@@ -2573,9 +2726,17 @@ var variableNode = {
   defaultConfig: definition.parse({}),
   capabilities: { resourceOnly: true, sideEffects: true },
   quickCreate: { canvas: true, afterContinuationOut: true },
-  ports: (config) => [inputPorts[0], { id: "out", direction: "out", role: "reference", dataType: dataType(config.type), labelKey: "flow_variable_ref" }]
-};
-var assignmentNode = {
+  portTemplates: [inputPorts[0], {
+    kind: "fixed",
+    id: "out",
+    direction: "out",
+    role: "reference",
+    typeCases: [{ when: { field: "type", eq: "list" }, dataType: "list" }, { when: { field: "type", eq: "record" }, dataType: "record" }],
+    defaultDataType: "text",
+    labelKey: "flow_variable_ref"
+  }]
+});
+var assignmentNode = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/assign",
   family: "data",
@@ -2586,12 +2747,12 @@ var assignmentNode = {
   defaultConfig: assignmentConfig.parse({}),
   capabilities: { sideEffects: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-  ports: () => [
+  portTemplates: [
     ...inputPorts,
-    { id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },
-    { id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }
+    { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }
   ]
-};
+});
 function variableContent(type, value, limit2) {
   if (type === "list") return contentList(value, limit2);
   if (type === "record") return { dataType: "record", value };
@@ -2692,7 +2853,17 @@ var parse = z8.object({
   ai: aiSettings
 });
 function describe(name, icon, configSchema, inputType, output) {
-  return {
+  const inputs = ["continuation", "reference"].map((role) => name === "template" ? { kind: "each", field: "inputs", idPrefix: "", role, direction: "in", dataType: inputType } : { kind: "fixed", id: "in", role, direction: "in", dataType: inputType });
+  const result = {
+    kind: "fixed",
+    id: "out",
+    role: "continuation",
+    direction: "out",
+    dataType: output,
+    labelKey: "flow_data_result",
+    ...name === "constant" ? { typeCases: [{ when: { field: "mode", eq: "list" }, dataType: "list" }] } : {}
+  };
+  return withPortTemplates({
     ...judgeBase,
     flowType: `flowspace/${name}`,
     family: "data",
@@ -2703,24 +2874,13 @@ function describe(name, icon, configSchema, inputType, output) {
     defaultConfig: configSchema.parse({}),
     capabilities: {},
     quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-    ports(config) {
-      const names = name === "template" && Array.isArray(config.inputs) ? config.inputs.map(String) : ["in"];
-      const inputs = names.flatMap((id) => ["continuation", "reference"].map((role) => ({ id, role, direction: "in", dataType: inputType, ...name === "template" ? { label: id } : {} })));
-      const result = {
-        id: "out",
-        role: "continuation",
-        direction: "out",
-        dataType: typeof output === "string" ? output : output(config),
-        labelKey: "flow_data_result"
-      };
-      return [
-        ...inputs,
-        result,
-        ...name === "constant" ? [{ ...result, role: "reference", labelKey: "flow_data_constant_ref" }] : [],
-        { id: "error", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_error", fixed: "error" }
-      ];
-    }
-  };
+    portTemplates: [
+      ...inputs,
+      result,
+      ...name === "constant" ? [{ ...result, role: "reference", labelKey: "flow_data_constant_ref" }] : [],
+      { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_error", fixed: "error" }
+    ]
+  });
 }
 var dataDescriptors = [
   describe("split", "split", split, "text", "list"),
@@ -2731,7 +2891,7 @@ var dataDescriptors = [
   describe("filter", "filter", filter, "list", "list"),
   describe("sort", "sort", sort, "list", "list"),
   describe("dedupe", "filter", dedupe, "list", "list"),
-  describe("constant", "braces", constant, "text", (config) => config.mode === "list" ? "list" : "text"),
+  describe("constant", "braces", constant, "text", "text"),
   describe("accumulate", "merge-in", accumulate, "list", "list"),
   describe("parse", "braces", parse, "text", "list")
 ];
@@ -2783,16 +2943,24 @@ var terminalOperation = common.extend({
   sandbox: z9.boolean().default(false)
 });
 var gitOperation = common.extend({ action: z9.enum(gitActions).default("stage") });
-function ports(output) {
+function operationPorts(terminal = false) {
   return [
-    { id: "in", direction: "in", role: "continuation", dataType: "text" },
-    { id: "in", direction: "in", role: "reference", dataType: "text" },
-    { id: "out", direction: "out", role: "reference", dataType: "text", labelKey: "flow_exec_tool" },
-    { id: "out", direction: "out", role: "continuation", dataType: output, labelKey: "flow_exec_success" },
-    { id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" }
+    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+    { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" },
+    { kind: "fixed", id: "out", direction: "out", role: "reference", dataType: "text", purpose: "tool", labelKey: "flow_exec_tool" },
+    {
+      kind: "fixed",
+      id: "out",
+      direction: "out",
+      role: "continuation",
+      dataType: "text",
+      labelKey: "flow_exec_success",
+      ...terminal ? { typeCases: [{ when: { field: "outputMode", eq: "lines" }, dataType: "list" }] } : {}
+    },
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" }
   ];
 }
-var terminalExec = {
+var terminalExec = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/exec-terminal",
   family: "exec",
@@ -2802,9 +2970,9 @@ var terminalExec = {
   configSchema: terminalOperation,
   defaultConfig: terminalOperation.parse({}),
   capabilities: { sideEffects: true },
-  ports: (config) => ports(config.outputMode === "lines" ? "list" : "text")
-};
-var gitExec = {
+  portTemplates: operationPorts(true)
+});
+var gitExec = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/exec-git",
   family: "exec",
@@ -2814,8 +2982,8 @@ var gitExec = {
   configSchema: gitOperation,
   defaultConfig: gitOperation.parse({}),
   capabilities: { sideEffects: true },
-  ports: () => ports("text")
-};
+  portTemplates: operationPorts()
+});
 var isOperation = (flowType) => flowType === terminalExec.flowType || flowType === gitExec.flowType;
 
 // packages/flowspace/src/core/nodes/interactions.ts
@@ -2858,14 +3026,14 @@ function checkAnswers(fields, input) {
   }
   return out;
 }
-var portsFor = (kind, timeout) => [
-  { id: "in", role: "continuation", direction: "in", dataType: "text" },
-  { id: "in", role: "reference", direction: "in", dataType: "text" },
-  { id: "out", role: "continuation", direction: "out", dataType: kind === "review" ? "text" : "record", labelKey: "flow_human_submit" },
-  ...timeout ? [{ id: "timeout", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_timeout" }] : [],
-  { id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error" }
+var portsFor = (kind) => [
+  { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+  { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "text" },
+  { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: kind === "review" ? "text" : "record", labelKey: "flow_human_submit" },
+  { kind: "fixed", id: "timeout", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_timeout", when: { field: "timeoutAction", eq: "timeout-port" } },
+  { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error" }
 ];
-var humanNodes = ["form", "score", "review"].map((kind) => ({
+var humanNodes = ["form", "score", "review"].map((kind) => withPortTemplates({
   ...judgeBase,
   flowType: `flowspace/human-${kind}`,
   family: "human",
@@ -2875,7 +3043,7 @@ var humanNodes = ["form", "score", "review"].map((kind) => ({
   configSchema: form,
   defaultConfig: form.parse({}),
   capabilities: { needsHuman: true },
-  ports: (config) => portsFor(kind, config.timeoutAction === "timeout-port"),
+  portTemplates: portsFor(kind),
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true }
 }));
 var triggerConfig = z10.object({
@@ -2893,7 +3061,7 @@ var triggerConfig = z10.object({
   busy: z10.enum(["skip", "queue", "interrupt"]).optional(),
   fields: z10.array(humanFieldSchema).default([])
 });
-var triggerNode = {
+var triggerNode = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/trigger",
   family: "trigger",
@@ -2903,21 +3071,26 @@ var triggerNode = {
   configSchema: triggerConfig,
   defaultConfig: triggerConfig.parse({}),
   capabilities: { resourceOnly: true },
-  ports: (config) => [{
+  portTemplates: [{
+    kind: "fixed",
     id: "out",
     role: "continuation",
     direction: "out",
     labelKey: "flow_trig_out",
-    dataType: config.mode === "file" ? "list" : config.fields.length ? "record" : "text"
+    typeCases: [
+      { when: { field: "mode", eq: "file" }, dataType: "list" },
+      { when: { field: "fields", notEmpty: true }, dataType: "record" }
+    ],
+    defaultDataType: "text"
   }]
-};
+});
 var noticeConfig = z10.object({
   title: z10.string().default(""),
   message: z10.string().default(""),
   system: z10.boolean().default(false),
   sound: z10.boolean().default(false)
 });
-var noticeNode = {
+var noticeNode = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/notice",
   family: "trigger",
@@ -2927,11 +3100,11 @@ var noticeNode = {
   configSchema: noticeConfig,
   defaultConfig: noticeConfig.parse({}),
   capabilities: {},
-  ports: () => [
-    { id: "in", role: "continuation", direction: "in", dataType: "text" },
-    { id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }
+  portTemplates: [
+    { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+    { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }
   ]
-};
+});
 function hasStatusPort(kind, flowType, fanout2 = false) {
   return kind === "agent" || kind === "terminal" || kind === "git" || kind === "group" && fanout2 || kind === "flow" && !!flowType && /(?:exec-|human-|judge$|^flowspace\/(?:condition|code|fanout|merge-sort|variable)$)/.test(flowType);
 }
@@ -2943,7 +3116,7 @@ var randomConfig = z11.object({
   seed: z11.string().default(""),
   branches: z11.array(branchSchema.extend({ value: z11.string().default("") })).min(1).refine(uniqueIds).default([{ id: "first", label: "A", value: "A" }, { id: "second", label: "B", value: "B" }])
 });
-var randomNode = {
+var randomNode = withPortTemplates({
   ...judgeBase,
   flowType: "flowspace/random",
   family: "logic",
@@ -2953,116 +3126,12 @@ var randomNode = {
   configSchema: randomConfig,
   defaultConfig: randomConfig.parse({}),
   capabilities: {},
-  ports: (config) => judgePorts(config.branches)
-};
+  portTemplates: judgePortTemplates("branches")
+});
 function seededIndex(seed, iteration, count) {
   let state = 2166136261;
   for (const char of `${seed}:${iteration}`) state = Math.imul(state ^ char.codePointAt(0), 16777619);
   return (state >>> 0) % count;
-}
-
-// packages/flowspace/src/core/nodes/portTemplates.ts
-function localizedText(text, locale = "zh") {
-  return typeof text === "string" ? text : text[locale] ?? text[locale.split("-")[0]] ?? text.en ?? text.zh;
-}
-function fieldValue(value, field) {
-  for (const key of field.split(".")) {
-    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return void 0;
-    value = value[key];
-  }
-  return value;
-}
-function matchesPortCondition(condition3, config) {
-  if (!condition3) return true;
-  const value = condition3.field === void 0 ? void 0 : fieldValue(config, condition3.field);
-  if (Object.hasOwn(condition3, "eq") && canonicalJson(value) !== canonicalJson(condition3.eq)) return false;
-  if (Object.hasOwn(condition3, "neq") && canonicalJson(value) === canonicalJson(condition3.neq)) return false;
-  if (condition3.in && !condition3.in.some((candidate) => canonicalJson(value) === canonicalJson(candidate))) return false;
-  if (condition3.notEmpty !== void 0) {
-    const present = value !== void 0 && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0) && (typeof value !== "object" || value === null || Object.keys(value).length > 0);
-    if (present !== condition3.notEmpty) return false;
-  }
-  if (condition3.and && !condition3.and.every((entry) => matchesPortCondition(entry, config))) return false;
-  if (condition3.or && !condition3.or.some((entry) => matchesPortCondition(entry, config))) return false;
-  return !condition3.not || !matchesPortCondition(condition3.not, config);
-}
-function templateGroupTypes(templates) {
-  const groups = /* @__PURE__ */ new Map();
-  for (const template3 of templates) {
-    if (!template3.typeGroup || !template3.allowedTypes) continue;
-    const current = groups.get(template3.typeGroup);
-    groups.set(template3.typeGroup, current ? current.filter((type) => template3.allowedTypes.includes(type)) : [...new Set(template3.allowedTypes)]);
-  }
-  return groups;
-}
-function evalPortTemplates(templates, config, options = {}) {
-  const groups = templateGroupTypes(templates);
-  const resolved = options.resolvedPorts ?? [];
-  const groupTypes = { ...options.groupTypes };
-  for (const [group, allowed] of groups) {
-    if (groupTypes[group] !== void 0) continue;
-    const prior = resolved.find((port) => port.typeGroup === group && port.dataType !== "any" && allowed.includes(port.dataType));
-    if (prior && prior.dataType !== "any") groupTypes[group] = prior.dataType;
-  }
-  const ports2 = [];
-  const add = (template3, id, label) => {
-    if (!id.trim()) throw new Error("Port ID must not be empty");
-    if (ports2.some((port) => port.id === id && port.role === template3.role && port.direction === template3.direction)) {
-      throw new Error("Duplicate port: " + template3.role + "/" + template3.direction + "/" + id);
-    }
-    let dataType2 = template3.kind === "fixed" ? template3.typeCases?.find((entry) => matchesPortCondition(entry.when, config))?.dataType ?? template3.defaultDataType ?? template3.dataType ?? "text" : template3.dataType;
-    const allowedTypes = template3.typeGroup ? groups.get(template3.typeGroup) : void 0;
-    const binding = template3.typeGroup ? groupTypes[template3.typeGroup] : void 0;
-    if (binding && allowedTypes?.includes(binding)) dataType2 = binding;
-    ports2.push({
-      id,
-      role: template3.role,
-      direction: template3.direction,
-      dataType: dataType2,
-      ...template3.typeGroup ? { typeGroup: template3.typeGroup } : {},
-      ...allowedTypes ? { allowedTypes: [...allowedTypes] } : {},
-      ...label === void 0 ? {} : { label },
-      ...template3.kind === "fixed" ? {
-        ...template3.purpose ? { purpose: template3.purpose } : {},
-        ...template3.labelKey ? { labelKey: template3.labelKey } : {},
-        ...template3.fixed ? { fixed: template3.fixed } : {}
-      } : {}
-    });
-  };
-  for (const template3 of templates) {
-    if (!matchesPortCondition(template3.when, config)) continue;
-    if (template3.kind === "fixed") add(template3, template3.id, template3.label);
-    else if (template3.kind === "each") {
-      const items = fieldValue(config, template3.field);
-      if (items === void 0) continue;
-      if (!Array.isArray(items)) throw new Error("Port field must be an array: " + template3.field);
-      for (const item of items) {
-        const object = item !== null && typeof item === "object" && !Array.isArray(item) ? item : void 0;
-        const rawId = object ? fieldValue(object, template3.itemIdField ?? "id") : item;
-        if (typeof rawId !== "string" && typeof rawId !== "number" || !String(rawId).trim()) {
-          throw new Error("Port item ID must not be empty: " + template3.field);
-        }
-        const label = object ? fieldValue(object, template3.itemLabelField ?? "label") : void 0;
-        add(
-          template3,
-          (template3.idPrefix ?? template3.field + ":") + rawId,
-          typeof label === "string" || label && typeof label === "object" && !Array.isArray(label) ? label : void 0
-        );
-      }
-    } else {
-      if (!Number.isInteger(template3.min) || !Number.isInteger(template3.max) || template3.min < 0 || template3.max < template3.min) {
-        throw new Error("Invalid grow port range");
-      }
-      let count = template3.min;
-      for (const port of resolved) {
-        if (port.role !== template3.role || port.direction !== template3.direction || !port.id.startsWith(template3.prefix)) continue;
-        const suffix = port.id.slice(template3.prefix.length);
-        if (/^(0|[1-9][0-9]*)$/.test(suffix)) count = Math.max(count, Number(suffix) + 1);
-      }
-      for (let index = 0; index < Math.min(count, template3.max); index++) add(template3, template3.prefix + index);
-    }
-  }
-  return ports2;
 }
 
 // packages/flowspace/src/core/nodes/registry.ts
@@ -3084,15 +3153,25 @@ var descriptors = new Map([
   ...humanNodes,
   ...dataDescriptors
 ].map((descriptor) => [descriptor.flowType, descriptor]));
+var descriptorListeners = /* @__PURE__ */ new Set();
+function subscribeDescriptors(listener) {
+  descriptorListeners.add(listener);
+  return () => {
+    descriptorListeners.delete(listener);
+  };
+}
+var descriptorsChanged = () => descriptorListeners.forEach((listener) => listener());
 function registerDescriptor(descriptor) {
   const { flowType } = descriptor;
   if (descriptors.has(flowType)) throw new Error(`\u8282\u70B9\u7C7B\u578B\u5DF2\u6CE8\u518C\uFF1A${flowType}`);
   descriptors.set(flowType, descriptor);
+  descriptorsChanged();
   let registered = true;
   return () => {
     if (!registered) return;
     registered = false;
     descriptors.delete(flowType);
+    descriptorsChanged();
   };
 }
 function descriptorOf(flowType) {
@@ -3108,7 +3187,25 @@ function isExecutable(node2) {
 function portsOf(node2) {
   const descriptor = node2.kind === "flow" ? descriptorOf(node2.flowType) : void 0;
   if (!descriptor) return node2.resolvedPorts ?? [];
-  return descriptor.portTemplates ? evalPortTemplates(descriptor.portTemplates, node2.config ?? descriptor.defaultConfig, { resolvedPorts: node2.resolvedPorts }) : descriptor.ports(node2.config ?? descriptor.defaultConfig);
+  if (!descriptor.portTemplates) return descriptor.ports(node2.config ?? descriptor.defaultConfig);
+  const config = node2.flowType?.startsWith("flowspace/") ? { ...descriptor.defaultConfig, ...node2.config } : node2.config ?? descriptor.defaultConfig;
+  try {
+    return evalPortTemplates(descriptor.portTemplates, config, { resolvedPorts: node2.resolvedPorts });
+  } catch (error) {
+    if (node2.flowType?.startsWith("flowspace/")) throw error;
+    const groups = templateGroupTypes(descriptor.portTemplates);
+    const fixed = descriptor.portTemplates.filter((template3) => template3.kind !== "each").map((template3) => ({
+      ...template3,
+      ...template3.typeGroup ? { allowedTypes: groups.get(template3.typeGroup) } : {}
+    }));
+    const ports = evalPortTemplates(fixed, config, { resolvedPorts: node2.resolvedPorts });
+    for (const port of node2.resolvedPorts ?? []) {
+      if (descriptor.portTemplates.some((template3) => template3.kind === "each" && template3.role === port.role && template3.direction === port.direction && port.id.startsWith(template3.idPrefix ?? template3.field + ":")) && !ports.some((current) => current.role === port.role && current.direction === port.direction && current.id === port.id)) {
+        ports.push(port);
+      }
+    }
+    return ports;
+  }
 }
 function sizeOf(node2, compact) {
   const size = descriptorOf(node2.flowType)?.size ?? DEFAULT_FLOW_SIZE;
@@ -3255,7 +3352,7 @@ function newFlowNode(flowType, x, y, locale = "zh") {
   const descriptor = descriptorOf(flowType);
   if (descriptor) {
     node2.titleKey = descriptor.titleKey;
-    node2.title = tFor(locale, node2.titleKey);
+    node2.title = descriptor.manifest ? localizedText(descriptor.manifest.title, locale) : tFor(locale, node2.titleKey);
     node2.config = structuredClone(descriptor.defaultConfig);
     node2.configVersion = descriptor.version;
     [node2.width, node2.height] = sizeOf(node2, false);
@@ -3752,8 +3849,150 @@ var manifestSchema = z12.strictObject({
   })
 });
 var manifests = /* @__PURE__ */ new Map();
+var customTypes = /* @__PURE__ */ new Map();
 function customTypeOf(id) {
-  return manifests.get(id.split("/")[0])?.contributes.types?.find((type) => type.id === id);
+  return customTypes.get(id);
+}
+function listPackManifests() {
+  return [...manifests.values()];
+}
+function builtinSchema(descriptor) {
+  const schema5 = z12.toJSONSchema(descriptor.configSchema);
+  const annotate = (value) => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      value.forEach(annotate);
+      return;
+    }
+    const object = value;
+    if (typeof object.pattern === "string") object["x-patternFlags"] = "u";
+    Object.values(object).forEach(annotate);
+  };
+  annotate(schema5);
+  const properties = schema5.properties;
+  for (const [key, value] of Object.entries(descriptor.defaultConfig)) {
+    if (properties?.[key] && properties[key].default === void 0) properties[key].default = structuredClone(value);
+  }
+  return schema5;
+}
+function builtinUi(descriptor, schema5) {
+  const fields = schema5.properties ?? {};
+  return Object.fromEntries(Object.entries(fields).map(([name, field], order) => {
+    const dataKey = "flow_data_field_" + name;
+    const formKey = "flow_form_" + name;
+    const key = descriptor.family === "data" && tFor("zh", dataKey) !== dataKey ? dataKey : formKey;
+    const label = {
+      zh: tFor("zh", key) === key ? name : tFor("zh", key),
+      en: tFor("en", key) === key ? name : tFor("en", key)
+    };
+    const widget = name === "source" ? "code" : field.enum ? "select" : field.type === "number" || field.type === "integer" ? "number" : name === "model" ? "model" : ["instruction", "template", "message", "question", "value", "initial"].includes(name) ? "textarea" : field.type === "string" ? "text" : void 0;
+    return [name, {
+      label,
+      order,
+      ...widget ? { widget } : {},
+      ...["source", "path", "pattern", "template", "inputs"].includes(name) ? { mono: true } : {}
+    }];
+  }));
+}
+function builtinCatalogNodes() {
+  return listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/")).map((descriptor) => {
+    const configSchema = builtinSchema(descriptor);
+    const operation = descriptor.portTemplates?.some((port) => port.kind === "fixed" && port.purpose === "tool");
+    return {
+      flowType: descriptor.flowType,
+      version: descriptor.version,
+      family: descriptor.family,
+      icon: descriptor.icon,
+      title: { zh: tFor("zh", descriptor.titleKey), en: tFor("en", descriptor.titleKey) },
+      description: { zh: tFor("zh", descriptor.descKey), en: tFor("en", descriptor.descKey) },
+      faces: descriptor.flowType === "flowspace/trigger" ? ["manual", "poll"] : [...descriptor.capabilities.resourceOnly ? [] : ["run"], ...operation ? ["tool"] : []],
+      configSchema,
+      ui: builtinUi(descriptor, configSchema),
+      ports: structuredClone(descriptor.portTemplates),
+      capabilities: { ...descriptor.capabilities },
+      size: descriptor.size,
+      quickCreate: descriptor.quickCreate
+    };
+  });
+}
+function endpointPort(node2, edge2, direction2, resolved) {
+  const id = (direction2 === "out" ? edge2.sourcePort : edge2.targetPort) ?? direction2;
+  if (node2.kind === "flow") return (resolved.get(node2.id) ?? portsOf(node2)).find((port) => port.role === edge2.kind && port.direction === direction2 && port.id === id);
+  if (id !== direction2) return void 0;
+  return { id, direction: direction2, role: edge2.kind, dataType: edge2.kind === "event" ? "signal" : node2.kind === "file" && direction2 === "out" ? "file" : node2.kind === "board" && direction2 === "out" ? edge2.sourceItemKey ? "record" : "list" : "text" };
+}
+function reconcileResolvedPorts(doc) {
+  const dynamic2 = doc.nodes.filter((node2) => {
+    const descriptor = descriptorOf(node2.flowType);
+    return !!descriptor?.portTemplates && (node2.flowType?.startsWith("flowspace/") || descriptor.configSchema.safeParse(node2.config ?? descriptor.defaultConfig).success);
+  });
+  const nodes = new Map(doc.nodes.map((node2) => [node2.id, node2]));
+  const expanded = /* @__PURE__ */ new Map();
+  for (const node2 of dynamic2) {
+    const descriptor = descriptorOf(node2.flowType);
+    const growth = [];
+    for (const template3 of descriptor.portTemplates) {
+      if (template3.kind !== "grow") continue;
+      let last = template3.min - 2;
+      for (const edge2 of doc.edges) {
+        if (edge2.kind !== template3.role || (template3.direction === "in" ? edge2.target : edge2.source) !== node2.id) continue;
+        const id = (template3.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? template3.direction;
+        const suffix = id.startsWith(template3.prefix) ? id.slice(template3.prefix.length) : "";
+        if (/^(0|[1-9][0-9]*)$/.test(suffix)) last = Math.max(last, Number(suffix));
+      }
+      const count = Math.min(template3.max, Math.max(template3.min, last + 2));
+      for (let index = 0; index < count; index++) growth.push({
+        id: template3.prefix + index,
+        role: template3.role,
+        direction: template3.direction,
+        dataType: "any"
+      });
+    }
+    const config = node2.flowType?.startsWith("flowspace/") ? { ...descriptor.defaultConfig, ...node2.config } : node2.config ?? descriptor.defaultConfig;
+    try {
+      expanded.set(node2.id, evalPortTemplates(descriptor.portTemplates, config, { resolvedPorts: growth }));
+    } catch (error) {
+      if (node2.flowType?.startsWith("flowspace/")) throw error;
+    }
+  }
+  for (let round = 0; round <= doc.nodes.length; round++) {
+    let changed = false;
+    for (const node2 of dynamic2) {
+      const ports = expanded.get(node2.id);
+      if (!ports) continue;
+      const bindings = {};
+      for (const port of ports) {
+        if (!port.typeGroup) continue;
+        if (port.dataType !== "any") bindings[port.typeGroup] = port.dataType;
+        for (const edge2 of doc.edges) {
+          const isTarget = port.direction === "in";
+          if (edge2.kind !== port.role || (isTarget ? edge2.target : edge2.source) !== node2.id || ((isTarget ? edge2.targetPort : edge2.sourcePort) ?? port.direction) !== port.id) continue;
+          const peer = nodes.get(isTarget ? edge2.source : edge2.target);
+          if (!peer) continue;
+          const peerPort = endpointPort(peer, edge2, isTarget ? "out" : "in", expanded);
+          let type = isTarget && edge2.snapshotContent ? edge2.snapshotContent.dataType : peerPort?.dataType;
+          if (isTarget && peer.kind === "agent" && edge2.kind === "continuation" && (port.dataType === "list" || port.dataType === "record")) type = port.dataType;
+          if (type && type !== "any" && port.allowedTypes?.includes(type)) bindings[port.typeGroup] ??= type;
+        }
+      }
+      const descriptor = descriptorOf(node2.flowType);
+      const config = node2.flowType?.startsWith("flowspace/") ? { ...descriptor.defaultConfig, ...node2.config } : node2.config ?? descriptor.defaultConfig;
+      const next = evalPortTemplates(
+        descriptor.portTemplates,
+        config,
+        { resolvedPorts: ports, groupTypes: bindings }
+      );
+      if (JSON.stringify(next) !== JSON.stringify(ports)) {
+        expanded.set(node2.id, next);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  for (const node2 of dynamic2) {
+    const ports = expanded.get(node2.id);
+    if (ports) node2.resolvedPorts = ports;
+  }
 }
 
 // packages/flowspace/src/core/connect.ts
@@ -3769,8 +4008,8 @@ function connectionPort(node2, role, direction2, portId) {
   if (role === "continuation" && direction2 === "in" && isContainer(node2))
     return { id, role, direction: direction2, dataType: "text" };
   if ((direction2 === "in" || role === "continuation") && node2.kind !== "agent") return void 0;
-  const dataType2 = node2.kind === "board" ? "list" : node2.kind === "file" ? "file" : "text";
-  return { id, role, direction: direction2, dataType: dataType2 };
+  const dataType = node2.kind === "board" ? "list" : node2.kind === "file" ? "file" : "text";
+  return { id, role, direction: direction2, dataType };
 }
 function structuredInput(target, portId) {
   const type = connectionPort(target, "continuation", "in", portId)?.dataType;
@@ -4745,10 +4984,10 @@ function judgeHeight(node2, minHeight) {
   return clamp(Math.max(node2.height ?? 0, branchTop(node2) + rows * rowHeight + 13), minHeight, 480);
 }
 function dataCardHeight(node2, lines2, notes, button) {
-  const ports2 = portsOf(node2).filter((port) => port.direction === "out").length;
+  const ports = portsOf(node2).filter((port) => port.direction === "out").length;
   const blocks = Number(lines2 > 0) + notes + Number(button);
   const preview = (lines2 ? Math.min(6, lines2) * 16 + 18 : 0) + notes * 16 + (button ? 28 : 0) + blocks * 4;
-  return clamp(Math.max(node2.height, branchTop(node2) + ports2 * rowHeight + 12 + preview), 200, 480);
+  return clamp(Math.max(node2.height, branchTop(node2) + ports * rowHeight + 12 + preview), 200, 480);
 }
 function nodeBox(node2, lod = false, keepExpanded = false, previewHeight) {
   if (node2.kind === "group") return groupBox(node2);
@@ -4802,10 +5041,10 @@ function groupBox(group, portRows = 2, context) {
 }
 function expandedGroupBox(doc, group, lod = false, keepExpandedIds) {
   if (group.collapsed) {
-    const ports2 = inferGroupPorts(doc, group).filter((p) => !p.hidden);
+    const ports = inferGroupPorts(doc, group).filter((p) => !p.hidden);
     const rows = Math.max(
-      ports2.filter((p) => p.direction === "in").length,
-      ports2.filter((p) => p.direction === "out").length
+      ports.filter((p) => p.direction === "in").length,
+      ports.filter((p) => p.direction === "out").length
     );
     return groupBox(group, rows);
   }
@@ -5507,6 +5746,9 @@ function reconcileFanout(graph, fanId, items, usedNodeIds = /* @__PURE__ */ new 
     group.collapsed = true;
     changed = true;
   }
+  const beforePorts = graph.nodes.map((node2) => JSON.stringify(node2.resolvedPorts));
+  reconcileResolvedPorts(graph);
+  changed ||= graph.nodes.some((node2, index) => JSON.stringify(node2.resolvedPorts) !== beforePorts[index]);
   return changed;
 }
 function syncExistingFanout(graph, fanId, usedNodeIds) {
@@ -6748,6 +6990,8 @@ var Scheduler = class {
       syncUntitledAgentTitles(doc);
       const access = this.agentAccess(invocation);
       this.validateAgentRequest(request, invocation);
+      const requested = request.kind === "global" ? doc.nodes.filter((node2) => node2.participation === "global" && !node2.generatedBy && !node2.masterOf).map((node2) => node2.id) : this.expandedIds(doc, request.nodeIds);
+      this.store.validateRun?.(doc, requested.filter((id) => !access || access.visible.has(id)));
       const planningDoc = access ? {
         ...doc,
         nodes: doc.nodes.filter((node2) => access.visible.has(node2.id)),
@@ -6997,6 +7241,8 @@ var Scheduler = class {
   }
   create(roots, scope, origin, customTitle, invocation, hardBoundaryScope) {
     const doc = this.store.document();
+    const participants = reachableWithEvents(roots, doc.edges, doc.nodes).filter((id) => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
+    this.store.validateRun?.(doc, participants);
     const runId = uid();
     const run = {
       id: runId,
@@ -8116,6 +8362,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
       } else if (action === "resume") {
         if (!["paused", "interrupted"].includes(run.state)) return;
         if (invocation?.kind === "agent" && run.budgetPause) throw new Error("B \u7C7B\u9884\u7B97\u6682\u505C\u5FC5\u987B\u7531\u7528\u6237\u4EB2\u81EA\u6062\u590D");
+        this.store.validateRun?.(run.graph, run.participants);
         resumed = run;
         run.state = "running";
         delete run.pausedBy;
@@ -9187,10 +9434,10 @@ function latestSources(runs, doc, node2) {
   ]);
   const current = wiring(doc);
   if (!current.length) return;
-  const ports2 = JSON.stringify(current);
+  const ports = JSON.stringify(current);
   let latest;
   for (const run of runs) {
-    if (!run.graph.nodes.some((candidate) => candidate.id === node2.id && candidate.flowType === node2.flowType) || JSON.stringify(wiring(run.graph)) !== ports2) continue;
+    if (!run.graph.nodes.some((candidate) => candidate.id === node2.id && candidate.flowType === node2.flowType) || JSON.stringify(wiring(run.graph)) !== ports) continue;
     for (const step of run.steps) if (step.nodeId === node2.id && step.state !== "skipped" && step.sources.length && (!latest || step.createdAt >= latest.createdAt)) latest = step;
   }
   return latest?.sources.map((source, i) => ({ source, port: latest.sourcePorts?.[i] ?? "in" }));
@@ -9336,8 +9583,8 @@ function instantiateTemplate(doc, template3, x, y, displayTitle, placement, allo
   doc.edges.push(...createdEdges);
   return group;
 }
-function remapGroupPorts(ports2, ids, previous = [], keepNames = false) {
-  return ports2.flatMap((port) => {
+function remapGroupPorts(ports, ids, previous = [], keepNames = false) {
+  return ports.flatMap((port) => {
     const nodes = port.nodes.map((id) => ids.get(id)).filter((id) => !!id);
     if (!nodes.length) return [];
     const prior = previous.find((old) => old.kind === port.kind && old.direction === port.direction && old.portId === port.portId && old.nodes.length === nodes.length && nodes.every((id) => old.nodes.includes(id)));
@@ -9480,7 +9727,8 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     }
   }
   const before = structuredClone(input);
-  const document = structuredClone(input);
+  reconcileResolvedPorts(before);
+  const document = structuredClone(before);
   const allocateId = options.allocateId ?? uid;
   const ids = /* @__PURE__ */ new Set([...document.nodes.map((node2) => node2.id), ...document.edges.map((edge2) => edge2.id)]);
   const idMap = /* @__PURE__ */ new Map();
@@ -9681,13 +9929,14 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       markDirectorNode(board, options, false);
     }
   }
+  reconcileResolvedPorts(document);
   const beforeNodeIds = new Set(before.nodes.map((node2) => node2.id));
   const beforeEdgeIds = new Set(before.edges.map((edge2) => edge2.id));
   const afterNodeIds = new Set(document.nodes.map((node2) => node2.id));
   const afterEdgeIds = new Set(document.edges.map((edge2) => edge2.id));
   const updatedNodeIds = document.nodes.filter((node2) => beforeNodeIds.has(node2.id) && JSON.stringify(before.nodes.find((old) => old.id === node2.id)) !== JSON.stringify(node2)).map((node2) => node2.id);
   const updatedEdgeIds = document.edges.filter((edge2) => beforeEdgeIds.has(edge2.id) && JSON.stringify(before.edges.find((old) => old.id === edge2.id)) !== JSON.stringify(edge2)).map((edge2) => edge2.id);
-  const validation = validateDocument(document);
+  const validation = validateDocument(document, { previous: before });
   return {
     document,
     idMap: Object.fromEntries(idMap),
@@ -10119,7 +10368,43 @@ function validateDocument(input, options = {}) {
     const cycleEdges = doc.edges.filter((edge2) => component.has(edge2.source) && component.has(edge2.target) && edge2.kind !== "reference");
     if (cycleEdges.some((edge2) => edge2.maxRounds > 10) || !doc.edges.some((edge2) => component.has(edge2.source) && !component.has(edge2.target) && edge2.kind !== "reference" && edge2.trigger !== "off")) warnings.push(issue("warning", "high_risk_cycle", `\u6D41\u7A0B\u5FAA\u73AF\u53EF\u80FD\u6CA1\u6709\u5B89\u5168\u51FA\u53E3`, `nodes.${[...component].join(",")}`));
   }
-  const validateNestedGraph = (graph, prefix) => {
+  if (options.previous) {
+    const priorNodes = new Map(options.previous.nodes.map((node2) => [node2.id, node2]));
+    const priorEdges = new Map(options.previous.edges.map((edge2) => [edge2.id, edge2]));
+    const custom = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+    const unchangedNode = (id) => deepEqual(nodesById.get(id), priorNodes.get(id));
+    const nodeProblems = /* @__PURE__ */ new Set(["invalid_flow_type", "invalid_flow_config", "invalid_config_version"]);
+    const edgeProblems = /* @__PURE__ */ new Set([
+      "invalid_flow_config",
+      "flow_invalid_input",
+      "flow_invalid_output",
+      "flow_type_mismatch",
+      "flow_tool_agent_only",
+      "flow_check_agent_only",
+      "flow_invalid_fork",
+      "flow_invalid_permission",
+      "flow_invalid_delivery",
+      "flow_evt_target",
+      "flow_evt_model",
+      "event_cooldown",
+      "event_loop_limit",
+      "invalid_emit_mode",
+      "invalid_stream_mode"
+    ]);
+    for (let index = errors.length - 1; index >= 0; index--) {
+      const problem = errors[index];
+      const node2 = doc.nodes.find((node3) => problem.path === `nodes.${node3.id}` || problem.path?.startsWith(`nodes.${node3.id}.`));
+      const edge2 = doc.edges.find((edge3) => problem.path === `edges.${edge3.id}` || problem.path?.startsWith(`edges.${edge3.id}.`));
+      const source = edge2 && nodesById.get(edge2.source), target = edge2 && nodesById.get(edge2.target);
+      const existingNode = node2 && nodeProblems.has(problem.code) && custom(node2) && unchangedNode(node2.id);
+      const existingEdge = edge2 && edgeProblems.has(problem.code) && deepEqual(edge2, priorEdges.get(edge2.id)) && unchangedNode(edge2.source) && unchangedNode(edge2.target) && (custom(source) || custom(target) || edge2.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent");
+      if (existingNode || existingEdge) {
+        errors.splice(index, 1);
+        warnings.push({ ...problem, severity: "warning" });
+      }
+    }
+  }
+  const validateNestedGraph = (graph, prefix, previous) => {
     const nested = validateDocument({
       version: 1,
       id: "main",
@@ -10128,12 +10413,14 @@ function validateDocument(input, options = {}) {
       edges: graph.edges,
       viewport: { x: 0, y: 0, zoom: 1 },
       settings: doc.settings
-    });
+    }, { previous: previous && { ...doc, ...previous, templates: void 0, snapshots: void 0 } });
     errors.push(...nested.errors.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
     warnings.push(...nested.warnings.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
   };
-  for (const [index, template3] of (doc.templates ?? []).entries()) validateNestedGraph(template3, `templates[${index}]`);
-  for (const [index, snapshot3] of (doc.snapshots ?? []).entries()) validateNestedGraph(snapshot3, `snapshots[${index}]`);
+  for (const [index, template3] of (doc.templates ?? []).entries())
+    validateNestedGraph(template3, `templates[${index}]`, options.previous?.templates?.find((item) => item.id === template3.id));
+  for (const [index, snapshot3] of (doc.snapshots ?? []).entries())
+    validateNestedGraph(snapshot3, `snapshots[${index}]`, options.previous?.snapshots?.find((item) => item.id === snapshot3.id));
   const healthScore = Math.max(0, Math.min(100, 100 - errors.length * 10 - warnings.length * 3));
   return { ok: errors.length === 0, errors, warnings, healthScore };
 }
@@ -11158,6 +11445,30 @@ var agentControlSettings = z17.object({
   autoWakeWatchesOnRestart: z17.boolean().optional(),
   limits: canvasLimits.optional()
 });
+var customDataType = z17.templateLiteral([z17.string(), "/", z17.string()]).refine(
+  (value) => /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/.test(value),
+  "\u65E0\u6548\u7684\u81EA\u5B9A\u4E49\u6570\u636E\u7C7B\u578B"
+);
+var valueDataType = z17.union([z17.enum(["text", "list", "record", "signal", "file"]), customDataType]);
+var resolvedPortSchema = z17.object({
+  id: z17.string().min(1),
+  role: z17.enum(["continuation", "reference", "event"]),
+  direction: z17.enum(["in", "out"]),
+  dataType: z17.union([valueDataType, z17.literal("any")]),
+  purpose: z17.enum(["tool", "check"]).optional(),
+  typeGroup: z17.templateLiteral(["$", z17.string().min(1)]).optional(),
+  allowedTypes: z17.array(valueDataType).optional(),
+  labelKey: z17.string().optional(),
+  label: z17.union([z17.string(), z17.object({ zh: z17.string(), en: z17.string() }).catchall(z17.string())]).optional(),
+  fixed: z17.literal("error").optional()
+});
+var nodeTriggerPolicySchema = z17.object({
+  enabled: z17.boolean(),
+  intervalSec: z17.number().int().min(5).max(86400).optional(),
+  cooldownSec: z17.number().nonnegative().optional(),
+  dailyLimit: z17.number().int().positive().optional(),
+  busy: z17.enum(["queue", "skip", "interrupt"]).optional()
+});
 var node = z17.object({
   canvasRole: z17.enum(["director", "operator"]).optional(),
   trustTier: z17.enum(["observe", "collaborate", "autonomous"]).optional(),
@@ -11191,9 +11502,11 @@ var node = z17.object({
     "role",
     "flow"
   ]),
-  flowType: z17.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
+  flowType: z17.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
   config: z17.record(z17.string(), z17.json()).optional(),
   configVersion: z17.number().int().nonnegative().optional(),
+  resolvedPorts: z17.array(resolvedPortSchema).optional(),
+  trigger: nodeTriggerPolicySchema.optional(),
   title: z17.string(),
   x: z17.number().finite(),
   y: z17.number().finite(),
@@ -11289,7 +11602,7 @@ var contentItem = z17.object({
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
 var flowContentSchema = z17.object({
-  dataType: z17.enum(["text", "record", "list", "signal", "file"]),
+  dataType: valueDataType,
   value: z17.json().optional(),
   items: z17.array(contentItem).optional(),
   originalCount: z17.number().int().nonnegative().optional(),
@@ -11306,7 +11619,7 @@ var flowContentSchema = z17.object({
   }
   if (content.items || content.spill && content.value !== void 0) {
     ctx.addIssue({ code: "custom", message: "\u5185\u5BB9\u503C\u4E0E\u6761\u76EE\u3001spill \u5F15\u7528\u4E0D\u80FD\u6DF7\u7528" });
-  } else if (!content.spill && (content.dataType === "text" && typeof content.value !== "string" || content.dataType === "record" && (!content.value || typeof content.value !== "object" || Array.isArray(content.value)) || content.dataType === "file" && content.value === void 0)) {
+  } else if (!content.spill && (content.dataType === "text" && typeof content.value !== "string" || content.dataType === "record" && (!content.value || typeof content.value !== "object" || Array.isArray(content.value)) || (content.dataType === "file" || content.dataType.includes("/")) && content.value === void 0)) {
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
@@ -11314,6 +11627,10 @@ var edge = z17.object({
   id: z17.string(),
   source: z17.string(),
   target: z17.string(),
+  slot: z17.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z17.number().finite().optional(),
+  slotLabel: z17.string().optional(),
+  slotPin: z17.enum(["live", "turn"]).optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
@@ -11573,9 +11890,25 @@ var flowspaceDomain = defineDomain({
     watches: domainTable(watchRecordSchema)
   }
 });
-function checkGraph(graph) {
-  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
-  const missingPlugins = /* @__PURE__ */ new Set();
+var isCustomNode = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+var isLegacyToolEdge = (edge2, source, target) => edge2.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent";
+function checkGraph(graph, options = {}) {
+  const nodes = new Map(graph.nodes.map((node2) => [node2.id, node2]));
+  if (nodes.size !== graph.nodes.length) throw new Error("\u8282\u70B9\u8EAB\u4EFD\u91CD\u590D");
+  if (new Set(graph.edges.map((edge2) => edge2.id)).size !== graph.edges.length) throw new Error("\u8FDE\u7EBF\u8EAB\u4EFD\u91CD\u590D");
+  const previousNodes = new Map(options.previous?.nodes.map((node2) => [node2.id, node2]));
+  const previousEdges = new Map(options.previous?.edges.map((edge2) => [edge2.id, edge2]));
+  const changedNodes = new Set(graph.nodes.filter((node2) => !deepEqual(node2, previousNodes.get(node2.id))).map((node2) => node2.id));
+  const changedEdges = new Set(graph.edges.filter((edge2) => !deepEqual(edge2, previousEdges.get(edge2.id))).map((edge2) => edge2.id));
+  const diagnostics = [];
+  const invalidNodes = /* @__PURE__ */ new Set();
+  const report = (problem, node2, edge2) => {
+    const source = edge2 && nodes.get(edge2.source), target = edge2 && nodes.get(edge2.target);
+    const tolerable = isCustomNode(node2) || isCustomNode(source) || isCustomNode(target) || !!edge2 && isLegacyToolEdge(edge2, source, target);
+    const unchanged = edge2 ? !changedEdges.has(edge2.id) && !changedNodes.has(edge2.source) && !changedNodes.has(edge2.target) : !!node2 && !changedNodes.has(node2.id);
+    if (!tolerable || options.mode === "edit" && (!options.previous || !unchanged)) throw new Error(problem.message);
+    diagnostics.push(problem);
+  };
   for (const n of graph.nodes) {
     if (n.kind !== "agent" && (n.canvasRole !== void 0 || n.trustTier !== void 0 || n.canvasPolicy !== void 0)) {
       throw new Error("\u753B\u5E03\u63A7\u5236\u89D2\u8272\u3001\u4FE1\u4EFB\u6863\u4F4D\u4E0E\u7B56\u7565\u53EA\u80FD\u7528\u4E8E Agent \u8282\u70B9");
@@ -11594,23 +11927,51 @@ function checkGraph(graph) {
     if (n.kind !== "flow") continue;
     const descriptor = descriptorOf(n.flowType);
     if (!descriptor) {
-      missingPlugins.add(n.id);
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_missing_pack", message: `${n.title}\uFF1A\u8282\u70B9\u5305\u672A\u5B89\u88C5\u3001\u672A\u542F\u7528\u6216\u672A\u83B7\u4FE1\u4EFB\uFF08${n.flowType ?? ""}\uFF09` }, n);
       continue;
     }
     const version = n.configVersion ?? 1;
-    if (version > descriptor.version)
-      throw new Error(`${n.title}\uFF1A\u914D\u7F6E\u7248\u672C ${version} \u9AD8\u4E8E\u5DF2\u5B89\u88C5\u7684 ${descriptor.version}`);
+    if (version > descriptor.version) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_config_version", message: `${n.title}\uFF1A\u914D\u7F6E\u7248\u672C ${version} \u9AD8\u4E8E\u5DF2\u5B89\u88C5\u7684 ${descriptor.version}` }, n);
+      continue;
+    }
     let config = n.config ?? descriptor.defaultConfig;
-    if (n.config && version < descriptor.version && descriptor.migrate)
-      config = descriptor.migrate(n.config, version);
+    if (n.config && version < descriptor.version && descriptor.migrate) {
+      try {
+        config = descriptor.migrate(structuredClone(n.config), version);
+      } catch (error) {
+        invalidNodes.add(n.id);
+        report({ nodeId: n.id, code: "flow_migration_failed", message: `${n.title}\uFF1A\u914D\u7F6E\u8FC1\u79FB\u5931\u8D25\uFF08${error instanceof Error ? error.message : String(error)}\uFF09` }, n);
+        continue;
+      }
+    }
     const parsed2 = descriptor.configSchema.safeParse(config);
-    if (!parsed2.success) throw new Error(`${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z17.prettifyError(parsed2.error)}\uFF09`);
+    if (!parsed2.success) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z17.prettifyError(parsed2.error)}\uFF09` }, n);
+      continue;
+    }
+    try {
+      descriptor.ports(parsed2.data);
+    } catch (error) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_invalid_ports", message: `${n.title}\uFF1A\u7AEF\u53E3\u5B9A\u4E49\u65E0\u6548\uFF08${error instanceof Error ? error.message : String(error)}\uFF09` }, n);
+      continue;
+    }
     n.config = parsed2.data;
     n.configVersion = descriptor.version;
   }
+  reconcileResolvedPorts({ nodes: graph.nodes.filter((node2) => !invalidNodes.has(node2.id)), edges: graph.edges });
   for (const edge2 of graph.edges) {
     const source = nodes.get(edge2.source), target = nodes.get(edge2.target);
-    const result = canConnect({
+    if (!source || !target) throw new Error(tFor("zh", "flow_missing_endpoint"));
+    if (invalidNodes.has(source.id) || invalidNodes.has(target.id)) {
+      report({ edgeId: edge2.id, code: "flow_endpoint_needs_repair", message: "\u8FDE\u7EBF\u7AEF\u70B9\u9700\u8981\u4FEE\u590D\u8282\u70B9\u5305\u6216\u914D\u7F6E" }, void 0, edge2);
+      continue;
+    }
+    const result = isLegacyToolEdge(edge2, source, target) ? { ok: false, reason: "flow_tool_agent_only" } : canConnect({
       ...edge2,
       source,
       target,
@@ -11630,25 +11991,34 @@ function checkGraph(graph) {
           }
         }
         if ((target?.kind === "agent" || seen.has(edge2.source)) && !edge2.event?.cooldownMs)
-          throw new Error("\u53D1\u5F80 Agent \u6216\u6784\u6210\u73AF\u8DEF\u7684\u4E8B\u4EF6\u7EBF\u9700\u8981\u51B7\u5374\u65F6\u95F4");
-        if (seen.has(edge2.source) && !edge2.event?.maxTimes) throw new Error("\u4E8B\u4EF6\u73AF\u8DEF\u9700\u8981\u6B21\u6570\u4E0A\u9650");
+          report({ edgeId: edge2.id, code: "flow_event_cooldown", message: "\u53D1\u5F80 Agent \u6216\u6784\u6210\u73AF\u8DEF\u7684\u4E8B\u4EF6\u7EBF\u9700\u8981\u51B7\u5374\u65F6\u95F4" }, void 0, edge2);
+        if (seen.has(edge2.source) && !edge2.event?.maxTimes)
+          report({ edgeId: edge2.id, code: "flow_event_loop_limit", message: "\u4E8B\u4EF6\u73AF\u8DEF\u9700\u8981\u6B21\u6570\u4E0A\u9650" }, void 0, edge2);
       }
-      if (edge2.emitMode && (source?.kind !== "agent" || edge2.kind !== "continuation" || !target || !structuredInput(target, edge2.targetPort))) throw new Error("\u4EA7\u51FA\u6A21\u5F0F\u9700\u8981 Agent \u63A5\u7EED\u5230\u5217\u8868\u6216\u8BB0\u5F55\u8F93\u5165");
+      if (edge2.emitMode && (source?.kind !== "agent" || edge2.kind !== "continuation" || !target || !structuredInput(target, edge2.targetPort)))
+        report({ edgeId: edge2.id, code: "flow_invalid_emit_mode", message: "\u4EA7\u51FA\u6A21\u5F0F\u9700\u8981 Agent \u63A5\u7EED\u5230\u5217\u8868\u6216\u8BB0\u5F55\u8F93\u5165" }, void 0, edge2);
       if (edge2.emitMode === "stream" && target && !canStreamTo(target, edge2.targetPort))
-        throw new Error("\u968F\u51FA\u968F\u53D1\u9700\u8981\u6247\u51FA\u3001\u5408\u5E76\u5206\u62E3\u6216\u6570\u636E\u8282\u70B9");
+        report({ edgeId: edge2.id, code: "flow_invalid_stream_mode", message: "\u968F\u51FA\u968F\u53D1\u9700\u8981\u6247\u51FA\u3001\u5408\u5E76\u5206\u62E3\u6216\u6570\u636E\u8282\u70B9" }, void 0, edge2);
       continue;
     }
-    if (result.reason === "flow_invalid_output" && missingPlugins.has(edge2.source)) continue;
-    if (result.reason === "flow_invalid_input" && missingPlugins.has(edge2.target)) continue;
-    throw new Error(tFor("zh", result.reason));
+    report({ edgeId: edge2.id, code: result.reason, message: tFor("zh", result.reason) }, void 0, edge2);
   }
+  return diagnostics;
 }
-function checkDocument(doc) {
-  checkGraph(doc);
-  for (const template3 of doc.templates ?? []) checkGraph(template3);
-  for (const snapshot3 of doc.snapshots ?? []) checkGraph(snapshot3);
-  const ids = new Set(doc.nodes.map((n) => n.id));
-  if (ids.size !== doc.nodes.length) throw new Error("\u8282\u70B9\u8EAB\u4EFD\u91CD\u590D");
+function assertGraphRunnable(graph, participantIds) {
+  const participants = new Set(participantIds);
+  const edges = new Map(graph.edges.map((edge2) => [edge2.id, edge2]));
+  const problems = checkGraph(structuredClone(graph), { mode: "load" }).filter((problem) => {
+    if (problem.nodeId && participants.has(problem.nodeId)) return true;
+    const edge2 = problem.edgeId && edges.get(problem.edgeId);
+    return !!edge2 && (participants.has(edge2.source) || participants.has(edge2.target));
+  });
+  if (problems.length) throw new Error("\u8BF7\u5148\u4FEE\u590D\u53C2\u4E0E\u6D41\u7A0B\u7684\u8282\u70B9\u6216\u8FDE\u7EBF\uFF1A\n" + problems.map((problem) => problem.message).join("\n"));
+}
+function checkDocument(doc, options = {}) {
+  const diagnostics = checkGraph(doc, options);
+  for (const template3 of doc.templates ?? []) checkGraph(template3, { ...options, previous: options.previous?.templates?.find((item) => item.id === template3.id) });
+  for (const snapshot3 of doc.snapshots ?? []) checkGraph(snapshot3, { ...options, previous: options.previous?.snapshots?.find((item) => item.id === snapshot3.id) });
   const sessions = doc.nodes.flatMap((n) => n.sessionId ? [n.sessionId] : []);
   if (sessions.length !== new Set(sessions).size)
     throw new Error("\u4E00\u4E2A\u4F1A\u8BDD\u53EA\u80FD\u5BF9\u5E94\u4E00\u4E2A Agent \u8282\u70B9");
@@ -11676,6 +12046,7 @@ function checkDocument(doc) {
     if (grand && (grand.parentId || n.kind === "group"))
       throw new Error("\u5206\u7EC4\u6700\u591A\u4E24\u5C42");
   }
+  return diagnostics;
 }
 
 // packages/flowspace/src/host/documentService.ts
@@ -11728,7 +12099,7 @@ async function loadInitialHostState(domain, workspaceFs, state) {
       await domain.table("snapshots").put(snap.id, structuredClone(snap));
     }
   }
-  checkDocument(storedDoc);
+  checkDocument(storedDoc, { mode: "load" });
   validateTriggers(storedDoc);
   syncUntitledAgentTitles(storedDoc);
   state.doc = sanitizeDocumentForWire(storedDoc);
@@ -12081,7 +12452,7 @@ var DocumentService = class {
         delete node2.staffOf;
       }
     }
-    checkDocument(next);
+    checkDocument(next, { mode: "edit", previous: portable ? void 0 : previous });
     validateTriggers(next);
     await reconcileFanoutDrafts(
       next,
@@ -12089,6 +12460,7 @@ var DocumentService = class {
       state.runs,
       (fanId) => resolveStaticFanout(ctx, runtime, next, fanId)
     );
+    reconcileResolvedPorts(next);
     if (importedAssets) await teamAssets.addImported(importedAssets);
     state.doc = sanitizeDocumentForWire(next);
     pruneHostState(state);
@@ -12269,7 +12641,7 @@ var DocumentService = class {
         edges: structuredClone(snap.edges),
         viewport: structuredClone(snap.viewport)
       });
-      checkDocument(nextDoc);
+      checkDocument(nextDoc, { mode: "load" });
       validateTriggers(nextDoc);
       state.doc = nextDoc;
       pruneHostState(state);
@@ -17949,6 +18321,72 @@ var SessionIngestor = class {
   }
 };
 
+// packages/flowspace/src/host/catalog.ts
+var HostCatalog = class {
+  constructor(changed) {
+    this.changed = changed;
+    this.unsubscribe = subscribeDescriptors(() => this.invalidate());
+  }
+  currentRevision = Date.now();
+  queued = false;
+  disposed = false;
+  unsubscribe;
+  diagnosticCache;
+  summaries = /* @__PURE__ */ new Map();
+  widgetEntries = {};
+  get revision() {
+    return this.currentRevision;
+  }
+  invalidate() {
+    this.currentRevision++;
+    this.diagnosticCache = void 0;
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(() => {
+      this.queued = false;
+      if (!this.disposed) this.changed();
+    });
+  }
+  updatePack(summary, widgets = {}) {
+    this.summaries.set(summary.id, structuredClone(summary));
+    this.removeWidgets(summary.id);
+    for (const [id, widget] of Object.entries(widgets))
+      this.widgetEntries[summary.id + "/" + id] = { packId: summary.id, ...widget };
+    this.invalidate();
+  }
+  removePack(id) {
+    this.summaries.delete(id);
+    this.removeWidgets(id);
+    this.invalidate();
+  }
+  removeWidgets(packId2) {
+    for (const [key, widget] of Object.entries(this.widgetEntries))
+      if (widget.packId === packId2) delete this.widgetEntries[key];
+  }
+  diagnostics(document) {
+    const revision = document.docRevision ?? 0;
+    if (!this.diagnosticCache || this.diagnosticCache.id !== document.id || this.diagnosticCache.revision !== revision) {
+      this.diagnosticCache = { id: document.id, revision, diagnostics: checkGraph(document, { mode: "load" }) };
+    }
+    return structuredClone(this.diagnosticCache.diagnostics);
+  }
+  dispose() {
+    this.disposed = true;
+    this.unsubscribe();
+  }
+  snapshot() {
+    const manifests2 = listPackManifests();
+    return structuredClone({
+      catalogRevision: this.currentRevision,
+      packs: [...this.summaries.values()],
+      nodes: [...builtinCatalogNodes(), ...listDescriptors().flatMap((descriptor) => !descriptor.flowType.startsWith("flowspace/") && descriptor.manifest ? [descriptor.manifest] : [])],
+      types: manifests2.flatMap((pack) => pack.contributes.types ?? []),
+      converters: manifests2.flatMap((pack) => pack.contributes.converters ?? []),
+      widgets: this.widgetEntries
+    });
+  }
+};
+
 // packages/flowspace/src/host/teamAssets.ts
 var modelKey = (model) => JSON.stringify([model.provider, model.model, model.reasoningEffort ?? ""]);
 function nextRevision(expected, current) {
@@ -19319,12 +19757,13 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
     __runInitializers(_init, 5, this);
     __publicField(this, "state", createHostState());
+    __publicField(this, "nodeCatalog", new HostCatalog(() => this.catalogChanged()));
     __publicField(this, "domain");
     __publicField(this, "workspaceFs");
     __publicField(this, "teamAssets");
@@ -19347,6 +19786,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "nodeExecutors", /* @__PURE__ */ new Map());
     __publicField(this, "git", new HostGitService());
     __publicField(this, "disposed", false);
+    this.ctx.effect(() => () => this.nodeCatalog.dispose());
   }
   registerNodeKind(descriptor, executor) {
     return this.ctx.effect(() => {
@@ -19361,7 +19801,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -19473,6 +19913,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       this.runtime,
       {
         document: () => this.state.doc,
+        validateRun: assertGraphRunnable,
         changed: () => this.documents.persist(),
         deliver: async (run, edge2, token) => {
           const source = await this.runtime.hydrateContent(token.source);
@@ -19789,8 +20230,21 @@ ${resolvedTask}` : resolvedTask;
       await this.domain.close();
     });
   }
+  catalogChanged() {
+    if (!this.scheduler) {
+      this.publish();
+      return;
+    }
+    void this.scheduler.transact(async () => {
+      checkGraph(this.state.doc, { mode: "load" });
+      await this.documents.persist();
+    }).catch((error) => this.ctx.logger.warn("FlowSpace catalog refresh: %s", error));
+  }
   publish() {
     this.state.listeners.forEach((fn) => fn());
+  }
+  catalog() {
+    return this.nodeCatalog.snapshot();
   }
   snapshot() {
     const sourceVersions = this.references.computeSourceVersions();
@@ -19807,6 +20261,8 @@ ${resolvedTask}` : resolvedTask;
     }
     return {
       document: docCopy,
+      catalogRevision: this.nodeCatalog.revision,
+      diagnostics: this.nodeCatalog.diagnostics(docCopy),
       runs,
       live: [...this.state.live.values()],
       nativeMessages: [...this.state.nativeMessages.values()].sort(
@@ -20090,6 +20546,7 @@ ${resolvedTask}` : resolvedTask;
   }
 };
 _init = __decoratorStart(_b);
+__decorateElement(_init, 1, "catalog", _catalog_dec, FlowspaceService);
 __decorateElement(_init, 1, "snapshot", _snapshot_dec, FlowspaceService);
 __decorateElement(_init, 1, "listRoles", _listRoles_dec, FlowspaceService);
 __decorateElement(_init, 1, "saveRole", _saveRole_dec, FlowspaceService);

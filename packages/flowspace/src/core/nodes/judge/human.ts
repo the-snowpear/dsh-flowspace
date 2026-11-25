@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { withPortTemplates } from "../portTemplates.ts";
 import { tFor } from "../../i18n.ts";
 import type { NodeDescriptor } from "../types.ts";
-import { branchSchema, judgeBase, judgePorts, uniqueIds } from "./common.ts";
+import { branchSchema, judgeBase, judgePortTemplates, uniqueIds } from "./common.ts";
 
 const schema = z.object({
   question: z.string().trim().min(1),
@@ -21,9 +22,9 @@ const schema = z.object({
 });
 export type HumanConfig = z.infer<typeof schema>;
 
-export const human: NodeDescriptor<HumanConfig> = {
+export const human: NodeDescriptor<HumanConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/human-choice", titleKey: "flow_human", descKey: "flow_human_desc",
   configSchema: schema, capabilities: { needsHuman: true },
   defaultConfig: { question: tFor("zh", "flow_human_desc"), options: [{ id: "pass", label: "A" }, { id: "review", label: "B" }], timeoutAction: "wait" },
-  ports: config => judgePorts(config.options, config.timeoutAction === "timeout-port" ? "timeout" : undefined),
-};
+  portTemplates: judgePortTemplates("options", "timeout", { field: "timeoutAction", eq: "timeout-port" }),
+});

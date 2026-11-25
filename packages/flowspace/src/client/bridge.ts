@@ -51,6 +51,8 @@ import type {} from "../../lib/typert.remote-client.js";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-subagent/remote";
 import { setLanguage } from "./i18n.ts";
+import type { CatalogResponse } from "../sdk/index.ts";
+import { catalogVersion, ClientCatalog } from "./catalog.ts";
 import { reuseRunHistory, shareSnapshotValue } from "./sceneModel.ts";
 
 export { sanitizeDocumentForWire };
@@ -59,6 +61,7 @@ export interface CanvasBridge {
   useSnapshot(): FlowspaceSnapshot | null;
   useValue<T>(read: (snapshot: FlowspaceSnapshot | null) => T): T;
   connect(): () => void;
+  catalog(): Promise<CatalogResponse>;
   save(doc: FlowspaceDocument): Promise<FlowspaceDocument>;
   revertContainerChange(id: string): Promise<void>;
   writeVariable(request: WriteVariableRequest): Promise<void>;
@@ -133,6 +136,8 @@ function value<T>(result: RemoteResult<T>): T {
   return result.value;
 }
 export class FlowClient implements CanvasBridge {
+  private catalogSync = new ClientCatalog(() => this.catalog());
+  private publishedCatalogVersion = -1;
   private snapshot: FlowspaceSnapshot | null = null;
   private hostSnapshot: FlowspaceSnapshot | null = null;
   private pendingPresence?: string[];
@@ -156,6 +161,7 @@ export class FlowClient implements CanvasBridge {
       }),
     );
     ctx.on("connection/reset", () => {
+      this.catalogSync.invalidate();
       if (this.connectCount && !this.disposed) {
         this.read();
       }
@@ -202,9 +208,10 @@ export class FlowClient implements CanvasBridge {
     for (const [nodeId, token] of Object.entries(next.consumedDirectorFocus ?? {})) {
       if (this.directorFocusByNode.get(nodeId)?.token === token) this.directorFocusByNode.delete(nodeId);
     }
-    if (this.snapshot && (Object.keys(next) as (keyof FlowspaceSnapshot)[]).every(key => this.snapshot![key] === next[key])) return;
+    if (this.publishedCatalogVersion === catalogVersion && this.snapshot && (Object.keys(next) as (keyof FlowspaceSnapshot)[]).every(key => this.snapshot![key] === next[key])) return;
     reuseRunHistory(this.snapshot, next);
     this.snapshot = next;
+    this.publishedCatalogVersion = catalogVersion;
     this.listeners.forEach((fn) => fn());
   }
   connect(): () => void {
@@ -231,7 +238,10 @@ export class FlowClient implements CanvasBridge {
     this.stream = handle;
     void (async () => {
       try {
-        for await (const snapshot of handle) this.publish(snapshot);
+        for await (const snapshot of handle) {
+          await this.catalogSync.synchronize(snapshot.catalogRevision ?? 0);
+          if (this.stream === handle && !this.disposed) this.publish(snapshot);
+        }
       } catch (e) {
         if (this.stream === handle && this.connectCount > 0 && !this.disposed) {
           console.warn("FlowSpace stream interrupted, reconnecting:", e);
@@ -244,6 +254,9 @@ export class FlowClient implements CanvasBridge {
         }
       }
     })();
+  }
+  async catalog(): Promise<CatalogResponse> {
+    return value(await this.ctx.remote.flowspace.catalog());
   }
   async save(doc: FlowspaceDocument): Promise<FlowspaceDocument> {
     const clean = sanitizeDocumentForWire(doc);
@@ -547,6 +560,7 @@ export class FlowClient implements CanvasBridge {
   }
   dispose(): void {
     this.disposed = true;
+    this.catalogSync.dispose();
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = undefined;
     const active = this.stream;

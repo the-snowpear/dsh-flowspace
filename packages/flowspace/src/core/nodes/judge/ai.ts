@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { withPortTemplates } from "../portTemplates.ts";
 import type { NodeDescriptor } from "../types.ts";
-import { branchSchema, judgeBase, judgePorts, uniqueIds } from "./common.ts";
+import { branchSchema, judgeBase, judgePortTemplates, uniqueIds } from "./common.ts";
 
 const schema = z.object({
   provider: z.string(),
@@ -13,11 +14,11 @@ const schema = z.object({
 });
 export type AiConfig = z.infer<typeof schema>;
 
-export const ai: NodeDescriptor<AiConfig> = {
+export const ai: NodeDescriptor<AiConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/ai-judge", titleKey: "flow_ai", descKey: "flow_ai_desc",
   configSchema: schema, capabilities: { callsModel: true },
   defaultConfig: { provider: "", model: "", instruction: "", branches: [
     { id: "pass", label: "A", description: "PASS" }, { id: "review", label: "B", description: "REVIEW" },
   ] },
-  ports: config => judgePorts(config.branches),
-};
+  portTemplates: judgePortTemplates("branches"),
+});

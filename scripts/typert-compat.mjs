@@ -26,5 +26,14 @@ export function adaptPublishedTypert(source) {
      '  return "z.templateLiteral([" + parts.join(", ") + "])";',
      '}',
      'case "object": return this.objectSchema(node.members, id, substitutions);'].join("\n"));
+  source = replaceOnce(source,
+    'this.fail(site, "Remote codec contains an unnamed recursive type")',
+    'this.fail(site, "Remote codec contains an unnamed recursive type: " + this.checker.typeToString(type, site, ts.TypeFormatFlags.NoTruncation))');
+  source = replaceOnce(source,
+    'if (activeId !== void 0) {\n\t\t\t\tif (this.checker.isArrayType(type)',
+    ['if (activeId !== void 0) {',
+     '  if (type.isUnion() && type.aliasSymbol === void 0 && type.getSymbol() === void 0)',
+     '    return this.addNode(authoredType, { kind: "union", types: type.types.map(convert) });',
+     '\t\t\t\tif (this.checker.isArrayType(type)'].join("\n"));
   return source;
 }

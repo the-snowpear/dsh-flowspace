@@ -100,7 +100,7 @@ export function overviewTextLines(text: string, width: number, measure: (text: s
 const icons = new Map<string, Path2D>();
 export function overviewStatusColor(status: string, palette: OverviewPalette) {
   if (status === "running" || status === "settling") return palette.running;
-  if (status === "waiting" || status === "input") return palette.amber;
+  if (status === "waiting" || status === "input" || status === "awaiting" || status === "repair") return palette.amber;
   if (["error", "aborted", "interrupted"].includes(status)) return palette.red;
   if (status === "done" || status === "completed") return palette.green;
   return palette.secondary;

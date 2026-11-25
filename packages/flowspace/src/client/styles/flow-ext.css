@@ -607,3 +607,24 @@
     transition: none !important;
   }
 }
+
+
+/* Pack cards keep the canvas skeleton; diagnostics remain a quiet, actionable band. */
+.fs-root .fs-generic-result { display: grid; gap: 10px; padding: 2px 0 4px; }
+.fs-root .fs-generic-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--text-3); font-size: 11px; }
+.fs-root .fs-generic-output { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12px/1.6 var(--font-mono); }
+.fs-root .fs-generic-error { color: var(--red); }
+.fs-root .node.fs-needs-repair { border-color: color-mix(in oklab, var(--amber) 60%, var(--border)); }
+.fs-root .fs-repair-badge { flex: 0 0 auto; color: var(--amber); font-size: 10px; line-height: 1.4; padding: 3px 6px; border-radius: var(--r-4); background: color-mix(in oklab, var(--amber) 9%, transparent); }
+.fs-root .fs-graph-diagnostics { margin: 12px 0; padding: 12px 0 12px 12px; border-left: 2px solid var(--amber); }
+.fs-root .fs-graph-diagnostics > strong { color: var(--amber); font-size: 12px; }
+.fs-root .fs-graph-diagnostics ul { margin: 8px 0; padding-left: 16px; color: var(--text-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.fs-root .fs-graph-diagnostics p { margin: 8px 0; color: var(--text-3); font-size: 11px; line-height: 1.5; }
+.fs-root .fs-graph-diagnostic-actions { display: flex; align-items: center; gap: 12px; }
+.fs-root .edge-tag.edge-state-broken > button { color: var(--amber); border-color: color-mix(in oklab, var(--amber) 45%, var(--border)); }
+.fs-root .fs-config-help { margin: 4px 0 0; color: var(--text-3); font-size: 11px; line-height: 1.5; }
+.fs-root .fs-config-slider { display: flex; align-items: center; gap: 12px; }
+.fs-root .fs-config-slider input { min-width: 0; flex: 1; accent-color: var(--accent); }
+.fs-root .fs-config-slider output { min-width: 3ch; color: var(--text-2); font: 400 12px var(--font-mono); text-align: right; }
+
+.fs-root .fs-reconnect-fields { display: grid; gap: 12px; padding-bottom: 12px; }

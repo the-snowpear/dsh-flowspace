@@ -1,5 +1,6 @@
+import { catalogVersion, flowTitle } from "../catalog.ts";
+import { runtimeIndex } from "../sceneModel.ts";
 import type { FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
-import { descriptorOf } from "../../core/nodes/registry.ts";
 import { BoxIndex } from "../boxIndex.ts";
 import { groupBox, nodeBox, portY, type Box } from "../geometry.ts";
 import { kindIconName } from "../icons.tsx";
@@ -83,10 +84,11 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
   for (const { n } of props.sceneNodes) {
     if (shouldRenderDomInLod(n, props.keepExpandedIds)) continue;
     const box = nodeBox(n, true);
-    const status = nodeStatusOf(props.snapshot, n.id);
+    const needsRepair = runtimeIndex(props.snapshot).nodeDiagnostics.has(n.id);
+    const status = needsRepair ? "repair" : nodeStatusOf(props.snapshot, n.id);
     const presentationFocus = props.snapshot?.presentation?.nodeIds.includes(n.id);
     add({ id: n.id, node: n, box, kind: "node", visual: {
-      title: n.title, detail: `${t(n.kind === "flow" ? descriptorOf(n.flowType)?.titleKey ?? "flow_view_missing" : `nodeKind_${n.kind}`)} · ${t(status || "draft")}`,
+      title: n.title, detail: `${n.kind === "flow" ? flowTitle(n.flowType) : t(`nodeKind_${n.kind}`)} · ${t(needsRepair ? "flow_graph_repair" : status || "draft")}`,
       icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, participation: n.participation,
       accent: presentationFocus || n.canvasRole === "director" ? "violet" : n.canvasRole === "operator" ? "teal" : undefined,
       width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex),
@@ -104,7 +106,7 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
       width: card.box.w, height: card.box.h, ports: [],
     } });
   }
-  return { cards, index };
+  return { cards, index, catalogVersion };
 }
 
 export type OverviewScene = ReturnType<typeof buildOverviewScene>;

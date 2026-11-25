@@ -3,6 +3,9 @@ import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
+import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
+import { isOperation } from "../core/nodes/operations.ts";
+import { deepEqual } from "../core/utils.ts";
 import { tFor } from "../core/i18n.ts";
 import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_ROLES, pruneBoardReferences } from "../core/board.ts";
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
@@ -18,6 +21,9 @@ import type {
   DirectorBatch,
   DirectorElementStatus,
   FlowContent,
+  FlowEdge,
+  FlowNode,
+  GraphDiagnostic,
   FlowspaceDocument,
   FlowspaceRun,
   RoleDefinition,
@@ -231,6 +237,30 @@ const agentControlSettings: z.ZodType<CanvasAgentControlSettings> = z.object({
   autoWakeWatchesOnRestart: z.boolean().optional(),
   limits: canvasLimits.optional(),
 });
+const customDataType = z.templateLiteral([z.string(), "/", z.string()]).refine(
+  value => /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/.test(value),
+  "无效的自定义数据类型",
+);
+const valueDataType = z.union([z.enum(["text", "list", "record", "signal", "file"]), customDataType]);
+export const resolvedPortSchema = z.object({
+  id: z.string().min(1),
+  role: z.enum(["continuation", "reference", "event"]),
+  direction: z.enum(["in", "out"]),
+  dataType: z.union([valueDataType, z.literal("any")]),
+  purpose: z.enum(["tool", "check"]).optional(),
+  typeGroup: z.templateLiteral(["$", z.string().min(1)]).optional(),
+  allowedTypes: z.array(valueDataType).optional(),
+  labelKey: z.string().optional(),
+  label: z.union([z.string(), z.object({ zh: z.string(), en: z.string() }).catchall(z.string())]).optional(),
+  fixed: z.literal("error").optional(),
+});
+export const nodeTriggerPolicySchema = z.object({
+  enabled: z.boolean(),
+  intervalSec: z.number().int().min(5).max(86400).optional(),
+  cooldownSec: z.number().nonnegative().optional(),
+  dailyLimit: z.number().int().positive().optional(),
+  busy: z.enum(["queue", "skip", "interrupt"]).optional(),
+});
 const node = z.object({
   canvasRole: z.enum(["director", "operator"]).optional(),
   trustTier: z.enum(["observe", "collaborate", "autonomous"]).optional(),
@@ -260,9 +290,11 @@ const node = z.object({
     "role",
     "flow",
   ]),
-  flowType: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
+  flowType: z.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
   config: z.record(z.string(), z.json()).optional(),
   configVersion: z.number().int().nonnegative().optional(),
+  resolvedPorts: z.array(resolvedPortSchema).optional(),
+  trigger: nodeTriggerPolicySchema.optional(),
   title: z.string(),
   x: z.number().finite(),
   y: z.number().finite(),
@@ -359,7 +391,7 @@ const contentItem = z.object({
 }).refine(item => (item.value !== undefined) !== !!item.spill, "条目必须包含一个值或 spill 引用");
 
 export const flowContentSchema: z.ZodType<FlowContent> = z.object({
-  dataType: z.enum(["text", "record", "list", "signal", "file"]),
+  dataType: valueDataType,
   value: z.json().optional(),
   items: z.array(contentItem).optional(),
   originalCount: z.number().int().nonnegative().optional(),
@@ -379,7 +411,7 @@ export const flowContentSchema: z.ZodType<FlowContent> = z.object({
   } else if (!content.spill && (
     (content.dataType === "text" && typeof content.value !== "string") ||
     (content.dataType === "record" && (!content.value || typeof content.value !== "object" || Array.isArray(content.value))) ||
-    (content.dataType === "file" && content.value === undefined)
+    ((content.dataType === "file" || content.dataType.includes("/")) && content.value === undefined)
   )) {
     ctx.addIssue({ code: "custom", path: ["value"], message: "内容与端口类型不符" });
   }
@@ -389,6 +421,10 @@ const edge = z.object({
   id: z.string(),
   source: z.string(),
   target: z.string(),
+  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z.number().finite().optional(),
+  slotLabel: z.string().optional(),
+  slotPin: z.enum(["live", "turn"]).optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
@@ -644,9 +680,37 @@ export const flowspaceDomain = defineDomain({
   },
 });
 
-function checkGraph(graph: Pick<FlowspaceDocument, "nodes" | "edges">): void {
-  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
-  const missingPlugins = new Set<string>();
+export type GraphShape = Pick<FlowspaceDocument, "nodes" | "edges">;
+export interface GraphCheckOptions {
+  mode?: "load" | "edit";
+  previous?: GraphShape;
+}
+
+const isCustomNode = (node: FlowNode | undefined) => node?.kind === "flow" && !!node.flowType && !node.flowType.startsWith("flowspace/");
+const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: FlowNode | undefined) =>
+  edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent";
+
+/** Custom-package problems are derived diagnostics; structural errors still reject the document. */
+export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): GraphDiagnostic[] {
+  const nodes = new Map(graph.nodes.map(node => [node.id, node]));
+  if (nodes.size !== graph.nodes.length) throw new Error("节点身份重复");
+  if (new Set(graph.edges.map(edge => edge.id)).size !== graph.edges.length) throw new Error("连线身份重复");
+  const previousNodes = new Map(options.previous?.nodes.map(node => [node.id, node]));
+  const previousEdges = new Map(options.previous?.edges.map(edge => [edge.id, edge]));
+  const changedNodes = new Set(graph.nodes.filter(node => !deepEqual(node, previousNodes.get(node.id))).map(node => node.id));
+  const changedEdges = new Set(graph.edges.filter(edge => !deepEqual(edge, previousEdges.get(edge.id))).map(edge => edge.id));
+  const diagnostics: GraphDiagnostic[] = [];
+  const invalidNodes = new Set<string>();
+  const report = (problem: GraphDiagnostic, node?: FlowNode, edge?: FlowEdge) => {
+    const source = edge && nodes.get(edge.source), target = edge && nodes.get(edge.target);
+    const tolerable = isCustomNode(node) || isCustomNode(source) || isCustomNode(target) ||
+      !!edge && isLegacyToolEdge(edge, source, target);
+    const unchanged = edge
+      ? !changedEdges.has(edge.id) && !changedNodes.has(edge.source) && !changedNodes.has(edge.target)
+      : !!node && !changedNodes.has(node.id);
+    if (!tolerable || options.mode === "edit" && (!options.previous || !unchanged)) throw new Error(problem.message);
+    diagnostics.push(problem);
+  };
   for (const n of graph.nodes) {
     if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
       throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
@@ -667,23 +731,50 @@ function checkGraph(graph: Pick<FlowspaceDocument, "nodes" | "edges">): void {
     if (n.kind !== "flow") continue;
     const descriptor = descriptorOf(n.flowType);
     if (!descriptor) {
-      missingPlugins.add(n.id);
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_missing_pack", message: `${n.title}：节点包未安装、未启用或未获信任（${n.flowType ?? ""}）` }, n);
       continue;
     }
     const version = n.configVersion ?? 1;
-    if (version > descriptor.version)
-      throw new Error(`${n.title}：配置版本 ${version} 高于已安装的 ${descriptor.version}`);
+    if (version > descriptor.version) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_config_version", message: `${n.title}：配置版本 ${version} 高于已安装的 ${descriptor.version}` }, n);
+      continue;
+    }
     let config = n.config ?? descriptor.defaultConfig;
-    if (n.config && version < descriptor.version && descriptor.migrate)
-      config = descriptor.migrate(n.config, version);
+    if (n.config && version < descriptor.version && descriptor.migrate) {
+      try { config = descriptor.migrate(structuredClone(n.config), version); }
+      catch (error) {
+        invalidNodes.add(n.id);
+        report({ nodeId: n.id, code: "flow_migration_failed", message: `${n.title}：配置迁移失败（${error instanceof Error ? error.message : String(error)}）` }, n);
+        continue;
+      }
+    }
     const parsed = descriptor.configSchema.safeParse(config);
-    if (!parsed.success) throw new Error(`${n.title}：节点配置无效（${z.prettifyError(parsed.error)}）`);
+    if (!parsed.success) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}：节点配置无效（${z.prettifyError(parsed.error)}）` }, n);
+      continue;
+    }
+    try { descriptor.ports(parsed.data); }
+    catch (error) {
+      invalidNodes.add(n.id);
+      report({ nodeId: n.id, code: "flow_invalid_ports", message: `${n.title}：端口定义无效（${error instanceof Error ? error.message : String(error)}）` }, n);
+      continue;
+    }
     n.config = parsed.data;
     n.configVersion = descriptor.version;
   }
+  // A broken package keeps its authored config and last known ports; healthy nodes still reconcile.
+  reconcileResolvedPorts({ nodes: graph.nodes.filter(node => !invalidNodes.has(node.id)), edges: graph.edges });
   for (const edge of graph.edges) {
     const source = nodes.get(edge.source), target = nodes.get(edge.target);
-    const result = canConnect({
+    if (!source || !target) throw new Error(tFor("zh", "flow_missing_endpoint"));
+    if (invalidNodes.has(source.id) || invalidNodes.has(target.id)) {
+      report({ edgeId: edge.id, code: "flow_endpoint_needs_repair", message: "连线端点需要修复节点包或配置" }, undefined, edge);
+      continue;
+    }
+    const result = isLegacyToolEdge(edge, source, target) ? { ok: false as const, reason: "flow_tool_agent_only" } : canConnect({
       ...edge, source, target,
       edges: graph.edges, edgeId: edge.id,
     });
@@ -700,29 +791,39 @@ function checkGraph(graph: Pick<FlowspaceDocument, "nodes" | "edges">): void {
           }
         }
         if ((target?.kind === "agent" || seen.has(edge.source)) && !edge.event?.cooldownMs)
-          throw new Error("发往 Agent 或构成环路的事件线需要冷却时间");
-        if (seen.has(edge.source) && !edge.event?.maxTimes) throw new Error("事件环路需要次数上限");
+          report({ edgeId: edge.id, code: "flow_event_cooldown", message: "发往 Agent 或构成环路的事件线需要冷却时间" }, undefined, edge);
+        if (seen.has(edge.source) && !edge.event?.maxTimes)
+          report({ edgeId: edge.id, code: "flow_event_loop_limit", message: "事件环路需要次数上限" }, undefined, edge);
       }
       if (edge.emitMode && (source?.kind !== "agent" || edge.kind !== "continuation" ||
-          !target || !structuredInput(target, edge.targetPort))) throw new Error("产出模式需要 Agent 接续到列表或记录输入");
+          !target || !structuredInput(target, edge.targetPort)))
+        report({ edgeId: edge.id, code: "flow_invalid_emit_mode", message: "产出模式需要 Agent 接续到列表或记录输入" }, undefined, edge);
       if (edge.emitMode === "stream" && target && !canStreamTo(target, edge.targetPort))
-        throw new Error("随出随发需要扇出、合并分拣或数据节点");
+        report({ edgeId: edge.id, code: "flow_invalid_stream_mode", message: "随出随发需要扇出、合并分拣或数据节点" }, undefined, edge);
       continue;
     }
-    // An uninstalled plugin owns these port IDs. Preserve the edge until it is available again.
-    if (result.reason === "flow_invalid_output" && missingPlugins.has(edge.source)) continue;
-    if (result.reason === "flow_invalid_input" && missingPlugins.has(edge.target)) continue;
-    throw new Error(tFor("zh", result.reason));
+    report({ edgeId: edge.id, code: result.reason, message: tFor("zh", result.reason) }, undefined, edge);
   }
+  return diagnostics;
 }
 
-export function checkDocument(doc: FlowspaceDocument): void {
-  checkGraph(doc);
-  for (const template of doc.templates ?? []) checkGraph(template);
-  for (const snapshot of doc.snapshots ?? []) checkGraph(snapshot);
+/** No graph mutation or edge filtering: broken links on either side of the run remain blocking. */
+export function assertGraphRunnable(graph: GraphShape, participantIds: readonly string[]): void {
+  const participants = new Set(participantIds);
+  const edges = new Map(graph.edges.map(edge => [edge.id, edge]));
+  const problems = checkGraph(structuredClone(graph), { mode: "load" }).filter(problem => {
+    if (problem.nodeId && participants.has(problem.nodeId)) return true;
+    const edge = problem.edgeId && edges.get(problem.edgeId);
+    return !!edge && (participants.has(edge.source) || participants.has(edge.target));
+  });
+  if (problems.length) throw new Error("请先修复参与流程的节点或连线：\n" + problems.map(problem => problem.message).join("\n"));
+}
 
-  const ids = new Set(doc.nodes.map((n) => n.id));
-  if (ids.size !== doc.nodes.length) throw new Error("节点身份重复");
+export function checkDocument(doc: FlowspaceDocument, options: GraphCheckOptions & { previous?: FlowspaceDocument } = {}): GraphDiagnostic[] {
+  const diagnostics = checkGraph(doc, options);
+  for (const template of doc.templates ?? []) checkGraph(template, { ...options, previous: options.previous?.templates?.find(item => item.id === template.id) });
+  for (const snapshot of doc.snapshots ?? []) checkGraph(snapshot, { ...options, previous: options.previous?.snapshots?.find(item => item.id === snapshot.id) });
+
   const sessions = doc.nodes.flatMap((n) => (n.sessionId ? [n.sessionId] : []));
   if (sessions.length !== new Set(sessions).size)
     throw new Error("一个会话只能对应一个 Agent 节点");
@@ -751,4 +852,5 @@ export function checkDocument(doc: FlowspaceDocument): void {
     if (grand && (grand.parentId || n.kind === "group"))
       throw new Error("分组最多两层");
   }
+  return diagnostics;
 }

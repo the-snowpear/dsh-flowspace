@@ -1,11 +1,13 @@
 import { z } from "zod";
 import type {
-  CustomTypeDecl, JsonObject, LocalizedText, ManifestNodeDecl, PackManifest,
+  CatalogResponse, CustomTypeDecl, FieldUiMeta, JsonObject, LocalizedText, ManifestNodeDecl, PackManifest,
   PortCondition, PortSpec, PortTemplate, ValueDataType,
 } from "../../sdk/index.ts";
 import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
-import { descriptorOf, portsOf, registerDescriptor, DEFAULT_FLOW_SIZE } from "./registry.ts";
+import { descriptorOf, listDescriptors, portsOf, registerDescriptor, DEFAULT_FLOW_SIZE } from "./registry.ts";
 import { evalPortTemplates, localizedText, matchesPortCondition, templateGroupTypes } from "./portTemplates.ts";
+import { tFor } from "../i18n.ts";
+import type { NodeDescriptor } from "./types.ts";
 export { evalPortTemplates, localizedText, matchesPortCondition } from "./portTemplates.ts";
 
 const packId = /^(?!flowspace$)[a-z0-9][a-z0-9._-]{1,62}$/;
@@ -185,22 +187,17 @@ export function parsePackManifest(input: unknown): PackManifest {
 }
 
 const manifests = new Map<string, PackManifest>();
+const customTypes = new Map<string, CustomTypeDecl>();
 export function manifestNodeOf(flowType: string | undefined): ManifestNodeDecl | undefined {
-  if (!flowType) return undefined;
-  return manifests.get(flowType.split("/")[0])?.contributes.nodes?.find((node) => node.flowType === flowType);
+  return descriptorOf(flowType)?.manifest;
 }
-export function customTypeOf(id: string): CustomTypeDecl | undefined {
-  return manifests.get(id.split("/")[0])?.contributes.types?.find((type) => type.id === id);
-}
+export function customTypeOf(id: string): CustomTypeDecl | undefined { return customTypes.get(id); }
 export function listPackManifests(): PackManifest[] { return [...manifests.values()]; }
 
-export function registerPackManifest(input: PackManifest): () => void {
-  const manifest = parsePackManifest(input);
-  if (manifests.has(manifest.id)) throw new Error("Pack already registered: " + manifest.id);
-  for (const node of manifest.contributes.nodes ?? []) {
-    if (descriptorOf(node.flowType)) throw new Error("Node type already registered: " + node.flowType);
-  }
-  const disposers = (manifest.contributes.nodes ?? []).map((node) => registerDescriptor({
+function installDeclarations(nodes: ManifestNodeDecl[], types: CustomTypeDecl[]): () => void {
+  for (const node of nodes) if (descriptorOf(node.flowType)) throw new Error("Node type already registered: " + node.flowType);
+  for (const type of types) if (customTypes.has(type.id)) throw new Error("Custom type already registered: " + type.id);
+  const descriptors = nodes.map((node): NodeDescriptor => ({
     flowType: node.flowType, version: node.version, family: node.family, icon: node.icon,
     titleKey: localizedText(node.title), descKey: node.description ? localizedText(node.description) : "",
     configSchema: z.fromJSONSchema(node.configSchema) as z.ZodType<JsonObject>, defaultConfig: configDefaults(node.configSchema),
@@ -208,14 +205,85 @@ export function registerPackManifest(input: PackManifest): () => void {
     size: node.size ?? DEFAULT_FLOW_SIZE, capabilities: { resourceOnly: !node.faces.includes("run"), ...node.capabilities },
     quickCreate: node.quickCreate ?? { canvas: true }, experimental: true,
   }));
-  manifests.set(manifest.id, manifest);
+  for (const type of types) customTypes.set(type.id, type);
+  const disposers = descriptors.map((descriptor) => registerDescriptor(descriptor));
   let registered = true;
   return () => {
     if (!registered) return;
     registered = false;
+    for (const type of types) customTypes.delete(type.id);
     disposers.forEach((dispose) => dispose());
-    manifests.delete(manifest.id);
   };
+}
+
+export function registerPackManifest(input: PackManifest): () => void {
+  const manifest = parsePackManifest(input);
+  if (manifests.has(manifest.id)) throw new Error("Pack already registered: " + manifest.id);
+  manifests.set(manifest.id, manifest);
+  let dispose: () => void;
+  try { dispose = installDeclarations(manifest.contributes.nodes ?? [], manifest.contributes.types ?? []); }
+  catch (error) { manifests.delete(manifest.id); throw error; }
+  return () => { manifests.delete(manifest.id); dispose(); };
+}
+
+/** Install Host-validated RPC metadata. Built-in descriptors retain their original Zod validators. */
+export function registerCatalog(response: CatalogResponse): () => void {
+  return installDeclarations(
+    response.nodes.filter((node) => !node.flowType.startsWith("flowspace/")),
+    response.types,
+  );
+}
+
+function builtinSchema(descriptor: NodeDescriptor): JsonObject {
+  const schema = z.toJSONSchema(descriptor.configSchema) as JsonObject;
+  const annotate = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) { value.forEach(annotate); return; }
+    const object = value as Record<string, unknown>;
+    // JSON Schema pattern uses Unicode-aware ECMA-262 semantics; retain this for form adapters.
+    if (typeof object.pattern === "string") object["x-patternFlags"] = "u";
+    Object.values(object).forEach(annotate);
+  };
+  annotate(schema);
+  const properties = schema.properties as Record<string, Record<string, unknown>> | undefined;
+  for (const [key, value] of Object.entries(descriptor.defaultConfig)) {
+    if (properties?.[key] && properties[key].default === undefined) properties[key].default = structuredClone(value);
+  }
+  return schema;
+}
+
+function builtinUi(descriptor: NodeDescriptor, schema: Record<string, unknown>): Record<string, FieldUiMeta> {
+  const fields = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+  return Object.fromEntries(Object.entries(fields).map(([name, field], order) => {
+    const dataKey = "flow_data_field_" + name;
+    const formKey = "flow_form_" + name;
+    const key = descriptor.family === "data" && tFor("zh", dataKey) !== dataKey ? dataKey : formKey;
+    const label: LocalizedText = { zh: tFor("zh", key) === key ? name : tFor("zh", key),
+      en: tFor("en", key) === key ? name : tFor("en", key) };
+    const widget: FieldUiMeta["widget"] = name === "source" ? "code" : field.enum ? "select" :
+      field.type === "number" || field.type === "integer" ? "number" : name === "model" ? "model" :
+      ["instruction", "template", "message", "question", "value", "initial"].includes(name) ? "textarea" :
+      field.type === "string" ? "text" : undefined;
+    return [name, { label, order, ...(widget ? { widget } : {}),
+      ...(["source", "path", "pattern", "template", "inputs"].includes(name) ? { mono: true } : {}) }];
+  }));
+}
+
+/** Serializable built-in declarations; execution continues to use each descriptor's original Zod schema. */
+export function builtinCatalogNodes(): ManifestNodeDecl[] {
+  return listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/")).map((descriptor) => {
+    const configSchema = builtinSchema(descriptor);
+    const operation = descriptor.portTemplates?.some((port) => port.kind === "fixed" && port.purpose === "tool");
+    return {
+      flowType: descriptor.flowType as ManifestNodeDecl["flowType"], version: descriptor.version, family: descriptor.family, icon: descriptor.icon,
+      title: { zh: tFor("zh", descriptor.titleKey), en: tFor("en", descriptor.titleKey) },
+      description: { zh: tFor("zh", descriptor.descKey), en: tFor("en", descriptor.descKey) },
+      faces: descriptor.flowType === "flowspace/trigger" ? ["manual", "poll"] :
+        [...(descriptor.capabilities.resourceOnly ? [] : ["run" as const]), ...(operation ? ["tool" as const] : [])],
+      configSchema, ui: builtinUi(descriptor, configSchema), ports: structuredClone(descriptor.portTemplates!),
+      capabilities: { ...descriptor.capabilities }, size: descriptor.size, quickCreate: descriptor.quickCreate,
+    };
+  });
 }
 
 function endpointPort(node: FlowNode, edge: FlowEdge, direction: "in" | "out", resolved: Map<string, PortSpec[]>): PortSpec | undefined {
@@ -230,7 +298,11 @@ function endpointPort(node: FlowNode, edge: FlowEdge, direction: "in" | "out", r
 
 /** Recompute ports alongside an edit, resetting disconnected generics and reclaiming unused grow slots. */
 export function reconcileResolvedPorts(doc: Pick<FlowspaceDocument, "nodes" | "edges">): void {
-  const dynamic = doc.nodes.filter((node) => descriptorOf(node.flowType)?.portTemplates);
+  const dynamic = doc.nodes.filter((node) => {
+    const descriptor = descriptorOf(node.flowType);
+    return !!descriptor?.portTemplates && (node.flowType?.startsWith("flowspace/") ||
+      descriptor.configSchema.safeParse(node.config ?? descriptor.defaultConfig).success);
+  });
   const nodes = new Map(doc.nodes.map((node) => [node.id, node]));
   const expanded = new Map<string, PortSpec[]>();
   for (const node of dynamic) {
@@ -250,12 +322,19 @@ export function reconcileResolvedPorts(doc: Pick<FlowspaceDocument, "nodes" | "e
         id: template.prefix + index, role: template.role, direction: template.direction, dataType: "any",
       });
     }
-    expanded.set(node.id, evalPortTemplates(descriptor.portTemplates!, node.config ?? descriptor.defaultConfig, { resolvedPorts: growth }));
+    const config = node.flowType?.startsWith("flowspace/") ? { ...descriptor.defaultConfig, ...node.config } : node.config ?? descriptor.defaultConfig;
+    try {
+      expanded.set(node.id, evalPortTemplates(descriptor.portTemplates!, config, { resolvedPorts: growth }));
+    } catch (error) {
+      if (node.flowType?.startsWith("flowspace/")) throw error;
+      // A declared dynamic field can become invalid after a pack update; diagnostics belong to the Host.
+    }
   }
   for (let round = 0; round <= doc.nodes.length; round++) {
     let changed = false;
     for (const node of dynamic) {
-      const ports = expanded.get(node.id)!;
+      const ports = expanded.get(node.id);
+      if (!ports) continue;
       const bindings: Record<string, ValueDataType> = {};
       for (const port of ports) {
         if (!port.typeGroup) continue;
@@ -274,11 +353,15 @@ export function reconcileResolvedPorts(doc: Pick<FlowspaceDocument, "nodes" | "e
         }
       }
       const descriptor = descriptorOf(node.flowType)!;
-      const next = evalPortTemplates(descriptor.portTemplates!, node.config ?? descriptor.defaultConfig,
+      const config = node.flowType?.startsWith("flowspace/") ? { ...descriptor.defaultConfig, ...node.config } : node.config ?? descriptor.defaultConfig;
+      const next = evalPortTemplates(descriptor.portTemplates!, config,
         { resolvedPorts: ports, groupTypes: bindings });
       if (JSON.stringify(next) !== JSON.stringify(ports)) { expanded.set(node.id, next); changed = true; }
     }
     if (!changed) break;
   }
-  for (const node of dynamic) node.resolvedPorts = expanded.get(node.id)!;
+  for (const node of dynamic) {
+    const ports = expanded.get(node.id);
+    if (ports) node.resolvedPorts = ports;
+  }
 }

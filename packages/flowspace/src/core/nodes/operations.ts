@@ -1,5 +1,7 @@
 import { z } from "zod";
-import type { NodeDescriptor, PortSpec } from "./types.ts";
+import type { NodeDescriptor } from "./types.ts";
+import type { PortTemplate } from "../../sdk/index.ts";
+import { withPortTemplates } from "./portTemplates.ts";
 import { judgeBase } from "./judge/common.ts";
 
 export const gitActions = ["init", "stage", "unstage", "stageAll", "unstageAll", "discard", "commit",
@@ -30,24 +32,25 @@ export const gitOperation = common.extend({ action: z.enum(gitActions).default("
 export type TerminalOperation = z.infer<typeof terminalOperation>;
 export type GitOperation = z.infer<typeof gitOperation>;
 
-function ports(output: "text" | "list"): PortSpec[] {
+function operationPorts(terminal = false): PortTemplate[] {
   return [
-    { id: "in", direction: "in", role: "continuation", dataType: "text" },
-    { id: "in", direction: "in", role: "reference", dataType: "text" },
-    { id: "out", direction: "out", role: "reference", dataType: "text", labelKey: "flow_exec_tool" },
-    { id: "out", direction: "out", role: "continuation", dataType: output, labelKey: "flow_exec_success" },
-    { id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" },
+    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+    { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" },
+    { kind: "fixed", id: "out", direction: "out", role: "reference", dataType: "text", purpose: "tool", labelKey: "flow_exec_tool" },
+    { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_success",
+      ...(terminal ? { typeCases: [{ when: { field: "outputMode", eq: "lines" }, dataType: "list" as const }] } : {}) },
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" },
   ];
 }
-export const terminalExec: NodeDescriptor<TerminalOperation> = {
+export const terminalExec: NodeDescriptor<TerminalOperation> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/exec-terminal", family: "exec", icon: "term",
   titleKey: "flow_exec_terminal", descKey: "flow_exec_terminal_desc",
   configSchema: terminalOperation, defaultConfig: terminalOperation.parse({}),
-  capabilities: { sideEffects: true }, ports: config => ports(config.outputMode === "lines" ? "list" : "text"),
-};
-export const gitExec: NodeDescriptor<GitOperation> = {
+  capabilities: { sideEffects: true }, portTemplates: operationPorts(true),
+});
+export const gitExec: NodeDescriptor<GitOperation> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/exec-git", family: "exec", icon: "git",
   titleKey: "flow_exec_git", descKey: "flow_exec_git_desc", configSchema: gitOperation,
-  defaultConfig: gitOperation.parse({}), capabilities: { sideEffects: true }, ports: () => ports("text"),
-};
+  defaultConfig: gitOperation.parse({}), capabilities: { sideEffects: true }, portTemplates: operationPorts(),
+});
 export const isOperation = (flowType?: string) => flowType === terminalExec.flowType || flowType === gitExec.flowType;

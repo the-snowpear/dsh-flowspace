@@ -207,12 +207,12 @@ export interface ManifestNodeDecl {
     title: LocalizedText;
     description?: LocalizedText;
     faces: NodeFace[];
-    configSchema: Record<string, unknown>;
+    configSchema: JsonObject;
     ui?: Record<string, FieldUiMeta>;
     toolSchema?: {
         name?: string;
         description: LocalizedText;
-        parameters: Record<string, unknown>;
+        parameters: JsonObject;
     };
     ports: PortTemplate[];
     /** 可选消息端口，每个节点至多 1 个，见第 1.6 节；不属于 PortTemplate */
@@ -250,7 +250,7 @@ export interface CustomTypeDecl {
     title: LocalizedText;
     color?: string;
     representation: "json" | "spill" | "handle";
-    schema?: Record<string, unknown>;
+    schema?: JsonObject;
     serializableToText?: boolean;
 }
 export interface TypeConverterDecl {
@@ -321,6 +321,7 @@ export type PortTemplate = {
     fixed?: "error";
     when?: PortCondition;
 } | {
+    /** Adjacent each declarations sharing field/ID/label mapping expand item-by-item in declaration order. */
     kind: "each";
     field: string;
     /** 自定义包默认使用 `${field}:` 防撞名；仅内置 condition/template 显式设 "" 以兼容旧存档 */

@@ -1,3 +1,4 @@
+import { localizedText } from "./nodes/portTemplates.ts";
 import type {
   BoardColumn,
   FlowEdge,
@@ -201,7 +202,7 @@ export function newFlowNode(flowType: string, x: number, y: number, locale: Loca
   const descriptor = descriptorOf(flowType);
   if (descriptor) {
     node.titleKey = descriptor.titleKey;
-    node.title = tFor(locale, node.titleKey);
+    node.title = descriptor.manifest ? localizedText(descriptor.manifest.title, locale) : tFor(locale, node.titleKey);
     node.config = structuredClone(descriptor.defaultConfig);
     node.configVersion = descriptor.version;
     [node.width, node.height] = sizeOf(node, false);

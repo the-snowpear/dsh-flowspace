@@ -1,6 +1,19 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  flow_graph_reconnect_source: ["更换来源端口", "Reconnect source"],
+  flow_graph_reconnect_target: ["更换目标端口", "Reconnect target"],
+  flow_graph_choose_port: ["选择可用端口", "Choose an available port"],
+  flow_graph_no_port: ["暂无兼容端口", "No compatible port"],
+  flow_tool_agent_only: ["工具端口只能连接 Agent", "Tool ports can only connect to an Agent"],
+  flow_check_agent_only: ["收尾检查端口只能连接 Agent", "Check ports can only connect to an Agent"],
+  flow_graph_repair: ["需修复", "Needs repair"],
+  flow_graph_disconnected: ["断开", "Disconnected"],
+  flow_graph_config_hint: ["检查节点配置或启用对应节点包。", "Review the configuration or enable the node pack."],
+  flow_graph_reconnect_hint: ["选择可用端口重新连接，或删除这条连线。", "Reconnect to an available port or delete this wire."],
+  flow_graph_delete_wire: ["删除连线", "Delete wire"],
+  flow_generic_inputs: ["{count} 个输入", "{count} inputs"],
+  flow_generic_no_result: ["暂无运行结果", "No run result yet"],
   control_director: ["导演 Agent", "Director Agent"],
   control_operator: ["执行 Agent", "Operator Agent"],
   ctrl_observe: ["只看", "Observe"],

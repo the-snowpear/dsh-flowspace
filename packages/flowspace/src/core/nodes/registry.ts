@@ -7,7 +7,7 @@ import { assignmentNode, variableNode } from "./variables.ts";
 import { gitExec, terminalExec } from "./operations.ts";
 import { humanNodes, noticeNode, triggerNode } from "./interactions.ts";
 import { randomNode } from "./play.ts";
-import { evalPortTemplates } from "./portTemplates.ts";
+import { evalPortTemplates, templateGroupTypes } from "./portTemplates.ts";
 
 export const DEFAULT_FLOW_SIZE: NodeDescriptor["size"] = {
   compact: [256, 96],
@@ -17,17 +17,26 @@ export const DEFAULT_FLOW_SIZE: NodeDescriptor["size"] = {
 const descriptors = new Map<string, NodeDescriptor>([...judges, fanout, mergeSort, variableNode, assignmentNode,
   gitExec, terminalExec, triggerNode, noticeNode, randomNode, ...humanNodes, ...dataDescriptors].map(descriptor => [descriptor.flowType, descriptor]));
 
+const descriptorListeners = new Set<() => void>();
+export function subscribeDescriptors(listener: () => void): () => void {
+  descriptorListeners.add(listener);
+  return () => { descriptorListeners.delete(listener); };
+}
+const descriptorsChanged = () => descriptorListeners.forEach((listener) => listener());
+
 export function registerDescriptor<C extends JsonObject>(
   descriptor: NodeDescriptor<C>,
 ): () => void {
   const { flowType } = descriptor;
   if (descriptors.has(flowType)) throw new Error(`节点类型已注册：${flowType}`);
   descriptors.set(flowType, descriptor);
+  descriptorsChanged();
   let registered = true;
   return () => {
     if (!registered) return;
     registered = false;
     descriptors.delete(flowType);
+    descriptorsChanged();
   };
 }
 
@@ -52,9 +61,29 @@ export function flowRunsCode(node: FlowNode): boolean {
 export function portsOf(node: FlowNode): PortSpec[] {
   const descriptor = node.kind === "flow" ? descriptorOf(node.flowType) : undefined;
   if (!descriptor) return node.resolvedPorts ?? [];
-  return descriptor.portTemplates
-    ? evalPortTemplates(descriptor.portTemplates, node.config ?? descriptor.defaultConfig, { resolvedPorts: node.resolvedPorts })
-    : descriptor.ports(node.config ?? descriptor.defaultConfig);
+  if (!descriptor.portTemplates) return descriptor.ports(node.config ?? descriptor.defaultConfig);
+  const config = node.flowType?.startsWith("flowspace/")
+    ? { ...descriptor.defaultConfig, ...node.config } : node.config ?? descriptor.defaultConfig;
+  try {
+    return evalPortTemplates(descriptor.portTemplates, config, { resolvedPorts: node.resolvedPorts });
+  } catch (error) {
+    if (node.flowType?.startsWith("flowspace/")) throw error;
+    // The Host diagnoses invalid custom configuration. Keep current static sockets renderable.
+    const groups = templateGroupTypes(descriptor.portTemplates);
+    const fixed = descriptor.portTemplates.filter((template) => template.kind !== "each").map((template) => ({
+      ...template, ...(template.typeGroup ? { allowedTypes: groups.get(template.typeGroup) } : {}),
+    }));
+    const ports = evalPortTemplates(fixed, config, { resolvedPorts: node.resolvedPorts });
+    for (const port of node.resolvedPorts ?? []) {
+      if (descriptor.portTemplates.some((template) => template.kind === "each" &&
+          template.role === port.role && template.direction === port.direction &&
+          port.id.startsWith(template.idPrefix ?? template.field + ":")) &&
+          !ports.some((current) => current.role === port.role && current.direction === port.direction && current.id === port.id)) {
+        ports.push(port);
+      }
+    }
+    return ports;
+  }
 }
 
 export function sizeOf(node: Pick<FlowNode, "flowType">, compact: boolean): [number, number] {

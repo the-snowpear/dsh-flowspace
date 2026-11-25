@@ -17,6 +17,7 @@ import { mergePendingGeneration, stampGeneratedBatch } from "../core/generation.
 import { mergePendingDirectorBatches } from "../core/documentPatch.ts";
 import { copyBoundNodeFields } from "../core/nodeFields.ts";
 import { triggerNode } from "../core/nodes/interactions.ts";
+import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import { isTeamNode, staffedIds } from "../core/team.ts";
 import type {
@@ -96,7 +97,7 @@ export async function loadInitialHostState(
     }
   }
 
-  checkDocument(storedDoc);
+  checkDocument(storedDoc, { mode: "load" });
   validateTriggers(storedDoc);
   syncUntitledAgentTitles(storedDoc);
   state.doc = sanitizeDocumentForWire(storedDoc);
@@ -508,7 +509,7 @@ export class DocumentService {
         delete node.staffOf;
       }
     }
-    checkDocument(next);
+    checkDocument(next, { mode: "edit", previous: portable ? undefined : previous });
     validateTriggers(next);
     await reconcileFanoutDrafts(
       next,
@@ -516,6 +517,7 @@ export class DocumentService {
       state.runs,
       (fanId) => resolveStaticFanout(ctx, runtime, next, fanId),
     );
+    reconcileResolvedPorts(next);
     if (importedAssets) await teamAssets.addImported(importedAssets);
     state.doc = sanitizeDocumentForWire(next);
     pruneHostState(state);
@@ -725,7 +727,7 @@ export class DocumentService {
         edges: structuredClone(snap.edges),
         viewport: structuredClone(snap.viewport),
       });
-      checkDocument(nextDoc);
+      checkDocument(nextDoc, { mode: "load" });
       validateTriggers(nextDoc);
       state.doc = nextDoc;
       pruneHostState(state);

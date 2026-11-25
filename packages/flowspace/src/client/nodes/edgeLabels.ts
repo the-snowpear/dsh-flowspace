@@ -1,11 +1,13 @@
+import { customTypeOf, localizedText } from "../../core/nodes/catalog.ts";
 import type { FlowEdge, FlowNode, FlowToken } from "../../types.ts";
 import { connectionOutput, connectionPort } from "../../core/connect.ts";
-import { t } from "../i18n.ts";
+import { getLanguage, t } from "../i18n.ts";
 
 export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode, token?: FlowToken) {
   const output = source && target && connectionOutput(source, target, edge);
   const input = target && connectionPort(target, edge.kind, "in", edge.targetPort);
-  let type = output ? t("flow_data_" + output.dataType) : "";
+  const customType = output && customTypeOf(output.dataType);
+  let type = customType ? localizedText(customType.title, getLanguage()) : output ? t("flow_data_" + output.dataType) : "";
   if (output?.dataType === "list" && token && !token.skip) {
     if (token.source.content?.items) {
       type += `·${token.source.content.items.length}`;

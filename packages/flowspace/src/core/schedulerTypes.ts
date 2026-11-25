@@ -36,6 +36,7 @@ export interface RuntimeAdapter {
 
 export interface SchedulerStore {
   document(): FlowspaceDocument;
+  validateRun?(graph: Pick<FlowspaceDocument, "nodes" | "edges">, participantIds: readonly string[]): void;
   changed(): Promise<void>;
   deliver?(run: FlowspaceRun, edge: FlowEdge, token: FlowToken): Promise<void>;
   variableReference?(run: FlowspaceRun, step: RunStep, node: FlowNode): ContextSnapshot;

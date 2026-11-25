@@ -57,7 +57,12 @@ test("registry port identity, direction, role and data type apply in both direct
   doc.edges = [{ ...newEdge(agent.id, a.id, "continuation"), emitMode: "stream" }];
   assert.doesNotThrow(() => checkDocument(doc));
   doc.edges = [{ ...newEdge(a.id, b.id, "continuation"), sourcePort: "yes", emitMode: "stream" }];
-  assert.throws(() => checkDocument(doc));
+  assert.throws(() => checkDocument(doc, { mode: "edit" }));
+  const savedEdge = structuredClone(doc.edges[0]);
+  assert.deepEqual(checkDocument(doc, { mode: "load" }).map(({ edgeId, code }) => ({ edgeId, code })),
+    [{ edgeId: savedEdge.id, code: "flow_invalid_emit_mode" }]);
+  assert.deepEqual(doc.edges[0], savedEdge);
+  assert.doesNotThrow(() => checkDocument(structuredClone(doc), { mode: "edit", previous: doc }));
   doc.edges = [{ ...newEdge(agent.id, agent.id, "continuation"), emitMode: "end" }];
   assert.throws(() => checkDocument(doc));
 });

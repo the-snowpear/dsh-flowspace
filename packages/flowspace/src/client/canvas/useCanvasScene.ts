@@ -1,3 +1,4 @@
+import { catalogVersion } from "../catalog.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   FlowEdge,
@@ -183,7 +184,7 @@ export function useCanvasScene({
       cache.set(node, boxes);
       return boxes;
     };
-  }, [keepExpandedIds, previewHeights]);
+  }, [keepExpandedIds, previewHeights, catalogVersion]);
 
   const visibleNodes = useMemo(
     () => doc.nodes.filter((n) => isNodeVisible(n)),
@@ -327,6 +328,7 @@ export function useCanvasScene({
 
   const edgeVisualState = useCallback(
     (edge: FlowEdge): string => {
+      if (runtime.edgeDiagnostics.has(edge.id)) return "broken";
       if (edge.kind === "reference") {
         return capsuleStateOf(edge, snapshot?.sourceVersions);
       }
@@ -394,7 +396,7 @@ export function useCanvasScene({
         selection.edge !== edge.id &&
         !selection.nodes.includes(edge.source) &&
         !selection.nodes.includes(edge.target) &&
-        !["active", "queued", "waiting", "boundary", "skipped"].includes(evState)
+        !["active", "queued", "waiting", "boundary", "skipped", "broken"].includes(evState)
       )
         continue;
       const sourceGroup = contentCollapsed.get(edge.source)?.id;
@@ -432,6 +434,7 @@ export function useCanvasScene({
       mode: typeof prefs.wireRouting;
       deferred: boolean;
       routeRefresh: number;
+      catalogVersion: number;
       pending: EdgeRouteTask[];
       moves?: GeometryEdit["nodes"];
       byId: Map<string, WireLayout>;
@@ -450,6 +453,7 @@ export function useCanvasScene({
     const previous = edgeLayouts.current[key];
     const reused =
       previous?.plan === wirePlan &&
+      previous.catalogVersion === catalogVersion &&
       previous.expanded === keepExpandedIds &&
       previous.mode === prefs.wireRouting &&
       previous.deferred === deferred &&
@@ -526,6 +530,7 @@ export function useCanvasScene({
       mode: prefs.wireRouting,
       deferred,
       routeRefresh,
+      catalogVersion,
       pending,
       moves: gesture?.nodes,
       byId: layoutsById,
@@ -544,6 +549,7 @@ export function useCanvasScene({
     branchScroll,
     deferred,
     routeRefresh,
+    catalogVersion,
   ]);
   const { layouts: baseWireLayouts, pending } = layoutResult;
   useEffect(() => {

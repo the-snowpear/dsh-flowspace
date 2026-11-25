@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { withPortTemplates } from "../portTemplates.ts";
 import type { NodeDescriptor } from "../types.ts";
-import { branchSchema, judgeBase, judgePorts, uniqueIds } from "./common.ts";
+import { branchSchema, judgeBase, judgePortTemplates, uniqueIds } from "./common.ts";
 
 export const codeScript = z.object({
   source: z.string().min(1),
@@ -11,9 +12,9 @@ const schema = codeScript.extend({
 });
 export type CodeConfig = z.infer<typeof schema>;
 
-export const code: NodeDescriptor<CodeConfig> = {
+export const code: NodeDescriptor<CodeConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/code", titleKey: "flow_code", descKey: "flow_code_desc",
   configSchema: schema, capabilities: { runsCode: true },
   defaultConfig: { source: '(input) => Boolean(input.text)', timeoutMs: 1000, branches: [{ id: "pass", label: "A" }] },
-  ports: config => judgePorts(config.branches, "else"),
-};
+  portTemplates: judgePortTemplates("branches", "else"),
+});

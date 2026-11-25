@@ -15,6 +15,7 @@ import { rebaseContainerChanges } from "../../core/containers.ts";
 import { emptyDocument } from "../../core/document.ts";
 import { staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
+import { catalogVersion, hydrateCanvasPorts } from "../catalog.ts";
 import { receiveGeneration, reconcileLaneChanges } from "../generationHistory.ts";
 import { receiveDirectorBatches } from "../directorHistory.ts";
 import { inferGroupPorts, nodeBox, reflowCanvasItem } from "../geometry.ts";
@@ -66,7 +67,7 @@ export function useCanvasDocument({
             inferGroupPorts(baseDoc, group).filter((port) => !port.hidden),
           ]),
       ),
-    [baseDoc.nodes, baseDoc.edges],
+    [baseDoc.nodes, baseDoc.edges, catalogVersion],
   );
   const { nodesById, collapsed, membersOf } = useMemo(
     () => (doc.nodes === baseDoc.nodes ? contentIndex : indexNodes(doc.nodes)),
@@ -208,6 +209,7 @@ export function useCanvasDocument({
 
   const commitEdit = useCallback(
     (next: FlowspaceDocument, delay = 450) => {
+      next = hydrateCanvasPorts(next);
       revision.current++;
       docRef.current = next;
       setDoc(next);
@@ -252,7 +254,7 @@ export function useCanvasDocument({
         const withConfig = (
           document: FlowspaceDocument,
           changes: Pick<FlowNode, "config" | "configVersion">,
-        ) => ({
+        ) => hydrateCanvasPorts({
           ...document,
           nodes: document.nodes.map((node) =>
             node.id === id ? { ...node, ...changes } : node,
@@ -423,6 +425,12 @@ export function useCanvasDocument({
       { remember: false },
     );
   }, [snapshot, edit, acceptGeneration, acceptDirectorBatches]);
+
+  useEffect(() => {
+    const next = hydrateCanvasPorts(docRef.current);
+    docRef.current = next;
+    setDoc(next);
+  }, [catalogVersion]);
 
   const prefs = useMemo<ResolvedCanvasPrefs>(
     () => ({

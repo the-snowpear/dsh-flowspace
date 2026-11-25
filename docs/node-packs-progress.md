@@ -21,6 +21,16 @@
 - 常规与增量构建通过；原生集成回归38项通过。
 - 日志：`artifacts/step1-final.log`、`artifacts/step1-integration.log`。
 
+## Step 2a — 已验收
+
+27个内置节点采用声明式端口，Host发布目录RPC，客户端按修订水合端口与几何缓存。存储保留缺包/坏配置/删除端口并下发派生诊断，新增编辑严格，运行前检查参与范围。
+
+- `pnpm check`：400/400 通过。
+- 原生集成38项通过；27节点默认配置、41配置与5,417连线基线通过（仅计划允许的exec工具引用限制及purpose新增差异）。
+- 浏览器：真实Host展示自定义关键词节点/端口/配置表单，改配置即时更新端口，单次撤销恢复；卸载冷启仍显示原端口、保留线并标需修复/断开。
+- 视觉证据：`output/playwright/catalog-node.png`、`catalog-inspector.png`、`catalog-missing.png`。
+- 日志：`artifacts/step2a-full.log`。
+
 ## 后续阶段
 
-Step 2a、2b、2c、3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 2b、2c、3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。

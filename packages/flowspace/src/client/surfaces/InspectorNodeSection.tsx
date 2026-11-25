@@ -1,3 +1,5 @@
+import { catalogVersion, flowTitle } from "../catalog.ts";
+import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
 import type {
   AgentHumanPolicy,
   CanvasControlAction,
@@ -69,8 +71,11 @@ export function InspectorNodeSection({
 
       return (
         <div className="inspector-content">
-          <span className="eyebrow">{descriptor ? t(descriptor.titleKey) : selectedNode.kind}</span>
+          <span className="eyebrow">{descriptor ? flowTitle(selectedNode.flowType) : selectedNode.kind}</span>
           <h2 className="user-content">{selectedNode.title}</h2>
+          <GraphDiagnostics diagnostics={runtimeIndex(snapshot).nodeDiagnostics.get(selectedNode.id)}>
+            <button type="button" className="text-button" onClick={onDeleteSelection}>{t("delete")}</button>
+          </GraphDiagnostics>
           {selectedNode.kind === "agent" && (
             <span className={`status status-${state}`}>
               <i />
@@ -177,8 +182,8 @@ export function InspectorNodeSection({
             }
           />
 
-          {descriptor && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config])}
-            descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge}
+          {descriptor && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
+            descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
             connectedPorts={doc.edges.flatMap(edge => [
               ...(edge.source === selectedNode.id ? [{ id: edge.sourcePort ?? "out", direction: "out" as const }] : []),
               ...(edge.target === selectedNode.id ? [{ id: edge.targetPort ?? "in", direction: "in" as const }] : []),

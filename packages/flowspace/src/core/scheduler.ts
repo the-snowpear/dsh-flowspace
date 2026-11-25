@@ -354,6 +354,10 @@ export class Scheduler {
       syncUntitledAgentTitles(doc);
       const access = this.agentAccess(invocation);
       this.validateAgentRequest(request, invocation);
+      const requested = request.kind === "global"
+        ? doc.nodes.filter(node => node.participation === "global" && !node.generatedBy && !node.masterOf).map(node => node.id)
+        : this.expandedIds(doc, request.nodeIds);
+      this.store.validateRun?.(doc, requested.filter(id => !access || access.visible.has(id)));
       const planningDoc = access
         ? {
             ...doc,
@@ -684,6 +688,9 @@ export class Scheduler {
     hardBoundaryScope?: string[] | null,
   ): FlowspaceRun {
     const doc = this.store.document();
+    const participants = reachableWithEvents(roots, doc.edges, doc.nodes)
+      .filter(id => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
+    this.store.validateRun?.(doc, participants);
     const runId = uid();
     const run: FlowspaceRun = {
       id: runId,
@@ -2136,6 +2143,7 @@ export class Scheduler {
       } else if (action === "resume") {
         if (!["paused", "interrupted"].includes(run.state)) return;
         if (invocation?.kind === "agent" && run.budgetPause) throw new Error("B 类预算暂停必须由用户亲自恢复");
+        this.store.validateRun?.(run.graph, run.participants);
         resumed = run;
         run.state = "running";
         delete run.pausedBy;

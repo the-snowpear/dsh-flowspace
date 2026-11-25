@@ -1,3 +1,6 @@
+import { wirePortIds } from "../canvas/canvasGraphOps.ts";
+import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
+import { runtimeIndex } from "../sceneModel.ts";
 import type {
   FlowEdge,
   FlowspaceDocument,
@@ -46,6 +49,13 @@ export function InspectorEdgeSection({
 }: InspectorEdgeSectionProps) {
       const sourceNode = doc.nodes.find((n) => n.id === selectedEdge.source);
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
+      const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
+      const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
+        wirePortIds(candidate, selectedEdge.kind, direction).flatMap((portId) => {
+          const change = direction === "in" ? { target: candidate, targetPort: portId } : { source: candidate, sourcePort: portId };
+          return canConnect({ ...selectedEdge, source: sourceNode, target: targetNode, ...change, edges: doc.edges, edgeId: selectedEdge.id }).ok
+            ? [{ value: JSON.stringify([candidate.id, portId]), title: candidate.title + " · " + portId }] : [];
+        }));
       const hasStructuredOutput = selectedEdge.kind === "continuation" && selectedEdge.trigger !== "off" &&
         sourceNode?.kind === "agent" && targetNode && structuredInput(targetNode, selectedEdge.targetPort);
       const waitingTokens: { run: FlowspaceRun; token: FlowToken }[] =
@@ -70,6 +80,21 @@ export function InspectorEdgeSection({
             {titleOf(selectedEdge.target)}
           </h2>
 
+          <GraphDiagnostics edge diagnostics={diagnostics}>
+            <button type="button" className="text-button" onClick={onDeleteSelection}>{t("flow_graph_delete_wire")}</button>
+          </GraphDiagnostics>
+          {!!diagnostics?.length && <div className="fs-reconnect-fields">{(["out", "in"] as const).map((direction) => {
+            const options = reconnect(direction);
+            return <label className="fs-field" key={direction}><span className="field-label">{t(direction === "out" ? "flow_graph_reconnect_source" : "flow_graph_reconnect_target")}</span>
+              <select className="text-field select-field" value="" disabled={!options.length} onChange={(event) => {
+                const [id, port] = JSON.parse(event.target.value) as [string, string];
+                onEditEdge(selectedEdge.id, direction === "out" ? { source: id, sourcePort: port } : { target: id, targetPort: port });
+              }}>
+                <option value="">{t(options.length ? "flow_graph_choose_port" : "flow_graph_no_port")}</option>
+                {options.map((option) => <option key={option.value} value={option.value}>{option.title}</option>)}
+              </select>
+            </label>;
+          })}</div>}
           {selectedEdge.kind === "event" ? <EventSettings edge={selectedEdge} edit={onEditEdge} /> : selectedEdge.kind === "continuation" ? (
             <>
               {targetNode && isContainer(targetNode)

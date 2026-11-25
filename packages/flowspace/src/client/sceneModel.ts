@@ -1,3 +1,4 @@
+import type { GraphDiagnostic } from "../sdk/index.ts";
 import type { FlowEdge, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, FlowToken, RunStep } from "../types.ts";
 import type { Box } from "./boxes.ts";
 export { encloses, intersects, padded } from "./boxes.ts";
@@ -159,6 +160,12 @@ function indexSnapshot(snapshot: FlowspaceSnapshot | null) {
     history = indexRuns(snapshot?.runs ?? []);
     if (snapshot) histories.set(snapshot, history);
   }
+  const nodeDiagnostics = new Map<string, GraphDiagnostic[]>();
+  const edgeDiagnostics = new Map<string, GraphDiagnostic[]>();
+  for (const diagnostic of snapshot?.diagnostics ?? []) {
+    if (diagnostic.nodeId) append(nodeDiagnostics, diagnostic.nodeId, diagnostic);
+    if (diagnostic.edgeId) append(edgeDiagnostics, diagnostic.edgeId, diagnostic);
+  }
   const live = new Map(snapshot?.live.map(item => [item.nodeId, item]));
   const statuses = new Map<string, string>();
   for (const node of snapshot?.document.nodes ?? []) {
@@ -169,7 +176,7 @@ function indexSnapshot(snapshot: FlowspaceSnapshot | null) {
       : history.steps.get(node.id)?.at(-1)?.state ?? (node.sessionId && hasHistory ? "completed" : "draft");
     statuses.set(node.id, status);
   }
-  return { ...history, live, statuses };
+  return { ...history, live, statuses, nodeDiagnostics, edgeDiagnostics };
 }
 
 const indexes = new WeakMap<FlowspaceSnapshot, ReturnType<typeof indexSnapshot>>();

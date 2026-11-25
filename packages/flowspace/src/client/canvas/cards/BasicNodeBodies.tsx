@@ -1,3 +1,4 @@
+import { flowTitle } from "../../catalog.ts";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type {
   FlowEdge,
@@ -72,7 +73,7 @@ export function renderNodeCompactBody({
 }: NodeCompactBodyProps): ReactNode {
   if (node.kind === "flow") {
     const { Compact } = viewOf(node.flowType);
-    const kindTitle = t(descriptorOf(node.flowType)?.titleKey ?? "flow_view_missing");
+    const kindTitle = flowTitle(node.flowType);
     const detail = (
       <Compact node={node} run={flowRun} doc={doc} snapshot={snapshot} bridge={bridge} />
     );

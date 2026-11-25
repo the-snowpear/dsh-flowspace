@@ -64,6 +64,7 @@ test("compound conditions compare structured JSON independent of property orderi
 
 test("live declarations replace stale saved ports while removal retains the fallback", () => {
   const pack = mutation((_pack, node) => {
+    (node.configSchema.properties as Record<string, unknown>).names = { type: "array", items: { type: "string" } };
     node.ports.push({ kind: "each", field: "names", role: "continuation", direction: "out", dataType: "text" });
   });
   let dispose = registerPackManifest(pack);

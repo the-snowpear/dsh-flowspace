@@ -1,4 +1,5 @@
-import type { PortSpec } from "./sdk/index.ts";
+import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, ValueDataType } from "./sdk/index.ts";
+export type { GraphDiagnostic } from "./sdk/index.ts";
 /** Persisted canvas vocabulary. Session history remains owned by DSH. */
 export type NodeKind =
   | "agent"
@@ -443,7 +444,7 @@ export interface JsonObject {
   [key: string]: JsonValue;
 }
 
-export type FlowDataType = "text" | "list" | "record" | "signal" | "file";
+export type FlowDataType = ValueDataType;
 
 export interface FlowSpill {
   locator: string;
@@ -491,6 +492,7 @@ export interface FlowNode {
   configVersion?: number;
   /** Cached declared ports; only growth and generic bindings hydrate while a descriptor is present. */
   resolvedPorts?: PortSpec[];
+  trigger?: NodeTriggerPolicy;
   title: string;
   x: number;
   y: number;
@@ -580,6 +582,10 @@ export interface FlowEdge {
   id: string;
   source: string;
   target: string;
+  slot?: AgentReferenceSlot;
+  slotOrder?: number;
+  slotLabel?: string;
+  slotPin?: "live" | "turn";
   generatedBy?: string;
   masterEdgeId?: string;
   itemKey?: string;
@@ -1245,6 +1251,8 @@ export interface LiveNodeState {
 }
 export interface FlowspaceSnapshot {
   document: FlowspaceDocument;
+  catalogRevision?: number;
+  diagnostics?: GraphDiagnostic[];
   runs: FlowspaceRun[];
   live: LiveNodeState[];
   nativeMessages?: NativeAgentMessage[];

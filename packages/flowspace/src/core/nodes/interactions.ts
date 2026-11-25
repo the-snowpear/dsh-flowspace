@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { HumanField, JsonObject, NodeKind } from "../../types.ts";
 import { judgeBase } from "./judge/common.ts";
-import type { NodeDescriptor, PortSpec } from "./types.ts";
+import type { NodeDescriptor } from "./types.ts";
+import type { PortTemplate } from "../../sdk/index.ts";
+import { withPortTemplates } from "./portTemplates.ts";
 
 export const humanFieldSchema = z.object({
   name: z.string().trim().min(1), label: z.string().trim().min(1),
@@ -44,17 +46,17 @@ export function checkAnswers(fields: readonly HumanField[], input: JsonObject): 
   return out;
 }
 
-const portsFor = (kind: string, timeout: boolean): PortSpec[] => [
-  { id: "in", role: "continuation", direction: "in", dataType: "text" },
-  { id: "in", role: "reference", direction: "in", dataType: "text" },
-  { id: "out", role: "continuation", direction: "out", dataType: kind === "review" ? "text" : "record", labelKey: "flow_human_submit" },
-  ...(timeout ? [{ id: "timeout", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_timeout" } as const] : []),
-  { id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error" },
+const portsFor = (kind: string): PortTemplate[] => [
+  { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+  { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "text" },
+  { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: kind === "review" ? "text" : "record", labelKey: "flow_human_submit" },
+  { kind: "fixed", id: "timeout", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_timeout", when: { field: "timeoutAction", eq: "timeout-port" } },
+  { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error" },
 ];
-export const humanNodes: NodeDescriptor[] = (["form", "score", "review"] as const).map(kind => ({
+export const humanNodes: NodeDescriptor[] = (["form", "score", "review"] as const).map(kind => withPortTemplates({
   ...judgeBase, flowType: `flowspace/human-${kind}`, family: "human", icon: kind === "score" ? "star" : "person",
   titleKey: `flow_human_${kind}`, descKey: `flow_human_${kind}_desc`, configSchema: form, defaultConfig: form.parse({}),
-  capabilities: { needsHuman: true }, ports: config => portsFor(kind, config.timeoutAction === "timeout-port"),
+  capabilities: { needsHuman: true }, portTemplates: portsFor(kind),
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
 }));
 
@@ -73,21 +75,22 @@ export const triggerConfig = z.object({
   busy: z.enum(["skip", "queue", "interrupt"]).optional(),
   fields: z.array(humanFieldSchema).default([]),
 });
-export const triggerNode: NodeDescriptor<z.infer<typeof triggerConfig>> = {
+export const triggerNode: NodeDescriptor<z.infer<typeof triggerConfig>> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/trigger", family: "trigger", icon: "bolt",
   titleKey: "flow_trig_title", descKey: "flow_trig_desc", configSchema: triggerConfig, defaultConfig: triggerConfig.parse({}),
   capabilities: { resourceOnly: true },
-  ports: config => [{ id: "out", role: "continuation", direction: "out", labelKey: "flow_trig_out",
-    dataType: config.mode === "file" ? "list" : config.fields.length ? "record" : "text" }],
-};
+  portTemplates: [{ kind: "fixed", id: "out", role: "continuation", direction: "out", labelKey: "flow_trig_out",
+    typeCases: [{ when: { field: "mode", eq: "file" }, dataType: "list" },
+      { when: { field: "fields", notEmpty: true }, dataType: "record" }], defaultDataType: "text" }],
+});
 export const noticeConfig = z.object({ title: z.string().default(""), message: z.string().default(""),
   system: z.boolean().default(false), sound: z.boolean().default(false) });
-export const noticeNode: NodeDescriptor<z.infer<typeof noticeConfig>> = {
+export const noticeNode: NodeDescriptor<z.infer<typeof noticeConfig>> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/notice", family: "trigger", icon: "bell", titleKey: "flow_notice", descKey: "flow_notice_desc",
   configSchema: noticeConfig, defaultConfig: noticeConfig.parse({}), capabilities: {},
-  ports: () => [{ id: "in", role: "continuation", direction: "in", dataType: "text" },
-    { id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }],
-};
+  portTemplates: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+    { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }],
+});
 
 export function hasStatusPort(kind: NodeKind, flowType?: string, fanout = false) {
   return kind === "agent" || kind === "terminal" || kind === "git" || kind === "group" && fanout ||

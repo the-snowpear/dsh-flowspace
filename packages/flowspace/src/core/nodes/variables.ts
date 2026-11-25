@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { FlowContent, FlowDataType, JsonValue, VariableType } from "../../types.ts";
-import type { NodeDescriptor, PortSpec } from "./types.ts";
+import type { NodeDescriptor } from "./types.ts";
+import type { PortTemplate } from "../../sdk/index.ts";
+import { withPortTemplates } from "./portTemplates.ts";
 import { judgeBase } from "./judge/common.ts";
 import { contentList } from "../content.ts";
 
@@ -44,28 +46,29 @@ export const assignmentConfig = z.object({
 export type AssignmentConfig = z.infer<typeof assignmentConfig>;
 export type VariableOperation = AssignmentConfig["operation"];
 
-const inputPorts: PortSpec[] = [
-  { id: "in", direction: "in", role: "continuation", dataType: "text" },
-  { id: "in", direction: "in", role: "reference", dataType: "text" },
+const inputPorts: PortTemplate[] = [
+  { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+  { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" },
 ];
-const dataType = (type: VariableType): FlowDataType => type === "list" || type === "record" ? type : "text";
 
-export const variableNode: NodeDescriptor<VariableDefinition> = {
+export const variableNode: NodeDescriptor<VariableDefinition> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/variable", family: "data", icon: "braces",
   titleKey: "flow_variable", descKey: "flow_variable_desc", configSchema: definition, defaultConfig: definition.parse({}),
   capabilities: { resourceOnly: true, sideEffects: true },
   quickCreate: { canvas: true, afterContinuationOut: true },
-  ports: config => [inputPorts[0], { id: "out", direction: "out", role: "reference", dataType: dataType(config.type), labelKey: "flow_variable_ref" }],
-};
-export const assignmentNode: NodeDescriptor<AssignmentConfig> = {
+  portTemplates: [inputPorts[0], { kind: "fixed", id: "out", direction: "out", role: "reference",
+    typeCases: [{ when: { field: "type", eq: "list" }, dataType: "list" }, { when: { field: "type", eq: "record" }, dataType: "record" }],
+    defaultDataType: "text", labelKey: "flow_variable_ref" }],
+});
+export const assignmentNode: NodeDescriptor<AssignmentConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/assign", family: "data", icon: "braces",
   titleKey: "flow_assign", descKey: "flow_assign_desc",
   configSchema: assignmentConfig, defaultConfig: assignmentConfig.parse({}), capabilities: { sideEffects: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-  ports: () => [...inputPorts,
-    { id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },
-    { id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }],
-};
+  portTemplates: [...inputPorts,
+    { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }],
+});
 
 export function variableContent(type: VariableType, value: JsonValue, limit: number): FlowContent {
   if (type === "list") return contentList(value as JsonValue[], limit);

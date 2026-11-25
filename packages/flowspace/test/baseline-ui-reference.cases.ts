@@ -9,6 +9,7 @@ import { QuickCreateMenu } from "../src/client/QuickCreateMenu.tsx";
 import { isWaitingNodeStatus, nodeStatusOf } from "../src/client/surfaces/formatters.ts";
 import { ReferenceService } from "../src/host/referenceService.ts";
 import { createHostState } from "../src/host/state.ts";
+import { checkGraph } from "../src/host/storage.ts";
 import type { FlowspaceRun, FlowspaceSnapshot } from "../src/types.ts";
 
 test("D: human and watch steps remain visible as waiting while awaiting a decision", () => {
@@ -49,7 +50,11 @@ test("H: tool references only offer Agent targets while legacy connections still
     const target = newFlowNode("flowspace/split", 400, 0);
     const agent = newNode("agent", 400, 400);
     const link = { source, target, kind: "reference" as const, sourcePort: "out", targetPort: "in" };
-    assert.equal(canConnect(link).ok, true, "Step 0 keeps existing documents compatible");
+    assert.deepEqual(canConnect(link), { ok: false, reason: "flow_tool_agent_only" });
+    const legacy = { nodes: [source, target], edges: [newEdge(source.id, target.id, "reference")] };
+    const loaded = checkGraph(legacy, { mode: "load" });
+    assert.equal(legacy.edges.length, 1, "legacy wires stay present for repair");
+    assert.ok(loaded.some((diagnostic) => diagnostic.edgeId === legacy.edges[0].id && diagnostic.code === "flow_tool_agent_only"));
     assert.equal(canCreateWire(link).ok, false);
     assert.equal(checkDraggedWire(source, target, "reference", { sourcePort: "out" }, "in", []).ok, false);
     assert.equal(checkDraggedWire(target, source, "reference", { direction: "in", targetPort: "in" }, "out", []).ok, false);

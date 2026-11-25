@@ -1,5 +1,6 @@
 import type { JsonObject, JsonValue, LocalizedText, PortCondition, PortSpec, PortTemplate, ValueDataType } from "../../sdk/index.ts";
 import { canonicalJson } from "../utils.ts";
+import type { NodeDescriptor } from "./types.ts";
 
 export function localizedText(text: LocalizedText, locale = "zh"): string {
   return typeof text === "string" ? text : text[locale] ?? text[locale.split("-")[0]] ?? text.en ?? text.zh;
@@ -47,7 +48,8 @@ export function templateGroupTypes(templates: readonly PortTemplate[]): Map<stri
   return groups;
 }
 
-/** Evaluate current declarations; only growth and generic bindings hydrate from saved ports. */
+/** Evaluate declarations in order. Adjacent each templates for the same field and ID/label mapping
+ * expand item-by-item, preserving paired input sockets. Only growth and generic bindings hydrate. */
 export function evalPortTemplates(
   templates: readonly PortTemplate[], config: JsonObject,
   options: PortEvaluationOptions = {},
@@ -83,10 +85,19 @@ export function evalPortTemplates(
       } : {}),
     });
   };
-  for (const template of templates) {
-    if (!matchesPortCondition(template.when, config)) continue;
-    if (template.kind === "fixed") add(template, template.id, template.label);
-    else if (template.kind === "each") {
+  for (let index = 0; index < templates.length; index++) {
+    const template = templates[index];
+    if (template.kind === "each") {
+      const group = [template];
+      while (index + 1 < templates.length) {
+        const next = templates[index + 1];
+        if (next.kind !== "each" || next.field !== template.field || next.idPrefix !== template.idPrefix ||
+            next.itemIdField !== template.itemIdField || next.itemLabelField !== template.itemLabelField) break;
+        group.push(next);
+        index++;
+      }
+      const active = group.filter((entry) => matchesPortCondition(entry.when, config));
+      if (!active.length) continue;
       const items = fieldValue(config, template.field);
       if (items === undefined) continue;
       if (!Array.isArray(items)) throw new Error("Port field must be an array: " + template.field);
@@ -96,12 +107,14 @@ export function evalPortTemplates(
         if ((typeof rawId !== "string" && typeof rawId !== "number") || !String(rawId).trim()) {
           throw new Error("Port item ID must not be empty: " + template.field);
         }
-        const label = object ? fieldValue(object, template.itemLabelField ?? "label") : undefined;
-        add(template, (template.idPrefix ?? template.field + ":") + rawId,
+        const label = object ? fieldValue(object, template.itemLabelField ?? "label") : String(rawId);
+        for (const entry of active) add(entry, (entry.idPrefix ?? entry.field + ":") + rawId,
           typeof label === "string" || label && typeof label === "object" && !Array.isArray(label)
             ? label as LocalizedText : undefined);
       }
-    } else {
+    } else if (!matchesPortCondition(template.when, config)) continue;
+    else if (template.kind === "fixed") add(template, template.id, template.label);
+    else {
       if (!Number.isInteger(template.min) || !Number.isInteger(template.max) || template.min < 0 || template.max < template.min) {
         throw new Error("Invalid grow port range");
       }
@@ -115,4 +128,12 @@ export function evalPortTemplates(
     }
   }
   return ports;
+}
+
+/** Keep the callable compatibility API backed by the same declarative templates used by both clients. */
+export function withPortTemplates<C extends JsonObject>(
+  descriptor: Omit<NodeDescriptor<C>, "ports"> & { portTemplates: PortTemplate[] },
+): NodeDescriptor<C> {
+  return { ...descriptor, ports: (config) => evalPortTemplates(descriptor.portTemplates,
+    { ...descriptor.defaultConfig, ...config }) };
 }

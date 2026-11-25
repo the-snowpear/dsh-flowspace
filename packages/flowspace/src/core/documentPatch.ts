@@ -5,6 +5,9 @@ import { instantiateTemplate } from "./templates.ts";
 import { groupDescendants, newEdge, newFlowNode, newNode, uid } from "./document.ts";
 import { isExecutable, descriptorOf, portsOf } from "./nodes/registry.ts";
 import { triggerConfig, triggerNode } from "./nodes/interactions.ts";
+import { reconcileResolvedPorts } from "./nodes/catalog.ts";
+import { isOperation } from "./nodes/operations.ts";
+import { deepEqual } from "./utils.ts";
 import type {
   AgentHumanPolicy,
   BoardColumn,
@@ -170,6 +173,7 @@ export interface DocumentValidationResult {
 
 export interface ValidateDocumentOptions {
   ops?: DocumentPatchOp[];
+  previous?: FlowspaceDocument;
 }
 
 export interface ApplyDocumentPatchOptions {
@@ -251,7 +255,8 @@ export function applyDocumentPatch(
     }
   }
   const before = structuredClone(input);
-  const document = structuredClone(input);
+  reconcileResolvedPorts(before);
+  const document = structuredClone(before);
   const allocateId = options.allocateId ?? uid;
   const ids = new Set([...document.nodes.map((node) => node.id), ...document.edges.map((edge) => edge.id)]);
   const idMap = new Map<string, string>();
@@ -441,13 +446,14 @@ export function applyDocumentPatch(
       markDirectorNode(board, options, false);
     }
   }
+  reconcileResolvedPorts(document);
   const beforeNodeIds = new Set(before.nodes.map((node) => node.id));
   const beforeEdgeIds = new Set(before.edges.map((edge) => edge.id));
   const afterNodeIds = new Set(document.nodes.map((node) => node.id));
   const afterEdgeIds = new Set(document.edges.map((edge) => edge.id));
   const updatedNodeIds = document.nodes.filter((node) => beforeNodeIds.has(node.id) && JSON.stringify(before.nodes.find((old) => old.id === node.id)) !== JSON.stringify(node)).map((node) => node.id);
   const updatedEdgeIds = document.edges.filter((edge) => beforeEdgeIds.has(edge.id) && JSON.stringify(before.edges.find((old) => old.id === edge.id)) !== JSON.stringify(edge)).map((edge) => edge.id);
-  const validation = validateDocument(document);
+  const validation = validateDocument(document, { previous: before });
   return {
     document,
     idMap: Object.fromEntries(idMap),
@@ -886,7 +892,32 @@ export function validateDocument(
     if (cycleEdges.some((edge) => edge.maxRounds > 10) || !doc.edges.some((edge) => component.has(edge.source) && !component.has(edge.target) && edge.kind !== "reference" && edge.trigger !== "off")) warnings.push(issue("warning", "high_risk_cycle", `流程循环可能没有安全出口`, `nodes.${[...component].join(",")}`));
   }
 
-  const validateNestedGraph = (graph: { nodes: FlowNode[]; edges: FlowEdge[] }, prefix: string) => {
+  if (options.previous) {
+    const priorNodes = new Map(options.previous.nodes.map(node => [node.id, node]));
+    const priorEdges = new Map(options.previous.edges.map(edge => [edge.id, edge]));
+    const custom = (node: FlowNode | undefined) => node?.kind === "flow" && !!node.flowType && !node.flowType.startsWith("flowspace/");
+    const unchangedNode = (id: string) => deepEqual(nodesById.get(id), priorNodes.get(id));
+    const nodeProblems = new Set(["invalid_flow_type", "invalid_flow_config", "invalid_config_version"]);
+    const edgeProblems = new Set(["invalid_flow_config", "flow_invalid_input", "flow_invalid_output", "flow_type_mismatch",
+      "flow_tool_agent_only", "flow_check_agent_only", "flow_invalid_fork", "flow_invalid_permission", "flow_invalid_delivery",
+      "flow_evt_target", "flow_evt_model", "event_cooldown", "event_loop_limit", "invalid_emit_mode", "invalid_stream_mode"]);
+    for (let index = errors.length - 1; index >= 0; index--) {
+      const problem = errors[index];
+      const node = doc.nodes.find(node => problem.path === `nodes.${node.id}` || problem.path?.startsWith(`nodes.${node.id}.`));
+      const edge = doc.edges.find(edge => problem.path === `edges.${edge.id}` || problem.path?.startsWith(`edges.${edge.id}.`));
+      const source = edge && nodesById.get(edge.source), target = edge && nodesById.get(edge.target);
+      const existingNode = node && nodeProblems.has(problem.code) && custom(node) && unchangedNode(node.id);
+      const existingEdge = edge && edgeProblems.has(problem.code) && deepEqual(edge, priorEdges.get(edge.id)) &&
+        unchangedNode(edge.source) && unchangedNode(edge.target) && (custom(source) || custom(target) ||
+          edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent");
+      if (existingNode || existingEdge) {
+        errors.splice(index, 1);
+        warnings.push({ ...problem, severity: "warning" });
+      }
+    }
+  }
+  const validateNestedGraph = (graph: { nodes: FlowNode[]; edges: FlowEdge[] }, prefix: string,
+    previous?: { nodes: FlowNode[]; edges: FlowEdge[] }) => {
     const nested = validateDocument({
       version: 1,
       id: "main",
@@ -895,12 +926,14 @@ export function validateDocument(
       edges: graph.edges,
       viewport: { x: 0, y: 0, zoom: 1 },
       settings: doc.settings,
-    });
+    }, { previous: previous && { ...doc, ...previous, templates: undefined, snapshots: undefined } });
     errors.push(...nested.errors.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
     warnings.push(...nested.warnings.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
   };
-  for (const [index, template] of (doc.templates ?? []).entries()) validateNestedGraph(template, `templates[${index}]`);
-  for (const [index, snapshot] of (doc.snapshots ?? []).entries()) validateNestedGraph(snapshot, `snapshots[${index}]`);
+  for (const [index, template] of (doc.templates ?? []).entries())
+    validateNestedGraph(template, `templates[${index}]`, options.previous?.templates?.find(item => item.id === template.id));
+  for (const [index, snapshot] of (doc.snapshots ?? []).entries())
+    validateNestedGraph(snapshot, `snapshots[${index}]`, options.previous?.snapshots?.find(item => item.id === snapshot.id));
 
   const healthScore = Math.max(0, Math.min(100, 100 - errors.length * 10 - warnings.length * 3));
   return { ok: errors.length === 0, errors, warnings, healthScore };

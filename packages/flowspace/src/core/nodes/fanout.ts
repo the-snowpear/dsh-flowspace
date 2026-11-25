@@ -1,5 +1,7 @@
 import { z } from "zod";
-import type { NodeDescriptor, PortSpec } from "./types.ts";
+import type { NodeDescriptor } from "./types.ts";
+import type { PortTemplate } from "../../sdk/index.ts";
+import { withPortTemplates } from "./portTemplates.ts";
 import { judgeBase } from "./judge/common.ts";
 import { conditionRule, condition } from "./judge/condition.ts";
 import { codeScript, code } from "./judge/code.ts";
@@ -35,34 +37,34 @@ const mergeSchema = z.object({
 export type FanConfig = z.infer<typeof fanSchema>;
 export type MergeConfig = z.infer<typeof mergeSchema>;
 
-export const fanout: NodeDescriptor<FanConfig> = {
+export const fanout: NodeDescriptor<FanConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/fanout", titleKey: "flow_fanout", descKey: "flow_fanout_desc", icon: "fanout",
   configSchema: fanSchema, defaultConfig: { concurrency: 4, followMaster: true }, capabilities: {},
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-  ports: () => [
-    { id: "in", role: "continuation", direction: "in", dataType: "list" },
-    { id: "in", role: "reference", direction: "in", dataType: "list" },
-    { id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_fanout_item" },
+  portTemplates: [
+    { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" },
+    { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "list" },
+    { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_fanout_item" },
   ],
-};
+});
 
-export const mergeSort: NodeDescriptor<MergeConfig> = {
+const mergeOutput: Pick<Extract<PortTemplate, { kind: "fixed" }>, "typeCases" | "defaultDataType"> = {
+  typeCases: [{ when: { field: "output", eq: "text" }, dataType: "text" }], defaultDataType: "list",
+};
+export const mergeSort: NodeDescriptor<MergeConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/merge-sort", titleKey: "flow_merge_sort", descKey: "flow_merge_sort_desc", icon: "merge-in",
   configSchema: mergeSchema, defaultConfig: mergeSchema.parse({}),
   capabilities: {}, quickCreate: { canvas: false },
-  ports: config => {
-    const output = { role: "continuation", direction: "out", dataType: config.output ?? "list" } as const;
-    const outputs: PortSpec[] = !config.sortMode || config.sortMode === "off"
-      ? [{ ...output, id: "out", labelKey: "flow_merge_out" }]
-      : [
-          { ...output, id: "pass", labelKey: "flow_merge_pass" },
-          { ...output, id: "fail", labelKey: "flow_merge_fail" },
-          { ...output, id: "error", labelKey: "flow_error", fixed: "error" },
-        ];
-    return [
-      { id: "in", role: "continuation", direction: "in", dataType: "text" },
-      { id: "list", role: "continuation", direction: "in", dataType: "list", labelKey: "flow_merge_list" },
-      ...outputs,
-    ];
-  },
-};
+  portTemplates: [
+    { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+    { kind: "fixed", id: "list", role: "continuation", direction: "in", dataType: "list", labelKey: "flow_merge_list" },
+    { kind: "fixed", id: "out", role: "continuation", direction: "out", ...mergeOutput, labelKey: "flow_merge_out",
+      when: { or: [{ field: "sortMode", notEmpty: false }, { field: "sortMode", eq: "off" }] } },
+    ...(["pass", "fail", "error"] as const).map((id): PortTemplate => ({
+      kind: "fixed", id, role: "continuation", direction: "out", ...mergeOutput,
+      labelKey: id === "error" ? "flow_error" : "flow_merge_" + id,
+      ...(id === "error" ? { fixed: "error" as const } : {}),
+      when: { field: "sortMode", notEmpty: true, neq: "off" },
+    })),
+  ],
+});

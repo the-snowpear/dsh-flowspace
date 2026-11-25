@@ -1,3 +1,4 @@
+import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import type {
   FlowEdge,
   FlowNode,
@@ -338,6 +339,7 @@ export function pasteSubgraphClipboard(
   const copiedIds = new Set(idMap.values());
   doc.nodes.push(...createdNodes);
   doc.edges.push(...createdEdges);
+  reconcileResolvedPorts(doc);
 
   /* Expand any existing parent group whose duplicated members shifted down/right */
   const touchedParentIds = new Set(

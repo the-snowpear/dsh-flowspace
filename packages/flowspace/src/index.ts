@@ -43,7 +43,9 @@ import { ReferenceService } from "./host/referenceService.ts";
 import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
-import { flowspaceDomain } from "./host/storage.ts";
+import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { HostCatalog } from "./host/catalog.ts";
+import type { CatalogResponse } from "./sdk/index.ts";
 import { TeamAssets } from "./host/teamAssets.ts";
 import { TeamRuntime } from "./host/teamRuntime.ts";
 import { HostToolBridge } from "./host/toolBridge.ts";
@@ -131,6 +133,7 @@ export class FlowspaceService extends TypertRemoteService {
   ];
 
   private state = createHostState();
+  private nodeCatalog = new HostCatalog(() => this.catalogChanged());
   private domain!: Domain<typeof flowspaceDomain>;
   private workspaceFs!: WorkspaceFs;
   private teamAssets!: TeamAssets;
@@ -156,6 +159,7 @@ export class FlowspaceService extends TypertRemoteService {
 
   constructor(ctx: Context) {
     super(ctx, "flowspace");
+    this.ctx.effect(() => () => this.nodeCatalog.dispose());
   }
 
   registerNodeKind<C extends JsonObject>(
@@ -305,6 +309,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.runtime,
       {
         document: () => this.state.doc,
+        validateRun: assertGraphRunnable,
         changed: () => this.documents.persist(),
         deliver: async (run, edge, token) => {
           const source = await this.runtime.hydrateContent(token.source);
@@ -670,8 +675,21 @@ export class FlowspaceService extends TypertRemoteService {
     });
   }
 
+  private catalogChanged(): void {
+    if (!this.scheduler) { this.publish(); return; }
+    void this.scheduler.transact(async () => {
+      checkGraph(this.state.doc, { mode: "load" });
+      await this.documents.persist();
+    }).catch(error => this.ctx.logger.warn("FlowSpace catalog refresh: %s", error));
+  }
+
   private publish(): void {
     this.state.listeners.forEach((fn) => fn());
+  }
+
+  @Remote
+  catalog(): CatalogResponse {
+    return this.nodeCatalog.snapshot();
   }
 
   @Remote
@@ -690,6 +708,8 @@ export class FlowspaceService extends TypertRemoteService {
     }
     return {
       document: docCopy,
+      catalogRevision: this.nodeCatalog.revision,
+      diagnostics: this.nodeCatalog.diagnostics(docCopy),
       runs,
       live: [...this.state.live.values()],
       nativeMessages: [...this.state.nativeMessages.values()].sort(

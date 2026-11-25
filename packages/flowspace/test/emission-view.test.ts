@@ -7,6 +7,7 @@ import { contentList } from "../src/core/content.ts";
 import { emptyDocument, newEdge, newFlowNode, newNode } from "../src/core/document.ts";
 import { registerDescriptor } from "../src/core/nodes/registry.ts";
 import { condition } from "../src/core/nodes/judge/condition.ts";
+import { withPortTemplates } from "../src/core/nodes/portTemplates.ts";
 import type { FlowspaceRun, FlowspaceSnapshot, FlowToken, RunStep } from "../src/types.ts";
 
 test("the Agent reminder targets an outstanding step in its original run", () => {
@@ -32,10 +33,10 @@ test("the Agent reminder targets an outstanding step in its original run", () =>
 });
 
 test("Agent wire labels follow the receiving port and prefer retained list items", t => {
-  t.after(registerDescriptor({
+  t.after(registerDescriptor(withPortTemplates({
     ...condition, flowType: "test/list-label",
-    ports: () => [{ id: "in", role: "continuation", direction: "in", dataType: "list" }],
-  }));
+    portTemplates: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" }],
+  })));
   const source = newNode("agent", 0, 0);
   const target = newFlowNode("test/list-label", 400, 0);
   const edge = newEdge(source.id, target.id, "continuation");

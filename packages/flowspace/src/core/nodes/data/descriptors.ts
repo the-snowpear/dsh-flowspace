@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { FlowDataType, FlowNode, JsonObject, JsonValue } from "../../../types.ts";
-import type { NodeDescriptor, PortSpec } from "../types.ts";
+import type { NodeDescriptor } from "../types.ts";
+import type { PortTemplate } from "../../../sdk/index.ts";
+import { withPortTemplates } from "../portTemplates.ts";
 import { judgeBase } from "../judge/common.ts";
 import { codeScript } from "../judge/code.ts";
 import { condition, conditionRule } from "../judge/condition.ts";
@@ -78,21 +80,21 @@ const parse = z.object({ mode: mode(["rule", "code", "ai"]), kind: mode(["todos"
   code: script("(input) => input.text.split(/\\r?\\n/).filter(Boolean)"), ai: aiSettings });
 
 function describe<C extends JsonObject>(name: string, icon: string, configSchema: z.ZodType<C>,
-  inputType: FlowDataType, output: FlowDataType | ((config: C) => FlowDataType)): NodeDescriptor<C> {
-  return {
+  inputType: FlowDataType, output: FlowDataType): NodeDescriptor<C> {
+  const inputs: PortTemplate[] = (["continuation", "reference"] as const).map(role => name === "template"
+    ? { kind: "each", field: "inputs", idPrefix: "", role, direction: "in", dataType: inputType }
+    : { kind: "fixed", id: "in", role, direction: "in", dataType: inputType });
+  const result: PortTemplate & { kind: "fixed" } = {
+    kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: output, labelKey: "flow_data_result",
+    ...(name === "constant" ? { typeCases: [{ when: { field: "mode", eq: "list" }, dataType: "list" as const }] } : {}),
+  };
+  return withPortTemplates({
     ...judgeBase, flowType: `flowspace/${name}`, family: "data", icon, titleKey: `flow_data_${name}`, descKey: `flow_data_${name}_desc`,
     configSchema, defaultConfig: configSchema.parse({}), capabilities: {},
     quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-    ports(config) {
-      const names = name === "template" && Array.isArray(config.inputs) ? config.inputs.map(String) : ["in"];
-      const inputs = names.flatMap((id): PortSpec[] => (["continuation", "reference"] as const).map(role =>
-        ({ id, role, direction: "in", dataType: inputType, ...(name === "template" ? { label: id } : {}) })));
-      const result: PortSpec = { id: "out", role: "continuation", direction: "out",
-        dataType: typeof output === "string" ? output : output(config), labelKey: "flow_data_result" };
-      return [...inputs, result, ...(name === "constant" ? [{ ...result, role: "reference" as const, labelKey: "flow_data_constant_ref" }] : []),
-        { id: "error", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_error", fixed: "error" }];
-    },
-  };
+    portTemplates: [...inputs, result, ...(name === "constant" ? [{ ...result, role: "reference" as const, labelKey: "flow_data_constant_ref" }] : []),
+      { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_error", fixed: "error" }],
+  });
 }
 
 export const dataDescriptors: NodeDescriptor[] = [
@@ -104,7 +106,7 @@ export const dataDescriptors: NodeDescriptor[] = [
   describe("filter", "filter", filter, "list", "list"),
   describe("sort", "sort", sort, "list", "list"),
   describe("dedupe", "filter", dedupe, "list", "list"),
-  describe("constant", "braces", constant, "text", config => config.mode === "list" ? "list" : "text"),
+  describe("constant", "braces", constant, "text", "text"),
   describe("accumulate", "merge-in", accumulate, "list", "list"),
   describe("parse", "braces", parse, "text", "list"),
 ];
