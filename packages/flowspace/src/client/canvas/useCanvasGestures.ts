@@ -21,7 +21,6 @@ import type {
   GroupPort,
   NodeKind,
 } from "../../types.ts";
-import { canConnect } from "../../core/connect.ts";
 import { groupDescendants, uid } from "../../core/document.ts";
 import { slotIdFor, staffNodes } from "../../core/team.ts";
 import {
@@ -46,6 +45,7 @@ import type { StaffWire } from "../TeamCanvas.tsx";
 import type { MenuItem } from "../ui/ContextMenu.tsx";
 import { route } from "../wireRouting.ts";
 import {
+  canCreateWire,
   checkDraggedWire,
   matchesWire,
   wirePortIds,
@@ -1620,7 +1620,7 @@ export function useCanvasGestures({
                 const tn = d.nodes.find((n) => n.id === tid);
                 return (
                   tid !== existing.source &&
-                  canConnect({
+                  canCreateWire({
                     ...existing,
                     source: d.nodes.find((n) => n.id === existing.source),
                     target: tn,

@@ -3,7 +3,7 @@ import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import { Cron, RRule } from "@deepseek-ai/dsh-util-time";
 import { checkAnswers, humanConfig, noticeConfig, triggerConfig, triggerNode } from "../../core/nodes/interactions.ts";
 import { contentList } from "../../core/content.ts";
-import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { primaryInput, snapshotWithContent } from "../../core/nodes/input.ts";
 import type { NodeExecutor } from "../../core/nodes/types.ts";
 import type { ContextSnapshot, FlowNode, FlowNotice, FlowspaceDocument, FlowspaceRun, HumanField, InvocationContext, JsonObject, TriggerStatus } from "../../types.ts";
 import type { Scheduler } from "../../core/scheduler.ts";
@@ -17,13 +17,14 @@ declare module "@deepseek-ai/dsh-llm/types" {
 
 export const humanExecutor = (ctx: Context): NodeExecutor => async (node, step, signal) => {
   const config = humanConfig.parse(node.config);
+  const source = primaryInput(node, step);
   const fields: HumanField[] = node.flowType === "flowspace/human-score" ? [
     { name: "score", label: "flow_human_rating", type: config.rating === "like" ? "like" : "score", required: true },
     { name: "comment", label: "flow_human_comment", type: "text" },
   ] : node.flowType === "flowspace/human-review" ? [
     { name: "text", label: "flow_human_review", type: "review", required: true },
   ] : config.fields;
-  let initial: JsonObject = node.flowType === "flowspace/human-review" ? { text: step.sources.at(-1)?.text ?? "" } : {};
+  let initial: JsonObject = node.flowType === "flowspace/human-review" ? { text: source?.text ?? "" } : {};
   if (config.timeoutAction === "default") initial = checkAnswers(fields, JSON.parse(config.defaultAnswer));
   if (config.aiPrefill && config.provider && config.model) {
     try {
@@ -33,7 +34,7 @@ export const humanExecutor = (ctx: Context): NodeExecutor => async (node, step, 
         signal,
         purpose: "flowspace-form-prefill",
         system: "Suggest form answers in a single JSON object keyed by field name.",
-        userText: JSON.stringify({ question: config.question, fields, source: step.sources.at(-1)?.text }),
+        userText: JSON.stringify({ question: config.question, fields, source: source?.text }),
       });
       initial = checkAnswers(fields, JSON.parse(res.text));
     } catch { signal.throwIfAborted(); }
@@ -47,7 +48,7 @@ export const humanExecutor = (ctx: Context): NodeExecutor => async (node, step, 
 
 export const noticeExecutor = (notify: (notice: FlowNotice) => void): NodeExecutor => async (node, step) => {
   const config = noticeConfig.parse(node.config);
-  const source = step.sources.at(-1);
+  const source = primaryInput(node, step);
   const value = source?.content?.value;
   const summary = value && typeof value === "object" && !Array.isArray(value) && typeof value.summary === "string"
     ? value.summary : undefined;

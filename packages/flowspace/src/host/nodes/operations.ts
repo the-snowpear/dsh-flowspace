@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { Context } from "@deepseek-ai/cordis";
 import { z } from "zod";
 import { contentList, DEFAULT_LIST_LIMIT } from "../../core/content.ts";
-import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { primaryInput, snapshotWithContent } from "../../core/nodes/input.ts";
 import { gitExec, gitOperation, isOperation, terminalOperation, type GitOperation, type TerminalOperation } from "../../core/nodes/operations.ts";
 import { variableTemplate } from "../../core/nodes/variables.ts";
 import type { ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
@@ -56,14 +56,14 @@ function directSource(run: FlowspaceRun | undefined, step: RunStep) {
   return matches.length === 1 ? matches[0].sessionId : undefined;
 }
 
-function interpolate(text: string, step: RunStep) {
+function interpolate(text: string, node: FlowNode, step: RunStep) {
   const expand = (value: string) => value.replace(variableTemplate, (_match, name: string) => {
     const variable = step.variables?.find(item => item.name === name);
     if (!variable) throw new Error(`变量不存在：${name}`);
     return typeof variable.value === "string" ? variable.value : JSON.stringify(variable.value);
   });
   return expand(text).replace(/\{\{\s*(input|task)\s*\}\}/g, (_match, key: string) =>
-    key === "task" ? step.task : step.sources.at(-1)?.text ?? "");
+    key === "task" ? step.task : primaryInput(node, step)?.text ?? "");
 }
 
 type ShellResult = { exitCode: number | null; timedOut: boolean; stdout: string; stderr: string };
@@ -131,12 +131,12 @@ export class OperationService {
     const missing: string[] = [];
     for (const parameter of config.parameters) {
       const { name, source, value } = parameter;
-      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, step) : undefined;
+      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, node, step) : undefined;
       if (source === "upstream") {
-        const input = step.sources.at(-1)?.content?.value;
+        const input = primaryInput(node, step)?.content?.value;
         const entry = input && typeof input === "object" && !Array.isArray(input) ? input[name] : undefined;
         resolved = supplied[name] ?? prefetched[name] ?? (typeof entry === "string" ? entry : undefined)
-          ?? (value === "" ? undefined : interpolate(value, step))
+          ?? (value === "" ? undefined : interpolate(value, node, step))
           ?? await this.generate(config, node, step, name, signal, record);
       }
       if (source === "model") resolved = await this.generate(config, node, step, name, signal, record);

@@ -33,7 +33,6 @@ import {
   resolveBoardReference,
   type BoardEdit,
 } from "../../core/board.ts";
-import { canConnect } from "../../core/connect.ts";
 import { rebaseContainerChanges } from "../../core/containers.ts";
 import {
   boardSummaryText,
@@ -95,6 +94,7 @@ import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import { containsCodeNode } from "../WorkflowImportDialog.tsx";
 import {
   addWire,
+  canCreateWire,
   linkWireDrop,
   removeCanvasNodes,
   type PayloadPeekState,
@@ -768,7 +768,7 @@ export function useCanvasActions({
             (target) =>
               toIds.includes(target.id) &&
               target.id !== source.id &&
-              canConnect({ source, target, kind, ...ends, edges: d.edges }).ok,
+              canCreateWire({ source, target, kind, ...ends, edges: d.edges }).ok,
           );
           if (!targets.length) continue;
           let origin = source;

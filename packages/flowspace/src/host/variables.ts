@@ -3,7 +3,7 @@ import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import { z } from "zod";
 import { containerPermission } from "../core/containers.ts";
 import { DEFAULT_LIST_LIMIT } from "../core/content.ts";
-import { snapshotWithContent } from "../core/nodes/input.ts";
+import { primaryInput, snapshotWithContent } from "../core/nodes/input.ts";
 import {
   VARIABLE_OPERATIONS, assignmentConfig, variableContent,
   variableNode, variableTemplate, variableValue, type VariableDefinition, type VariableOperation,
@@ -149,7 +149,7 @@ export class VariableStore {
   assign: NodeExecutor = async (node, step, signal, options) => {
     const config = assignmentConfig.parse(node.config);
     const variable = this.named(config.name, options?.runId);
-    const input = step.sources.at(-1);
+    const input = primaryInput(node, step);
     let value = config.inputValue && input ? input.content?.value ?? input.text : config.value;
     if (config.inputValue && input?.content?.dataType === "list") value = input.content.items!.map(item => item.value ?? null);
     signal.throwIfAborted();
@@ -159,10 +159,10 @@ export class VariableStore {
     return { route: "out", output: source.text, source: { ...source, version: String(result.version) } };
   };
 
-  deliver(node: FlowNode, run: FlowspaceRun, step: RunStep | undefined, edgeId: string, source: ContextSnapshot) {
+  deliver(node: FlowNode, run: FlowspaceRun, step: RunStep | undefined, edgeId: string, tokenId: string, source: ContextSnapshot) {
     const value = source.content?.dataType === "list" ? source.content.items!.map(item => item.value ?? null) : source.content?.value ?? source.text;
     return this.write(node, "set", value, { runId: run.id, lane: laneKey(step), stepId: step?.id,
-      writer: step?.sessionId ?? source.title, writeId: JSON.stringify([step?.id, edgeId]) });
+      writer: step?.sessionId ?? source.title, writeId: JSON.stringify([run.id, step?.id, edgeId, tokenId]) });
   }
 
   recordAccumulator(run: FlowspaceRun, step: RunStep, node: FlowNode, source: ContextSnapshot) {

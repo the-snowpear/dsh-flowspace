@@ -318,6 +318,7 @@ export class FlowspaceService extends TypertRemoteService {
               run,
               run.steps.find((step) => step.id === token.stepId),
               edge.id,
+              token.id,
               source,
             );
           } else {

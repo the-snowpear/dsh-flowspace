@@ -75,6 +75,10 @@ export function formatStepTelemetrySummary(step: RunStep): string {
   return parts.join(" · ");
 }
 
+export function isWaitingNodeStatus(status: string): boolean {
+  return status === "waiting" || status === "input" || status === "awaiting";
+}
+
 export function nodeStatusOf(
   snapshot: FlowspaceSnapshot | null,
   nodeId: string,

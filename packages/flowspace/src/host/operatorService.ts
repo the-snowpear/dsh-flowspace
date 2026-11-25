@@ -11,12 +11,15 @@ import {
 import { checkAnswers } from "../core/nodes/interactions.ts";
 import { boardIdsForReference, containerPermission } from "../core/containers.ts";
 import { normalizeBoardColumns } from "../core/board.ts";
+import { graphOrder } from "../core/graph.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import type {
   CanvasControlAction,
   ControlAuditEntry,
   FlowNode,
+  FlowEdge,
   FlowspaceRun,
+  ExtendLoopRequest,
   InvocationContext,
   JsonObject,
 } from "../types.ts";
@@ -844,6 +847,21 @@ export class OperatorService {
     ])].every((id) => access.visible.has(id));
   }
 
+  private loopReleasePrecheck(access: OperatorAccess, run: FlowspaceRun, edge: FlowEdge): { key: string; used: number } {
+    const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+    const component = order.component.get(edge.target);
+    if (run.graph.nodes.some((node) =>
+      order.component.get(node.id) === component && !access.visible.has(node.id))) {
+      throw new Error("目标循环超出操作员作用域");
+    }
+    const key = `${access.actor.id}:${run.id}`;
+    const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
+    if (used + 1 > access.policy.limits.maxLoopExtensions) {
+      throw new Error(`已达到循环扩展配额（${access.policy.limits.maxLoopExtensions}）`);
+    }
+    return { key, used };
+  }
+
   private humanAnswerPrecheck(
     access: OperatorAccess,
     args: z.infer<typeof answerArgs>,
@@ -976,6 +994,7 @@ export class OperatorService {
           !(token.needsRelease || token.boundary || token.loopCapReached || token.planGate)) throw new Error("令牌当前不在待放行状态");
       if (!access.visible.has(edge.source) || !access.visible.has(edge.target)) throw new Error("令牌端点超出操作员作用域");
       if (token.planGate) throw new Error("Plan 门控必须由用户处理");
+      if (args.accept && token.loopCapReached) this.loopReleasePrecheck(access, run, edge);
       const isGateEdge = edge.trigger === "confirm" && !token.boundary && !token.loopCapReached;
       const policy = resolveReleaseTokenPolicy(
         access.actor,
@@ -1046,11 +1065,15 @@ export class OperatorService {
         if (freshPolicy === "human-only" || (policy === "allow" && freshPolicy !== "allow")) {
           throw new Error("放行策略已收紧，需要用户处理");
         }
+        const loopRelease = args.accept && fresh.loopCapReached
+          ? this.loopReleasePrecheck(freshAccess, freshRun, freshEdge)
+          : undefined;
         const scheduler = this.deps.scheduler as unknown as {
           releaseInTransaction?: (runId: string, tokenId: string, accept: boolean) => Promise<void>;
         };
         if (scheduler.releaseInTransaction) await scheduler.releaseInTransaction(args.runId, args.tokenId, args.accept);
         else await this.deps.scheduler.release(args.runId, args.tokenId, args.accept);
+        if (loopRelease) this.touch(this.loopExtensionsByRun, loopRelease.key, loopRelease.used + 1);
         const after = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
         return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: after ? !after.dismissed : args.accept };
       });
@@ -1369,15 +1392,22 @@ export class OperatorService {
       invocation = this.resolveInvocationContext(sessionId, exec);
       if (args.action === "extend_loop") {
         const extra = Math.max(1, args.extraRounds ?? 1);
-        const key = `${freshAccess.actor.id}:${run.id}`;
-        const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
-        if (used + extra > freshAccess.policy.limits.maxLoopExtensions) throw new Error(`已达到循环扩展配额（${freshAccess.policy.limits.maxLoopExtensions}）`);
-        const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
-        const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
-        if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("目标运行在提交前已超出操作员作用域");
-        invocation = this.resolveInvocationContext(sessionId, exec);
-        await this.deps.scheduler.extendLoop({ runId: run.id, edgeId: args.edgeId, nodeId: args.nodeId, extraRounds: extra }, invocation);
-        this.touch(this.loopExtensionsByRun, key, used + extra);
+        await this.transact(async () => {
+          const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
+          const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+          if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("目标运行在提交前已超出操作员作用域");
+          const key = `${latestAccess.actor.id}:${latestRun.id}`;
+          const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
+          if (used + extra > latestAccess.policy.limits.maxLoopExtensions) throw new Error(`已达到循环扩展配额（${latestAccess.policy.limits.maxLoopExtensions}）`);
+          invocation = this.resolveInvocationContext(sessionId, exec);
+          const request = { runId: latestRun.id, edgeId: args.edgeId, nodeId: args.nodeId, extraRounds: extra };
+          const scheduler = this.deps.scheduler as unknown as {
+            extendLoopInTransaction?: (request: ExtendLoopRequest, invocation?: InvocationContext) => Promise<void>;
+          };
+          if (scheduler.extendLoopInTransaction) await scheduler.extendLoopInTransaction(request, invocation);
+          else await this.deps.scheduler.extendLoop(request, invocation);
+          this.touch(this.loopExtensionsByRun, key, used + extra);
+        });
         await this.audit(sessionId, "canvas_control", [run.id], "扩展循环轮数", true);
         return { runId: run.id, state: run.state };
       }

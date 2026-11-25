@@ -24,7 +24,7 @@ import {
 import { edgeRouteTask, groupExchanges, SceneWires, type EdgeRouteTask, type ExchangePair } from "../sceneWires.ts";
 import { WireWorker } from "../wireWorker.ts";
 import { buildDerivedStructure } from "../structure.ts";
-import { nodeStatusOf } from "../SurfaceViews.tsx";
+import { isWaitingNodeStatus, nodeStatusOf } from "../surfaces/formatters.ts";
 import type { ResolvedCanvasPrefs, SelectionState } from "./canvasTypes.ts";
 import type { WireLayout } from "./ViewportCard.tsx";
 import type { CanvasInteractionStore } from "./interactionStore.ts";
@@ -95,13 +95,7 @@ export function useCanvasScene({
       if (node.kind === "agent" && prefs.filter !== "all") {
         const filterRuntime = runtimeIndex(filterSnapshot);
         const st = nodeStatusOf(filterSnapshot, node.id);
-        const active = [
-          "running",
-          "settling",
-          "waiting",
-          "queued",
-          "input",
-        ].includes(st);
+        const active = isWaitingNodeStatus(st) || ["running", "settling", "queued"].includes(st);
         if (prefs.filter === "running") return active;
         const liveItem = filterRuntime.live.get(node.id);
         const lastStepAt = filterRuntime.steps.get(node.id)?.at(-1)?.createdAt ?? 0;
@@ -161,7 +155,7 @@ export function useCanvasScene({
     for (const n of doc.nodes) {
       if (n.kind !== "agent" && n.kind !== "flow") continue;
       const st = nodeStatusOf(snapshot, n.id);
-      if (st === "waiting" || st === "input" || runtime.awaiting.has(n.id) || runtime.breakpoints.has(n.id)) ids.add(n.id);
+      if (isWaitingNodeStatus(st) || runtime.awaiting.has(n.id) || runtime.breakpoints.has(n.id)) ids.add(n.id);
     }
     if (
       ids.size === previousExpanded.current.size &&
@@ -210,7 +204,7 @@ export function useCanvasScene({
       doc.nodes.filter((n) => {
         if (n.kind !== "agent" && n.kind !== "flow") return false;
         const st = nodeStatusOf(snapshot, n.id);
-        return st === "waiting" || st === "input";
+        return isWaitingNodeStatus(st);
       }),
     [doc.nodes, snapshot],
   );

@@ -1,7 +1,9 @@
 import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
-import { canConnect, connectionPort } from "../../core/connect.ts";
+import { connectionPort } from "../../core/connect.ts";
 import { groupDescendants, newEdge } from "../../core/document.ts";
 import { portsOf } from "../../core/nodes/registry.ts";
+import { canCreateWire } from "../wireCompatibility.ts";
+export { canCreateWire } from "../wireCompatibility.ts";
 import { t } from "../i18n.ts";
 import type { WireDropContext } from "../QuickCreateMenu.tsx";
 
@@ -110,7 +112,7 @@ export function checkDraggedWire(
     anchor.direction === "in"
       ? { source: candidate, target: fixed, sourcePort: portId }
       : { source: fixed, target: candidate, targetPort: portId };
-  return canConnect({ ...anchor, ...ends, kind, edges });
+  return canCreateWire({ ...anchor, ...ends, kind, edges });
 }
 
 export function matchesWire(
@@ -135,7 +137,7 @@ export function addWire(
   patch: Partial<FlowEdge> = {},
 ) {
   const edge = { ...newEdge(source.id, target.id, kind), ...patch };
-  const check = canConnect({ ...edge, source, target, edges: doc.edges });
+  const check = canCreateWire({ ...edge, source, target, edges: doc.edges });
   if (check.ok && !doc.edges.some((candidate) => matchesWire(candidate, edge))) {
     doc.edges.push(edge);
   }

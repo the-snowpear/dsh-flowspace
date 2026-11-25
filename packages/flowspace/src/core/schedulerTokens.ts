@@ -207,7 +207,8 @@ export function forwardThroughBypass(
     (candidate) => candidate.source === node.id,
   )) {
     const target = run.graph.nodes.find((entry) => entry.id === edge.target);
-    if (!target || target.participation === "paused" || !isExecutable(target)) {
+    if (!target || target.participation === "paused" ||
+        (!isExecutable(target) && !isContainer(target))) {
       continue;
     }
     // A bypass cycle cannot generate additional copies of the same originating delivery.

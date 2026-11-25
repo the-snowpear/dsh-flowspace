@@ -304,7 +304,7 @@ export class ContainerStore {
     const owner: ChangeOwner = {
       by: step?.sessionId ?? edge.source, sessionId: step?.sessionId, runId: run.id, stepId: step?.id, edgeId: edge.id,
     };
-    const id = JSON.stringify([run.id, token.stepId, edge.id]);
+    const id = JSON.stringify([run.id, token.stepId, edge.id, token.id]);
     const text = source.content ? textOfContent(source.content) : source.text;
     if (node.kind === "board") {
       const columns = normalizeBoardColumns(node.columns);

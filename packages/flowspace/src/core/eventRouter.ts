@@ -10,7 +10,7 @@ import type {
   RunStep,
 } from "../types.ts";
 import { uid } from "./document.ts";
-import { isWithinHardBoundary } from "./graph.ts";
+import { isWithinHardBoundary, reachable } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { consumeToken, pushToken } from "./schedulerTokens.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
@@ -119,6 +119,7 @@ export class EventRouter {
       !step ||
       !target ||
       target.participation === "paused" ||
+      (target.kind === "agent" && target.participation === "bypassed") ||
       !isWithinHardBoundary(run, edge.target) ||
       !isWithinHardBoundary(run, edge.source)
     ) {
@@ -157,6 +158,13 @@ export class EventRouter {
         run.listLimit,
         event.sessionId,
       )) ?? snapshot;
+    const reachableTargets = reachable(
+      [target.id],
+      run.graph.edges.filter((link) =>
+        isWithinHardBoundary(run, link.source) && isWithinHardBoundary(run, link.target)),
+      run.graph.nodes,
+    );
+    run.participants = [...new Set([...run.participants, ...reachableTargets])];
     pushToken(run, edge, step, target, frozen, false, this.host.armDelay);
   }
 
@@ -202,7 +210,10 @@ export class EventRouter {
     for (const token of run.tokens) {
       const edge = edges.get(token.edgeId);
       if (!edge || token.consumed || !token.ready || token.dismissed) continue;
-      if (!isWithinHardBoundary(run, edge.target)) {
+      const target = run.graph.nodes.find((node) => node.id === edge.target);
+      if (!isWithinHardBoundary(run, edge.target) ||
+          target?.participation === "paused" ||
+          (target?.kind === "agent" && target.participation === "bypassed")) {
         token.dismissed = true;
         consumeToken(token);
         continue;

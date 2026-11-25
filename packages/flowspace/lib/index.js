@@ -3600,6 +3600,11 @@ async function forwardInput(node2, step, contextText) {
   const text = contextText ? await contextText(step.sources) : step.sources.map((source) => source.text).join("\n\n");
   return snapshotWithContent(node2, { dataType: "text", value: text }, step.createdAt);
 }
+function primaryInput(node2, step) {
+  const inputs = new Set(portsOf(node2).filter((port) => port.role === "continuation" && port.direction === "in").map((port) => port.id));
+  const index = step.sourcePorts?.findIndex((port) => inputs.has(port)) ?? -1;
+  return index >= 0 ? step.sources[index] : step.sources.at(-1);
+}
 
 // packages/flowspace/src/core/graph.ts
 function activeEdges(edges) {
@@ -3946,7 +3951,7 @@ function forwardThroughBypass(run, node2, token, step, cycleEdges, armDelay) {
     (candidate) => candidate.source === node2.id
   )) {
     const target = run.graph.nodes.find((entry) => entry.id === edge2.target);
-    if (!target || target.participation === "paused" || !isExecutable(target)) {
+    if (!target || target.participation === "paused" || !isExecutable(target) && !isContainer(target)) {
       continue;
     }
     const fires = !token.skip && edgeFires(run, edge2, step, true);
@@ -4279,7 +4284,7 @@ var EventRouter = class {
     const origin = run.graph.nodes.find((node2) => node2.id === event.nodeId);
     const target = run.graph.nodes.find((node2) => node2.id === edge2.target);
     const step = run.steps.find((s) => s.id === event.stepId);
-    if (!origin || !step || !target || target.participation === "paused" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
+    if (!origin || !step || !target || target.participation === "paused" || target.kind === "agent" && target.participation === "bypassed" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
       if (!isWithinHardBoundary(run, edge2.target)) {
         run.tokens.push({
           id: uid(),
@@ -4312,6 +4317,12 @@ var EventRouter = class {
       run.listLimit,
       event.sessionId
     ) ?? snapshot3;
+    const reachableTargets = reachable(
+      [target.id],
+      run.graph.edges.filter((link) => isWithinHardBoundary(run, link.source) && isWithinHardBoundary(run, link.target)),
+      run.graph.nodes
+    );
+    run.participants = [.../* @__PURE__ */ new Set([...run.participants, ...reachableTargets])];
     pushToken(run, edge2, step, target, frozen, false, this.host.armDelay);
   }
   armEvent(run, batch) {
@@ -4346,7 +4357,8 @@ var EventRouter = class {
     for (const token of run.tokens) {
       const edge2 = edges.get(token.edgeId);
       if (!edge2 || token.consumed || !token.ready || token.dismissed) continue;
-      if (!isWithinHardBoundary(run, edge2.target)) {
+      const target = run.graph.nodes.find((node2) => node2.id === edge2.target);
+      if (!isWithinHardBoundary(run, edge2.target) || target?.participation === "paused" || target?.kind === "agent" && target.participation === "bypassed") {
         token.dismissed = true;
         consumeToken(token);
         continue;
@@ -5363,7 +5375,7 @@ function resolveVisibleNodeIds(doc, policy, _actorNodeId) {
 }
 
 // packages/flowspace/src/core/graphAdvance.ts
-async function collectCompletedUpstreamSources(runtime, run, targetId) {
+async function collectCompletedUpstreamSources(runtime, run, targetId, history = [run]) {
   const out = [];
   const links = activeEdges(run.graph.edges);
   const seen = /* @__PURE__ */ new Set([targetId]);
@@ -5372,11 +5384,30 @@ async function collectCompletedUpstreamSources(runtime, run, targetId) {
       if (e.target !== curId || run.roots.includes(e.source)) continue;
       const src = run.graph.nodes.find((n) => n.id === e.source);
       if (!src || src.participation === "paused" || seen.has(src.id)) continue;
-      seen.add(src.id);
       if (src.participation === "bypassed") {
+        seen.add(src.id);
         await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode);
         continue;
       }
+      if (src.kind === "flow") {
+        const completed = history.flatMap((entry) => entry.steps).filter((step) => step.nodeId === src.id && step.state === "completed").sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
+        if (completed) {
+          const selected = (completed.route ?? "out") === (e.sourcePort ?? "out");
+          if ((e.logic?.negate ? selected : !selected) || completed.iteration < (e.logic?.fromRound ?? 0)) continue;
+          seen.add(src.id);
+          if (completed.outputContent || completed.output !== void 0) {
+            out.push(snapshotWithContent(src, completed.outputContent ?? {
+              dataType: "text",
+              value: completed.output
+            }, completed.endedAt ?? completed.createdAt));
+            continue;
+          }
+        }
+        seen.add(src.id);
+        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode);
+        continue;
+      }
+      seen.add(src.id);
       if (src.sessionId) {
         try {
           const mode2 = e.mode === "fork" ? fallbackMode : e.mode;
@@ -6460,7 +6491,8 @@ var Scheduler = class {
           const seeded = await collectCompletedUpstreamSources(
             this.runtime,
             run,
-            id
+            id,
+            this.runs
           );
           if (seeded.length) {
             sources = seeded;
@@ -6550,6 +6582,7 @@ var Scheduler = class {
   }
   variableChanged(nodeId, summary, runId, stepId) {
     return this.transact(async () => {
+      if (!runId && !this.store.document().settings.automaticTriggers) return;
       const graph = runId ? this.runs.find((run2) => run2.id === runId)?.graph : this.store.document();
       if (!graph?.edges.some(
         (edge2) => edge2.source === nodeId && edge2.kind === "event" && edge2.event?.kinds.includes("container")
@@ -7475,32 +7508,34 @@ var Scheduler = class {
   }
   /** Extend bounded-loop round budget (`+1 Round` gate) and immediately advance parked feedback tokens. */
   extendLoop(request, invocation) {
-    return this.transact(async () => {
-      const run = this.requireRun(request.runId);
-      const access = this.validateRunBoundary(run, invocation);
-      if (access) {
-        const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
-        const targetIds = request.edgeId ? run.graph.edges.filter((edge2) => edge2.id === request.edgeId).flatMap((edge2) => [edge2.source, edge2.target]) : request.nodeId ? [request.nodeId] : run.roots;
-        const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id) => id !== void 0));
-        const componentNodes = run.graph.nodes.filter((node2) => compIds.has(order.component.get(node2.id) ?? -1));
-        const componentEdges = run.graph.edges.filter((edge2) => compIds.has(order.component.get(edge2.source) ?? -1) || compIds.has(order.component.get(edge2.target) ?? -1));
-        if (componentNodes.some((node2) => !access.has(node2.id)) || componentEdges.some((edge2) => !access.has(edge2.source) || !access.has(edge2.target))) {
-          throw new Error("\u76EE\u6807\u5FAA\u73AF\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
-        }
-        this.validateSelfReachability(componentNodes.map((node2) => node2.id), invocation, access);
+    return this.transact(() => this.extendLoopInTransaction(request, invocation));
+  }
+  /** Used by Host controls that reserve their loop quota in the same scheduler transaction. */
+  async extendLoopInTransaction(request, invocation) {
+    const run = this.requireRun(request.runId);
+    const access = this.validateRunBoundary(run, invocation);
+    if (access) {
+      const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+      const targetIds = request.edgeId ? run.graph.edges.filter((edge2) => edge2.id === request.edgeId).flatMap((edge2) => [edge2.source, edge2.target]) : request.nodeId ? [request.nodeId] : run.roots;
+      const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id) => id !== void 0));
+      const componentNodes = run.graph.nodes.filter((node2) => compIds.has(order.component.get(node2.id) ?? -1));
+      const componentEdges = run.graph.edges.filter((edge2) => compIds.has(order.component.get(edge2.source) ?? -1) || compIds.has(order.component.get(edge2.target) ?? -1));
+      if (componentNodes.some((node2) => !access.has(node2.id)) || componentEdges.some((edge2) => !access.has(edge2.source) || !access.has(edge2.target))) {
+        throw new Error("\u76EE\u6807\u5FAA\u73AF\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
       }
-      if (["cancelled", "interrupted"].includes(run.state)) return;
-      const handledLoopTokens = run.tokens.filter((token) => {
-        const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
-        return !token.consumed && !token.dismissed && token.loopCapReached && (!request.edgeId || edge2?.id === request.edgeId) && (!request.nodeId || edge2?.target === request.nodeId);
-      });
-      const changed = applyExtendLoop(run, request);
-      if (!changed) return;
-      for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
-      await this.advance(run);
-      settleRun(run);
-      await this.store.changed();
+      this.validateSelfReachability(componentNodes.map((node2) => node2.id), invocation, access);
+    }
+    if (["cancelled", "interrupted"].includes(run.state)) return;
+    const handledLoopTokens = run.tokens.filter((token) => {
+      const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+      return !token.consumed && !token.dismissed && token.loopCapReached && (!request.edgeId || edge2?.id === request.edgeId) && (!request.nodeId || edge2?.target === request.nodeId);
     });
+    const changed = applyExtendLoop(run, request);
+    if (!changed) return;
+    for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
+    await this.advance(run);
+    settleRun(run);
+    await this.store.changed();
   }
   async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin = {}, reuseReferences = false, overrideTask) {
     const liveDoc = this.store.document();
@@ -7552,7 +7587,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
         (e) => e.target === nodeId && (e.kind === "reference" || e.trigger === "off")
       )) {
         const source = run.graph.nodes.find((n) => n.id === edge2.source);
-        if (!source) continue;
+        if (!source || edge2.kind === "reference" && isOperation(source.flowType)) continue;
         if (reuseReferences && sources.some(
           (saved, index) => saved.sourceNodeId === edge2.source && (!origin.sourcePorts || origin.sourcePorts[index] === (edge2.targetPort ?? "in"))
         )) {
@@ -7722,9 +7757,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
       delete token.planGate;
     } else {
       if (token.loopCapReached) {
-        const edge2 = run.graph.edges.find((e) => e.id === token.edgeId);
-        if (edge2) edge2.maxRounds += 1;
-        delete token.loopCapReached;
+        applyExtendLoop(run, { runId, edgeId: token.edgeId, extraRounds: 1 });
       }
       delete token.planGate;
       delete token.needsRelease;
@@ -8321,7 +8354,7 @@ var ContainerStore = class {
       stepId: step?.id,
       edgeId: edge2.id
     };
-    const id = JSON.stringify([run.id, token.stepId, edge2.id]);
+    const id = JSON.stringify([run.id, token.stepId, edge2.id, token.id]);
     const text = source.content ? textOfContent(source.content) : source.text;
     if (node2.kind === "board") {
       const columns = normalizeBoardColumns(node2.columns);
@@ -10219,13 +10252,14 @@ var KeyedSerialQueue = class {
 // packages/flowspace/src/host/nodes/interactions.ts
 var humanExecutor = (ctx) => async (node2, step, signal) => {
   const config = humanConfig.parse(node2.config);
+  const source = primaryInput(node2, step);
   const fields = node2.flowType === "flowspace/human-score" ? [
     { name: "score", label: "flow_human_rating", type: config.rating === "like" ? "like" : "score", required: true },
     { name: "comment", label: "flow_human_comment", type: "text" }
   ] : node2.flowType === "flowspace/human-review" ? [
     { name: "text", label: "flow_human_review", type: "review", required: true }
   ] : config.fields;
-  let initial = node2.flowType === "flowspace/human-review" ? { text: step.sources.at(-1)?.text ?? "" } : {};
+  let initial = node2.flowType === "flowspace/human-review" ? { text: source?.text ?? "" } : {};
   if (config.timeoutAction === "default") initial = checkAnswers(fields, JSON.parse(config.defaultAnswer));
   if (config.aiPrefill && config.provider && config.model) {
     try {
@@ -10235,7 +10269,7 @@ var humanExecutor = (ctx) => async (node2, step, signal) => {
         signal,
         purpose: "flowspace-form-prefill",
         system: "Suggest form answers in a single JSON object keyed by field name.",
-        userText: JSON.stringify({ question: config.question, fields, source: step.sources.at(-1)?.text })
+        userText: JSON.stringify({ question: config.question, fields, source: source?.text })
       });
       initial = checkAnswers(fields, JSON.parse(res.text));
     } catch {
@@ -10254,7 +10288,7 @@ var humanExecutor = (ctx) => async (node2, step, signal) => {
 };
 var noticeExecutor = (notify) => async (node2, step) => {
   const config = noticeConfig.parse(node2.config);
-  const source = step.sources.at(-1);
+  const source = primaryInput(node2, step);
   const value = source?.content?.value;
   const summary = value && typeof value === "object" && !Array.isArray(value) && typeof value.summary === "string" ? value.summary : void 0;
   const text = config.message || summary || source?.text.slice(0, 1e3) || node2.title;
@@ -14043,13 +14077,13 @@ function directSource(run, step) {
   const matches2 = run?.steps.filter((entry) => step.upstreamStepIds?.includes(entry.id)) ?? [];
   return matches2.length === 1 ? matches2[0].sessionId : void 0;
 }
-function interpolate(text, step) {
+function interpolate(text, node2, step) {
   const expand = (value) => value.replace(variableTemplate, (_match, name) => {
     const variable = step.variables?.find((item) => item.name === name);
     if (!variable) throw new Error(`\u53D8\u91CF\u4E0D\u5B58\u5728\uFF1A${name}`);
     return typeof variable.value === "string" ? variable.value : JSON.stringify(variable.value);
   });
-  return expand(text).replace(/\{\{\s*(input|task)\s*\}\}/g, (_match, key) => key === "task" ? step.task : step.sources.at(-1)?.text ?? "");
+  return expand(text).replace(/\{\{\s*(input|task)\s*\}\}/g, (_match, key) => key === "task" ? step.task : primaryInput(node2, step)?.text ?? "");
 }
 var fullOutput = (output) => output.spillPath ? readFile(output.spillPath, "utf8") : Promise.resolve(output.text);
 var OperationService = class {
@@ -14108,11 +14142,11 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
     const missing = [];
     for (const parameter of config.parameters) {
       const { name, source, value } = parameter;
-      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, step) : void 0;
+      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, node2, step) : void 0;
       if (source === "upstream") {
-        const input = step.sources.at(-1)?.content?.value;
+        const input = primaryInput(node2, step)?.content?.value;
         const entry = input && typeof input === "object" && !Array.isArray(input) ? input[name] : void 0;
-        resolved = supplied[name] ?? prefetched[name] ?? (typeof entry === "string" ? entry : void 0) ?? (value === "" ? void 0 : interpolate(value, step)) ?? await this.generate(config, node2, step, name, signal, record);
+        resolved = supplied[name] ?? prefetched[name] ?? (typeof entry === "string" ? entry : void 0) ?? (value === "" ? void 0 : interpolate(value, node2, step)) ?? await this.generate(config, node2, step, name, signal, record);
       }
       if (source === "model") resolved = await this.generate(config, node2, step, name, signal, record);
       if (source === "human") resolved = supplied[name];
@@ -15078,6 +15112,19 @@ var OperatorService = class _OperatorService {
       ...run.steps.map((step) => step.nodeId)
     ])].every((id) => access.visible.has(id));
   }
+  loopReleasePrecheck(access, run, edge2) {
+    const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+    const component = order.component.get(edge2.target);
+    if (run.graph.nodes.some((node2) => order.component.get(node2.id) === component && !access.visible.has(node2.id))) {
+      throw new Error("\u76EE\u6807\u5FAA\u73AF\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+    }
+    const key = `${access.actor.id}:${run.id}`;
+    const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
+    if (used + 1 > access.policy.limits.maxLoopExtensions) {
+      throw new Error(`\u5DF2\u8FBE\u5230\u5FAA\u73AF\u6269\u5C55\u914D\u989D\uFF08${access.policy.limits.maxLoopExtensions}\uFF09`);
+    }
+    return { key, used };
+  }
   humanAnswerPrecheck(access, args) {
     const run = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
     if (!run) throw new Error("\u8FD0\u884C\u4E0D\u5B58\u5728");
@@ -15198,6 +15245,7 @@ var OperatorService = class _OperatorService {
       if (!token || !edge2 || token.consumed || token.dismissed || !(token.needsRelease || token.boundary || token.loopCapReached || token.planGate)) throw new Error("\u4EE4\u724C\u5F53\u524D\u4E0D\u5728\u5F85\u653E\u884C\u72B6\u6001");
       if (!access.visible.has(edge2.source) || !access.visible.has(edge2.target)) throw new Error("\u4EE4\u724C\u7AEF\u70B9\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
       if (token.planGate) throw new Error("Plan \u95E8\u63A7\u5FC5\u987B\u7531\u7528\u6237\u5904\u7406");
+      if (args.accept && token.loopCapReached) this.loopReleasePrecheck(access, run, edge2);
       const isGateEdge = edge2.trigger === "confirm" && !token.boundary && !token.loopCapReached;
       const policy = resolveReleaseTokenPolicy(
         access.actor,
@@ -15267,9 +15315,11 @@ var OperatorService = class _OperatorService {
         if (freshPolicy === "human-only" || policy === "allow" && freshPolicy !== "allow") {
           throw new Error("\u653E\u884C\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u7528\u6237\u5904\u7406");
         }
+        const loopRelease = args.accept && fresh.loopCapReached ? this.loopReleasePrecheck(freshAccess, freshRun, freshEdge) : void 0;
         const scheduler = this.deps.scheduler;
         if (scheduler.releaseInTransaction) await scheduler.releaseInTransaction(args.runId, args.tokenId, args.accept);
         else await this.deps.scheduler.release(args.runId, args.tokenId, args.accept);
+        if (loopRelease) this.touch(this.loopExtensionsByRun, loopRelease.key, loopRelease.used + 1);
         const after = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
         return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: after ? !after.dismissed : args.accept };
       });
@@ -15562,15 +15612,20 @@ var OperatorService = class _OperatorService {
       invocation = this.resolveInvocationContext(sessionId, exec);
       if (args.action === "extend_loop") {
         const extra = Math.max(1, args.extraRounds ?? 1);
-        const key = `${freshAccess.actor.id}:${run.id}`;
-        const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
-        if (used + extra > freshAccess.policy.limits.maxLoopExtensions) throw new Error(`\u5DF2\u8FBE\u5230\u5FAA\u73AF\u6269\u5C55\u914D\u989D\uFF08${freshAccess.policy.limits.maxLoopExtensions}\uFF09`);
-        const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
-        const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
-        if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
-        invocation = this.resolveInvocationContext(sessionId, exec);
-        await this.deps.scheduler.extendLoop({ runId: run.id, edgeId: args.edgeId, nodeId: args.nodeId, extraRounds: extra }, invocation);
-        this.touch(this.loopExtensionsByRun, key, used + extra);
+        await this.transact(async () => {
+          const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
+          const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+          if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+          const key = `${latestAccess.actor.id}:${latestRun.id}`;
+          const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
+          if (used + extra > latestAccess.policy.limits.maxLoopExtensions) throw new Error(`\u5DF2\u8FBE\u5230\u5FAA\u73AF\u6269\u5C55\u914D\u989D\uFF08${latestAccess.policy.limits.maxLoopExtensions}\uFF09`);
+          invocation = this.resolveInvocationContext(sessionId, exec);
+          const request = { runId: latestRun.id, edgeId: args.edgeId, nodeId: args.nodeId, extraRounds: extra };
+          const scheduler = this.deps.scheduler;
+          if (scheduler.extendLoopInTransaction) await scheduler.extendLoopInTransaction(request, invocation);
+          else await this.deps.scheduler.extendLoop(request, invocation);
+          this.touch(this.loopExtensionsByRun, key, used + extra);
+        });
         await this.audit(sessionId, "canvas_control", [run.id], "\u6269\u5C55\u5FAA\u73AF\u8F6E\u6570", true);
         return { runId: run.id, state: run.state };
       }
@@ -16928,7 +16983,7 @@ var ReferenceService = class {
       (e) => e.target === node2.id && (e.kind === "reference" || e.trigger === "off")
     )) {
       const source = state.doc.nodes.find((n) => n.id === edge2.source);
-      if (!source) continue;
+      if (!source || edge2.kind === "reference" && isOperation(source.flowType)) continue;
       const captured = source.flowType === variableNode.flowType ? variables.reference(source) : source.kind === "agent" ? await runtime.capture(source, edge2.mode) : await runtime.reference(source, edge2);
       if (captured.referenceKind === "board-card" && captured.missing) continue;
       const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
@@ -18688,7 +18743,7 @@ var VariableStore = class {
   assign = async (node2, step, signal, options) => {
     const config = assignmentConfig.parse(node2.config);
     const variable = this.named(config.name, options?.runId);
-    const input = step.sources.at(-1);
+    const input = primaryInput(node2, step);
     let value = config.inputValue && input ? input.content?.value ?? input.text : config.value;
     if (config.inputValue && input?.content?.dataType === "list") value = input.content.items.map((item) => item.value ?? null);
     signal.throwIfAborted();
@@ -18701,14 +18756,14 @@ var VariableStore = class {
     const source = snapshotWithContent(node2, variableContent(result.type, result.value, options?.listLimit ?? DEFAULT_LIST_LIMIT));
     return { route: "out", output: source.text, source: { ...source, version: String(result.version) } };
   };
-  deliver(node2, run, step, edgeId, source) {
+  deliver(node2, run, step, edgeId, tokenId, source) {
     const value = source.content?.dataType === "list" ? source.content.items.map((item) => item.value ?? null) : source.content?.value ?? source.text;
     return this.write(node2, "set", value, {
       runId: run.id,
       lane: laneKey(step),
       stepId: step?.id,
       writer: step?.sessionId ?? source.title,
-      writeId: JSON.stringify([step?.id, edgeId])
+      writeId: JSON.stringify([run.id, step?.id, edgeId, tokenId])
     });
   }
   recordAccumulator(run, step, node2, source) {
@@ -19104,6 +19159,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
               run,
               run.steps.find((step) => step.id === token.stepId),
               edge2.id,
+              token.id,
               source
             );
           } else {

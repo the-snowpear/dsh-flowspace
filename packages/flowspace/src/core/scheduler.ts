@@ -49,6 +49,7 @@ import {
 import { HumanGateController } from "./humanGate.ts";
 import { forwardInput } from "./nodes/input.ts";
 import { triggerNode } from "./nodes/interactions.ts";
+import { isOperation } from "./nodes/operations.ts";
 import { descriptorOf, isExecutable } from "./nodes/registry.ts";
 import type { ExecResult } from "./nodes/types.ts";
 import { FanoutExecution, laneSessionTitle } from "./runFanout.ts";
@@ -454,6 +455,7 @@ export class Scheduler {
             this.runtime,
             run,
             id,
+            this.runs,
           );
           if (seeded.length) {
             sources = seeded;
@@ -562,6 +564,7 @@ export class Scheduler {
     stepId?: string,
   ): Promise<void> {
     return this.transact(async () => {
+      if (!runId && !this.store.document().settings.automaticTriggers) return;
       const graph = runId
         ? this.runs.find((run) => run.id === runId)?.graph
         : this.store.document();
@@ -1763,38 +1766,41 @@ export class Scheduler {
 
   /** Extend bounded-loop round budget (`+1 Round` gate) and immediately advance parked feedback tokens. */
   extendLoop(request: ExtendLoopRequest, invocation?: InvocationContext): Promise<void> {
-    return this.transact(async () => {
-      const run = this.requireRun(request.runId);
-      const access = this.validateRunBoundary(run, invocation);
-      if (access) {
-        const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
-        const targetIds = request.edgeId
-          ? run.graph.edges.filter((edge) => edge.id === request.edgeId).flatMap((edge) => [edge.source, edge.target])
-          : request.nodeId
-            ? [request.nodeId]
-            : run.roots;
-        const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id): id is number => id !== undefined));
-        const componentNodes = run.graph.nodes.filter((node) => compIds.has(order.component.get(node.id) ?? -1));
-        const componentEdges = run.graph.edges.filter((edge) => compIds.has(order.component.get(edge.source) ?? -1) || compIds.has(order.component.get(edge.target) ?? -1));
-        if (componentNodes.some((node) => !access.has(node.id)) || componentEdges.some((edge) => !access.has(edge.source) || !access.has(edge.target))) {
-          throw new Error("目标循环超出操作员作用域");
-        }
-        this.validateSelfReachability(componentNodes.map((node) => node.id), invocation, access);
+    return this.transact(() => this.extendLoopInTransaction(request, invocation));
+  }
+
+  /** Used by Host controls that reserve their loop quota in the same scheduler transaction. */
+  async extendLoopInTransaction(request: ExtendLoopRequest, invocation?: InvocationContext): Promise<void> {
+    const run = this.requireRun(request.runId);
+    const access = this.validateRunBoundary(run, invocation);
+    if (access) {
+      const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+      const targetIds = request.edgeId
+        ? run.graph.edges.filter((edge) => edge.id === request.edgeId).flatMap((edge) => [edge.source, edge.target])
+        : request.nodeId
+          ? [request.nodeId]
+          : run.roots;
+      const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id): id is number => id !== undefined));
+      const componentNodes = run.graph.nodes.filter((node) => compIds.has(order.component.get(node.id) ?? -1));
+      const componentEdges = run.graph.edges.filter((edge) => compIds.has(order.component.get(edge.source) ?? -1) || compIds.has(order.component.get(edge.target) ?? -1));
+      if (componentNodes.some((node) => !access.has(node.id)) || componentEdges.some((edge) => !access.has(edge.source) || !access.has(edge.target))) {
+        throw new Error("目标循环超出操作员作用域");
       }
-      if (["cancelled", "interrupted"].includes(run.state)) return;
-      const handledLoopTokens = run.tokens.filter((token) => {
-        const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
-        return !token.consumed && !token.dismissed && token.loopCapReached &&
-          (!request.edgeId || edge?.id === request.edgeId) &&
-          (!request.nodeId || edge?.target === request.nodeId);
-      });
-      const changed = applyExtendLoop(run, request);
-      if (!changed) return;
-      for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
-      await this.advance(run);
-      settleRun(run);
-      await this.store.changed();
+      this.validateSelfReachability(componentNodes.map((node) => node.id), invocation, access);
+    }
+    if (["cancelled", "interrupted"].includes(run.state)) return;
+    const handledLoopTokens = run.tokens.filter((token) => {
+      const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+      return !token.consumed && !token.dismissed && token.loopCapReached &&
+        (!request.edgeId || edge?.id === request.edgeId) &&
+        (!request.nodeId || edge?.target === request.nodeId);
     });
+    const changed = applyExtendLoop(run, request);
+    if (!changed) return;
+    for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
+    await this.advance(run);
+    settleRun(run);
+    await this.store.changed();
   }
 
   private async enqueue(
@@ -1873,7 +1879,7 @@ export class Scheduler {
           e.target === nodeId && (e.kind === "reference" || e.trigger === "off"),
       )) {
         const source = run.graph.nodes.find((n) => n.id === edge.source)!;
-        if (!source) continue;
+        if (!source || (edge.kind === "reference" && isOperation(source.flowType))) continue;
         if (
           reuseReferences &&
           sources.some(
@@ -2092,9 +2098,7 @@ export class Scheduler {
         delete token.planGate;
       } else {
         if (token.loopCapReached) {
-          const edge = run.graph.edges.find((e) => e.id === token.edgeId);
-          if (edge) edge.maxRounds += 1;
-          delete token.loopCapReached;
+          applyExtendLoop(run, { runId, edgeId: token.edgeId, extraRounds: 1 });
         }
         delete token.planGate;
         delete token.needsRelease;

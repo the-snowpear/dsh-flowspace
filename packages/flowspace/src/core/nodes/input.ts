@@ -1,5 +1,6 @@
 import type { ContextSnapshot, FlowContent, FlowNode, RunStep } from "../../types.ts";
 import { textOfContent } from "../content.ts";
+import { portsOf } from "./registry.ts";
 
 export function snapshotWithContent(
   node: Pick<FlowNode, "id" | "title">, content: FlowContent, capturedAt = Date.now(),
@@ -15,4 +16,13 @@ export async function forwardInput(node: FlowNode, step: RunStep,
   if (step.sources.length === 1) return step.sources[0];
   const text = contextText ? await contextText(step.sources) : step.sources.map(source => source.text).join("\n\n");
   return snapshotWithContent(node, { dataType: "text", value: text }, step.createdAt);
+}
+
+/** Continuation sources precede appended references, including ports sharing the same ID. */
+export function primaryInput(node: FlowNode, step: RunStep): ContextSnapshot | undefined {
+  const inputs = new Set(portsOf(node)
+    .filter(port => port.role === "continuation" && port.direction === "in")
+    .map(port => port.id));
+  const index = step.sourcePorts?.findIndex(port => inputs.has(port)) ?? -1;
+  return index >= 0 ? step.sources[index] : step.sources.at(-1);
 }

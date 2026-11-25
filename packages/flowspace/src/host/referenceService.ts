@@ -4,6 +4,7 @@ import type { ContextFormed, UserMessage } from "@deepseek-ai/dsh-llm";
 import { resolveBoardReference } from "../core/board.ts";
 import { resolveEffectivePolicy } from "../core/controlPolicy.ts";
 import { variableNode } from "../core/nodes/variables.ts";
+import { isOperation } from "../core/nodes/operations.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import type { DirectorFocus, FlowNode, FlowspaceDocument } from "../types.ts";
 import { shortHash } from "./dshServices.ts";
@@ -201,7 +202,7 @@ export class ReferenceService {
         e.target === node.id && (e.kind === "reference" || e.trigger === "off"),
     )) {
       const source = state.doc.nodes.find((n) => n.id === edge.source);
-      if (!source) continue;
+      if (!source || (edge.kind === "reference" && isOperation(source.flowType))) continue;
       const captured =
         source.flowType === variableNode.flowType
           ? variables.reference(source)

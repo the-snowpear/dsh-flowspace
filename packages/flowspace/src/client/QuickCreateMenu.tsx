@@ -13,7 +13,8 @@ import type {
   NodeKind,
   WorkflowTemplate,
 } from "../types.ts";
-import { canConnect } from "../core/connect.ts";
+import { isOperation } from "../core/nodes/operations.ts";
+import { canCreateWire } from "./wireCompatibility.ts";
 import { newFlowNode, newNode } from "../core/document.ts";
 import { listDescriptors } from "../core/nodes/registry.ts";
 import { getLanguage, t } from "./i18n.ts";
@@ -577,9 +578,11 @@ export function QuickCreateMenu({
       const ends = direction === "out"
         ? { source: anchor, target: candidate, sourcePort: portId }
         : { source: candidate, target: anchor, targetPort: portId };
-      return canConnect({ ...patch, ...ends, kind: patch.kind ?? portKind, edges: doc.edges }).ok;
+      return canCreateWire({ ...patch, ...ends, kind: patch.kind ?? portKind, edges: doc.edges }).ok;
     });
     return entries.filter(({ selection }) => {
+      if (selection.action === "create-display")
+        return anchors.some(anchor => !isOperation(anchor.flowType));
       if (selection.action === "create-fanout") return direction === "out"
         ? accepts(newFlowNode("flowspace/fanout", 0, 0), { targetPort: "in" })
         : accepts(newFlowNode("flowspace/merge-sort", 0, 0), { sourcePort: "out" });

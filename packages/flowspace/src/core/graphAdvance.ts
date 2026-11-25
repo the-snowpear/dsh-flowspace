@@ -11,6 +11,7 @@ import { uid } from "./document.ts";
 import { fanoutPair } from "./fanout.ts";
 import { activeEdges, graphOrder, isFanoutMaster, isWithinHardBoundary, reachable } from "./graph.ts";
 import { triggerNode } from "./nodes/interactions.ts";
+import { snapshotWithContent } from "./nodes/input.ts";
 import { isExecutable } from "./nodes/registry.ts";
 import {
   addNoteOnce,
@@ -42,11 +43,12 @@ export interface GraphAdvanceHost {
   ) => Promise<void>;
 }
 
-/** Collect latest completed outputs from upstream sessions when starting mid-DAG (`from-node` / `to-node`). */
+/** Collect latest completed Agent and flow outputs when starting mid-DAG (`from-node` / `to-node`). */
 export async function collectCompletedUpstreamSources(
   runtime: RuntimeAdapter,
   run: FlowspaceRun,
   targetId: string,
+  history: readonly FlowspaceRun[] = [run],
 ): Promise<ContextSnapshot[]> {
   const out: ContextSnapshot[] = [];
   const links = activeEdges(run.graph.edges);
@@ -56,11 +58,32 @@ export async function collectCompletedUpstreamSources(
       if (e.target !== curId || run.roots.includes(e.source)) continue;
       const src = run.graph.nodes.find((n) => n.id === e.source);
       if (!src || src.participation === "paused" || seen.has(src.id)) continue;
-      seen.add(src.id);
       if (src.participation === "bypassed") {
+        seen.add(src.id);
         await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode);
         continue;
       }
+      if (src.kind === "flow") {
+        const completed = history.flatMap((entry) => entry.steps)
+          .filter((step) => step.nodeId === src.id && step.state === "completed")
+          .sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
+        if (completed) {
+          const selected = (completed.route ?? "out") === (e.sourcePort ?? "out");
+          if ((e.logic?.negate ? selected : !selected) ||
+              completed.iteration < (e.logic?.fromRound ?? 0)) continue;
+          seen.add(src.id);
+          if (completed.outputContent || completed.output !== undefined) {
+            out.push(snapshotWithContent(src, completed.outputContent ?? {
+              dataType: "text", value: completed.output!,
+            }, completed.endedAt ?? completed.createdAt));
+            continue;
+          }
+        }
+        seen.add(src.id);
+        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode);
+        continue;
+      }
+      seen.add(src.id);
       if (src.sessionId) {
         try {
           const mode: ContextMode = e.mode === "fork" ? fallbackMode : e.mode;
