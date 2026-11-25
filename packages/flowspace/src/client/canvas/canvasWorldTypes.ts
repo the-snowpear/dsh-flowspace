@@ -1,3 +1,4 @@
+import type { AgentSlotLayout } from "./agentSlotLayout.ts";
 import type { Dispatch, MutableRefObject, PointerEvent, RefObject, SetStateAction } from "react";
 import type { ContainerChange, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, GroupPort, NodeKind, SessionBrief, StartRequest, WorkflowTemplate } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
@@ -107,6 +108,7 @@ export interface CanvasWorldProps {
   routingBoxes: Box[];
   routingBoxesById: ReadonlyMap<string, Box>;
   activeHubLayout: ActiveHubLayout | null;
+  activeAgentSlotLayout: AgentSlotLayout | null;
   staffWires: StaffWire[];
   staffDrag: StaffDragState | null;
   staffTip: { x: number; y: number } | null;

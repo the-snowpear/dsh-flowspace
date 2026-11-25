@@ -1,3 +1,6 @@
+import { effectiveReferenceSlot } from "../../core/agentSlots.ts";
+import { editableAgentSlots, slotAccepts } from "../canvas/agentSlotLayout.ts";
+import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import { wirePortIds } from "../canvas/canvasGraphOps.ts";
 import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
 import { runtimeIndex } from "../sceneModel.ts";
@@ -49,6 +52,8 @@ export function InspectorEdgeSection({
 }: InspectorEdgeSectionProps) {
       const sourceNode = doc.nodes.find((n) => n.id === selectedEdge.source);
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
+      const referenceSlot = selectedEdge.kind === "reference" && sourceNode && targetNode?.kind === "agent"
+        ? effectiveReferenceSlot(sourceNode, selectedEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
       const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
         wirePortIds(candidate, selectedEdge.kind, direction).flatMap((portId) => {
@@ -95,6 +100,29 @@ export function InspectorEdgeSection({
               </select>
             </label>;
           })}</div>}
+          {referenceSlot && sourceNode && <section className="fs-edge-slot-settings">
+            <label className="fs-field"><span className="field-label">{t("agent_slots_title")}</span>
+              <select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(selectedEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
+                {!editableAgentSlots.includes(referenceSlot) && <option value={referenceSlot}>{t("agent_slot_" + referenceSlot)}</option>}
+                {editableAgentSlots.filter(slot => slotAccepts(sourceNode, slot, selectedEdge.sourcePort)).map(slot => <option key={slot} value={slot}>{t("agent_slot_" + slot)}</option>)}
+              </select>
+            </label>
+            <label className="fs-field"><span className="field-label">{t("agent_slot_label")}</span>
+              <input className="text-field" value={selectedEdge.slotLabel ?? ""} placeholder={sourceNode.title}
+                onChange={event => onEditEdge(selectedEdge.id, { slotLabel: event.target.value || undefined })} />
+            </label>
+            <label className="fs-field"><span className="field-label">{t("agent_slot_order")}</span>
+              <input className="text-field" type="number" step={1} value={selectedEdge.slotOrder ?? 0}
+                onChange={event => { if (event.target.value && event.target.validity.valid) onEditEdge(selectedEdge.id, { slotOrder: event.target.valueAsNumber }); }} />
+            </label>
+            {referenceSlot === "context" && <label className="fs-field"><span className="field-label">{t("agent_slot_refresh")}</span>
+              <select className="text-field select-field" value={selectedEdge.slotPin ?? "live"}
+                onChange={event => onEditEdge(selectedEdge.id, { slotPin: event.target.value as FlowEdge["slotPin"] })}>
+                <option value="live">{t("agent_slot_live")}</option><option value="turn">{t("agent_slot_turn")}</option>
+              </select>
+            </label>}
+            {referenceSlot === "identity" && sourceNode.kind === "agent" && <p className="fs-slot-warning">{t("agent_slot_agent_identity")}</p>}
+          </section>}
           {selectedEdge.kind === "event" ? <EventSettings edge={selectedEdge} edit={onEditEdge} /> : selectedEdge.kind === "continuation" ? (
             <>
               {targetNode && isContainer(targetNode)

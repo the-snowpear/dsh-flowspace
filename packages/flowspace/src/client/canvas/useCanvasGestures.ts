@@ -1,3 +1,4 @@
+import { agentSlotLayout, editableAgentSlots } from "./agentSlotLayout.ts";
 import {
   useCallback,
   useEffect,
@@ -766,6 +767,9 @@ export function useCanvasGestures({
     (delay = 175) => {
       clearTimeout(hubCloseTimerRef.current);
       hubCloseTimerRef.current = setTimeout(() => {
+        if (delay > 0 && document.querySelector(
+          "[data-agent-slot-panel]:hover, [data-agent-slot-panel]:focus-within, [data-agent-slot-panel][data-preview-open], .fs-agent-slot-corridor:hover",
+        )) return;
         setHubTarget(null);
         setHoveredEdgeId(null);
       }, delay);
@@ -879,9 +883,13 @@ export function useCanvasGestures({
     return cleanup;
   }, [hubTarget, reducedMotion, hubState?.nodeId, hubState?.kind]);
 
+  const activeAgentSlotLayout = useMemo(() => hubState?.kind === "reference"
+    ? agentSlotLayout(doc, hubState.nodeId, hubState.progress, lod, isNodeVisible, keepExpandedIds) : null,
+  [hubState, doc, lod, isNodeVisible, keepExpandedIds]);
+
   const activeHubLayout = useMemo(
     () =>
-      hubState
+      hubState && !activeAgentSlotLayout
         ? computeInputHubLayout({
             doc,
             nodeId: hubState.nodeId,
@@ -897,6 +905,7 @@ export function useCanvasGestures({
         : null,
     [
       hubState,
+      activeAgentSlotLayout,
       doc,
       reducedMotion,
       connecting?.reconnectingEdge?.id,
@@ -958,6 +967,7 @@ export function useCanvasGestures({
       type Match = {
         nodeIds: string[];
         portId?: string;
+        slot?: FlowEdge["slot"];
         point: ReturnType<typeof endpoint>;
         label: string;
         isOriginalTarget: boolean;
@@ -967,6 +977,7 @@ export function useCanvasGestures({
         ids: string[],
         portId: string | undefined,
         label: string,
+        slot?: FlowEdge["slot"],
       ): Match | undefined => {
         const nodeIds = ids.filter((id) => {
           const target = nodesById.get(id);
@@ -976,7 +987,7 @@ export function useCanvasGestures({
               source,
               target,
               kind,
-              anchor,
+              { ...anchor, ...(slot ? { slot } : {}) },
               portId,
               currentDoc.edges,
             );
@@ -998,13 +1009,15 @@ export function useCanvasGestures({
         return {
           nodeIds,
           portId,
+          slot,
           point,
           label,
           isOriginalTarget:
             !!original &&
             nodeIds.length === 1 &&
             nodeIds[0] === original.target &&
-            (portId ?? "in") === (original.targetPort ?? "in"),
+            (portId ?? "in") === (original.targetPort ?? "in") &&
+            (slot === undefined || (original.slot ?? "inject") === slot),
         };
       };
 
@@ -1025,6 +1038,7 @@ export function useCanvasGestures({
           ids,
           socket.dataset.portId,
           socket.title || nodesById.get(ids[0])?.title || "",
+          editableAgentSlots.includes(socket.dataset.agentSlot as never) ? socket.dataset.agentSlot as FlowEdge["slot"] : undefined,
         );
         return {
           current: snappedTarget?.point ?? current,
@@ -1032,6 +1046,7 @@ export function useCanvasGestures({
           reason: snappedTarget ? undefined : reason,
         };
       }
+      if (hit?.closest("[data-agent-slot-panel]")) return { current, snappedTarget: undefined, reason: "agent_slot_unavailable" };
       let nearest: Match | undefined;
       let distance = radius;
       for (const node of currentDoc.nodes) {
@@ -1095,18 +1110,22 @@ export function useCanvasGestures({
           }
         }
       }
-      if (nearest)
+      if (nearest) {
+        if (kind === "reference" && direction === "in" && nodesById.get(nearest.nodeIds[0])?.kind === "agent" && !lod)
+          openInputHub(nearest.nodeIds[0], "reference");
         return {
           current: nearest.point,
           snappedTarget: nearest,
           reason: undefined,
         };
+      }
 
       const cardId =
         hit?.closest<HTMLElement>("[data-node-card]")?.dataset.nodeCard;
       const card = (cardId ? nodesById.get(cardId) : undefined) ?? nodeAtPoint(current);
       reason = undefined;
       if (card) {
+        if (kind === "reference" && direction === "in" && card.kind === "agent" && !lod) openInputHub(card.id, "reference");
         const ports = wirePortIds(card, kind, direction);
         for (const id of ports.length ? ports : [direction]) {
           const snappedTarget = match([card.id], id, card.title);
@@ -1126,6 +1145,7 @@ export function useCanvasGestures({
       lod,
       keepExpandedIds,
       nodeAtPoint,
+      openInputHub,
     ],
   );
 
@@ -1215,6 +1235,7 @@ export function useCanvasGestures({
             fromIds,
             anchor,
           );
+          if (snap.reason) return;
           if (snap.snappedTarget?.nodeIds.length) {
             const target = snap.snappedTarget;
             if (direction === "out") {
@@ -1222,6 +1243,7 @@ export function useCanvasGestures({
                 sourceItemKey,
                 sourcePort: portId,
                 targetPort: target.portId,
+                slot: target.slot,
               });
             } else {
               connectNodes(target.nodeIds, fromIds, kind, {
@@ -1244,7 +1266,7 @@ export function useCanvasGestures({
           if (
             hitEl?.closest(".fs-viewport") &&
             !hitEl.closest(
-              ".node,.workflow-group,.fs-minimap,.fs-canvas-controls",
+              ".node,.workflow-group,.fs-minimap,.fs-canvas-controls,.fs-agent-slots",
             ) &&
             !nodeAtPoint(dropWorld)
           ) {
@@ -1612,6 +1634,7 @@ export function useCanvasGestures({
             const targetLabel = snap.snappedTarget.label;
             const targetIds = snap.snappedTarget.nodeIds;
             const targetPort = snap.snappedTarget.portId;
+            const targetSlot = snap.snappedTarget.slot;
             let primaryEdgeId = edge.id;
             edit((d) => {
               const existing = d.edges.find((x) => x.id === edge.id);
@@ -1625,6 +1648,7 @@ export function useCanvasGestures({
                     source: d.nodes.find((n) => n.id === existing.source),
                     target: tn,
                     targetPort,
+                    slot: tn?.kind === "agent" ? targetSlot ?? existing.slot : undefined,
                     edges: d.edges,
                     edgeId: existing.id,
                   }).ok
@@ -1639,6 +1663,7 @@ export function useCanvasGestures({
                     ...existing,
                     target: firstTarget,
                     targetPort,
+                    slot: targetSlot ?? existing.slot,
                   }),
               );
               if (dup) {
@@ -1647,6 +1672,8 @@ export function useCanvasGestures({
               } else {
                 existing.target = firstTarget;
                 existing.targetPort = targetPort;
+                if (d.nodes.find(node => node.id === firstTarget)?.kind === "agent") existing.slot = targetSlot ?? existing.slot;
+                else delete existing.slot;
                 existing.waypoints = [];
               }
               for (const extraId of restTargets) {
@@ -1656,6 +1683,7 @@ export function useCanvasGestures({
                       ...existing,
                       target: extraId,
                       targetPort,
+                      slot: targetSlot ?? existing.slot,
                     }),
                   )
                 ) {
@@ -1683,7 +1711,7 @@ export function useCanvasGestures({
           );
           if (
             !hit?.closest(".fs-viewport") ||
-            hit.closest(".node,.workflow-group,.fs-minimap,.fs-canvas-controls") ||
+            hit.closest(".node,.workflow-group,.fs-minimap,.fs-canvas-controls,.fs-agent-slots") ||
             nodeAtPoint(dropWorld)
           )
             return;
@@ -1817,6 +1845,7 @@ export function useCanvasGestures({
     openInputHub,
     scheduleCloseInputHub,
     activeHubLayout,
+    activeAgentSlotLayout,
     wireLayouts,
     startPortDrag,
     startStaffDrag,

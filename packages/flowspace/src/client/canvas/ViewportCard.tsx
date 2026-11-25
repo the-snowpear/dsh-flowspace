@@ -1,3 +1,4 @@
+import { isInjectReference } from "../../core/agentSlots.ts";
 import {
   createContext,
   memo,
@@ -444,6 +445,8 @@ export const ViewportCard = memo(
         (!after.incoming?.some(
           (edge) =>
             edge.kind === "reference" &&
+            !!after.snapshot?.document.nodes.find(source => source.id === edge.source) &&
+            isInjectReference(after.snapshot!.document.nodes.find(source => source.id === edge.source)!, edge) &&
             before.snapshot?.sourceVersions?.[edge.source] !==
               after.snapshot?.sourceVersions?.[edge.source],
         ) &&

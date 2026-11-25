@@ -1,0 +1,387 @@
+import { createHash } from "node:crypto";
+import type { Agent } from "@deepseek-ai/dsh-agent";
+import type { ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
+import type { SlotManifestEntry } from "../sdk/index.ts";
+import { effectiveReferenceSlot } from "../core/agentSlots.ts";
+import { portsOf } from "../core/nodes/registry.ts";
+
+const SECTION_LIMIT = 16 * 1024;
+const TOTAL_LIMIT = 64 * 1024;
+const INITIAL_WAIT_MS = 2000;
+const CHANGE_WINDOW_MS = 2000;
+const MAX_TURN_UPDATES = 4;
+const PERSONA_SECTION = "deployment:persona-prefix";
+
+type IdentityMode = "append" | "persona" | "exclusive";
+type PromptService = Agent["ctx"]["systemPrompt"];
+type Slot = "identity" | "context";
+
+export interface AgentSlotPreviewSection {
+  id: string;
+  name: string;
+  slot: Slot;
+  edgeId: string;
+  title: string;
+  text: string;
+  estimatedTokens: number;
+  status: "ready" | "pending" | "error";
+  warning?: string;
+}
+export interface AgentSlotsPreview {
+  sections: AgentSlotPreviewSection[];
+  contextUpdates: number;
+  warnings: string[];
+  effectiveIdentityMode: IdentityMode;
+}
+export interface AgentSlotDependencies {
+  document(): FlowspaceDocument;
+  read(source: FlowNode, edge: FlowEdge, target: FlowNode, sessionId?: string): Promise<ContextSnapshot>;
+  spill(text: string, source: ContextSnapshot, sessionId: string): Promise<string>;
+  expand?(text: string, target: FlowNode, sessionId?: string): string;
+  now?(): number;
+}
+
+interface PreparedSlot {
+  text: string;
+  version: string;
+  hash: string;
+  bytes: number;
+  warning?: string;
+}
+interface SlotEntry {
+  edge: FlowEdge;
+  source: FlowNode;
+  slot: Slot;
+  order: number;
+  signature: string;
+  latest?: PreparedSlot;
+  visible?: PreparedSlot;
+  error?: string;
+  registeredOrder?: number;
+  dispose?: () => void;
+}
+interface SessionSlots {
+  node: FlowNode;
+  agent: Agent;
+  prompt: PromptService;
+  entries: Map<string, SlotEntry>;
+  revision: number;
+  bound: boolean;
+  loading?: Promise<void>;
+  turn?: number;
+  contextUpdates: number;
+  turnUpdates: number;
+  consumedContextHash?: string;
+  dirtyAt?: number;
+  timer?: ReturnType<typeof setTimeout>;
+  identity?: { name: string; mode: IdentityMode; requestedMode: IdentityMode; validated?: boolean; dispose: () => void };
+  warnings: string[];
+}
+
+function xmlAttribute(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+function wrap(entry: SlotEntry, body: string): string {
+  const title = entry.edge.slotLabel ?? entry.source.title;
+  return '<canvas-slot slot="' + entry.slot + '" title="' + xmlAttribute(title) + '" from="' + xmlAttribute(entry.source.id) + '">\n' +
+    body.replace(/<\/canvas-slot/gi, "&lt;/canvas-slot") + "\n</canvas-slot>";
+}
+function truncateUtf8(value: string, bytes: number): string {
+  const buffer = Buffer.from(value);
+  if (buffer.length <= bytes) return value;
+  let end = Math.max(0, bytes);
+  while (end > 0 && (buffer[end] & 0xc0) === 0x80) end--;
+  return buffer.subarray(0, end).toString("utf8");
+}
+function hash(value: string): string { return createHash("sha256").update(value).digest("hex"); }
+function nameOf(nodeId: string, entry: SlotEntry): string { return "flowspace:context:" + nodeId + ":" + entry.edge.id; }
+function sameValue(left: PreparedSlot | undefined, right: PreparedSlot | undefined): boolean { return left?.hash === right?.hash; }
+
+/** Agent-local prompt providers read only bounded prepared caches; source I/O stays outside assembly. */
+export class AgentSlotService {
+  private readonly sessions = new Map<string, SessionSlots>();
+  private readonly now: () => number;
+
+  constructor(private readonly deps: AgentSlotDependencies) { this.now = deps.now ?? Date.now; }
+
+  private definitions(node: FlowNode): SlotEntry[] {
+    const doc = this.deps.document();
+    return doc.edges.flatMap((edge, index): SlotEntry[] => {
+      if (edge.kind !== "reference" || edge.target !== node.id) return [];
+      const source = doc.nodes.find((candidate) => candidate.id === edge.source);
+      if (!source) return [];
+      const port = portsOf(source).find((item) => item.role === "reference" && item.direction === "out" && item.id === (edge.sourcePort ?? "out"));
+      const slot = effectiveReferenceSlot(source, edge, { port });
+      if (slot !== "identity" && slot !== "context") return [];
+      return [{ edge: structuredClone(edge), source, slot, order: index, signature: JSON.stringify([edge, source]) }];
+    }).sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
+  }
+
+  private sync(state: SessionSlots, node: FlowNode): void {
+    state.node = node;
+    if (node.sessionId === state.agent.id) state.bound = true;
+    const next = new Map<string, SlotEntry>();
+    for (const definition of this.definitions(node)) {
+      const previous = state.entries.get(definition.edge.id);
+      if (previous && previous.slot === definition.slot && previous.source.id === definition.source.id) {
+        const changed = previous.signature !== definition.signature || previous.order !== definition.order;
+        if (changed) { previous.dispose?.(); delete previous.dispose; delete previous.registeredOrder; state.revision++; }
+        Object.assign(previous, { edge: definition.edge, source: definition.source, order: definition.order, signature: definition.signature });
+        next.set(definition.edge.id, previous);
+      } else {
+        previous?.dispose?.();
+        next.set(definition.edge.id, definition);
+        state.revision++;
+      }
+    }
+    for (const [id, entry] of state.entries) if (!next.has(id)) { entry.dispose?.(); state.revision++; }
+    state.entries = next;
+    this.registerContexts(state);
+    if (!this.identityText(state)) { state.identity?.dispose(); delete state.identity; }
+  }
+
+  private registerContexts(state: SessionSlots): void {
+    let index = 0;
+    for (const entry of state.entries.values()) {
+      if (entry.slot !== "context") continue;
+      if (entry.dispose && entry.registeredOrder !== index) { entry.dispose(); delete entry.dispose; }
+      if (!entry.dispose) {
+        entry.registeredOrder = index;
+        entry.dispose = state.prompt.context({
+        name: nameOf(state.node.id, entry), order: 1000 + index, interpolate: false, required: true,
+        text: (context) => context.scope === state.agent ? entry.visible?.text ?? "" : "",
+        });
+      }
+      index++;
+    }
+  }
+
+  private identityText(state: SessionSlots): string {
+    return [...state.entries.values()].filter((entry) => entry.slot === "identity")
+      .map((entry) => entry.visible?.text ?? "").filter(Boolean).join("\n\n");
+  }
+
+  private async registerIdentity(state: SessionSlots): Promise<void> {
+    const text = this.identityText(state);
+    const mode = state.node.identityMode ?? "append";
+    if (!text) { state.identity?.dispose(); delete state.identity; return; }
+    if (state.identity?.requestedMode === mode) return;
+    state.identity?.dispose();
+    delete state.identity;
+    const appendName = "flowspace:identity:" + state.node.id;
+    const section = (name: string, selected: IdentityMode) => state.prompt.section({
+      name, order: selected === "persona" ? state.prompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") :
+        (state.prompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + state.prompt.getSectionOrder("PLAN_POLICY")) / 2,
+      interpolate: false, ...(selected === "exclusive" ? { complete: true } : {}),
+      text: (context) => context.scope === state.agent ? this.identityText(state) : "",
+    });
+    let effective = mode;
+    let name = mode === "persona" ? PERSONA_SECTION : appendName;
+    let dispose: () => void;
+    try { dispose = section(name, mode); }
+    catch (error) {
+      if (mode !== "persona") throw error;
+      effective = "append";
+      name = appendName;
+      const warning = "所选 Agent 预设已占用部署人设，画布身份已改为追加。";
+      if (!state.warnings.includes(warning)) state.warnings.push(warning);
+      dispose = section(name, effective);
+    }
+    state.identity = { name, mode: effective, requestedMode: mode, dispose };
+  }
+
+  private async prepared(entries: SlotEntry[], target: FlowNode, sessionId?: string, preview = false): Promise<Array<{ entry: SlotEntry; value?: PreparedSlot; error?: string }>> {
+    const reads = await Promise.all(entries.map(async (entry) => {
+      try {
+        const source = await this.deps.read(entry.source, entry.edge, target, sessionId);
+        const text = this.deps.expand?.(source.text, target, sessionId) ?? source.text;
+        return { entry, source, text, bytes: Buffer.byteLength(wrap(entry, text)) };
+      } catch (error) { return { entry, error: error instanceof Error ? error.message : String(error) }; }
+    }));
+    const allocations = new Map<SlotEntry, number>();
+    const sized = reads.filter((item) => "bytes" in item).sort((a, b) => a.bytes! - b.bytes!);
+    let remaining = TOTAL_LIMIT;
+    for (const [index, item] of sized.entries()) {
+      const budget = Math.min(SECTION_LIMIT, item.bytes!, Math.floor(remaining / (sized.length - index)));
+      allocations.set(item.entry, budget);
+      remaining -= budget;
+    }
+    return Promise.all(reads.map(async (item) => {
+      if (!("source" in item) || !item.source) return { entry: item.entry, error: item.error };
+      const budget = allocations.get(item.entry)!;
+      let body = item.text!;
+      let warning: string | undefined;
+      if (item.bytes! > budget) {
+        warning = "内容超过提示词预算，已保留摘要与完整内容取回说明。";
+        if (!preview) {
+          try { body = await this.deps.spill(body, item.source, sessionId ?? "flowspace:" + target.id); }
+          catch (error) { return { entry: item.entry, error: error instanceof Error ? error.message : String(error) }; }
+        }
+        else warning = "内容超过提示词预算；会话运行时将保存完整内容并提供取回说明。";
+        const overhead = Buffer.byteLength(wrap(item.entry, ""));
+        body = truncateUtf8(body, Math.max(0, budget - overhead));
+      }
+      const text = body.trim() ? wrap(item.entry, body) : "";
+      return { entry: item.entry, value: { text, version: item.source.version ?? String(item.source.seq ?? hash(item.text!)),
+        hash: hash(text), bytes: Buffer.byteLength(text), ...(warning ? { warning } : {}) } };
+    }));
+  }
+
+  private read(state: SessionSlots): Promise<void> {
+    if (state.loading) return state.loading;
+    const revision = state.revision;
+    const entries = [...state.entries.values()];
+    const task = this.prepared(entries, state.node, state.agent.id).then(async (results) => {
+      if (this.sessions.get(state.agent.id) !== state) return;
+      if (revision !== state.revision) {
+        delete state.loading;
+        await this.read(state);
+        return;
+      }
+      for (const result of results) {
+        result.entry.error = result.error;
+        if (result.value) result.entry.latest = result.value;
+      }
+      if (state.turn === undefined) {
+        for (const entry of state.entries.values()) entry.visible = entry.latest;
+        await this.registerIdentity(state);
+      } else {
+        for (const entry of state.entries.values()) if (entry.slot === "identity" && entry.latest?.text === "") entry.visible = entry.latest;
+        if (!this.identityText(state)) { state.identity?.dispose(); delete state.identity; }
+        this.scheduleContext(state);
+      }
+    }).finally(() => { if (state.loading === task) delete state.loading; });
+    state.loading = task;
+    return task;
+  }
+
+  private async waitInitial(task: Promise<void>): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([task, new Promise<void>((resolve) => { timer = setTimeout(resolve, INITIAL_WAIT_MS); })]);
+    } finally { if (timer) clearTimeout(timer); }
+  }
+
+  async attach(node: FlowNode, agent: Agent): Promise<void> {
+    let state = this.sessions.get(agent.id);
+    if (state && (state.agent !== agent || state.node.id !== node.id)) { this.detach(agent.id); state = undefined; }
+    if (!state) {
+      for (const [sessionId, owner] of this.sessions) if (owner.node.id === node.id) this.detach(sessionId);
+      const prompt = agent.ctx.get("systemPrompt");
+      if (!prompt) throw new Error("Agent 缺少 systemPrompt 服务");
+      state = { node, agent, prompt, entries: new Map(), revision: 0, bound: node.sessionId === agent.id, contextUpdates: 0, turnUpdates: 0, warnings: [] };
+      this.sessions.set(agent.id, state);
+    }
+    this.sync(state, node);
+    await this.waitInitial(this.read(state));
+    if (state.identity?.mode === "exclusive" && !state.identity.validated) {
+      try {
+        await state.prompt.assemble({ scope: agent });
+        state.identity.validated = true;
+      }
+      catch (error) {
+        state.identity.dispose();
+        delete state.identity;
+        throw new Error("无法启用独占身份：" + String(error));
+      }
+    }
+  }
+
+  private scheduleContext(state: SessionSlots): void {
+    const changed = [...state.entries.values()].some((entry) => entry.slot === "context" && entry.edge.slotPin !== "turn" && !sameValue(entry.visible, entry.latest));
+    if (!changed || state.turnUpdates >= MAX_TURN_UPDATES) return;
+    state.dirtyAt ??= this.now();
+    if (this.now() - state.dirtyAt >= CHANGE_WINDOW_MS) { this.flushContext(state); return; }
+    if (state.timer) return;
+    state.timer = setTimeout(() => { delete state.timer; this.flushContext(state); }, CHANGE_WINDOW_MS - (this.now() - state.dirtyAt));
+    state.timer.unref();
+  }
+
+  private flushContext(state: SessionSlots): void {
+    if (this.sessions.get(state.agent.id) !== state || state.turnUpdates >= MAX_TURN_UPDATES ||
+        state.dirtyAt === undefined || this.now() - state.dirtyAt < CHANGE_WINDOW_MS) return;
+    for (const entry of state.entries.values()) {
+      if (entry.slot !== "context" || entry.edge.slotPin === "turn" || sameValue(entry.visible, entry.latest)) continue;
+      entry.visible = entry.latest;
+    }
+    delete state.dirtyAt;
+  }
+
+  async refresh(sessionId?: string): Promise<void> {
+    const states = sessionId ? [this.sessions.get(sessionId)].filter((state): state is SessionSlots => !!state) : [...this.sessions.values()];
+    await Promise.all(states.map(async (state) => {
+      const node = this.deps.document().nodes.find((candidate) => candidate.id === state.node.id &&
+        (candidate.sessionId === state.agent.id || !candidate.sessionId && !state.bound));
+      if (!node) { this.detach(state.agent.id); return; }
+      this.sync(state, node);
+      await this.read(state);
+    }));
+  }
+
+  async beforeStep(node: FlowNode, agent: Agent, step: { turn: number; step: number; signal?: AbortSignal }): Promise<SlotManifestEntry[]> {
+    step.signal?.throwIfAborted();
+    await this.attach(node, agent);
+    const state = this.sessions.get(agent.id)!;
+    const newTurn = state.turn !== step.turn;
+    if (newTurn) {
+      state.turn = step.turn;
+      state.turnUpdates = 0;
+      delete state.dirtyAt;
+      if (state.timer) clearTimeout(state.timer);
+      delete state.timer;
+      for (const entry of state.entries.values()) entry.visible = entry.latest;
+      await this.registerIdentity(state);
+    } else this.flushContext(state);
+    const contextHash = hash([...state.entries.values()].filter((entry) => entry.slot === "context")
+      .map((entry) => entry.visible?.text ?? "").join("\n\n"));
+    // The initial snapshot is the baseline; count later consumed snapshots, never mere editor changes.
+    if (state.consumedContextHash !== undefined && state.consumedContextHash !== contextHash) {
+      state.contextUpdates++;
+      if (!newTurn) state.turnUpdates++;
+    }
+    state.consumedContextHash = contextHash;
+    step.signal?.throwIfAborted();
+    return [...state.entries.values()].flatMap((entry): SlotManifestEntry[] => entry.visible?.text ? [{
+      edgeId: entry.edge.id, slot: entry.slot, version: entry.visible.version,
+      hash: entry.visible.hash, bytes: entry.visible.bytes,
+    }] : []);
+  }
+
+  async preview(node: FlowNode, agent?: Agent): Promise<AgentSlotsPreview> {
+    const state = agent && this.sessions.get(agent.id);
+    if (state) return this.describe(state);
+    if (agent) return { sections: this.definitions(node).map((entry) => ({
+      id: entry.slot === "identity" ? "flowspace:identity:" + node.id : nameOf(node.id, entry),
+      name: entry.slot === "identity" ? "flowspace:identity:" + node.id : nameOf(node.id, entry),
+      slot: entry.slot, edgeId: entry.edge.id, title: entry.edge.slotLabel ?? entry.source.title, text: "", estimatedTokens: 0, status: "pending" as const,
+    })), contextUpdates: 0, warnings: ["本会话的画布插槽尚未准备就绪。"], effectiveIdentityMode: node.identityMode ?? "append" };
+    const entries = this.definitions(node);
+    const results = await this.prepared(entries, node, undefined, true);
+    for (const result of results) { result.entry.visible = result.value; result.entry.error = result.error; }
+    return this.describe({ node, entries: new Map(entries.map((entry) => [entry.edge.id, entry])), contextUpdates: 0,
+      warnings: [], identity: undefined } as Pick<SessionSlots, "node" | "entries" | "contextUpdates" | "warnings" | "identity">);
+  }
+
+  private describe(state: Pick<SessionSlots, "node" | "entries" | "contextUpdates" | "warnings" | "identity">): AgentSlotsPreview {
+    const sections = [...state.entries.values()].map((entry): AgentSlotPreviewSection => ({
+      id: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : nameOf(state.node.id, entry),
+      name: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : nameOf(state.node.id, entry),
+      slot: entry.slot, edgeId: entry.edge.id, title: entry.edge.slotLabel ?? entry.source.title,
+      text: entry.visible?.text ?? "", estimatedTokens: Math.ceil((entry.visible?.text.length ?? 0) / 4),
+      status: entry.error ? "error" : entry.visible ? "ready" : "pending",
+      ...(entry.error || entry.visible?.warning ? { warning: entry.error ?? entry.visible?.warning } : {}),
+    }));
+    return { sections, contextUpdates: state.contextUpdates, warnings: [...state.warnings],
+      effectiveIdentityMode: state.identity?.mode ?? state.node.identityMode ?? "append" };
+  }
+
+  detach(sessionId: string): void {
+    const state = this.sessions.get(sessionId);
+    if (!state) return;
+    this.sessions.delete(sessionId);
+    if (state.timer) clearTimeout(state.timer);
+    state.identity?.dispose();
+    for (const entry of state.entries.values()) entry.dispose?.();
+  }
+  dispose(): void { for (const id of [...this.sessions.keys()]) this.detach(id); }
+}

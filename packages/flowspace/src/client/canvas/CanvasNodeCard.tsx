@@ -1,3 +1,4 @@
+import { isInjectReference } from "../../core/agentSlots.ts";
 import { labelOf } from "../nodes/FlowShell.tsx";
 import {
   useCallback,
@@ -340,6 +341,7 @@ export function useNodeCardRenderer({
           : [];
         const lastEdge = incoming.at(-1);
         const multi = incoming.length > 1;
+        const slotPanel = node.kind === "agent" && input && kind === "reference" && placement === "canvas";
         const linked =
           atPort.length > 0 ||
           (kind === "reference" &&
@@ -395,15 +397,31 @@ export function useNodeCardRenderer({
             style={{ "--port-y": `${socketY}px` } as React.CSSProperties}
             title={title}
             aria-label={title}
+            onFocus={() => { if (slotPanel) openInputHub(node.id, kind); }}
+            onBlur={event => {
+              if (slotPanel && !(event.relatedTarget instanceof Element && event.relatedTarget.closest(`[data-agent-slot-panel="${node.id}"]`))) scheduleCloseInputHub();
+            }}
+            onKeyDown={(event) => {
+              if (!slotPanel) return;
+              if (event.key === "Escape") { event.stopPropagation(); scheduleCloseInputHub(0); }
+              if (event.key === "ArrowRight" || event.key === "Enter" || event.key === " ") {
+                event.preventDefault(); event.stopPropagation(); openInputHub(node.id, kind);
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent-slot-panel="${node.id}"] button`)?.focus());
+              }
+            }}
             onPointerEnter={() => {
+              if (slotPanel) { openInputHub(node.id, kind); return; }
               if (connectingRef.current || isDraggingRef.current ||
                 interactionStore.getDrag() || interactionStore.getMarquee() || !lastEdge)
                 return;
               if (multi) openInputHub(node.id, kind);
               else setHoveredEdgeId(lastEdge.id);
             }}
-            onPointerLeave={() => {
-              if (multi) scheduleCloseInputHub();
+            onPointerLeave={event => {
+              if (slotPanel && event.relatedTarget instanceof Element && event.relatedTarget.closest(
+                `[data-agent-slot-panel="${node.id}"], [data-agent-slot-corridor="${node.id}"]`,
+              )) return;
+              if (slotPanel || multi) scheduleCloseInputHub();
               else if (lastEdge)
                 setHoveredEdgeId((prev) => (prev === lastEdge.id ? null : prev));
             }}
@@ -463,7 +481,8 @@ export function useNodeCardRenderer({
       ).at(-1);
       const incoming = edgeIndex.incoming.get(node.id) ?? [];
       const incomingRefs = incoming.filter(
-        (e) => e.kind === "reference" && e.target === node.id,
+        (e) => e.kind === "reference" && e.target === node.id &&
+          !!nodesById.get(e.source) && isInjectReference(nodesById.get(e.source)!, e),
       );
       const hasForkInbound = incoming.some(
         (e) => e.target === node.id && e.mode === "fork",

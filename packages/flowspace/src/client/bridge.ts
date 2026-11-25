@@ -5,6 +5,7 @@ import type { MainPanelId } from "@deepseek-ai/dsh-client-ui-layout/client";
 import { useSyncExternalStore } from "react";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import type {
+  AgentPromptPreview,
   ArchiveTeamAssetRequest,
   BindRequest,
   DataPreview,
@@ -62,6 +63,7 @@ export interface CanvasBridge {
   useValue<T>(read: (snapshot: FlowspaceSnapshot | null) => T): T;
   connect(): () => void;
   catalog(): Promise<CatalogResponse>;
+  agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview>;
   save(doc: FlowspaceDocument): Promise<FlowspaceDocument>;
   revertContainerChange(id: string): Promise<void>;
   writeVariable(request: WriteVariableRequest): Promise<void>;
@@ -254,6 +256,9 @@ export class FlowClient implements CanvasBridge {
         }
       }
     })();
+  }
+  async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview> {
+    return value(await this.ctx.remote.flowspace.agentPromptPreview(request));
   }
   async catalog(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.catalog());

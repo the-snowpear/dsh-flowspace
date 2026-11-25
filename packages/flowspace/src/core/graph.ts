@@ -1,3 +1,4 @@
+import { isInjectReference } from "./agentSlots.ts";
 import { canStartFlowNode } from "./nodes/policy.ts";
 import type {
   FlowEdge,
@@ -275,6 +276,7 @@ export function launchPlan(
           (e) =>
             e.kind === "reference" &&
             e.target === n.id &&
+            !!doc.nodes.find(source => source.id === e.source && isInjectReference(source, e)) &&
             (!e.sentVersion ||
               (!!e.currentVersion && e.sentVersion !== e.currentVersion)),
         )

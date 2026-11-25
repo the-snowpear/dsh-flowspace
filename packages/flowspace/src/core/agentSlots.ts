@@ -3,6 +3,7 @@ import type { AgentReferenceSlot, AgentSlotConnection, ManifestNodeDecl, NodeCap
 import { manifestNodeOf } from "./nodes/catalog.ts";
 import { dataMode } from "./nodes/data/descriptors.ts";
 import { isOperation } from "./nodes/operations.ts";
+import { portsOf } from "./nodes/registry.ts";
 import { extractFileNodePaths } from "./utils.ts";
 
 export type SlotDescriptor = Pick<ManifestNodeDecl, "faces"> & { capabilities?: NodeCapabilities };
@@ -69,11 +70,18 @@ export function defaultSlotForSource(source: FlowNode, options: SlotOptions = {}
 
 /** Missing slot on an old wire keeps legacy injection, except the existing operation-tool references. */
 export function effectiveReferenceSlot(
-  source: FlowNode, edge: Pick<FlowEdge, "kind" | "trigger"> & AgentSlotConnection, options: SlotOptions = {},
+  source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "trigger" | "sourcePort">> & AgentSlotConnection, options: SlotOptions = {},
 ): AgentReferenceSlot {
   if (edge.kind !== "reference") return "inject";
   if (edge.slot) return edge.slot;
-  if (options.port?.purpose) return options.port.purpose;
+  const port = options.port ?? portsOf(source).find(port => port.role === "reference" && port.direction === "out" && port.id === (edge.sourcePort ?? "out"));
+  if (port?.purpose) return port.purpose;
   if (isOperation(source.flowType)) return "tool";
   return "inject";
+}
+
+/** Disabled continuation wires retain legacy injection; other Agent slots assemble independently. */
+export function isInjectReference(source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "trigger" | "sourcePort">> & AgentSlotConnection): boolean {
+  if (edge.kind !== "reference") return edge.kind === "continuation" && edge.trigger === "off";
+  return effectiveReferenceSlot(source, edge) === "inject";
 }

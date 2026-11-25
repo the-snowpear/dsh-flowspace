@@ -1,4 +1,4 @@
-import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, ValueDataType } from "./sdk/index.ts";
+import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, SlotManifestEntry, ValueDataType } from "./sdk/index.ts";
 export type { GraphDiagnostic } from "./sdk/index.ts";
 /** Persisted canvas vocabulary. Session history remains owned by DSH. */
 export type NodeKind =
@@ -494,6 +494,8 @@ export interface FlowNode {
   /** Cached declared ports; only growth and generic bindings hydrate while a descriptor is present. */
   resolvedPorts?: PortSpec[];
   trigger?: NodeTriggerPolicy;
+  identityMode?: "append" | "persona" | "exclusive";
+  maxCheckRounds?: number;
   title: string;
   x: number;
   y: number;
@@ -898,6 +900,7 @@ export interface RunStep {
   portOutputs?: Record<string, ContextSnapshot>;
   executionApproval?: { hash: string; approved: boolean; reason: "agent-authored" | "tainted" };
   triggerValues?: JsonObject;
+  slotManifest?: SlotManifestEntry[];
   createdAt: number;
   endedAt?: number;
   endSeq?: number;
@@ -1254,6 +1257,16 @@ export interface LiveNodeState {
   effectiveCwd?: string;
   changesTurns?: SessionChangeTurn[];
 }
+export interface AgentPromptPreview {
+  nodeId: string;
+  sessionId?: string;
+  draft: boolean;
+  sections: Array<{ id: string; title: string; text: string; slot?: AgentReferenceSlot; edgeId?: string; tokens: number }>;
+  contextUpdates: number;
+  warnings: string[];
+  effectiveIdentityMode: "append" | "persona" | "exclusive";
+}
+
 export interface FlowspaceSnapshot {
   document: FlowspaceDocument;
   catalogRevision?: number;

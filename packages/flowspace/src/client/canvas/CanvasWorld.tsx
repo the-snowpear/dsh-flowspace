@@ -96,6 +96,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
     routingBoxes,
     routingBoxesById,
     activeHubLayout,
+    activeAgentSlotLayout,
     staffWires,
     staffDrag,
     staffTip,
@@ -167,7 +168,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           if (wirePointer.pointerDown(ev)) return;
           if (
             target.closest(
-              ".node, .fs-struct-card, .window-stub, .group-header, .composite, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card",
+              ".node, .fs-struct-card, .window-stub, .group-header, .composite, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-agent-slots, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card",
             )
           ) {
             return;
@@ -343,6 +344,8 @@ export function CanvasWorld(props: CanvasWorldProps) {
 
                 {/* Edge Pill Tags & Waypoints Layer */}
                 <EdgeTagsLayer
+                  activeAgentSlotLayout={activeAgentSlotLayout}
+                  edit={edit}
                   doc={doc}
                   bridge={bridge}
                   lod={lod}

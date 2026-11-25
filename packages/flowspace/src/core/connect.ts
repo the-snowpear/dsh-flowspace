@@ -1,6 +1,7 @@
 import type { FlowEdge, FlowNode } from "../types.ts";
 import { findBoardCard } from "./board.ts";
 import { isContainer } from "./containers.ts";
+import { canPlugSlot, effectiveReferenceSlot } from "./agentSlots.ts";
 import { hasStatusPort, isCustomFlowNode, nodeCapabilities } from "./nodes/policy.ts";
 import { descriptorOf, portsOf } from "./nodes/registry.ts";
 import { customTypeOf } from "./nodes/catalog.ts";
@@ -76,6 +77,10 @@ interface Connection {
   ask?: FlowEdge["ask"];
   delivery?: FlowEdge["delivery"];
   event?: FlowEdge["event"];
+  slot?: FlowEdge["slot"];
+  slotOrder?: FlowEdge["slotOrder"];
+  slotLabel?: FlowEdge["slotLabel"];
+  slotPin?: FlowEdge["slotPin"];
 }
 
 export type ConnectionResult = { ok: true; convert?: "text" } | { ok: false; reason: string };
@@ -135,6 +140,10 @@ function occupiedGrowPort(node: FlowNode, port: PortSpec, connection: Connection
 export function canConnect(connection: Connection): ConnectionResult {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
   if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
+  const hasSlotFields = connection.slot !== undefined || connection.slotOrder !== undefined ||
+    connection.slotLabel !== undefined || connection.slotPin !== undefined;
+  if (hasSlotFields && (kind !== "reference" || target.kind !== "agent"))
+    return { ok: false, reason: "flow_slot_agent_reference" };
   if (kind === "event") {
     if (!connectionPort(source, "event", "out", connection.sourcePort) ||
         !connectionPort(target, "event", "in", targetPort) ||
@@ -160,6 +169,14 @@ export function canConnect(connection: Connection): ConnectionResult {
   if (output.purpose && (kind !== "reference" || target.kind !== "agent"))
     return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
   if (!input) return { ok: false, reason: "flow_invalid_input" };
+  if (kind === "reference" && target.kind === "agent") {
+    const slot = effectiveReferenceSlot(source, connection, { port: output });
+    // A legacy unslotted reference keeps exactly the pre-slot injection contract.
+    if (connection.slot !== undefined || slot !== "inject") {
+      const placement = canPlugSlot(source, slot, { port: output, taint: source.taint });
+      if (!placement.ok) return placement;
+    }
+  }
   if (output.purpose && (connection.snapshotContent !== undefined || connection.snapshotText !== undefined))
     return { ok: false, reason: "flow_tool_snapshot" };
   if (occupiedGrowPort(source, output, connection) || occupiedGrowPort(target, input, connection))

@@ -85,6 +85,8 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
   "laneBindings",
   "lanePersona",
   "agentPreset",
+  "identityMode",
+  "maxCheckRounds",
   "planMode",
   "teamRef",
   "teamConfig",
@@ -128,6 +130,8 @@ export const FANOUT_OVERRIDE_NODE_FIELDS = [
   "laneBindings",
   "lanePersona",
   "agentPreset",
+  "identityMode",
+  "maxCheckRounds",
   "columns",
   "boardSettings",
   "selectedItems",
@@ -164,6 +168,10 @@ export const FANOUT_OVERRIDE_EDGE_FIELDS = [
   "ask",
   "delivery",
   "event",
+  "slot",
+  "slotOrder",
+  "slotLabel",
+  "slotPin",
 ] as const satisfies readonly (keyof FlowEdge)[];
 
 export function stripFields<T extends object>(target: T, fields: readonly (keyof T)[]): T {

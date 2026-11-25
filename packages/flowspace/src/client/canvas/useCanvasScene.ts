@@ -1,3 +1,4 @@
+import { effectiveReferenceSlot } from "../../core/agentSlots.ts";
 import { catalogVersion } from "../catalog.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -330,6 +331,8 @@ export function useCanvasScene({
     (edge: FlowEdge): string => {
       if (runtime.edgeDiagnostics.has(edge.id)) return "broken";
       if (edge.kind === "reference") {
+        const source = contentIndex.nodesById.get(edge.source);
+        if (source?.kind === "agent" && effectiveReferenceSlot(source, edge) === "identity") return "identity";
         return capsuleStateOf(edge, snapshot?.sourceVersions);
       }
       if (runtime.latestToken.get(edge.id)?.skip) return "skipped";

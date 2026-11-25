@@ -1,3 +1,4 @@
+import { isInjectReference } from "./agentSlots.ts";
 import type {
   ContextSnapshot,
   DataCallTrace,
@@ -694,14 +695,26 @@ export class Scheduler {
       await this.store.changed();
       for (const id of run.roots) {
         const failedStep = latestByNode.get(id);
-        const preservedSources = failedStep?.sources ?? [];
+        const target = run.graph.nodes.find(node => node.id === id);
+        const kept = (failedStep?.sources ?? []).flatMap((source, index) => {
+          if (target?.kind !== "agent") return [{ source, index }];
+          const oldEdges = prev.graph.edges.filter(edge => edge.source === source.sourceNodeId && edge.target === id);
+          const hadContinuation = oldEdges.some(edge => edge.kind === "continuation" && edge.trigger !== "off");
+          const wasReference = oldEdges.some(edge => edge.kind === "reference" || edge.kind === "continuation" && edge.trigger === "off");
+          if (!wasReference || hadContinuation) return [{ source, index }];
+          const currentSource = run.graph.nodes.find(node => node.id === source.sourceNodeId);
+          const stillInjected = currentSource && run.graph.edges.some(edge => edge.source === currentSource.id &&
+            edge.target === id && isInjectReference(currentSource, edge));
+          return stillInjected ? [{ source, index }] : [];
+        });
+        const preservedSources = kept.map(({ source }) => source);
         await this.enqueue(
           run,
           id,
           preservedSources,
           preservedSources.length > 0,
           undefined,
-          { sourcePorts: failedStep?.sourcePorts,
+          { sourcePorts: failedStep?.sourcePorts && kept.map(({ index }) => failedStep.sourcePorts![index]),
             ...(failedStep?.triggerValues ? { triggerValues: structuredClone(failedStep.triggerValues) } : {}) },
           !!failedStep,
         );
@@ -1925,7 +1938,7 @@ export class Scheduler {
           e.target === nodeId && (e.kind === "reference" || e.trigger === "off"),
       )) {
         const source = run.graph.nodes.find((n) => n.id === edge.source)!;
-        if (!source || isAgentToolReference(source, edge)) continue;
+        if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
         if (
           reuseReferences &&
           sources.some(

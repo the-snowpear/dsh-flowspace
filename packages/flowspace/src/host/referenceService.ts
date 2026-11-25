@@ -1,3 +1,4 @@
+import { isInjectReference } from "../core/agentSlots.ts";
 import { hasStaticReference, isAgentToolReference, isVariableNode } from "../core/nodes/policy.ts";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
@@ -203,7 +204,7 @@ export class ReferenceService {
         e.target === node.id && (e.kind === "reference" || e.trigger === "off"),
     )) {
       const source = state.doc.nodes.find((n) => n.id === edge.source);
-      if (!source || isAgentToolReference(source, edge)) continue;
+      if (!source || !isInjectReference(source, edge)) continue;
       const captured =
         isVariableNode(source)
           ? variables.reference(source)
@@ -434,7 +435,11 @@ export class ReferenceService {
 
         // 2. Native / embedded chat prompt: resolve frozen reference preparation & flip capsules to `"sent"` now
         if (!preparation) return message;
-        const entries = await preparation;
+        const entries = (await preparation).filter(item => {
+          const edge = state.doc.edges.find(edge => edge.id === item.edgeId && edge.target === node?.id);
+          const source = edge && state.doc.nodes.find(source => source.id === edge.source);
+          return !!edge && !!source && isInjectReference(source, edge);
+        });
         if (!entries.length) return message;
 
         const sources = entries.map((e) => e.snapshot);

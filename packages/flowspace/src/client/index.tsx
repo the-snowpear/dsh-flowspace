@@ -1,3 +1,4 @@
+import { isInjectReference } from "../core/agentSlots.ts";
 import { getLanguage, subscribeLanguage, t, tr } from "./i18n.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-api-remotes/client";
@@ -290,7 +291,8 @@ function FlowspaceComposerDock({
   const node = doc?.nodes.find((n) => n.sessionId === sessionId);
   if (!doc || !node) return null;
   const incomingRefs = doc.edges.filter(
-    (e) => e.kind === "reference" && e.target === node.id,
+    (e) => e.kind === "reference" && e.target === node.id &&
+      !!doc.nodes.find(source => source.id === e.source) && isInjectReference(doc.nodes.find(source => source.id === e.source)!, e),
   );
   if (!incomingRefs.length) return null;
 

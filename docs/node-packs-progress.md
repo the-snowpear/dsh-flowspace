@@ -42,6 +42,15 @@
 - 导演启用条款冲突已询问用户，当前保留计划的严格实现：导演编辑触发器关闭；界面真人启用可用。
 - 日志：`artifacts/step2b-gates-final.log`；最终manual重试变更已定向测试并重新构建。
 
+## Step 2c — 已验收
+
+Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓存限流、背景回合固定与只读最终提示词预览已接入。旧引用保持inject；新插槽不再重复进胶囊。
+
+- 全量463/463通过，13项原生插槽服务及原生预览一致性测试通过。
+- 真实DSH首请求含身份/背景各一次，inject只有一份source，预览不追加session event；原有38项集成通过。
+- 浏览器验证hover浮层→预览、原生段收起/画布段展开、背景改对话立即出现胶囊、单步撤销恢复；未改变节点布局。
+- 日志：`artifacts/step2c-check.log`、`step2c-verified.log`；视觉：`output/playwright/agent-slots.png`、`prompt-preview-final.png`。
+
 ## 后续阶段
 
-Step 2c、3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。

@@ -533,3 +533,45 @@
     animation: none;
   }
 }
+
+
+/* Agent slots share the reference hub's world layer without changing card geometry. */
+.fs-root .fs-agent-slots { position: absolute; z-index: 24; display: flex; flex-direction: column; overflow: hidden; padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--r-12); background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / 18%); pointer-events: auto; transform-origin: right top; }
+.fs-root .fs-agent-slots > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; }
+.fs-root .fs-agent-slots > header > div { min-width: 0; display: grid; gap: 3px; }
+.fs-root .fs-agent-slots > header strong { font-size: 12px; }
+.fs-root .fs-agent-slots > header small { color: var(--text-3); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-root .fs-agent-slot-meta { padding-bottom: 8px; color: var(--text-3); font-size: 10px; }
+.fs-root .fs-agent-slot-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.fs-root .fs-agent-slot { padding: 10px 0; border-top: 1px solid var(--border); transition: background var(--dur-fast), opacity var(--dur-fast); }
+.fs-root .fs-agent-slot-heading { display: flex; align-items: center; gap: 7px; padding: 0 4px; }
+.fs-root .fs-agent-slot-heading > .ic { width: 13px; height: 13px; color: var(--text-3); }
+.fs-root .fs-agent-slot-heading strong { font-size: 11px; font-weight: 550; }
+.fs-root .fs-agent-slot-heading small { margin-left: auto; color: var(--text-3); font-size: 10px; }
+.fs-root .fs-agent-slot.is-available { background: var(--accent-soft); }
+.fs-root .fs-agent-slot.is-drop-target { outline: 1px solid var(--accent); outline-offset: -1px; border-radius: var(--r-4); }
+.fs-root .fs-agent-slot.is-unavailable { opacity: .45; }
+.fs-root .fs-agent-slot-source { display: flex; align-items: center; gap: 3px; min-height: 30px; margin-top: 5px; padding-left: 20px; }
+.fs-root .fs-slot-source-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: var(--text-2); font-size: 11px; }
+.fs-root .fs-agent-slot-source.is-warning .fs-slot-source-title { color: var(--red); }
+.fs-root .fs-agent-slot-source .icon-button { flex-shrink: 0; width: 22px; height: 22px; min-width: 22px; }
+.fs-root .fs-slot-sort { display: flex; }
+.fs-root .fs-slot-select { max-width: 58px; padding: 3px 0; border: 0; background: transparent; color: var(--text-3); font-size: 10px; }
+.fs-root .fs-slot-warning, .fs-slot-error { color: var(--amber); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.fs-root .fs-slot-error { margin-bottom: 0; max-height: 60px; overflow: auto; }
+.fs-root .fs-edge-slot-label { color: var(--accent); font-size: 10px; }
+.fs-root .fs-agent-identity-settings, .fs-edge-slot-settings { display: grid; gap: 12px; margin-block: 16px; }
+.fs-root .fs-prompt-preview { display: grid; gap: 18px; padding: 4px 0; }
+.fs-root .fs-prompt-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; color: var(--text-3); font-size: 11px; }
+.fs-root .fs-prompt-group > h3 { font-size: 12px; margin: 0 0 8px; }
+.fs-root .fs-prompt-group details { border-top: 1px solid var(--border); padding-block: 10px; }
+.fs-root .fs-prompt-group summary { cursor: pointer; font-size: 12px; }
+.fs-root .fs-prompt-group summary small { float: right; color: var(--text-3); font-size: 10px; }
+.fs-root .fs-prompt-group pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12px/1.7 var(--font-mono); max-height: 360px; overflow: auto; }
+.fs-root .fs-prompt-source, .fs-prompt-footnote { color: var(--text-3); font-size: 10px; line-height: 1.6; }
+.fs-root .fs-prompt-warnings { padding-left: 18px; color: var(--amber); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .fs-root .fs-agent-slot { transition: none; } }
+
+.fs-root .fs-slot-source-state { color: var(--text-3); font-size: 9px; white-space: nowrap; }
+
+.fs-root .fs-agent-slot-corridor { z-index: 23; }

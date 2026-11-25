@@ -6,10 +6,11 @@ import type {
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
 import type { CatalogResponse } from 'dsh-flowspace/sdk'
-import type { ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
+import type { AgentPromptPreview, ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$666c6f777370616365 {
+    agentPromptPreview: (request: { nodeId: string; }) => Promise<RemoteResult<AgentPromptPreview>>
     answerHuman: (request: HumanAnswerRequest) => Promise<RemoteResult<void>>
     archiveRole: (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<RoleDefinition>>
     archiveTeam: (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
@@ -65,6 +66,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     writeVariable: (request: WriteVariableRequest) => Promise<RemoteResult<void>>
   }
   interface TypertRemoteMap {
+    'flowspace/agentPromptPreview': (request: { nodeId: string; }) => Promise<RemoteResult<AgentPromptPreview>>
     'flowspace/answerHuman': (request: HumanAnswerRequest) => Promise<RemoteResult<void>>
     'flowspace/archiveRole': (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<RoleDefinition>>
     'flowspace/archiveTeam': (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
@@ -125,6 +127,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 export declare const TYPERT_REMOTE: TypertRemoteInfo<{
+  readonly 'flowspace/agentPromptPreview': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, AgentPromptPreview>
   readonly 'flowspace/answerHuman': TypertRemoteMethod<{ readonly 'request': HumanAnswerRequest }, void>
   readonly 'flowspace/archiveRole': TypertRemoteMethod<{ readonly 'request': ArchiveTeamAssetRequest }, RoleDefinition>
   readonly 'flowspace/archiveTeam': TypertRemoteMethod<{ readonly 'request': ArchiveTeamAssetRequest }, TeamBlueprint>

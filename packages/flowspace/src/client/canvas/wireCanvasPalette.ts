@@ -53,6 +53,7 @@ export interface WireInk {
 }
 
 export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">): WireInk {
+  if (evState === "identity") return { color: "eventError", width: 1.5, alpha: 0.8, dash: [] };
   if (evState === "broken") return { color: "amber", width: 1.6, alpha: 0.8, dash: [4, 5] };
   if (evState === "bypassed") return { color: "violet", width: 1.6, alpha: 0.55, dash: [5, 5] };
   if (edge.kind === "event") {

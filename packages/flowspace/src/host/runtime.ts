@@ -102,7 +102,8 @@ export class DshRuntime implements RuntimeAdapter {
     private getListLimit: () => number | undefined = () => undefined,
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
     private gateOptions?: { codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
-      prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation> },
+      prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
+      attachAgent?(node: FlowNode, sessionId: string): Promise<void> },
   ) {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
@@ -113,6 +114,10 @@ export class DshRuntime implements RuntimeAdapter {
 
   hydrateContent(snapshot: ContextSnapshot) {
     return this.spills.hydrate(snapshot);
+  }
+
+  saveSlotContext(body: string, source: ContextSnapshot, sessionId: string): Promise<string> {
+    return this.spills.saveInlineContext(body, source, sessionId);
   }
 
   execute: NodeExecutor = async (node, step, signal, options) => {
@@ -235,6 +240,7 @@ export class DshRuntime implements RuntimeAdapter {
       await this.syncLiveAgentConfig(node, node.sessionId, {
         workspacePath: ws?.path,
       });
+      await this.gateOptions?.attachAgent?.(node, node.sessionId);
       return node.sessionId;
     }
 
@@ -264,6 +270,7 @@ export class DshRuntime implements RuntimeAdapter {
     });
     if (roster) await this.teams.bind(node, result.sessionId, roster);
 
+    await this.gateOptions?.attachAgent?.(node, result.sessionId);
     return result.sessionId;
   }
 

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { PromptPreview } from "./PromptPreview.tsx";
 import { isTriggerNode } from "../../core/nodes/policy.ts";
 import { TriggerPolicyFields } from "../nodes/InteractionViews.tsx";
 import { catalogVersion, flowTitle } from "../catalog.ts";
@@ -59,6 +61,7 @@ export function InspectorNodeSection({
   onForkHypothesis,
   onStopNode,
 }: InspectorNodeSectionProps) {
+      const [previewOpen, setPreviewOpen] = useState(false);
       const controlPolicy = selectedNode.canvasPolicy ?? {};
       const updateControlPolicy = (patch: Partial<NonNullable<FlowNode["canvasPolicy"]>>) => onEditNode(selectedNode.id, {
         canvasPolicy: { ...controlPolicy, ...patch },
@@ -84,6 +87,18 @@ export function InspectorNodeSection({
               {t(state)}
             </span>
           )}
+
+          {selectedNode.kind === "agent" && <section className="fs-agent-identity-settings">
+            <label className="fs-field"><span className="field-label">{t("agent_identity_mode")}</span>
+              <select className="text-field select-field" value={selectedNode.identityMode ?? "append"}
+                onChange={event => onEditNode(selectedNode.id, { identityMode: event.target.value as FlowNode["identityMode"] })}>
+                {(["append", "persona", "exclusive"] as const).map(mode => <option key={mode} value={mode}>{t("agent_identity_" + mode)}</option>)}
+              </select>
+            </label>
+            {selectedNode.identityMode === "exclusive" && <p className="fs-slot-warning" role="status">{t("agent_identity_exclusive_warning")}</p>}
+            {bridge && <button type="button" className="button-quiet" onClick={() => setPreviewOpen(true)}><Icon name="eye" />{t("agent_prompt_preview")}</button>}
+            {previewOpen && bridge && <PromptPreview node={selectedNode} bridge={bridge} onClose={() => setPreviewOpen(false)} />}
+          </section>}
 
           {selectedNode.kind === "agent" && selectedNode.canvasRole && (
             <section className={`fs-control-inspector fs-control-${selectedNode.canvasRole}`}>

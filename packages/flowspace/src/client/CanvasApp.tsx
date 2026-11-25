@@ -1180,6 +1180,7 @@ export function CanvasApp({
                   routingBoxes={scene.routingBoxes}
                   routingBoxesById={scene.routingBoxesById}
                   activeHubLayout={gestures.activeHubLayout}
+                  activeAgentSlotLayout={gestures.activeAgentSlotLayout}
                   staffWires={gestures.staffWires}
                   staffDrag={gestures.staffDrag}
                   staffTip={gestures.staffTip}

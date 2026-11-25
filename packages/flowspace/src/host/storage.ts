@@ -297,6 +297,8 @@ const node = z.object({
   configVersion: z.number().int().nonnegative().optional(),
   resolvedPorts: z.array(resolvedPortSchema).optional(),
   trigger: nodeTriggerPolicySchema.optional(),
+  identityMode: z.enum(["append", "persona", "exclusive"]).optional(),
+  maxCheckRounds: z.number().int().min(1).max(5).optional(),
   title: z.string(),
   x: z.number().finite(),
   y: z.number().finite(),
@@ -715,6 +717,8 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
   };
   for (const n of graph.nodes) {
     migrateLegacyTriggerPolicy(n);
+    if (n.kind !== "agent" && (n.identityMode !== undefined || n.maxCheckRounds !== undefined))
+      throw new Error("身份模式与收尾检查次数只能用于 Agent 节点");
     if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
       throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
     }

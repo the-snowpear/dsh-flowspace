@@ -1,3 +1,6 @@
+import { AgentSlotPanel } from "../AgentSlotPanel.tsx";
+import { effectiveReferenceSlot } from "../../../core/agentSlots.ts";
+import { slotIcons } from "../agentSlotLayout.ts";
 import { memo, useMemo, useSyncExternalStore } from "react";
 import { previewDragWire } from "./dragWires.tsx";
 import type { WireLayout } from "../ViewportCard.tsx";
@@ -28,6 +31,8 @@ type EdgeTagsLayerProps = Pick<CanvasWorldProps,
   | "wireLayouts"
   | "exchanges"
   | "activeHubLayout"
+  | "activeAgentSlotLayout"
+  | "edit"
   | "edgeVisualState"
   | "editEdge"
   | "startInputEdgeDrag"
@@ -59,6 +64,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     wireLayouts,
     exchanges,
     activeHubLayout,
+    activeAgentSlotLayout,
+    edit,
     edgeVisualState,
     editEdge,
     startInputEdgeDrag,
@@ -102,6 +109,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
         edgeTarget,
         runtime.latestToken.get(edge.id),
       );
+      const referenceSlot = edge.kind === "reference" && edgeSource && edgeTarget?.kind === "agent"
+        ? effectiveReferenceSlot(edgeSource, edge) : undefined;
       const permission = containerPermission(edgeSource, edge);
       const modeLabel =
         evState === "broken" ? t("flow_graph_disconnected") : edge.kind === "event"
@@ -114,7 +123,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                     ? "flow_delivery"
                     : edge.mode,
                 )
-              : t(edge.always ? "always" : evState);
+              : referenceSlot && referenceSlot !== "inject" ? t("agent_slot_" + referenceSlot) : t(edge.always ? "always" : evState);
       const tagTitle =
         evState === "broken" ? (runtime.edgeDiagnostics.get(edge.id)?.map(item => item.message).join("\n") ?? modeLabel) : edge.kind === "continuation"
           ? `${modeLabel} · ${t(edge.trigger === "auto" ? "automatic" : edge.trigger)}`
@@ -181,7 +190,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                       session: "clock",
                       fork: "branch",
                     }[edge.mode]
-                  : "at"
+                  : referenceSlot ? slotIcons[referenceSlot] : "at"
               }
             />
             <span className="fs-branch-edge-type">
@@ -373,6 +382,11 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
               </div>
             );
           })}
+
+        {activeAgentSlotLayout && activeAgentSlotLayout.progress > 0.01 && <AgentSlotPanel
+          layout={activeAgentSlotLayout} doc={doc} snapshot={snapshot} bridge={bridge} connecting={connecting} edit={edit}
+          open={() => openInputHub(activeAgentSlotLayout.nodeId, "reference")} close={scheduleCloseInputHub}
+          inspect={(edgeId) => { setSelection({ nodes: [], groups: [], edge: edgeId }); setInspectorOpen(true); }} />}
 
         {/* Multi-Input Hover Fan-Out Satellites ("一输入一节点" ComfyUI Deck) */}
         {activeHubLayout && activeHubLayout.progress > 0.01 && (

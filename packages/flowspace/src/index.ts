@@ -44,6 +44,10 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { nativePromptSections, estimatedTokens } from "./host/promptPreview.ts";
+import { AgentSlotService } from "./host/agentSlots.ts";
+import { isInjectReference } from "./core/agentSlots.ts";
+import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
 import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
@@ -54,6 +58,7 @@ import { HostToolBridge } from "./host/toolBridge.ts";
 import { VariableStore } from "./host/variables.ts";
 import { WorkspaceFs } from "./host/workspaceFs.ts";
 import type {
+  AgentPromptPreview,
   ArchiveTeamAssetRequest,
   BindRequest,
   DataPreview,
@@ -149,6 +154,8 @@ export class FlowspaceService extends TypertRemoteService {
   private runtime!: DshRuntime;
   private dataFileWatch!: DataFileWatch;
   private references!: ReferenceService;
+  private agentSlots!: AgentSlotService;
+  private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
   private watches!: WatchService;
@@ -251,7 +258,11 @@ export class FlowspaceService extends TypertRemoteService {
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
       { codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
-        prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options) },
+        prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
+        attachAgent: async (node, sessionId) => {
+          const agent = this.ctx.agents.get(sessionId as SessionId);
+          if (agent) await this.agentSlots.attach(node, agent);
+        } },
     );
 
     const executors = judgeExecutors(
@@ -314,6 +325,22 @@ export class FlowspaceService extends TypertRemoteService {
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
+
+    this.agentSlots = new AgentSlotService({
+      document: () => this.state.doc,
+      read: async (source, edge, target, sessionId) => {
+        const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
+        const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
+          : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
+            : await this.runtime.reference(source, edge, target);
+        return this.runtime.hydrateContent(captured);
+      },
+      spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
+      expand: (text, target, sessionId) => {
+        const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
+        return this.variables.prepare(target, text, owner?.run, owner?.step).resolvedTask;
+      },
+    });
 
     const draw = randomExecutor(this.domain.table("play_counters"));
     this.registerNodeKind(randomNode, (node, step, signal, options) =>
@@ -625,6 +652,17 @@ export class FlowspaceService extends TypertRemoteService {
     await this.teams.hydrate();
     this.documents.syncTeams();
 
+    for (const node of this.state.doc.nodes) {
+      const agent = node.sessionId && this.ctx.agents.get(node.sessionId as SessionId);
+      if (agent) await this.agentSlots.attach(node, agent);
+    }
+    this.ctx.on("agent/created", async ({ agent }) => {
+      const node = this.state.doc.nodes.find(node => node.sessionId === agent.id);
+      if (node) await this.agentSlots.attach(node, agent);
+      return undefined;
+    });
+    this.ctx.on("agent/disposed", ({ agent }) => this.agentSlots.detach(agent.id));
+
     const report = (promise: Promise<unknown>): void => {
       void promise.catch((e) => this.ctx.logger.error("FlowSpace: %s", e));
     };
@@ -636,6 +674,12 @@ export class FlowspaceService extends TypertRemoteService {
     this.ctx.on(
       "agent/pre-step",
       async (payload, next) => {
+        const node = this.state.doc.nodes.find(node => node.sessionId === payload.agent.id);
+        if (node) {
+          const manifest = await this.agentSlots.beforeStep(node, payload.agent, payload);
+          const active = this.scheduler.activeSessionStep(payload.agent.id);
+          if (active) active.step.slotManifest = manifest;
+        }
         const decision = await next();
         return this.references.onPreStep(payload.agent, decision);
       },
@@ -716,6 +760,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      this.agentSlots.dispose();
       this.references.dispose();
       this.operations.dispose();
       await this.scheduler.dispose();
@@ -733,7 +778,41 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   private publish(): void {
+    if (this.agentSlots && !this.slotSyncQueued && !this.disposed) {
+      this.slotSyncQueued = true;
+      queueMicrotask(() => {
+        this.slotSyncQueued = false;
+        if (this.disposed) return;
+        void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
+      });
+    }
     this.state.listeners.forEach((fn) => fn());
+  }
+
+  @Remote
+  async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview> {
+    const node = this.state.doc.nodes.find(node => node.id === request.nodeId && node.kind === "agent");
+    if (!node) throw new Error("Agent 节点已移除");
+    const agent = node.sessionId ? this.ctx.agents.get(node.sessionId as SessionId) : undefined;
+    const slots = await this.agentSlots.preview(node, agent);
+    const sections: AgentPromptPreview["sections"] = agent ? await nativePromptSections(agent, slots)
+      : slots.sections.map(section => ({ id: section.id, title: section.title, text: section.text,
+        slot: section.slot, edgeId: section.edgeId, tokens: section.estimatedTokens }));
+    for (const edge of this.state.doc.edges) {
+      if (edge.target !== node.id) continue;
+      const source = this.state.doc.nodes.find(source => source.id === edge.source);
+      if (!source || !isInjectReference(source, edge)) continue;
+      const captured = isVariableNode(source) ? this.variables.reference(source)
+        : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
+          : await this.runtime.reference(source, edge, node);
+      const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
+      if (edge.kind === "reference" && !edge.always && edge.sentVersion === version) continue;
+      const text = await this.runtime.contextText([captured], node.sessionId);
+      sections.push({ id: "inject:" + edge.id, title: edge.slotLabel ?? source.title, text,
+        slot: "inject", edgeId: edge.id, tokens: estimatedTokens(text) });
+    }
+    return { nodeId: node.id, ...(node.sessionId ? { sessionId: node.sessionId } : {}), draft: !agent,
+      sections, contextUpdates: slots.contextUpdates, warnings: slots.warnings, effectiveIdentityMode: slots.effectiveIdentityMode };
   }
 
   @Remote

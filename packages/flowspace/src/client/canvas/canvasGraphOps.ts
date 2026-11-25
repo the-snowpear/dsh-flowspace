@@ -1,3 +1,4 @@
+import { defaultSlotForSource } from "../../core/agentSlots.ts";
 import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
 import { groupDescendants, newEdge } from "../../core/document.ts";
@@ -34,7 +35,7 @@ export interface PayloadPeekState {
   anchor: { x: number; y: number };
 }
 
-export type WireEnds = Pick<FlowEdge, "sourcePort" | "targetPort" | "sourceItemKey">;
+export type WireEnds = Pick<FlowEdge, "sourcePort" | "targetPort" | "sourceItemKey" | "slot">;
 export type WireAnchor = WireEnds & {
   mode?: FlowEdge["mode"];
   edgeId?: string;
@@ -123,6 +124,7 @@ export function matchesWire(
     candidate.source === edge.source &&
     candidate.target === edge.target &&
     candidate.kind === edge.kind &&
+    (candidate.slot ?? "inject") === (edge.slot ?? "inject") &&
     candidate.sourceItemKey === edge.sourceItemKey &&
     (candidate.sourcePort ?? "out") === (edge.sourcePort ?? "out") &&
     (candidate.targetPort ?? "in") === (edge.targetPort ?? "in")
@@ -137,6 +139,8 @@ export function addWire(
   patch: Partial<FlowEdge> = {},
 ) {
   const edge = { ...newEdge(source.id, target.id, kind), ...patch };
+  if (kind === "reference" && target.kind === "agent" && edge.slot === undefined)
+    edge.slot = defaultSlotForSource(source, { port: connectionPort(source, kind, "out", edge.sourcePort) });
   const check = canCreateWire({ ...edge, source, target, edges: doc.edges });
   if (check.ok && !doc.edges.some((candidate) => matchesWire(candidate, edge))) {
     doc.edges.push(edge);

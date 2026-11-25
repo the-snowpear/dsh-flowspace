@@ -19,6 +19,7 @@ export interface SelectionState {
 
 export interface ConnectingSnapTarget {
   nodeIds: string[];
+  slot?: FlowEdge["slot"];
   portId?: string;
   point: { x: number; y: number; box?: Box };
   label: string;

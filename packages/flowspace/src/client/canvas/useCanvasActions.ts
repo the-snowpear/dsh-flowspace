@@ -772,7 +772,7 @@ export function useCanvasActions({
           );
           if (!targets.length) continue;
           let origin = source;
-          if (kind === "reference" && source.kind === "agent") {
+          if (kind === "reference" && source.kind === "agent" && (!ends.slot || ends.slot === "inject")) {
             const box = nodeBox(source);
             origin = {
               ...newNode(
