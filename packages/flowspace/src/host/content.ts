@@ -24,9 +24,9 @@ export class ContentSpills {
     for (const [, record] of records.entries()) this.byLocator.set(record.locator, record);
   }
 
-  private async store(value: JsonValue, source: ContextSnapshot, owner: string): Promise<FlowSpill | undefined> {
+  private async store(value: JsonValue, source: ContextSnapshot, owner: string, threshold = MAX_INLINE_CONTEXT_BYTES): Promise<FlowSpill | undefined> {
     const raw = typeof value === "string" ? value : JSON.stringify(value);
-    if (Buffer.byteLength(raw, "utf8") <= MAX_INLINE_CONTEXT_BYTES) return undefined;
+    if (Buffer.byteLength(raw, "utf8") <= threshold) return undefined;
     const encoding = typeof value === "string" ? "text" : "json";
     const key = createHash("sha256").update(JSON.stringify([owner, encoding])).update(raw).digest("hex");
     let record = this.records.get(key);
@@ -58,6 +58,14 @@ export class ContentSpills {
     const raw = await fs.readText(await fs.resolve(record.locator));
     return record.encoding === "json" ? JSON.parse(raw) as JsonValue : raw;
   }
+
+  async persistValue(value: JsonValue, owner: { nodeId: string; messageId: string }, threshold = 4096): Promise<FlowSpill> {
+    const source: ContextSnapshot = { id: owner.messageId, sourceNodeId: owner.nodeId, title: "FlowSpace message", kind: "text", text: "", capturedAt: Date.now() };
+    const spill = await this.store(value, source, "flowspace:" + owner.nodeId, threshold);
+    if (!spill) throw new Error("内容未达到落盘阈值");
+    return spill;
+  }
+  readRegistered(spill: FlowSpill): Promise<JsonValue> { return this.read(spill); }
 
   async readAuthorized(locator: string, sources: readonly ContextSnapshot[]): Promise<string> {
     const refs = sources.flatMap(source => [source.textSpill, source.content?.spill, ...(source.content?.items?.map(item => item.spill) ?? [])]);

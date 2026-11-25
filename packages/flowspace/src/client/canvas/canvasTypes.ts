@@ -15,6 +15,7 @@ export interface SelectionState {
   nodes: string[];
   groups: string[];
   edge: string | null;
+  messageLink?: string | null;
 }
 
 export interface ConnectingSnapTarget {
@@ -116,6 +117,7 @@ export interface CardActionHandlers {
   openWindow: (id: string) => void;
   openInputHub: (nodeId: string, kind: FlowEdge["kind"]) => void;
   scheduleCloseInputHub: (delay?: number) => void;
+  startMessageDrag: (event: PointerEvent, nodeId: string) => void;
   startStaffDrag: (ev: PointerEvent, from: { roleId?: string; teamId?: string }) => void;
   editBoard: (id: string, change: BoardEdit) => void;
   createBoardCompanion: (boardId: string, cardId: string, kind: "agent" | "note") => void;

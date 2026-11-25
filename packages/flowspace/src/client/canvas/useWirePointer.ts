@@ -1,3 +1,4 @@
+import { MessageWireIndex } from "./messageLinkScene.ts";
 import { useEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { canInsertFanout } from "../../core/fanout.ts";
 import { staffPath } from "../childTree.ts";
@@ -25,9 +26,10 @@ export function useWirePointer(props: CanvasWorldProps) {
   const down = useRef<{ x: number; y: number; button: number; shift: boolean; ctrl: boolean }>();
   const byId = useMemo(() => new Map(props.wireLayouts.map(wire => [wire.edge.id, wire])), [props.wireLayouts]);
   const candidates = useMemo(() => new Set(byId.keys()), [byId]);
+  const messageIndex = useMemo(() => new MessageWireIndex(props.messageWires), [props.messageWires]);
   const staffing = useMemo(() => props.staffWires.map(wire => ({ id: wire.id, points: sampleWirePath(staffPath(wire.from, wire.to)) })), [props.staffWires]);
-  const latest = useRef({ props, candidates, staffing });
-  latest.current = { props, candidates, staffing };
+  const latest = useRef({ props, candidates, staffing, messageIndex });
+  latest.current = { props, candidates, staffing, messageIndex };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useEffect(() => {
     if (props.spacePressed || props.tool === "hand" || props.connecting) {
@@ -41,11 +43,15 @@ export function useWirePointer(props: CanvasWorldProps) {
   };
   const blocked = (event: MouseEvent) => !!(event.target as Element).closest(DOM_TARGETS) ||
     latest.current.props.spacePressed || latest.current.props.tool === "hand" ||
-    !!latest.current.props.connecting || !!latest.current.props.staffDrag;
+    !!latest.current.props.connecting || !!latest.current.props.staffDrag || !!latest.current.props.messageDrag;
   const hit = (x: number, y: number) => {
     const zoom = store.getCamera().zoom;
     if (!(zoom > 0)) return null;
     return latest.current.props.wireScene.cache.hitTestEdge(world(x, y), 9 / zoom, latest.current.candidates);
+  };
+  const messageAt = (x: number, y: number) => {
+    const zoom = store.getCamera().zoom;
+    return zoom > 0 ? latest.current.messageIndex.hit(world(x, y), 9 / zoom) : undefined;
   };
   const staffAt = (x: number, y: number) => {
     const zoom = store.getCamera().zoom;
@@ -85,9 +91,10 @@ export function useWirePointer(props: CanvasWorldProps) {
       return;
     }
     const id = point.tag ?? (point.blocked ? null : hit(point.x, point.y)?.edgeId ?? null);
-    const staff = point.staff ?? (!point.blocked && !id ? staffAt(point.x, point.y) : undefined);
-    store.setHover({ edgeId: id, portKey: staff ? `staff:${staff}` : null });
-    if (vp) vp.style.cursor = !point.blocked && (id || staff) ? "pointer" : "";
+    const message = !point.blocked && !id ? messageAt(point.x, point.y) : undefined;
+    const staff = point.staff ?? (!point.blocked && !id && !message ? staffAt(point.x, point.y) : undefined);
+    store.setHover({ edgeId: id, portKey: message ? "message:" + message.link.id : staff ? `staff:${staff}` : null });
+    if (vp) vp.style.cursor = !point.blocked && (id || staff || message) ? "pointer" : "";
   };
   const cancelHover = () => {
     cancelAnimationFrame(frame.current);
@@ -106,7 +113,7 @@ export function useWirePointer(props: CanvasWorldProps) {
     cancelHover,
     pointerDown(event: PointerEvent) {
       down.current = { x: event.clientX, y: event.clientY, button: event.button, shift: event.shiftKey, ctrl: event.ctrlKey };
-      return event.button === 0 && !event.shiftKey && !event.ctrlKey && !blocked(event) && !!hit(event.clientX, event.clientY);
+      return event.button === 0 && !event.shiftKey && !event.ctrlKey && !blocked(event) && (!!hit(event.clientX, event.clientY) || !!messageAt(event.clientX, event.clientY));
     },
     pointerMove(event: PointerEvent) {
       if (event.pointerType === "touch") return;
@@ -125,14 +132,24 @@ export function useWirePointer(props: CanvasWorldProps) {
       if (!start || start.button !== 0 || start.shift || start.ctrl || event.button !== 0 || event.shiftKey || event.ctrlKey) return;
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 3) return;
       const wire = edgeAt(event);
-      if (!wire) return;
+      if (!wire) {
+        const message = !blocked(event) && messageAt(event.clientX, event.clientY);
+        if (message) { event.stopPropagation(); props.selectMessageLink(message.link.id); }
+        return;
+      }
       event.stopPropagation();
       props.setSelection({ nodes: [], groups: [], edge: wire.edge.id });
       props.setInspectorOpen(true);
     },
     doubleClick(event: MouseEvent) {
       const wire = edgeAt(event);
-      if (!wire) return false;
+      if (!wire) {
+        const message = !blocked(event) && messageAt(event.clientX, event.clientY);
+        if (!message) return false;
+        event.stopPropagation();
+        props.editMessageLink(message.link.id, { waypoints: [...(message.link.waypoints ?? []), world(event.clientX, event.clientY)] });
+        return true;
+      }
       event.stopPropagation();
       props.editEdge(wire.edge.id, { waypoints: insertWireWaypoint(wire.edge.waypoints ?? [], wire.geom, world(event.clientX, event.clientY)) });
       return true;
@@ -151,6 +168,16 @@ export function useWirePointer(props: CanvasWorldProps) {
           ...(canInsertFanout(props.doc, edge) ? [{ label: t("flow_insert_fanout"), icon: "fanout", fn: () => props.insertFanout(point, null, edge.id) }] : []),
           { label: t("deleteConnection"), icon: "trash", danger: true,
             fn: () => props.edit(doc => { doc.edges = doc.edges.filter(item => item.id !== edge.id); }) },
+        ]);
+        return true;
+      }
+      const message = !blocked(event) && !store.getDrag() && messageAt(event.clientX, event.clientY);
+      if (message) {
+        event.preventDefault(); event.stopPropagation();
+        const point = world(event.clientX, event.clientY);
+        props.openAnchoredMenu({ x: event.clientX, y: event.clientY }, [
+          { label: t("addWaypoint"), icon: "plus", fn: () => props.editMessageLink(message.link.id, { waypoints: [...(message.link.waypoints ?? []), point] }) },
+          { label: t("deleteConnection"), icon: "trash", danger: true, fn: () => props.edit(doc => { doc.messageLinks = doc.messageLinks?.filter(link => link.id !== message.link.id); }) },
         ]);
         return true;
       }

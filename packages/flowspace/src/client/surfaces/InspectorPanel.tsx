@@ -1,3 +1,5 @@
+import { InspectorMessageLinkSection } from "./InspectorMessageLinkSection.tsx";
+import type { MessageLink } from "../../sdk/index.ts";
 import type {
   FlowEdge,
   FlowNode,
@@ -26,6 +28,9 @@ export interface InspectorProps {
   selectedNode?: FlowNode;
   selectedNodes?: FlowNode[];
   selectedEdge?: FlowEdge;
+  selectedMessageLink?: MessageLink;
+  onEditMessageLink: (id: string, patch: Partial<MessageLink>) => void;
+  onSetMessagesPaused: (paused: boolean) => void;
   selectedStructureCard?: StructureInspectorItem | null;
   onClose: () => void;
   onEditNode: (id: string, changes: Partial<FlowNode>) => void;
@@ -68,6 +73,9 @@ export function InspectorPanel({
   selectedNode,
   selectedNodes,
   selectedEdge,
+  selectedMessageLink,
+  onEditMessageLink,
+  onSetMessagesPaused,
   selectedStructureCard,
   onClose,
   onEditNode,
@@ -279,6 +287,8 @@ export function InspectorPanel({
     }
 
     /* 2. Single Edge Inspector + Embedded Payload X-Ray */
+    if (selectedMessageLink) return <InspectorMessageLinkSection key={selectedMessageLink.id} doc={doc} snapshot={snapshot} bridge={bridge}
+      link={selectedMessageLink} edit={onEditMessageLink} remove={onDeleteSelection} setPaused={onSetMessagesPaused} />;
     if (selectedEdge) {
       return (
         <InspectorEdgeSection

@@ -1,3 +1,4 @@
+import { cloneMessageLinks } from "../core/nodeFields.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
@@ -126,6 +127,7 @@ export async function loadInitialHostState(
   const revision = state.doc.docRevision ?? 0;
   for (const node of state.doc.nodes) state.elementRevs.nodes.set(node.id, revision);
   for (const edge of state.doc.edges) state.elementRevs.edges.set(edge.id, revision);
+  for (const link of state.doc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link.id, revision);
 }
 
 export interface DocumentServiceDeps {
@@ -177,6 +179,7 @@ export class DocumentService {
       state.draftRevs.set(node.id, revision);
     }
     for (const edge of cleanDoc.edges) state.elementRevs.edges.set(edge.id, revision);
+    for (const link of cleanDoc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link.id, revision);
     this.lastDocJson = JSON.stringify(cleanDoc);
     this.lastTemplateJson.clear();
     for (const tpl of cleanDoc.templates ?? []) {
@@ -226,6 +229,10 @@ export class DocumentService {
       const previous = priorEdges.get(edge.id);
       if (!previous || structureFingerprint(previous) !== structureFingerprint(edge)) state.elementRevs.edges.set(edge.id, advance());
     }
+    const priorLinks = new Map((priorPersisted?.messageLinks ?? []).map(link => [link.id, link]));
+    for (const link of cleanDoc.messageLinks ?? []) if (structureFingerprint(link) !== structureFingerprint(priorLinks.get(link.id)))
+      state.elementRevs.edges.set("message:" + link.id, advance());
+    for (const id of priorLinks.keys()) if (!cleanDoc.messageLinks?.some(link => link.id === id)) { advance(); state.elementRevs.edges.delete("message:" + id); }
     if (priorPersisted && structureFingerprint(priorPersisted.settings) !== structureFingerprint(cleanDoc.settings)) {
       state.elementRevs.settings = advance();
     }
@@ -250,8 +257,8 @@ export class DocumentService {
     }
 
     for (const batch of state.directorBatches) {
-      const created = [...batch.createdNodeIds, ...batch.createdEdgeIds];
-      if (created.length && created.every((id) => !cleanDoc.nodes.some((node) => node.id === id) && !cleanDoc.edges.some((edge) => edge.id === id))) {
+      const created = [...batch.createdNodeIds, ...batch.createdEdgeIds, ...(batch.createdMessageLinkIds ?? [])];
+      if (created.length && created.every((id) => !cleanDoc.nodes.some((node) => node.id === id) && !cleanDoc.edges.some((edge) => edge.id === id) && !cleanDoc.messageLinks?.some(link => link.id === id))) {
         for (const id of created) if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
       }
     }
@@ -643,6 +650,9 @@ export class DocumentService {
         delete edge.authoredByDirectorNodeId;
         delete edge.directorRevision;
       }
+      for (const graph of request.document ? [next, ...(next.templates ?? []), ...(next.snapshots ?? [])] : template ? [template] : []) {
+        if (graph.messageLinks) graph.messageLinks = cloneMessageLinks(graph.messageLinks, new Map(graph.nodes.map(node => [node.id, node.id])));
+      }
       if (!request.enableTriggers) {
         for (const node of nodes) disableTrigger(node);
       }
@@ -721,6 +731,7 @@ export class DocumentService {
         ...state.doc,
         nodes: restoredNodes,
         edges: structuredClone(snap.edges),
+        messageLinks: structuredClone(snap.messageLinks ?? []),
         viewport: structuredClone(snap.viewport),
       });
       checkDocument(nextDoc, { mode: "load" });

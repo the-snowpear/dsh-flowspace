@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canConnect, canStreamTo, structuredInput } from "./connect.ts";
+import { canLinkMessage } from "./messages.ts";
 import { resolveEffectivePolicy, resolveVisibleNodeIds } from "./controlPolicy.ts";
 import { instantiateTemplate } from "./templates.ts";
 import { groupDescendants, newEdge, newFlowNode, newNode, uid } from "./document.ts";
@@ -20,6 +21,7 @@ import type {
   CanvasControlPolicy,
   CanvasTrustTier,
   FlowEdge,
+  MessageLink,
   FlowNode,
   FlowspaceDocument,
   JsonObject,
@@ -69,6 +71,20 @@ const edgePatch = strict({
   slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
   slotOrder: z.number().finite().optional(), slotLabel: z.string().optional(), slotPin: z.enum(["live", "turn"]).optional(),
 });
+const messageEndpoint = strict({ nodeId: z.string().min(1), portId: z.literal("message") });
+const messageDelivery = strict({ whenBusy: z.enum(["next-step", "next-turn", "hold"]), whenIdle: z.enum(["hold", "wake"]) });
+const messageLinkPatch = strict({
+  direction: z.enum(["both", "a-to-b", "b-to-a"]).optional(), enabled: z.boolean().optional(),
+  delivery: strict({ a: messageDelivery, b: messageDelivery }).optional(),
+  limits: strict({ maxHops: z.number().int().positive(), perMinute: z.number().int().positive() }).optional(), title: z.string().optional(),
+  waypoints: z.array(strict({ x: z.number().finite(), y: z.number().finite() })).optional(),
+});
+function newMessageLink(id: string, a: MessageLink["a"], b: MessageLink["b"], patch: Partial<MessageLink> = {}): MessageLink {
+  return { id, a, b, direction: "both", enabled: false,
+    delivery: { a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } },
+    limits: { maxHops: 8, perMinute: 20 }, ...structuredClone(patch) };
+}
+
 const clientId = z.string().trim().regex(/^\$.+$/, "临时 ID 必须以 $ 开头");
 
 export const documentPatchSchema = z.discriminatedUnion("op", [
@@ -78,6 +94,9 @@ export const documentPatchSchema = z.discriminatedUnion("op", [
   strict({ op: z.literal("add_edge"), clientId: clientId, source: z.string().min(1), target: z.string().min(1), kind: z.enum(["reference", "continuation", "event"]), slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), slotOrder: z.number().finite().optional(), slotLabel: z.string().optional(), slotPin: z.enum(["live", "turn"]).optional(), sourcePort: z.string().optional(), targetPort: z.string().optional(), mode: z.enum(["conclusion", "session", "fork"]).optional(), trigger: z.enum(["off", "auto", "confirm"]).optional(), maxRounds: z.number().int().positive().optional(), always: z.boolean().optional(), emitMode: z.enum(["stream", "end"]).optional(), permission: z.enum(["read", "advance", "edit"]).optional(), ask: z.boolean().optional(), delivery: z.object({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(), logic: z.object({ negate: z.boolean().optional(), fromRound: z.number().int().nonnegative().optional(), maxTimes: z.number().int().nonnegative().optional(), delayMs: z.number().int().nonnegative().optional() }).optional(), event: z.object({ mode: z.enum(["end", "change", "continuous"]), kinds: z.array(z.string()), reasons: z.array(z.string()).optional(), cooldownMs: z.number().int().nonnegative().optional(), maxTimes: z.number().int().positive().optional(), full: z.boolean().optional() }).optional(), agentReleasePolicy: z.object({ mode: z.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z.array(z.string()).optional() }).optional() }),
   strict({ op: z.literal("update_edge"), edgeId: z.string().min(1), patch: edgePatch }),
   strict({ op: z.literal("remove_edge"), edgeId: z.string().min(1) }),
+  strict({ op: z.literal("add_message_link"), clientId, a: messageEndpoint, b: messageEndpoint, ...messageLinkPatch.shape }),
+  strict({ op: z.literal("update_message_link"), messageLinkId: z.string().min(1), patch: messageLinkPatch }),
+  strict({ op: z.literal("remove_message_link"), messageLinkId: z.string().min(1) }),
   strict({ op: z.literal("instantiate_template"), templateId: z.string().min(1), groupClientId: clientId.optional(), x: z.number().finite().optional(), y: z.number().finite().optional(), title: z.string().optional() }),
   strict({ op: z.literal("move_to_group"), groupId: z.string().min(1), nodeIds: z.array(z.string().min(1)).min(1) }),
   strict({ op: z.literal("group_nodes"), groupClientId: clientId, nodeIds: z.array(z.string().min(1)).min(1), title: z.string().optional(), x: z.number().finite().optional(), y: z.number().finite().optional(), width: z.number().positive().optional(), height: z.number().positive().optional(), parentId: z.string().optional() }),
@@ -91,7 +110,7 @@ export function parseDocumentPatchOps(input: unknown): DocumentPatchOp[] {
   if (!parsed.success) throw new Error(`补丁格式无效：${z.prettifyError(parsed.error)}`);
   const ids = new Set<string>();
   for (const op of parsed.data as DocumentPatchOp[]) {
-    const client = op.op === "add_node" || op.op === "add_edge"
+    const client = op.op === "add_node" || op.op === "add_edge" || op.op === "add_message_link"
       ? op.clientId
       : op.op === "instantiate_template" || op.op === "group_nodes"
         ? op.groupClientId
@@ -166,6 +185,9 @@ export type DocumentPatchOp =
     }
   | { op: "update_edge"; edgeId: string; patch: Partial<Pick<FlowEdge, "sourcePort" | "targetPort" | "mode" | "trigger" | "maxRounds" | "always" | "emitMode" | "permission" | "ask" | "delivery" | "logic" | "event" | "agentReleasePolicy" | "slot" | "slotOrder" | "slotLabel" | "slotPin">> }
   | { op: "remove_edge"; edgeId: string }
+  | ({ op: "add_message_link"; clientId: string; a: MessageLink["a"]; b: MessageLink["b"] } & Partial<Pick<MessageLink, "direction" | "enabled" | "delivery" | "limits" | "title" | "waypoints">>)
+  | { op: "update_message_link"; messageLinkId: string; patch: Partial<Pick<MessageLink, "direction" | "enabled" | "delivery" | "limits" | "title" | "waypoints">> }
+  | { op: "remove_message_link"; messageLinkId: string }
   | { op: "instantiate_template"; templateId: string; groupClientId?: string; x?: number; y?: number; title?: string }
   | { op: "move_to_group"; groupId: string; nodeIds: string[] }
   | { op: "group_nodes"; groupClientId: string; nodeIds: string[]; title?: string; x?: number; y?: number; width?: number; height?: number; parentId?: string }
@@ -207,6 +229,11 @@ export interface ApplyDocumentPatchResult {
   createdEdgeIds: string[];
   updatedEdgeIds: string[];
   deletedEdgeIds: string[];
+  createdMessageLinkIds: string[];
+  updatedMessageLinkIds: string[];
+  deletedMessageLinkIds: string[];
+  beforeMessageLinks: MessageLink[];
+  afterMessageLinks: MessageLink[];
   beforeNodes: FlowNode[];
   beforeEdges: FlowEdge[];
   afterNodes: FlowNode[];
@@ -233,7 +260,7 @@ function markDirectorNode(node: FlowNode, options: ApplyDocumentPatchOptions, au
   }
 }
 
-function markDirectorEdge(edge: FlowEdge, options: ApplyDocumentPatchOptions, authored = true): void {
+function markDirectorEdge(edge: FlowEdge | MessageLink, options: ApplyDocumentPatchOptions, authored = true): void {
   if (authored && options.actorNodeId) edge.authoredByDirectorNodeId = options.actorNodeId;
   if (options.directorRevision !== undefined) edge.directorRevision = options.directorRevision;
 }
@@ -274,7 +301,7 @@ export function applyDocumentPatch(
   reconcileResolvedPorts(before);
   const document = structuredClone(before);
   const allocateId = options.allocateId ?? uid;
-  const ids = new Set([...document.nodes.map((node) => node.id), ...document.edges.map((edge) => edge.id)]);
+  const ids = new Set([...document.nodes.map((node) => node.id), ...document.edges.map((edge) => edge.id), ...(document.messageLinks ?? []).map(link => link.id)]);
   const idMap = new Map<string, string>();
   const reserve = (clientId: string | undefined) => {
     if (!clientId) return;
@@ -284,13 +311,13 @@ export function applyDocumentPatch(
     ids.add(id);
   };
   for (const op of ops) {
-    if (op.op === "add_node" || op.op === "add_edge") reserve(op.clientId);
+    if (op.op === "add_node" || op.op === "add_edge" || op.op === "add_message_link") reserve(op.clientId);
     if (op.op === "instantiate_template") reserve(op.groupClientId);
     if (op.op === "group_nodes") reserve(op.groupClientId);
   }
   const resolve = (value: string): string => {
     const resolved = idMap.get(value) ?? value;
-    if (!document.nodes.some((node) => node.id === resolved) && !document.edges.some((edge) => edge.id === resolved)) {
+    if (!document.nodes.some((node) => node.id === resolved) && !document.edges.some((edge) => edge.id === resolved) && !document.messageLinks?.some(link => link.id === resolved)) {
       throw new Error(`引用不存在：${value}`);
     }
     return resolved;
@@ -359,6 +386,7 @@ export function applyDocumentPatch(
       }
       document.nodes = document.nodes.filter((node) => !removed.has(node.id));
       document.edges = document.edges.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
+      if (document.messageLinks) document.messageLinks = document.messageLinks.filter(link => !removed.has(link.a.nodeId) && !removed.has(link.b.nodeId));
       continue;
     }
     if (op.op === "move_to_group") {
@@ -428,6 +456,22 @@ export function applyDocumentPatch(
       document.edges = document.edges.filter((edge) => edge.id !== id);
       continue;
     }
+    if (op.op === "add_message_link") {
+      const { op: _op, clientId: _clientId, a, b, ...patch } = op;
+      const link = newMessageLink(idMap.get(op.clientId)!, { ...a, nodeId: resolve(a.nodeId) }, { ...b, nodeId: resolve(b.nodeId) }, patch);
+      markDirectorEdge(link, options);
+      (document.messageLinks ??= []).push(link);
+      continue;
+    }
+    if (op.op === "update_message_link") {
+      const link = document.messageLinks?.find(link => link.id === resolve(op.messageLinkId));
+      if (!link) throw new Error("消息线不存在：" + op.messageLinkId);
+      Object.assign(link, structuredClone(op.patch)); markDirectorEdge(link, options, false); continue;
+    }
+    if (op.op === "remove_message_link") {
+      const id = resolve(op.messageLinkId);
+      document.messageLinks = (document.messageLinks ?? []).filter(link => link.id !== id); continue;
+    }
     if (op.op === "instantiate_template") {
       const template = document.templates?.find((item) => item.id === op.templateId);
       if (!template) throw new Error(`模板不存在：${op.templateId}`);
@@ -473,6 +517,8 @@ export function applyDocumentPatch(
   const afterEdgeIds = new Set(document.edges.map((edge) => edge.id));
   const updatedNodeIds = document.nodes.filter((node) => beforeNodeIds.has(node.id) && JSON.stringify(before.nodes.find((old) => old.id === node.id)) !== JSON.stringify(node)).map((node) => node.id);
   const updatedEdgeIds = document.edges.filter((edge) => beforeEdgeIds.has(edge.id) && JSON.stringify(before.edges.find((old) => old.id === edge.id)) !== JSON.stringify(edge)).map((edge) => edge.id);
+  const beforeMessages = new Map((before.messageLinks ?? []).map(link => [link.id, link]));
+  const afterMessages = new Map((document.messageLinks ?? []).map(link => [link.id, link]));
   const validation = validateDocument(document, { previous: before });
   return {
     document,
@@ -483,6 +529,11 @@ export function applyDocumentPatch(
     createdEdgeIds: document.edges.filter((edge) => !beforeEdgeIds.has(edge.id)).map((edge) => edge.id),
     updatedEdgeIds,
     deletedEdgeIds: before.edges.filter((edge) => !afterEdgeIds.has(edge.id)).map((edge) => edge.id),
+    createdMessageLinkIds: [...afterMessages.keys()].filter(id => !beforeMessages.has(id)),
+    updatedMessageLinkIds: [...afterMessages.keys()].filter(id => beforeMessages.has(id) && !deepEqual(beforeMessages.get(id), afterMessages.get(id))),
+    deletedMessageLinkIds: [...beforeMessages.keys()].filter(id => !afterMessages.has(id)),
+    beforeMessageLinks: before.messageLinks ?? [],
+    afterMessageLinks: document.messageLinks ?? [],
     beforeNodes: before.nodes,
     beforeEdges: before.edges,
     afterNodes: document.nodes,
@@ -496,7 +547,7 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
   const resolve = (value: string | undefined, path: string): string | undefined => {
     if (value === undefined) return undefined;
     const resolved = idMap.get(value) ?? value;
-    if (!doc.nodes.some((node) => node.id === resolved) && !doc.edges.some((edge) => edge.id === resolved)) {
+    if (!doc.nodes.some((node) => node.id === resolved) && !doc.edges.some((edge) => edge.id === resolved) && !doc.messageLinks?.some(link => link.id === resolved)) {
       errors.push(issue("error", "unknown_ref", `引用不存在：${value}`, path));
       return undefined;
     }
@@ -581,6 +632,7 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
       }
       doc.nodes = doc.nodes.filter((node) => !removed.has(node.id));
       doc.edges = doc.edges.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
+      if (doc.messageLinks) doc.messageLinks = doc.messageLinks.filter(link => !removed.has(link.a.nodeId) && !removed.has(link.b.nodeId));
       continue;
     }
     if (op.op === "move_to_group") {
@@ -677,6 +729,23 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
       const id = resolve(op.edgeId, `${path}.edgeId`);
       if (id) doc.edges = doc.edges.filter((edge) => edge.id !== id);
       continue;
+    }
+    if (op.op === "add_message_link") {
+      const a = resolve(op.a.nodeId, path + ".a.nodeId"), b = resolve(op.b.nodeId, path + ".b.nodeId");
+      if (!a || !b) continue;
+      const id = uid(); idMap.set(op.clientId, id);
+      const { op: _op, clientId: _clientId, a: _a, b: _b, ...patch } = op;
+      (doc.messageLinks ??= []).push(newMessageLink(id, { nodeId: a, portId: "message" }, { nodeId: b, portId: "message" }, patch));
+      continue;
+    }
+    if (op.op === "update_message_link") {
+      const id = resolve(op.messageLinkId, path + ".messageLinkId");
+      const link = doc.messageLinks?.find(link => link.id === id);
+      if (link) Object.assign(link, structuredClone(op.patch)); continue;
+    }
+    if (op.op === "remove_message_link") {
+      const id = resolve(op.messageLinkId, path + ".messageLinkId");
+      doc.messageLinks = (doc.messageLinks ?? []).filter(link => link.id !== id); continue;
     }
     if (op.op === "instantiate_template") {
       const template = doc.templates?.find((item) => item.id === op.templateId);
@@ -918,6 +987,18 @@ export function validateDocument(
     if (cycleEdges.some((edge) => edge.maxRounds > 10) || !doc.edges.some((edge) => component.has(edge.source) && !component.has(edge.target) && edge.kind !== "reference" && edge.trigger !== "off")) warnings.push(issue("warning", "high_risk_cycle", `流程循环可能没有安全出口`, `nodes.${[...component].join(",")}`));
   }
 
+  const messageIds = new Set<string>();
+  for (const link of doc.messageLinks ?? []) {
+    if (messageIds.has(link.id)) errors.push(issue("error", "duplicate_message_link_id", "消息线 ID 重复", "messageLinks." + link.id));
+    messageIds.add(link.id);
+    const match = canLinkMessage(doc, link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+    if (match.ok) continue;
+    const prior = options.previous?.messageLinks?.find(entry => entry.id === link.id);
+    const unchanged = prior && deepEqual(prior, link) && [link.a.nodeId, link.b.nodeId].every(id =>
+      deepEqual(doc.nodes.find(node => node.id === id), options.previous?.nodes.find(node => node.id === id)));
+    (unchanged ? warnings : errors).push(issue(unchanged ? "warning" : "error", match.reason, "消息线端点或方向无效", "messageLinks." + link.id));
+  }
+
   if (options.previous) {
     const priorNodes = new Map(options.previous.nodes.map(node => [node.id, node]));
     const priorEdges = new Map(options.previous.edges.map(edge => [edge.id, edge]));
@@ -944,14 +1025,15 @@ export function validateDocument(
       }
     }
   }
-  const validateNestedGraph = (graph: { nodes: FlowNode[]; edges: FlowEdge[] }, prefix: string,
-    previous?: { nodes: FlowNode[]; edges: FlowEdge[] }) => {
+  const validateNestedGraph = (graph: { nodes: FlowNode[]; edges: FlowEdge[]; messageLinks?: MessageLink[] }, prefix: string,
+    previous?: { nodes: FlowNode[]; edges: FlowEdge[]; messageLinks?: MessageLink[] }) => {
     const nested = validateDocument({
       version: 1,
       id: "main",
       title: "nested",
       nodes: graph.nodes,
       edges: graph.edges,
+      messageLinks: graph.messageLinks,
       viewport: { x: 0, y: 0, zoom: 1 },
       settings: doc.settings,
     }, { previous: previous && { ...doc, ...previous, templates: undefined, snapshots: undefined } });
@@ -985,6 +1067,9 @@ export interface DocumentDiffClassification {
   createdEdgeIds: string[];
   updatedEdgeIds: string[];
   deletedEdgeIds: string[];
+  createdMessageLinkIds: string[];
+  updatedMessageLinkIds: string[];
+  deletedMessageLinkIds: string[];
   requiresApproval: boolean;
 }
 
@@ -1098,6 +1183,11 @@ export function classifyDocumentDiff(
   const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
   const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && JSON.stringify(beforeEdges.get(id)) !== JSON.stringify(afterEdges.get(id)));
   const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
+  const beforeMessageLinks = new Map((beforeDoc.messageLinks ?? []).map(link => [link.id, link]));
+  const afterMessageLinks = new Map((afterDoc.messageLinks ?? []).map(link => [link.id, link]));
+  const createdMessageLinkIds = [...afterMessageLinks.keys()].filter(id => !beforeMessageLinks.has(id));
+  const updatedMessageLinkIds = [...afterMessageLinks.keys()].filter(id => beforeMessageLinks.has(id) && !deepEqual(beforeMessageLinks.get(id), afterMessageLinks.get(id)));
+  const deletedMessageLinkIds = [...beforeMessageLinks.keys()].filter(id => !afterMessageLinks.has(id));
   const owned = (node: FlowNode | undefined) => node?.authoredByDirectorNodeId === actorNode.id;
   const ownedEdge = (edge: FlowEdge | undefined) => edge?.authoredByDirectorNodeId === actorNode.id;
   const actorPolicy = resolveEffectivePolicy(actorNode, beforeDoc.settings.agentControl);
@@ -1286,6 +1376,24 @@ export function classifyDocumentDiff(
       approve("gate_bypass", "新增连线接入既有门禁下游，需要确认以避免绕过人工或执行关卡", `edges.${id}`);
     }
   }
+  for (const id of [...createdMessageLinkIds, ...updatedMessageLinkIds, ...deletedMessageLinkIds]) {
+    const before = beforeMessageLinks.get(id), after = afterMessageLinks.get(id);
+    if (before && (!scopeContains(actorNode, before.a.nodeId, beforeDoc) || !scopeContains(actorNode, before.b.nodeId, beforeDoc)) ||
+        after && (!scopeContains(actorNode, after.a.nodeId, afterDoc) || !scopeContains(actorNode, after.b.nodeId, afterDoc)))
+      hard("scope_exceeded", "消息线端点超出导演授权范围", "messageLinks." + id);
+    if (before && before.authoredByDirectorNodeId !== actorNode.id) {
+      if (phaseLimit === "add_only") hard("existing_message_link_edit_forbidden", "当前阶段不能修改已有消息线", "messageLinks." + id);
+      if (phaseLimit === "collaborate") approve("collaborate_existing_edit", "修改非导演自建消息线需要确认", "messageLinks." + id);
+    }
+    if (!after) continue;
+    if ((after.delivery.a.whenIdle === "wake" && before?.delivery.a.whenIdle !== "wake") ||
+        (after.delivery.b.whenIdle === "wake" && before?.delivery.b.whenIdle !== "wake"))
+      hard("message_wake_forbidden", "导演不能授予消息唤醒权限", "messageLinks." + id + ".delivery");
+    if (!before || after.enabled && !before.enabled || after.limits.maxHops > before.limits.maxHops ||
+        after.limits.perMinute > before.limits.perMinute || after.direction !== before.direction ||
+        after.delivery.a.whenBusy !== before.delivery.a.whenBusy || after.delivery.b.whenBusy !== before.delivery.b.whenBusy)
+      approve("message_link", "新增、启用或放宽消息线需要确认", "messageLinks." + id);
+  }
   const warnings = validateDocument(afterDoc).warnings;
   return {
     ok: hardErrors.length === 0,
@@ -1294,6 +1402,7 @@ export function classifyDocumentDiff(
     approvals,
     warnings,
     createdNodeIds, updatedNodeIds, deletedNodeIds, createdEdgeIds, updatedEdgeIds, deletedEdgeIds,
+    createdMessageLinkIds, updatedMessageLinkIds, deletedMessageLinkIds,
     requiresApproval: approvals.length > 0,
   };
 }
@@ -1355,7 +1464,10 @@ export function mergePendingDirectorBatches(
   const all = unseen;
   const baseNodes = new Map<string, FlowNode | undefined>();
   const baseEdges = new Map<string, FlowEdge | undefined>();
+  const baseLinks = new Map<string, MessageLink | undefined>();
   for (const batch of all) {
+    for (const id of batch.createdMessageLinkIds ?? []) if (!baseLinks.has(id)) baseLinks.set(id, undefined);
+    for (const link of batch.beforeMessageLinks ?? []) if (!baseLinks.has(link.id)) baseLinks.set(link.id, link);
     for (const id of batch.createdNodeIds ?? []) if (!baseNodes.has(id)) baseNodes.set(id, undefined);
     for (const id of batch.createdEdgeIds ?? []) if (!baseEdges.has(id)) baseEdges.set(id, undefined);
     for (const node of batch.beforeNodes ?? []) if (!baseNodes.has(node.id)) baseNodes.set(node.id, node);
@@ -1365,6 +1477,9 @@ export function mergePendingDirectorBatches(
   const hostEdges = new Map(host.edges.map((edge) => [edge.id, edge]));
   const localNodes = new Map(local.nodes.map((node) => [node.id, node]));
   const localEdges = new Map(local.edges.map((edge) => [edge.id, edge]));
+  const hostLinks = new Map((host.messageLinks ?? []).map(link => [link.id, link]));
+  const localLinks = new Map((local.messageLinks ?? []).map(link => [link.id, link]));
+  const touchedLinks = new Set(all.flatMap(batch => [...batch.createdMessageLinkIds ?? [], ...batch.updatedMessageLinkIds ?? [], ...batch.deletedMessageLinkIds ?? []]));
   const touchedNodes = new Set(all.flatMap((batch) => [...(batch.createdNodeIds ?? []), ...(batch.updatedNodeIds ?? []), ...(batch.deletedNodeIds ?? [])]));
   const touchedEdges = new Set(all.flatMap((batch) => [...(batch.createdEdgeIds ?? []), ...(batch.updatedEdgeIds ?? []), ...(batch.deletedEdgeIds ?? [])]));
   const statuses = (id: string, conflict: boolean) => {
@@ -1383,8 +1498,15 @@ export function mergePendingDirectorBatches(
   }
   for (const [id, node] of hostNodes) if (!localNodes.has(id) && !touchedNodes.has(id) && !baseNodes.has(id)) localNodes.set(id, node);
   for (const [id, edge] of hostEdges) if (!localEdges.has(id) && !touchedEdges.has(id) && !baseEdges.has(id)) localEdges.set(id, edge);
+  for (const id of touchedLinks) {
+    const merged = mergeElement(baseLinks.get(id) as unknown as Record<string, unknown> | undefined, localLinks.get(id) as unknown as Record<string, unknown> | undefined, hostLinks.get(id) as unknown as Record<string, unknown> | undefined);
+    statuses(id, merged.conflict);
+    if (merged.value) localLinks.set(id, merged.value as unknown as MessageLink); else localLinks.delete(id);
+  }
+  for (const [id, link] of hostLinks) if (!localLinks.has(id) && !touchedLinks.has(id) && !baseLinks.has(id)) localLinks.set(id, link);
   const nodes = [...localNodes.values()];
   const nodeIds = new Set(nodes.map((node) => node.id));
   const edges = [...localEdges.values()].filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
-  return { ...local, nodes, edges, directorRevision: host.directorRevision };
+  const messageLinks = [...localLinks.values()].filter(link => nodeIds.has(link.a.nodeId) && nodeIds.has(link.b.nodeId));
+  return { ...local, nodes, edges, ...(local.messageLinks || host.messageLinks ? { messageLinks } : {}), directorRevision: host.directorRevision };
 }

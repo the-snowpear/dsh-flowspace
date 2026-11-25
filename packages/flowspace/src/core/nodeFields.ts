@@ -1,4 +1,4 @@
-import type { FlowEdge, FlowNode, JsonObject } from "../types.ts";
+import type { FlowEdge, FlowNode, JsonObject, MessageLink } from "../types.ts";
 import { clearOperationApproval, disableTrigger, stripConnectionAccounts } from "./nodes/policy.ts";
 
 /** Ephemeral UI-only fields stripped on template capture, instantiation, snapshot and clipboard copy. */
@@ -261,4 +261,25 @@ export function remapAgentReleasePolicy(
   const allowed = edge.agentReleasePolicy?.allowedNodeIds;
   if (!allowed) return;
   edge.agentReleasePolicy!.allowedNodeIds = allowed.map((id) => ids.get(id) ?? id);
+}
+
+/** Portable message links have no grants or messages; copied endpoints always start disabled and held. */
+export function cloneMessageLinks(
+  links: readonly MessageLink[] | undefined, ids: ReadonlyMap<string, string>,
+  options: { x?: number; y?: number; allocateId?: () => string } = {},
+): MessageLink[] {
+  return (links ?? []).flatMap((link) => {
+    const a = ids.get(link.a.nodeId), b = ids.get(link.b.nodeId);
+    if (!a || !b) return [];
+    const clone = structuredClone(link);
+    clone.id = (options.allocateId ?? (() => crypto.randomUUID()))();
+    clone.a = { nodeId: a, portId: "message" };
+    clone.b = { nodeId: b, portId: "message" };
+    clone.enabled = false;
+    clone.delivery.a.whenIdle = clone.delivery.b.whenIdle = "hold";
+    delete clone.authoredByDirectorNodeId;
+    delete clone.directorRevision;
+    if (clone.waypoints) clone.waypoints = clone.waypoints.map(point => ({ ...point, x: point.x + (options.x ?? 0), y: point.y + (options.y ?? 0) }));
+    return [clone];
+  });
 }

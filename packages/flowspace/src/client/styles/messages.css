@@ -1,0 +1,40 @@
+/* Message links have their own endpoints and never alter workflow sockets. */
+.fs-root .fs-message-port { position: absolute; z-index: 8; width: 28px; height: 27px; padding: 0; display: flex; justify-content: center; align-items: flex-start; transform: translate(-50%, -7px); color: var(--teal); background: transparent; border: 0; opacity: 0; transition: opacity var(--dur-fast); }
+.fs-root .fs-message-port::before { content: ""; position: absolute; top: 0; left: 5px; width: 18px; height: 14px; border: 1.5px solid currentColor; border-radius: 5px; background: var(--surface); }
+.fs-root .fs-message-port > .ic { position: relative; top: 2px; width: 11px; height: 10px; }
+.fs-root .fs-message-port > .fs-message-port-count { position: absolute; left: 18px; top: 10px; background: var(--amber); color: var(--surface); border-radius: var(--r-full); padding: 1px 4px; font-size: 9px; }
+.fs-root .node:hover .fs-message-port, .fs-root .node:focus-within .fs-message-port, .fs-root .node.selected .fs-message-port,
+.fs-root .fs-message-port.is-linked, .fs-root .fs-message-port.is-wiring, .fs-root .fs-message-port:focus-visible { opacity: 1; }
+.fs-root .fs-message-port.is-wiring:not(.is-available):not(.is-linked) { opacity: .3; }
+.fs-root .fs-message-port.is-target::before { background: var(--teal); box-shadow: 0 0 0 4px color-mix(in oklab, var(--teal) 18%, transparent); }
+.fs-root .fs-message-port.is-target > .ic { color: var(--surface); }
+.fs-root .fs-message-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+.fs-root .fs-message-layer button { pointer-events: auto; }
+.fs-root .fs-message-drag { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.fs-root .fs-message-drag path { fill: none; stroke: var(--teal); stroke-width: 1.6; stroke-dasharray: 8 4; opacity: .7; }
+.fs-root .fs-message-drag path.is-valid { opacity: 1; stroke-width: 2.4; }
+.fs-root .fs-message-tag { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--teal); font-size: 10px; white-space: nowrap; }
+.fs-root .fs-message-tag .ic { width: 12px; height: 12px; }
+.fs-root .fs-message-tag.is-selected { border-color: var(--teal); }
+.fs-root .fs-message-tag.is-broken, .fs-root .fs-message-tag small { color: var(--amber); }
+.fs-root .fs-message-waypoint { position: absolute; width: 10px; height: 10px; padding: 0; border-radius: 3px; border: 1px solid var(--teal); background: var(--surface); transform: translate(-50%, -50%); cursor: move; }
+.fs-root .fs-message-group-port { opacity: 1; }
+.fs-root .fs-message-inspector h2 { overflow-wrap: anywhere; }
+.fs-root .fs-message-endpoint, .fs-root .fs-message-limits, .fs-root .fs-message-history { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); }
+.fs-root .fs-message-inspector h3 { font-size: 12px; margin: 0 0 12px; }
+.fs-root .fs-message-endpoint { display: grid; gap: 10px; }
+.fs-root .fs-message-history > header { display: flex; align-items: center; justify-content: space-between; }
+.fs-root .fs-message-counts, .fs-root .fs-message-entry time, .fs-root .fs-message-reason { color: var(--text-3); font-size: 10px; line-height: 1.6; }
+.fs-root .fs-message-entry { border-top: 1px solid var(--border); padding-block: 12px; }
+.fs-root .fs-message-entry > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; }
+.fs-root .fs-message-entry header strong { font-weight: 500; overflow-wrap: anywhere; }
+.fs-root .fs-message-entry header small { flex-shrink: 0; color: var(--text-3); }
+.fs-root .fs-message-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 11px/1.6 var(--font-mono); max-height: 180px; overflow: auto; margin: 8px 0; }
+@media (prefers-reduced-motion: reduce) { .fs-root .fs-message-port { transition: none; } }
+
+.fs-root .fs-message-port.is-wiring:not(.is-available):not(.is-origin) { opacity: .25; }
+.fs-root .fs-message-port.is-available::before { outline: 2px solid color-mix(in oklab, var(--teal) 28%, transparent); outline-offset: 2px; }
+.fs-root .fs-message-port-tip { position: absolute; z-index: 20; top: 24px; right: 0; display: grid; gap: 5px; min-width: 180px; max-width: 250px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-8); color: var(--text-2); background: var(--surface); text-align: left; font-size: 11px; pointer-events: none; box-shadow: 0 6px 18px var(--shadow); }
+.fs-root .fs-message-port-tip strong { color: var(--teal); font-size: 11px; }
+.fs-root .fs-message-port-tip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-root .fs-message-port-tip small { color: var(--text-3); font-size: 10px; }

@@ -1,3 +1,4 @@
+import { cloneMessageLinks } from "./nodeFields.ts";
 import type {
   BoardColumn,
   CanvasSnapshot,
@@ -1253,6 +1254,7 @@ export function captureTemplate(
     ...(group.fanout ? { fanout: remapFanout(group.fanout, slotOf) } : {}),
     nodes,
     edges,
+    ...(doc.messageLinks ? { messageLinks: cloneMessageLinks(doc.messageLinks, slotOf, { x: -group.x, y: -group.y }) } : {}),
     ports,
   };
 }
@@ -1359,6 +1361,8 @@ export function instantiateTemplate(
 
   doc.nodes.push(group, ...createdNodes);
   doc.edges.push(...createdEdges);
+  const messageLinks = cloneMessageLinks(template.messageLinks, idMap, { x, y, allocateId });
+  if (messageLinks.length) (doc.messageLinks ??= []).push(...messageLinks);
   return group;
 }
 
@@ -1537,6 +1541,7 @@ export function synchronizeTemplate(
     );
   }
 
+  if (doc.messageLinks) doc.messageLinks = doc.messageLinks.filter(link => !dropIds.has(link.a.nodeId) && !dropIds.has(link.b.nodeId));
   const mappedIds = new Set(slotToNodeId.values());
   const oldInternal = doc.edges.filter(
     (e) => mappedIds.has(e.source) && mappedIds.has(e.target),
@@ -1568,6 +1573,10 @@ export function synchronizeTemplate(
     doc.edges.push(clone);
   }
 
+  if (doc.messageLinks || template.messageLinks) {
+    const keep = (doc.messageLinks ?? []).filter(link => !(mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId)));
+    doc.messageLinks = [...keep, ...cloneMessageLinks(template.messageLinks, slotToNodeId, { x: group.x, y: group.y })];
+  }
   group.ports = remapGroupPorts(template.ports, slotToNodeId, group.ports, keepTasks);
 }
 
@@ -1621,6 +1630,7 @@ export function buildSnapshot(
       return n;
     }),
     edges: structuredClone(doc.edges),
+    ...(doc.messageLinks ? { messageLinks: structuredClone(doc.messageLinks) } : {}),
     viewport: structuredClone(doc.viewport),
     summary: {
       drafts,

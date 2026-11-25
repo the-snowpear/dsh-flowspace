@@ -326,3 +326,5 @@ pnpm exec tsx scripts/real-smoke.ts   # 使用已配置真实模型验证「并�
     Built for DeepSeek Harness <code>0.2.2-rc.3</code>
   </sub>
 </div>
+
+消息线采用独立的 `messageLinks` 文档字段与服务端消息存储。旧版插件可以打开 v1 文档，但再次保存会丢失消息线；请使用支持消息线的版本编辑。

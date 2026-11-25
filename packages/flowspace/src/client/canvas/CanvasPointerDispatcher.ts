@@ -90,6 +90,7 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
         event.stopPropagation();
         if (target.port && target.card.node) {
           const { port, card } = target;
+          if (port.kind === "message") { props.startMessageDrag(event, card.id); return true; }
           const incoming = port.direction === "in" && props.edgeIndex.incoming.get(card.id)?.filter(edge =>
             edge.kind === port.kind && (edge.targetPort ?? "in") === port.id).at(-1);
           if (incoming) props.startInputEdgeDrag(event, incoming);
@@ -120,7 +121,7 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
       frame.current = requestAnimationFrame(() => {
         frame.current = 0;
         const vp = latest.current.props.viewportRef.current;
-        if (store.getDrag() || store.getCamera().moving || latest.current.props.connecting) {
+        if (store.getDrag() || store.getCamera().moving || latest.current.props.connecting || latest.current.props.messageDrag) {
           if (vp && vp.style.cursor) vp.style.cursor = "";
           return;
         }

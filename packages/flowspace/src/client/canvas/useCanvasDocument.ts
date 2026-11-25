@@ -100,7 +100,7 @@ export function useCanvasDocument({
   );
 
   const docRef = useRef(baseDoc);
-  const graphDocument = useMemo(() => doc, [doc.nodes, doc.edges]);
+  const graphDocument = useMemo(() => doc, [doc.nodes, doc.edges, doc.messageLinks]);
   const dirty = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const savingPromise = useRef<Promise<unknown>>(Promise.resolve());

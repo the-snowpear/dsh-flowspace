@@ -1,3 +1,4 @@
+import { messagePath } from "./messageLinkScene.ts";
 import { memo, useLayoutEffect, useRef } from "react";
 import { staffPath } from "../childTree.ts";
 import { exchangeRoute } from "../geometry.ts";
@@ -75,7 +76,7 @@ function translatedGuide(guide: StageGuide, store: CanvasInteractionStore): Stro
   const shift = (end: typeof guide.from, delta: typeof a) => ({ ...end, x: end.x + delta.dx, y: end.y + delta.dy,
     box: end.box && { ...end.box, x: end.box.x + delta.dx, y: end.box.y + delta.dy } });
   const from = shift(guide.from, a), to = shift(guide.to, b);
-  const path = guide.shape === "staff" ? staffPath(from, to) : guide.shape === "line"
+  const path = guide.shape === "message" ? messagePath(from, to, guide.messageWaypoints) : guide.shape === "staff" ? staffPath(from, to) : guide.shape === "line"
     ? `M ${from.x} ${from.y} L ${to.x} ${to.y}` : routePath(from, to, { mode: "overlap" });
   return { ...stroke, entry: { path, extent: pathExtent(path) }, dx: 0, dy: 0 };
 }
@@ -197,6 +198,15 @@ class WireSurface {
           ink: { color: write ? "capUpdated" : "accent", width: 1.3, alpha: 1, dash: [], animation: write ? 4 : 5 } });
       }
     }
+    for (const guide of this.guides) {
+      if (!guide.messageId || !guide.pulseAt || now - guide.pulseAt >= 1600) continue;
+      const pulseKey = "message:" + guide.messageId + ":" + guide.pulseAt;
+      activePulseKeys.add(pulseKey);
+      let phase = this.pulsePhases.get(pulseKey);
+      if (phase === undefined) { phase = (perfNow - (now - guide.pulseAt) - this.epoch) / 1000; this.pulsePhases.set(pulseKey, phase); }
+      pulses.push({ entry: guide.pulsePath ? { path: guide.pulsePath, extent: guide.entry.extent } : guide.entry, dx: 0, dy: 0,
+        expires: guide.pulseAt + 1600, phase, ink: { color: "message", width: 2.5, alpha: 1, dash: [], animation: 5 } });
+    }
     for (const key of this.pulsePhases.keys()) if (!activePulseKeys.has(key)) this.pulsePhases.delete(key);
     const key = Number(props.lod);
     const strokes = [...this.baseStrokes.values()];
@@ -264,7 +274,7 @@ class WireSurface {
   };
 
   private hoverChanged = (hover: HoverSnapshot) => {
-    const staff = hover.portKey?.startsWith("staff:") ? hover.portKey : null;
+    const staff = hover.portKey?.startsWith("staff:") || hover.portKey?.startsWith("message:") ? hover.portKey : null;
     if (this.hoverEdge === hover.edgeId && this.hoverStaff === staff) return;
     this.hoverEdge = hover.edgeId;
     this.hoverStaff = staff;
@@ -644,7 +654,7 @@ class WireSurface {
     }
     for (const stroke of this.guideStrokes) if (this.visible(stroke, area)) this.stroke(stroke);
     if (this.hoverStaff) for (const guide of this.guides) {
-      if (this.hoverStaff !== `staff:${guide.staffId}`) continue;
+      if (this.hoverStaff !== `staff:${guide.staffId}` && this.hoverStaff !== `message:${guide.messageId}`) continue;
       const stroke = translatedGuide(guide, this.store);
       if (this.visible(stroke, area)) this.stroke({ ...stroke, ink: { ...stroke.ink, color: "team", width: 2.4, alpha: 1, dash: [] } });
     }

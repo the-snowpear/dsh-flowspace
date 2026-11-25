@@ -119,6 +119,13 @@ export class DshRuntime implements RuntimeAdapter {
     return this.spills.hydrate(snapshot);
   }
 
+  persistMessageParts(parts: import("../sdk/index.ts").MessagePart[], owner: {nodeId:string;messageId:string}) {
+    return this.spills.persistValue(parts, owner, 4096);
+  }
+  async hydrateMessageParts(spill: import("../types.ts").FlowSpill): Promise<import("../sdk/index.ts").MessagePart[]> {
+    return await this.spills.readRegistered(spill) as import("../sdk/index.ts").MessagePart[];
+  }
+
   readAuthorizedSpill(locator: string, sources: readonly ContextSnapshot[]): Promise<string> {
     return this.spills.readAuthorized(locator, sources);
   }

@@ -1,3 +1,5 @@
+import type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope } from "./sdk/index.ts";
+export type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope };
 import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, SlotManifestEntry, ValueDataType } from "./sdk/index.ts";
 export type { GraphDiagnostic } from "./sdk/index.ts";
 /** Persisted canvas vocabulary. Session history remains owned by DSH. */
@@ -192,6 +194,9 @@ export interface DirectorBatchSummary {
   createdEdgeIds: string[];
   updatedEdgeIds: string[];
   deletedEdgeIds: string[];
+  createdMessageLinkIds?: string[];
+  updatedMessageLinkIds?: string[];
+  deletedMessageLinkIds?: string[];
   elementStatuses: Record<string, DirectorElementStatus>;
 }
 
@@ -200,6 +205,8 @@ export interface DirectorBatch extends DirectorBatchSummary {
   beforeEdges: FlowEdge[];
   afterNodes: FlowNode[];
   afterEdges: FlowEdge[];
+  beforeMessageLinks?: MessageLink[];
+  afterMessageLinks?: MessageLink[];
   revertedAt?: number;
   revertedBy?: string;
 }
@@ -688,6 +695,7 @@ export interface WorkflowTemplate {
   h: number;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  messageLinks?: MessageLink[];
   ports: GroupPort[];
 }
 
@@ -697,6 +705,7 @@ export interface CanvasSnapshot {
   createdAt: number;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  messageLinks?: MessageLink[];
   viewport: { x: number; y: number; zoom: number };
   summary?: {
     drafts: number;
@@ -727,9 +736,11 @@ export interface FlowspaceDocument {
   title: string;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  messageLinks?: MessageLink[];
   viewport: { x: number; y: number; zoom: number };
   settings: { nativeChatTriggers: boolean; reducedMotion: boolean; listLimit?: number; automaticTriggers?: boolean;
     strictWebToolTaint?: boolean;
+    messagesPaused?: boolean;
     triggerGuards?: TriggerGuards; budget?: BudgetLimits; agentControl?: CanvasAgentControlSettings };
   containerRevision?: number;
   prefs?: CanvasPrefs;
@@ -1278,6 +1289,18 @@ export interface AgentPromptPreview {
   effectiveIdentityMode: "append" | "persona" | "exclusive";
 }
 
+export interface MessageLinkSummary {
+  linkId: string;
+  counts: Record<MessageState, number>;
+  recent: Array<{ id: string; seq: number; from: MessageEndpoint; to: MessageEndpoint; state: MessageState;
+    preview: string; taint?: "untrusted"; updatedAt: number }>;
+  grants?: Array<{ nodeId: string; trusted: boolean; allowWake: boolean }>;
+}
+export interface MessageHistoryRequest { linkId: string; cursor?: string; }
+export interface MessageHistoryResponse { messages: MessageEnvelope[]; nextCursor?: string; }
+export interface MessageActionRequest { id: string; }
+export interface MessageGrantRequest { linkId: string; nodeId: string; trusted?: boolean; allowWake?: boolean; }
+
 export interface FlowspaceSnapshot {
   taintedSessionIds?: string[];
   webFetchedSessionIds?: string[];
@@ -1287,6 +1310,7 @@ export interface FlowspaceSnapshot {
   runs: FlowspaceRun[];
   live: LiveNodeState[];
   nativeMessages?: NativeAgentMessage[];
+  messageSummaries?: MessageLinkSummary[];
   nativeOperations?: NativeOperation[];
   subagents?: SubagentBrief[];
   sourceVersions?: Record<string, string>;

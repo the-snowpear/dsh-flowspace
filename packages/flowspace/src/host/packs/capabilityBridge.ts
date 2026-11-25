@@ -18,6 +18,8 @@ export interface CapabilityDependencies {
   complete?(request: { system?: string; userText: string; provider?: string; model?: string }, signal: AbortSignal): Promise<JsonValue>;
   isAuthorizedSpill?(path: string): boolean;
   readFile?(path: string, signal: AbortSignal): Promise<string>;
+  messagePeers?(): Promise<JsonValue>;
+  sendMessage?(request: {to:string;parts:Array<{type:"text";text:string}>;replyTo?:string;clientMessageId?:string}): Promise<JsonValue>;
   fetchHttp?(request: { url: string; method?: string; headers?: Record<string,string>; body?: string; json?: JsonValue }, signal: AbortSignal): Promise<JsonValue>;
   writeFile?(path: string, content: string, signal: AbortSignal): Promise<JsonValue>;
 }
@@ -75,6 +77,14 @@ export function createCapabilityBridge(call: CapabilityCall, deps: CapabilityDep
       }
       if (!deps.writeFile) throw new Error("文件写入不可用");
       return deps.writeFile(locatorOrPath, z.string().parse(params.content), signal);
+    }
+    if (method === "ctx.messages.peers") {
+      if (!deps.messagePeers) throw new Error("消息端点不可用"); return deps.messagePeers();
+    }
+    if (method === "ctx.messages.send") {
+      if (!deps.sendMessage) throw new Error("消息端点不可用");
+      const request=z.object({to:z.string(),parts:z.array(z.object({type:z.literal("text"),text:z.string()})).min(1),replyTo:z.string().optional(),clientMessageId:z.string().optional()}).parse(params);
+      return deps.sendMessage(request);
     }
     if (method === "ctx.http.fetch") {
       if (!permissions.hosts?.length || !deps.fetchHttp) throw new Error("节点包未获网络权限");

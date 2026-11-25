@@ -291,3 +291,5 @@ pnpm exec tsx scripts/real-smoke.ts   # Live-model smoke test: parallel -> join 
     Built for DeepSeek Harness <code>0.2.2-rc.3</code>
   </sub>
 </div>
+
+Message links use a separate `messageLinks` document field and Host message storage. Older plugins can open v1 documents but will discard message links when saving them. Use a message-aware version to edit these documents.

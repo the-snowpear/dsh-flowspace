@@ -1,3 +1,4 @@
+import { useMessageLinks } from "./canvas/useMessageLinks.ts";
 import { PacksSurface } from "./surfaces/PacksSurface.tsx";
 import {
   useCallback,
@@ -725,6 +726,9 @@ export function CanvasApp({
     showToast,
   });
 
+  const messages = useMessageLinks({ doc, docRef, snapshot, lod, expanded: scene.keepExpandedIds, visible: scene.isNodeVisible,
+    previewHeights, viewportRef, store: interactionStore, edit, setSelection, setInspectorOpen });
+
   /* Global keyboard shortcuts & utility effects */
   useCanvasShortcuts({
     replayLocked,
@@ -893,6 +897,7 @@ export function CanvasApp({
     openInputHub: gestures.openInputHub,
     scheduleCloseInputHub: gestures.scheduleCloseInputHub,
     startStaffDrag: gestures.startStaffDrag,
+    startMessageDrag: messages.start,
     editBoard: actions.editBoard,
     createBoardCompanion: actions.createBoardCompanion,
     openBoardAgentMenu: menus.openBoardAgentMenu,
@@ -940,6 +945,7 @@ export function CanvasApp({
     onPresenceChange,
     passesNodeFilter: scene.passesNodeFilter,
     connectSession,
+    messageDrag: messages.drag,
     staffDragSession,
     modelRoutes,
     languageRevision,
@@ -1185,6 +1191,12 @@ export function CanvasApp({
                   activeHubLayout={gestures.activeHubLayout}
                   activeAgentSlotLayout={gestures.activeAgentSlotLayout}
                   staffWires={gestures.staffWires}
+                  messageWires={messages.wires}
+                  messageDrag={messages.drag}
+                  startMessageDrag={messages.start}
+                  editMessageLink={messages.update}
+                  selectMessageLink={messages.select}
+                  startMessageWaypointDrag={messages.startWaypoint}
                   staffDrag={gestures.staffDrag}
                   staffTip={gestures.staffTip}
                   staffTarget={gestures.staffTarget}
@@ -1289,6 +1301,9 @@ export function CanvasApp({
               selectedNode={selectedNode}
               selectedNodes={selectedNodesList}
               selectedEdge={selectedEdge}
+              selectedMessageLink={doc.messageLinks?.find(link => link.id === selection.messageLink)}
+              onEditMessageLink={messages.update}
+              onSetMessagesPaused={paused => edit(document => { document.settings.messagesPaused = paused; })}
               onClose={() => setInspectorOpen(false)}
               onExtendLoop={actions.extendLoop}
               onAlign={actions.alignSelection}

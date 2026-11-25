@@ -1,3 +1,4 @@
+import { messagePath } from "./messageLinkScene.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { staffPath } from "../childTree.ts";
 import { collapsedAncestor, exchangeRoute, expandedGroupBox, nodeBox, type Box } from "../geometry.ts";
@@ -15,7 +16,11 @@ export interface StageGuide {
   targetId?: string;
   from?: { x: number; y: number; box?: Box };
   to?: { x: number; y: number; box?: Box };
-  shape?: "guide" | "staff" | "line";
+  shape?: "guide" | "staff" | "line" | "message";
+  messageId?: string;
+  messageWaypoints?: { x: number; y: number }[];
+  pulseAt?: number;
+  pulsePath?: string;
   exchange?: { a: Box; b: Box; direction: "out" | "back" };
   arrow?: boolean;
   dots?: boolean;
@@ -25,12 +30,12 @@ export interface StageGuide {
 
 export type StageSceneProps = Pick<CanvasWorldProps,
   "doc" | "snapshot" | "lod" | "nodesById" | "keepExpandedIds" | "derivedStructure" |
-  "childTree" | "wireScene" | "accessoryWires" | "exchanges" | "staffWires" | "prefs"
+  "childTree" | "wireScene" | "accessoryWires" | "exchanges" | "staffWires" | "prefs" | "messageWires" | "selection"
 >;
 
 export function useStageGuides(props: StageSceneProps) {
   const { doc, snapshot, lod, nodesById, keepExpandedIds, derivedStructure, childTree,
-    wireScene: { cache }, accessoryWires, exchanges, staffWires, prefs } = props;
+    wireScene: { cache }, accessoryWires, exchanges, staffWires, prefs, messageWires, selection } = props;
   const worker = useMemo(() => new WireWorker(), []);
   const interaction = useCanvasInteractionStore();
   const [revision, refresh] = useState(0);
@@ -38,6 +43,12 @@ export function useStageGuides(props: StageSceneProps) {
   const pendingRef = useRef<{ sig: string; tasks: GuideRoute[] }>({ sig: "", tasks: [] });
   const obstacleRef = useRef<{ cache: typeof cache; rev: number; boxes: Box[] }>({ cache, rev: -1, boxes: [] });
   useEffect(() => () => worker.dispose(), [worker]);
+  useEffect(() => {
+    const next = messageWires.flatMap(wire => wire.pulseAt && Date.now() - wire.pulseAt < 1600 ? [wire.pulseAt + 1600 - Date.now()] : []);
+    if (!next.length) return;
+    const timer = setTimeout(() => refresh(value => value + 1), Math.max(...next) + 5);
+    return () => clearTimeout(timer);
+  }, [messageWires]);
   const obstacleRevision = cache.obstacleRevision;
   const guides = useMemo(() => {
     const pending: GuideRoute[] = [];
@@ -103,6 +114,19 @@ export function useStageGuides(props: StageSceneProps) {
         }
       }
     }
+    for (const wire of messageWires) {
+      const delivered = wire.link.enabled && wire.pulseAt !== undefined && Date.now() - wire.pulseAt < 1600;
+      const backwards = wire.link.direction === "b-to-a";
+      const from = backwards ? wire.to : wire.from, to = backwards ? wire.from : wire.to;
+      const waypoints = backwards ? wire.link.waypoints?.toReversed() : wire.link.waypoints;
+      const path = messagePath(from, to, waypoints);
+      items.push({ id: "message:" + wire.link.id, messageId: wire.link.id, shape: "message", from, to, messageWaypoints: waypoints,
+        sourceId: backwards ? wire.targetId : wire.sourceId, targetId: backwards ? wire.sourceId : wire.targetId,
+        entry: { path, extent: wire.extent }, arrow: wire.link.direction !== "both",
+        pulseAt: wire.pulseAt, pulsePath: wire.pulseBack ? messagePath(wire.to, wire.from, wire.link.waypoints?.toReversed()) : wire.path,
+        ink: { color: wire.broken || wire.held ? "amber" : delivered ? "accent" : "message", width: selection.messageLink === wire.link.id ? 2.5 : 1.6,
+          alpha: wire.link.enabled ? .85 : .35, dash: wire.broken ? [3, 5] : wire.link.enabled ? [8, 4] : [3, 6] } });
+    }
     for (const link of childTree.links) {
       const path = staffPath(link.from, link.to);
       items.push({ id: link.id, entry: { path, extent: pathExtent(path) }, from: link.from, to: link.to, shape: "staff", dots: true,
@@ -122,7 +146,7 @@ export function useStageGuides(props: StageSceneProps) {
     pendingRef.current = { sig, tasks: stablePending };
     return { items, pending: stablePending };
   }, [doc, snapshot?.nativeOperations, lod, nodesById, keepExpandedIds, derivedStructure, childTree,
-    cache, obstacleRevision, accessoryWires, exchanges, staffWires, prefs.wireRouting, revision, workerEnabled]);
+    cache, obstacleRevision, accessoryWires, exchanges, staffWires, messageWires, selection.messageLink, prefs.wireRouting, revision, workerEnabled]);
   useEffect(() => {
     if (!guides.pending.length) return;
     worker.start(() => setWorkerEnabled(false));

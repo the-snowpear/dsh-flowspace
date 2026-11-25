@@ -14,6 +14,7 @@ import type { TeamRuntime } from "./teamRuntime.ts";
 import type { WorkspaceFs } from "./workspaceFs.ts";
 
 export interface SessionIngestorDeps {
+  isMessageTurn?(sessionId: string, turn: number, starting: boolean): boolean;
   ctx: Context;
   state: FlowspaceHostState;
   runtime: DshRuntime;
@@ -319,7 +320,7 @@ export class SessionIngestor {
 
     if (evAny.type === "tool/call" && evAny.data) {
       const name = String(evAny.data.name ?? "");
-      report(scheduler.nativeStatus(sessionId, "tool", name, event.seq));
+      if (!this.deps.isMessageTurn?.(sessionId, Number(evAny.data.turn ?? 0), false)) report(scheduler.nativeStatus(sessionId, "tool", name, event.seq));
       if (/^(bash|pwsh|terminal_(?:exec|send))$/.test(name)) {
         const raw = evAny.data.args ?? evAny.data.arguments;
         let args: unknown = raw;
@@ -381,7 +382,7 @@ export class SessionIngestor {
       publish();
     }
 
-    if (evAny.type === "step/start" && evAny.data) {
+    if (evAny.type === "step/start" && evAny.data && !this.deps.isMessageTurn?.(sessionId, Number(evAny.data.turn ?? 0), false)) {
       const turn = Number(evAny.data.turn ?? 0);
       report(
         scheduler
@@ -397,7 +398,7 @@ export class SessionIngestor {
       const files = Array.isArray(evAny.data.files)
         ? (evAny.data.files as { path: string; description?: string }[])
         : [];
-      if (files.length) {
+      if (files.length && !this.deps.isMessageTurn?.(sessionId, turn, false)) {
         report(
           scheduler.deliverable(sessionId, turn, event.seq, event.time, files),
         );
@@ -461,7 +462,7 @@ export class SessionIngestor {
     if (event.type === "assistant/message") {
       const text = plainText(event.data.message.content);
       const usage = event.data.usage;
-      if (usage) {
+      if (usage && !this.deps.isMessageTurn?.(sessionId, event.data.turn, false)) {
         report(
           scheduler.recordTelemetry(sessionId, event.data.turn, {
             inputTokens: usage.inputTokens,
@@ -517,10 +518,11 @@ export class SessionIngestor {
 
     if (event.type === "turn/start") {
       const requestId = typeof evAny.data?.requestId === "string" ? evAny.data.requestId : undefined;
-      report(scheduler.onTurnStart(sessionId, Number(evAny.data?.turn ?? 0), requestId));
+      if (!this.deps.isMessageTurn?.(sessionId, Number(evAny.data?.turn ?? 0), true))
+        report(scheduler.onTurnStart(sessionId, Number(evAny.data?.turn ?? 0), requestId));
       state.turnOutput.delete(sessionId);
     }
-    if (event.type === "turn/end") {
+    if (event.type === "turn/end" && !this.deps.isMessageTurn?.(sessionId, event.data.turn, false)) {
       report(
         scheduler.finish(
           sessionId,

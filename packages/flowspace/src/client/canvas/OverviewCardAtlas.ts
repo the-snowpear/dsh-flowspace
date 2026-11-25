@@ -4,7 +4,7 @@ type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Surface = OffscreenCanvas | HTMLCanvasElement;
 
 export interface OverviewPort {
-  kind: "continuation" | "reference" | "event";
+  kind: "continuation" | "reference" | "event" | "message";
   direction: "in" | "out";
   id: string;
   x: number;
@@ -166,10 +166,11 @@ export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, pale
   for (const port of visual.ports) {
     if (!port.linked) continue;
     ctx.beginPath();
-    ctx.arc(port.x, port.y, 4, 0, Math.PI * 2);
+    if (port.kind === "message") ctx.roundRect(port.x - 5, port.y - 3, 10, 7, 2);
+    else ctx.arc(port.x, port.y, 4, 0, Math.PI * 2);
     ctx.fillStyle = palette.surface;
     ctx.fill();
-    ctx.strokeStyle = port.kind === "reference" ? palette.accent : ink;
+    ctx.strokeStyle = port.kind === "message" ? palette.kinds.teal : port.kind === "reference" ? palette.accent : ink;
     ctx.lineWidth = 2;
     ctx.stroke();
   }

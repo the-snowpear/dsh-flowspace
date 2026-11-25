@@ -78,6 +78,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 官方rc.3普通fork无来源/owner拦截钩子：FlowSpace拒污染来源fork，原生有继承消息身份的分叉继承污点；**原生空历史或仅system种子没有可靠来源，不能宣称其创建动作被禁止**。用户取舍问题待答复，未包装原生API。
 - 日志：`artifacts/step3c-verified.log`；最终DNS callback与容器tool名单已重新构建/定向验证。
 
+## Step 3d — 已验收
+
+独立messageLinks文档/复制/模板/导演/撤销，底边消息口与双向线/远景/分组/检查器，Host独立per-record域、授权/顺序/限流/污点/去重/恢复、DSH与沙箱适配器及原生message工具已接入。物理域名flowspace_messages遵rc.3只允许下划线约束，所有磁盘记录键采用路径安全hash。
+
+- 全量569/569及38项原生integration通过；20项消息存储含真实JSON文件后端；原生自定义来源冷启可读、撤回事件实测通过。
+- 真实Agent消息唤醒不创建run，重复ID只投一次；慢pre-step确认窗口/冷机持久inbox保waiting，消息turn遥测/产物不归awaiting工作流。
+- 浏览器拖口到卡片、方向修改、Delete/undo保线且run计数不变；证据`output/playwright/message-line.png`。
+- 日志：`artifacts/step3d-final.log`、`step3d-discard-spike.log`。
+
 ## 后续阶段
 
-Step 3d、3e、4、5、6 尚待实现与各自验收。
+Step 3e、4、5、6 尚待实现与各自验收。

@@ -875,6 +875,10 @@ export function useCanvasActions({
 
   const deleteSelection = useCallback(() => {
     edit((d) => {
+      if (selection.messageLink) {
+        d.messageLinks = d.messageLinks?.filter(link => link.id !== selection.messageLink);
+        return;
+      }
       if (selection.edge) {
         d.edges = d.edges.filter((e) => e.id !== selection.edge);
         return;

@@ -77,5 +77,7 @@ export function reconcileLaneChanges(base: FlowspaceDocument, local: FlowspaceDo
   const edges = mergeLaneElements(base.edges, local.edges, host.edges, edge =>
     endpoints.has(edge.generatedBy!) && endpoints.has(edge.source) && endpoints.has(edge.target))
     .filter(edge => endpoints.has(edge.source) && endpoints.has(edge.target));
-  return shareSnapshotValue(local, { ...local, nodes, edges });
+  const nodeIds = new Set(nodes.map(node => node.id));
+  const messageLinks = local.messageLinks?.filter(link => nodeIds.has(link.a.nodeId) && nodeIds.has(link.b.nodeId));
+  return shareSnapshotValue(local, { ...local, nodes, edges, ...(messageLinks ? { messageLinks } : {}) });
 }

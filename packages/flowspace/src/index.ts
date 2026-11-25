@@ -44,6 +44,14 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { MessageStore, flowspaceMessagesDomain } from "./host/messages/messageStore.ts";
+import { MessageService } from "./host/messages/messageService.ts";
+import { MessageAdapterRegistry } from "./host/messages/adapterRegistry.ts";
+import { DshAgentAdapter } from "./host/messages/dshAgentAdapter.ts";
+import { PackMessageAdapter } from "./host/messages/packAdapter.ts";
+import { registerMessageTools } from "./host/messages/tools.ts";
+import { executionHash } from "./host/executionGate.ts";
+import { hasSideEffects } from "./core/nodes/policy.ts";
 import { TaintGuard } from "./host/taintGuard.ts";
 import { inheritTaint, isUntrusted, wrapUntrustedData } from "./core/untrusted.ts";
 import { httpFetch } from "./host/packs/http.ts";
@@ -67,6 +75,10 @@ import { HostToolBridge } from "./host/toolBridge.ts";
 import { VariableStore } from "./host/variables.ts";
 import { WorkspaceFs } from "./host/workspaceFs.ts";
 import type {
+  MessageHistoryRequest,
+  MessageHistoryResponse,
+  MessageGrantRequest,
+  MessageActionRequest,
   AgentPromptPreview,
   ArchiveTeamAssetRequest,
   BindRequest,
@@ -172,6 +184,11 @@ export class FlowspaceService extends TypertRemoteService {
   private packTools!: PackToolService;
   private taintGuard!: TaintGuard;
   private taintedPackCalls = new Set<string>();
+  private messageDomain!: Domain<typeof flowspaceMessagesDomain>;
+  private messages!: MessageService;
+  private messageAdapters = new MessageAdapterRegistry();
+  private messageTurns = new Set<string>();
+  private messageHops = new Map<string, number>();
   private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
@@ -551,6 +568,16 @@ export class FlowspaceService extends TypertRemoteService {
       scheduler: this.scheduler,
       publish: () => this.publish(),
       schedulePersist: () => this.documents.schedulePersist(),
+      isMessageTurn: (sessionId, turn, starting) => {
+        const key = sessionId + ":" + turn;
+        if (!starting) return this.messageTurns.has(key);
+        const agent = this.ctx.agents.get(sessionId as SessionId);
+        const inputs = agent ? [...agent.inbox.nextStep, ...agent.inbox.nextTurn.slice(0, 1)] : [];
+        if (inputs.length && inputs.every(message => message.source.kind === "flowspace-message")) this.messageTurns.add(key);
+        else this.messageTurns.delete(key);
+        this.messageHops.set(sessionId, 0);
+        return this.messageTurns.has(key);
+      },
     });
 
     this.toolBridge = new HostToolBridge({
@@ -698,6 +725,8 @@ export class FlowspaceService extends TypertRemoteService {
               trace: { operation: "pack:" + pack.manifest.id, record: options?.recordCall } });
             return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
           },
+          messagePeers: async () => await this.messages.peers(nodeId) as unknown as JsonObject[],
+          sendMessage: async request => await this.messages.send({nodeId,portId:"message"},request,{hop:this.messageHops.get("call:"+callId)??0,tainted:this.taintedPackCalls.has(callId)}) as unknown as JsonObject,
           fetchHttp: async (request, signal) => {
             const response = await httpFetch(request, pack.manifest.permissions.hosts ?? [], signal);
             this.taintedPackCalls.add(callId);
@@ -732,6 +761,27 @@ export class FlowspaceService extends TypertRemoteService {
       },
     });
     await this.packs.start();
+    this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
+    this.messageAdapters.register(new DshAgentAdapter(this.ctx, id => this.state.doc.nodes.find(node => node.id === id)));
+    this.messageAdapters.register(new PackMessageAdapter(this.packs,(node,envelope)=>{ this.messageHops.set("call:"+envelope.id,envelope.hop+1); if(envelope.taint)this.taintedPackCalls.add(envelope.id); },envelope=>{this.messageHops.delete("call:"+envelope.id);this.taintedPackCalls.delete(envelope.id)}));
+    this.messages = new MessageService({
+      store: new MessageStore({ records: this.messageDomain.table("message_records"), grants: this.messageDomain.table("message_link_grants"), endpoints: this.messageDomain.table("message_endpoint_state") },
+        { spillParts: (parts, owner) => this.runtime.persistMessageParts(parts, owner), hydrateParts: spill => this.runtime.hydrateMessageParts(spill) }),
+      adapters: this.messageAdapters, document: () => this.state.doc,
+      fingerprint: node => node.kind === "flow" ? this.packs.fingerprint(node) : node.sessionId ?? node.id,
+      isSessionTainted: id => this.taintGuard.isTainted(id), markSession: (id, reason) => this.taintGuard.mark(id, reason),
+      currentHop: nodeId => { const node = this.state.doc.nodes.find(node => node.id === nodeId); return node?.sessionId ? this.messageHops.get(node.sessionId) ?? 0 : 0; },
+      deliveryPaused: node => this.state.doc.settings.messagesPaused === true || this.state.runs.some(run => run.participants.includes(node.id) && run.state === "paused"),
+      executionGate: async (node, message, { released }) => {
+        if (!hasSideEffects(node)) return { allow: true };
+        const first = node.agentAuthored && node.agentAuthoredApproved !== executionHash(node, this.packHashes.get(node.flowType ?? ""));
+        return { allow: released || !message.taint && !first, reason: message.taint ? "外部消息将进入有副作用的节点，需要确认" : "Agent 创建的节点首次接收消息需要确认" };
+      },
+      onChanged: () => this.publish(), log: error => this.ctx.logger.warn("FlowSpace messages: %s", error),
+    });
+    await this.messages.start();
+    registerMessageTools(this.ctx, { document: () => this.state.doc, service: this.messages,
+      isTainted: id => this.taintGuard.isTainted(id), hop: id => this.messageHops.get(id) ?? 0 });
 
     await this.scheduler.recover().catch((e) =>
       this.ctx.logger.warn("FlowSpace run recovery warning: %s", e),
@@ -798,6 +848,7 @@ export class FlowspaceService extends TypertRemoteService {
     );
 
     this.ctx.on("agent/inbox/claimed", ({ agent, message, turn }) => {
+      if (message.source.kind === "flowspace-message") this.messageHops.set(agent.id, Math.max(this.messageHops.get(agent.id) ?? 0, message.source.hop + 1));
       this.teams.claim(agent, turn, message.source.kind === "user");
       if (message.source.kind === "user") {
         report(
@@ -811,11 +862,14 @@ export class FlowspaceService extends TypertRemoteService {
     });
 
     this.ctx.on("agent/inbox/discarded", ({ message }) => {
+      if (message.source.kind === "flowspace-message") report(this.messages.discardedByAdapter(message.source.messageId));
       this.references.onInboxDiscarded(message.id);
     });
 
     this.ctx.on("agent/status", ({ agent, status }) => {
       this.ingestor.onAgentStatus(agent.id, status);
+      const node = this.state.doc.nodes.find(node => node.sessionId === agent.id);
+      if (node && this.messages) this.messages.endpointChanged(node.id);
     });
 
     const rawCtx = this.ctx as unknown as {
@@ -859,6 +913,7 @@ export class FlowspaceService extends TypertRemoteService {
 
     this.ctx.on("session/event", (session, event) => {
       this.ingestor.onSessionEvent(session.id, event, report, session.header);
+      if (event.type === "user/message" && event.data.source.kind === "flowspace-message") report(this.messages.confirmed(event.data.source.messageId));
     });
 
     await this.watches.recover().catch((e) =>
@@ -871,6 +926,9 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      await this.messages.dispose();
+      await this.messageAdapters.dispose();
+      await this.messageDomain.close();
       this.taintGuard.dispose();
       await this.taintGuard.flush();
       this.packTools.dispose();
@@ -900,6 +958,7 @@ export class FlowspaceService extends TypertRemoteService {
         if (this.disposed) return;
         for (const node of this.state.doc.nodes) if (node.sessionId) void this.taintGuard.bindRoot(node.sessionId).catch(error => this.ctx.logger.warn("FlowSpace family binding: %s", error));
         this.packTools?.refresh();
+        if (this.messages) void this.messages.syncLinks().catch(error => this.ctx.logger.warn("FlowSpace message links: %s", error));
         void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
     }
@@ -954,6 +1013,15 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
+  messageHistory(request: MessageHistoryRequest): Promise<MessageHistoryResponse> { return this.messages.history(request.linkId, request.cursor); }
+  @Remote
+  async setMessageGrant(request: MessageGrantRequest): Promise<void> { await this.messages.setGrant(request.linkId, request.nodeId, request); }
+  @Remote
+  async releaseMessage(request: MessageActionRequest): Promise<void> { await this.messages.release(request.id); }
+  @Remote
+  async discardMessage(request: MessageActionRequest): Promise<void> { await this.messages.discard(request.id); }
+
+  @Remote
   catalog(): CatalogResponse {
     return this.nodeCatalog.snapshot();
   }
@@ -974,6 +1042,7 @@ export class FlowspaceService extends TypertRemoteService {
     }
     return {
       document: docCopy,
+      messageSummaries: this.messages?.summaries() ?? [],
       taintedSessionIds: this.taintGuard.listTainted(),
       webFetchedSessionIds: this.taintGuard.listWebFetched(),
       catalogRevision: this.nodeCatalog.revision,

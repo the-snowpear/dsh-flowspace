@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
+import { canLinkMessage } from "../core/messages.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import { isOperation } from "../core/nodes/operations.ts";
@@ -29,6 +30,7 @@ import type {
   GraphDiagnostic,
   FlowspaceDocument,
   FlowspaceRun,
+  MessageLink,
   RoleDefinition,
   TeamBlueprint,
   VariableRecord,
@@ -482,6 +484,18 @@ const edge = z.object({
   directorRevision: z.number().int().nonnegative().optional(),
 });
 
+const messageEndpoint = z.object({ nodeId: z.string().min(1), portId: z.literal("message") });
+const messageDelivery = z.object({ whenBusy: z.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z.enum(["hold", "wake"]).default("hold") });
+export const messageLinkSchema: z.ZodType<MessageLink> = z.object({
+  id: z.string().min(1), a: messageEndpoint, b: messageEndpoint,
+  direction: z.enum(["both", "a-to-b", "b-to-a"]).default("both"), enabled: z.boolean().default(false),
+  delivery: z.object({ a: messageDelivery.default({ whenBusy: "next-step", whenIdle: "hold" }), b: messageDelivery.default({ whenBusy: "next-step", whenIdle: "hold" }) })
+    .default({ a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } }),
+  limits: z.object({ maxHops: z.number().int().positive().default(8), perMinute: z.number().int().positive().default(20) }).default({ maxHops: 8, perMinute: 20 }),
+  title: z.string().optional(), waypoints: z.array(z.object({ x: z.number().finite(), y: z.number().finite() })).optional(),
+  authoredByDirectorNodeId: z.string().optional(), directorRevision: z.number().int().nonnegative().optional(),
+});
+
 export const workflowTemplateSchema: z.ZodType<WorkflowTemplate> = z.object({
   id: z.string(),
   fanout: fanoutPairIds.optional(),
@@ -494,6 +508,7 @@ export const workflowTemplateSchema: z.ZodType<WorkflowTemplate> = z.object({
   h: z.number().positive(),
   nodes: z.array(node),
   edges: z.array(edge),
+  messageLinks: z.array(messageLinkSchema).optional(),
   ports: z.array(groupPort),
 });
 
@@ -503,6 +518,7 @@ export const canvasSnapshotSchema: z.ZodType<CanvasSnapshot> = z.object({
   createdAt: z.number(),
   nodes: z.array(node),
   edges: z.array(edge),
+  messageLinks: z.array(messageLinkSchema).optional(),
   viewport: z.object({
     x: z.number(),
     y: z.number(),
@@ -534,6 +550,7 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
   title: z.string(),
   nodes: z.array(node),
   edges: z.array(edge),
+  messageLinks: z.array(messageLinkSchema).optional(),
   viewport: z.object({
     x: z.number(),
     y: z.number(),
@@ -544,6 +561,7 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
     reducedMotion: z.boolean(),
     automaticTriggers: z.boolean().optional(),
     strictWebToolTaint: z.boolean().optional(),
+    messagesPaused: z.boolean().optional(),
     budget: budget.optional(),
     triggerGuards: z.object({
       cooldownSec: z.number().nonnegative().optional(), dailyLimit: z.number().int().positive().optional(),
@@ -590,6 +608,9 @@ const directorBatchSummary = z.object({
   createdEdgeIds: z.array(z.string()),
   updatedEdgeIds: z.array(z.string()),
   deletedEdgeIds: z.array(z.string()),
+  createdMessageLinkIds: z.array(z.string()).optional(),
+  updatedMessageLinkIds: z.array(z.string()).optional(),
+  deletedMessageLinkIds: z.array(z.string()).optional(),
   elementStatuses: z.record(z.string(), directorElementStatus),
   revertedAt: z.number().optional(),
   revertedBy: z.string().optional(),
@@ -599,6 +620,8 @@ const directorBatchSchema: z.ZodType<DirectorBatch> = directorBatchSummary.exten
   beforeEdges: z.array(edge),
   afterNodes: z.array(node),
   afterEdges: z.array(edge),
+  beforeMessageLinks: z.array(messageLinkSchema).optional(),
+  afterMessageLinks: z.array(messageLinkSchema).optional(),
 });
 const controlAuditSchema = z.object({
   id: z.string(),
@@ -697,7 +720,7 @@ export const flowspaceDomain = defineDomain({
   },
 });
 
-export type GraphShape = Pick<FlowspaceDocument, "nodes" | "edges">;
+export type GraphShape = Pick<FlowspaceDocument, "nodes" | "edges" | "messageLinks">;
 export interface GraphCheckOptions {
   mode?: "load" | "edit";
   previous?: GraphShape;
@@ -826,6 +849,18 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
     }
     report({ edgeId: edge.id, code: result.reason, message: tFor("zh", result.reason) }, undefined, edge);
   }
+  if (graph.messageLinks) {
+    graph.messageLinks = graph.messageLinks.filter(link => nodes.has(link.a.nodeId) && nodes.has(link.b.nodeId));
+    if (new Set(graph.messageLinks.map(link => link.id)).size !== graph.messageLinks.length) throw new Error("消息线身份重复");
+    const previousLinks = new Map(options.previous?.messageLinks?.map(link => [link.id, link]));
+    for (const link of graph.messageLinks) {
+      const result = canLinkMessage(graph, link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+      if (result.ok) continue;
+      const unchanged = deepEqual(link, previousLinks.get(link.id)) && !changedNodes.has(link.a.nodeId) && !changedNodes.has(link.b.nodeId);
+      if (options.mode === "edit" && (!options.previous || !unchanged)) throw new Error("消息线无效：" + result.reason);
+      diagnostics.push({ messageLinkId: link.id, code: result.reason, message: "消息线已断开：" + result.reason });
+    }
+  }
   return diagnostics;
 }
 
@@ -834,6 +869,7 @@ export function assertGraphRunnable(graph: GraphShape, participantIds: readonly 
   const participants = new Set(participantIds);
   const edges = new Map(graph.edges.map(edge => [edge.id, edge]));
   const problems = checkGraph(structuredClone(graph), { mode: "load" }).filter(problem => {
+    if (problem.messageLinkId) return false;
     if (problem.nodeId && participants.has(problem.nodeId)) return true;
     const edge = problem.edgeId && edges.get(problem.edgeId);
     return !!edge && (participants.has(edge.source) || participants.has(edge.target));

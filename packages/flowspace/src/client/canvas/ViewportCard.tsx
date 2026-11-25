@@ -371,6 +371,11 @@ export const ViewportCard = memo(
     }
     if (before.snapshot === after.snapshot) return true;
     const node = after.node;
+    if (before.snapshot?.messageSummaries !== after.snapshot?.messageSummaries) {
+      const ids = new Set(after.snapshot?.document.messageLinks?.filter(link => link.a.nodeId === node.id || link.b.nodeId === node.id).map(link => link.id));
+      if (ids.size && [...ids].some(id => before.snapshot?.messageSummaries?.find(summary => summary.linkId === id) !==
+          after.snapshot?.messageSummaries?.find(summary => summary.linkId === id))) return false;
+    }
     if (node.flowType === "flowspace/variable") {
       return before.snapshot?.variables === after.snapshot?.variables;
     }

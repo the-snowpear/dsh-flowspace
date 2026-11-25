@@ -1,3 +1,5 @@
+import { messagePortOf, messagePortPoint } from "../../core/messages.ts";
+import type { MessageLink } from "../../sdk/index.ts";
 import { catalogVersion, flowTitle } from "../catalog.ts";
 import { runtimeIndex } from "../sceneModel.ts";
 import type { FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
@@ -23,7 +25,7 @@ export interface OverviewCard {
   kind: "node" | "structure" | "child";
 }
 
-export function overviewPorts(node: FlowNode, box: Box, edges: CanvasWorldProps["edgeIndex"]): OverviewPort[] {
+export function overviewPorts(node: FlowNode, box: Box, edges: CanvasWorldProps["edgeIndex"], messages: readonly MessageLink[] = []): OverviewPort[] {
   const ports: OverviewPort[] = [];
   for (const kind of ["continuation", "reference", "event"] as const) {
     for (const direction of ["in", "out"] as const) {
@@ -37,6 +39,11 @@ export function overviewPorts(node: FlowNode, box: Box, edges: CanvasWorldProps[
           y: status ? 0 : portY(node, kind, !!box.compact, id, 0, box.h, direction) });
       }
     }
+  }
+  if (messagePortOf(node)) {
+    const point = messagePortPoint(box);
+    ports.push({ kind: "message", direction: "out", id: "message", x: point.x - box.x, y: point.y - box.y,
+      linked: messages.some(link => link.a.nodeId === node.id || link.b.nodeId === node.id) });
   }
   return ports;
 }
@@ -77,7 +84,7 @@ export function overviewGroupBox(
 }
 
 export function buildOverviewScene(props: Pick<CanvasWorldProps,
-  "sceneNodes" | "cardBoxes" | "snapshot" | "edgeIndex" | "derivedStructure" | "childTree" | "keepExpandedIds">) {
+  "sceneNodes" | "cardBoxes" | "snapshot" | "edgeIndex" | "derivedStructure" | "childTree" | "keepExpandedIds"> & Partial<Pick<CanvasWorldProps, "doc">>) {
   const cards = new Map<string, OverviewCard>();
   const index = new BoxIndex<string>();
   const add = (card: OverviewCard) => { cards.set(card.id, card); index.set(card.id, card.box); };
@@ -91,7 +98,7 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
       title: n.title, detail: `${n.kind === "flow" ? flowTitle(n.flowType) : t(`nodeKind_${n.kind}`)} · ${t(needsRepair ? "flow_graph_repair" : status || "draft")}`,
       icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, participation: n.participation,
       accent: presentationFocus || n.canvasRole === "director" ? "violet" : n.canvasRole === "operator" ? "teal" : undefined,
-      width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex),
+      width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex, props.doc?.messageLinks),
     } });
   }
   for (const card of props.derivedStructure.cards) {

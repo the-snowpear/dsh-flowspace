@@ -1,8 +1,8 @@
-import type { DirectorBatch, DirectorBatchSummary, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
+import type { DirectorBatch, DirectorBatchSummary, MessageLink, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
 import { mergePendingDirectorBatches } from "../core/documentPatch.ts";
 import { shareSnapshotValue } from "./sceneModel.ts";
 
-function revisionOf(element: FlowNode | FlowEdge): number {
+function revisionOf(element: FlowNode | FlowEdge | MessageLink): number {
   return element.directorRevision ?? 0;
 }
 
@@ -30,11 +30,12 @@ export function receiveDirectorBatches(
       ...host,
       nodes: host.nodes.filter((node) => revisionOf(node) <= through || !node.directorRevision),
       edges: host.edges.filter((edge) => revisionOf(edge) <= through || !edge.directorRevision),
+      ...(host.messageLinks ? { messageLinks: host.messageLinks.filter(link => revisionOf(link) <= through || !link.directorRevision) } : {}),
       directorRevision: through,
     };
     const mergeBatches = turnBatches.map((batch) => (batch as DirectorBatch).beforeNodes
       ? batch
-      : { ...batch, beforeNodes: options.base?.nodes ?? [], beforeEdges: options.base?.edges ?? [] });
+      : { ...batch, beforeNodes: options.base?.nodes ?? [], beforeEdges: options.base?.edges ?? [], beforeMessageLinks: options.base?.messageLinks ?? [] });
     document = mergePendingDirectorBatches(document, throughHost, mergeBatches);
     // Keep the variable referenced so grouping remains explicit for callers debugging a mixed turn.
     void turnKey;
@@ -45,6 +46,7 @@ export function receiveDirectorBatches(
       ...document,
       nodes: options.preserveLocal ? document.nodes : host.nodes,
       edges: options.preserveLocal ? document.edges : host.edges,
+      ...(document.messageLinks || host.messageLinks ? { messageLinks: options.preserveLocal ? document.messageLinks : host.messageLinks } : {}),
       directorRevision: revision,
     });
   }

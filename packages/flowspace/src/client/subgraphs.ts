@@ -1,12 +1,13 @@
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import type {
   FlowEdge,
+  MessageLink,
   FlowNode,
   FlowspaceDocument,
   GroupPort,
 } from "../types.ts";
 import { groupDescendants, uid } from "../core/document.ts";
-import { remapAgentReleasePolicy, remapCanvasPolicyScope, remapNodeAgentPolicy, stripEdgeForPortableTemplate, stripForFreshInstance } from "../core/nodeFields.ts";
+import { cloneMessageLinks, remapAgentReleasePolicy, remapCanvasPolicyScope, remapNodeAgentPolicy, stripEdgeForPortableTemplate, stripForFreshInstance } from "../core/nodeFields.ts";
 import { bounds, expandedGroupBox, groupBox, nodeBox, type Box } from "./geometry.ts";
 import { authoredPairHeight, remapLaneNode } from "./laneIds.ts";
 
@@ -29,6 +30,7 @@ export interface SubgraphClipboard {
   internalEdges: FlowEdge[];
   incomingRefEdges: FlowEdge[];
   pairBoundaryEdges?: FlowEdge[];
+  messageLinks?: MessageLink[];
 }
 
 export interface SubgraphPasteResult {
@@ -37,6 +39,7 @@ export interface SubgraphPasteResult {
   createdNodeIds: string[];
   createdGroupIds: string[];
   createdEdgeIds: string[];
+  createdMessageLinkIds?: string[];
 }
 
 const GRID = 12;
@@ -190,6 +193,7 @@ export function serializeSubgraphClipboard(
     nodes,
     internalEdges,
     incomingRefEdges,
+    ...(doc.messageLinks ? { messageLinks: cloneMessageLinks(doc.messageLinks, new Map([...inside].map(id => [id, id]))) } : {}),
     ...(pairBoundaryEdges.length ? { pairBoundaryEdges } : {}),
   };
 }
@@ -339,6 +343,8 @@ export function pasteSubgraphClipboard(
   const copiedIds = new Set(idMap.values());
   doc.nodes.push(...createdNodes);
   doc.edges.push(...createdEdges);
+  const messageLinks = cloneMessageLinks(clipboard.messageLinks, idMap, { x: dx, y: dy });
+  if (messageLinks.length) (doc.messageLinks ??= []).push(...messageLinks);
   reconcileResolvedPorts(doc);
 
   /* Expand any existing parent group whose duplicated members shifted down/right */
@@ -366,6 +372,7 @@ export function pasteSubgraphClipboard(
       .filter((n) => n.kind === "group" && (!n.parentId || !copiedIds.has(n.parentId)))
       .map((n) => n.id),
     createdEdgeIds: createdEdges.map((e) => e.id),
+    ...(messageLinks.length ? { createdMessageLinkIds: messageLinks.map(link => link.id) } : {}),
   };
 }
 

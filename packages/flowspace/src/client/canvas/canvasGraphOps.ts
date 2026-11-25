@@ -166,6 +166,7 @@ export function removeCanvasNodes(doc: FlowspaceDocument, selected: string[]) {
   doc.edges = doc.edges.filter(
     (edge) => !ids.has(edge.source) && !ids.has(edge.target),
   );
+  if (doc.messageLinks) doc.messageLinks = doc.messageLinks.filter(link => !ids.has(link.a.nodeId) && !ids.has(link.b.nodeId));
 }
 
 export function linkWireDrop(

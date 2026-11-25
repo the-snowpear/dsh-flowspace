@@ -1,3 +1,4 @@
+export { messagePortPoint } from "../core/messages.ts";
 import type { FlowNode, FlowspaceDocument, GroupPort } from "../types.ts";
 import { inferGroupPorts as coreInferGroupPorts } from "../core/geometry.ts";
 import { getLanguage, type Locale } from "./i18n.ts";

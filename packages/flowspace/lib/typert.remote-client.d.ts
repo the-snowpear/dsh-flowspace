@@ -6,7 +6,7 @@ import type {
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
 import type { CatalogResponse } from 'dsh-flowspace/sdk'
-import type { AgentPromptPreview, ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
+import type { AgentPromptPreview, ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$666c6f777370616365 {
@@ -19,6 +19,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     catalog: () => Promise<RemoteResult<CatalogResponse>>
     command: (request: RunCommand) => Promise<RemoteResult<void>>
     debugStep: (request: DebugStepRequest) => Promise<RemoteResult<void>>
+    discardMessage: (request: MessageActionRequest) => Promise<RemoteResult<void>>
     dismissPresentation: () => Promise<RemoteResult<void>>
     display: (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     draft: (request: DraftRequest) => Promise<RemoteResult<void>>
@@ -36,6 +37,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     listModelRoutes: () => Promise<RemoteResult<TeamModelRoute[]>>
     listRoles: () => Promise<RemoteResult<RoleDefinition[]>>
     listTeams: () => Promise<RemoteResult<TeamBlueprint[]>>
+    messageHistory: (request: MessageHistoryRequest) => Promise<RemoteResult<MessageHistoryResponse>>
     openSessionTerminal: (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief>>
     plan: (request: StartRequest) => Promise<RemoteResult<LaunchPlan>>
     previewData: (request: DataPreviewRequest, signal?: AbortSignal) => Promise<RemoteResult<DataPreview>>
@@ -43,6 +45,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     readTerminalScreen: (request: TerminalScreenReadRequest) => Promise<RemoteResult<TerminalScreenSnapshot>>
     readWorkspaceFile: (request: FilePreviewRequest) => Promise<RemoteResult<WorkspaceFilePreview>>
     release: (request: ReleaseRequest) => Promise<RemoteResult<void>>
+    releaseMessage: (request: MessageActionRequest) => Promise<RemoteResult<void>>
     reloadPacks: () => Promise<RemoteResult<CatalogResponse>>
     remindEmission: (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     rerunFailed: (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
@@ -59,6 +62,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     sessions: () => Promise<RemoteResult<SessionBrief[]>>
     sessionTerminals: (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief[]>>
     setDirectorFocus: (request: { nodeId: string; focus: import('./types.ts').DirectorFocus; }) => Promise<RemoteResult<void>>
+    setMessageGrant: (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     setPackDevMode: (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     setPackEnabled: (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
     snapshot: () => Promise<RemoteResult<FlowspaceSnapshot>>
@@ -79,6 +83,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/catalog': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/command': (request: RunCommand) => Promise<RemoteResult<void>>
     'flowspace/debugStep': (request: DebugStepRequest) => Promise<RemoteResult<void>>
+    'flowspace/discardMessage': (request: MessageActionRequest) => Promise<RemoteResult<void>>
     'flowspace/dismissPresentation': () => Promise<RemoteResult<void>>
     'flowspace/display': (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     'flowspace/draft': (request: DraftRequest) => Promise<RemoteResult<void>>
@@ -96,6 +101,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/listModelRoutes': () => Promise<RemoteResult<TeamModelRoute[]>>
     'flowspace/listRoles': () => Promise<RemoteResult<RoleDefinition[]>>
     'flowspace/listTeams': () => Promise<RemoteResult<TeamBlueprint[]>>
+    'flowspace/messageHistory': (request: MessageHistoryRequest) => Promise<RemoteResult<MessageHistoryResponse>>
     'flowspace/openSessionTerminal': (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief>>
     'flowspace/plan': (request: StartRequest) => Promise<RemoteResult<LaunchPlan>>
     'flowspace/previewData': (request: DataPreviewRequest, signal?: AbortSignal) => Promise<RemoteResult<DataPreview>>
@@ -103,6 +109,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/readTerminalScreen': (request: TerminalScreenReadRequest) => Promise<RemoteResult<TerminalScreenSnapshot>>
     'flowspace/readWorkspaceFile': (request: FilePreviewRequest) => Promise<RemoteResult<WorkspaceFilePreview>>
     'flowspace/release': (request: ReleaseRequest) => Promise<RemoteResult<void>>
+    'flowspace/releaseMessage': (request: MessageActionRequest) => Promise<RemoteResult<void>>
     'flowspace/reloadPacks': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/remindEmission': (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     'flowspace/rerunFailed': (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
@@ -119,6 +126,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/sessions': () => Promise<RemoteResult<SessionBrief[]>>
     'flowspace/sessionTerminals': (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief[]>>
     'flowspace/setDirectorFocus': (request: { nodeId: string; focus: import('./types.ts').DirectorFocus; }) => Promise<RemoteResult<void>>
+    'flowspace/setMessageGrant': (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     'flowspace/setPackDevMode': (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/setPackEnabled': (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/snapshot': () => Promise<RemoteResult<FlowspaceSnapshot>>
@@ -144,6 +152,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/catalog': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/command': TypertRemoteMethod<{ readonly 'request': RunCommand }, void>
   readonly 'flowspace/debugStep': TypertRemoteMethod<{ readonly 'request': DebugStepRequest }, void>
+  readonly 'flowspace/discardMessage': TypertRemoteMethod<{ readonly 'request': MessageActionRequest }, void>
   readonly 'flowspace/dismissPresentation': TypertRemoteMethod<{  }, void>
   readonly 'flowspace/display': TypertRemoteMethod<{ readonly 'request': SourceRequest }, FlowNode>
   readonly 'flowspace/draft': TypertRemoteMethod<{ readonly 'request': DraftRequest }, void>
@@ -161,6 +170,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/listModelRoutes': TypertRemoteMethod<{  }, TeamModelRoute[]>
   readonly 'flowspace/listRoles': TypertRemoteMethod<{  }, RoleDefinition[]>
   readonly 'flowspace/listTeams': TypertRemoteMethod<{  }, TeamBlueprint[]>
+  readonly 'flowspace/messageHistory': TypertRemoteMethod<{ readonly 'request': MessageHistoryRequest }, MessageHistoryResponse>
   readonly 'flowspace/openSessionTerminal': TypertRemoteMethod<{ readonly 'request': SessionTerminalsRequest }, SessionTerminalBrief>
   readonly 'flowspace/plan': TypertRemoteMethod<{ readonly 'request': StartRequest }, LaunchPlan>
   readonly 'flowspace/previewData': TypertRemoteMethod<{ readonly 'request': DataPreviewRequest }, DataPreview>
@@ -168,6 +178,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/readTerminalScreen': TypertRemoteMethod<{ readonly 'request': TerminalScreenReadRequest }, TerminalScreenSnapshot>
   readonly 'flowspace/readWorkspaceFile': TypertRemoteMethod<{ readonly 'request': FilePreviewRequest }, WorkspaceFilePreview>
   readonly 'flowspace/release': TypertRemoteMethod<{ readonly 'request': ReleaseRequest }, void>
+  readonly 'flowspace/releaseMessage': TypertRemoteMethod<{ readonly 'request': MessageActionRequest }, void>
   readonly 'flowspace/reloadPacks': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/remindEmission': TypertRemoteMethod<{ readonly 'request': RemindEmissionRequest }, void>
   readonly 'flowspace/rerunFailed': TypertRemoteMethod<{ readonly 'request': RerunFailedRequest }, FlowspaceRun>
@@ -184,6 +195,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/sessions': TypertRemoteMethod<{  }, SessionBrief[]>
   readonly 'flowspace/sessionTerminals': TypertRemoteMethod<{ readonly 'request': SessionTerminalsRequest }, SessionTerminalBrief[]>
   readonly 'flowspace/setDirectorFocus': TypertRemoteMethod<{ readonly 'request': { nodeId: string; focus: import('./types.ts').DirectorFocus; } }, void>
+  readonly 'flowspace/setMessageGrant': TypertRemoteMethod<{ readonly 'request': MessageGrantRequest }, void>
   readonly 'flowspace/setPackDevMode': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode: boolean; } }, void>
   readonly 'flowspace/setPackEnabled': TypertRemoteMethod<{ readonly 'request': { packId: string; enabled: boolean; } }, void>
   readonly 'flowspace/snapshot': TypertRemoteMethod<{  }, FlowspaceSnapshot>

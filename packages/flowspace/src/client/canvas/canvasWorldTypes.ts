@@ -1,3 +1,6 @@
+import type { MessageLink } from "../../sdk/index.ts";
+import type { MessageWireLayout } from "./messageLinkScene.ts";
+import type { MessageDragState } from "./useMessageLinks.ts";
 import type { AgentSlotLayout } from "./agentSlotLayout.ts";
 import type { Dispatch, MutableRefObject, PointerEvent, RefObject, SetStateAction } from "react";
 import type { ContainerChange, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, GroupPort, NodeKind, SessionBrief, StartRequest, WorkflowTemplate } from "../../types.ts";
@@ -111,6 +114,12 @@ export interface CanvasWorldProps {
   activeAgentSlotLayout: AgentSlotLayout | null;
   staffWires: StaffWire[];
   staffDrag: StaffDragState | null;
+  messageWires: MessageWireLayout[];
+  messageDrag: MessageDragState | null;
+  startMessageDrag: (event: PointerEvent, nodeId: string) => void;
+  editMessageLink: (id: string, patch: Partial<MessageLink>) => void;
+  selectMessageLink: (id: string) => void;
+  startMessageWaypointDrag: (event: PointerEvent, wire: MessageWireLayout, index: number) => void;
   staffTip: { x: number; y: number } | null;
   staffTarget: string | undefined;
 

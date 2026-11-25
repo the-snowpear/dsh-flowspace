@@ -1,3 +1,6 @@
+import { MessagePortButton } from "./MessagePortButton.tsx";
+import { messagePortOf } from "../../core/messages.ts";
+import type { MessageDragState } from "./useMessageLinks.ts";
 import { isInjectReference } from "../../core/agentSlots.ts";
 import { labelOf } from "../nodes/FlowShell.tsx";
 import {
@@ -87,6 +90,7 @@ export interface UseNodeCardRendererOptions {
   onPresenceChange: (sessionId: string, mounted: boolean) => void;
   passesNodeFilter: (node: FlowNode | undefined) => boolean;
   connectSession: ConnectSession | null;
+  messageDrag: MessageDragState | null;
   staffDragSession: { roleId?: string; teamId?: string } | null;
   modelRoutes: TeamModelRoute[];
   languageRevision: number;
@@ -127,6 +131,7 @@ export function useNodeCardRenderer({
   onPresenceChange,
   passesNodeFilter,
   connectSession,
+  messageDrag,
   staffDragSession,
   modelRoutes,
   languageRevision,
@@ -171,6 +176,7 @@ export function useNodeCardRenderer({
         openInputHub,
         scheduleCloseInputHub,
         startStaffDrag,
+        startMessageDrag,
       } = cardActions;
 
       const diagnostics = runtime.nodeDiagnostics.get(node.id);
@@ -1123,6 +1129,8 @@ export function useNodeCardRenderer({
                 )}
               </>
             )}
+          {placement === "canvas" && messagePortOf(node) && <MessagePortButton node={node} box={box} doc={doc}
+            snapshot={snapshot} drag={messageDrag} start={startMessageDrag} />}
           {placement === "canvas" && node.kind === "agent" && renderStaffPort()}
           {placement === "canvas" && node.kind === "role" && renderStaffSocket()}
 
@@ -1163,6 +1171,8 @@ export function useNodeCardRenderer({
       activeWorkspaceCwd,
       passesNodeFilter,
       connectSession,
+      messageDrag,
+      doc.messageLinks,
       languageRevision,
       openTeam,
       staffDragSession,

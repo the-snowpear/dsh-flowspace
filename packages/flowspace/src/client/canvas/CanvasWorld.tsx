@@ -1,3 +1,4 @@
+import { MessageLinksLayer } from "./MessageLinksLayer.tsx";
 import { useMemo, useRef } from "react";
 import { toWorld } from "../geometry.ts";
 import { WelcomeStudio } from "../SurfaceViews.tsx";
@@ -16,7 +17,7 @@ import { CanvasHudLayer, MarqueeOverlay } from "./layers/CanvasHudLayer.tsx";
 export function CanvasWorld(props: CanvasWorldProps) {
   const overviewScene = useMemo(() => buildOverviewScene(props), [
     props.sceneNodes, props.cardBoxes, props.snapshot, props.edgeIndex,
-    props.derivedStructure, props.childTree, props.keepExpandedIds, props.languageRevision,
+    props.derivedStructure, props.childTree, props.keepExpandedIds, props.languageRevision, props.doc.messageLinks,
   ]);
   const wirePointer = useCanvasPointerDispatcher(props, overviewScene);
   const groupBackgroundRef = useRef<HTMLCanvasElement>(null);
@@ -93,6 +94,12 @@ export function CanvasWorld(props: CanvasWorldProps) {
     wireLayouts,
     accessoryWires,
     exchanges,
+    messageWires,
+    messageDrag,
+    startMessageDrag,
+    editMessageLink,
+    selectMessageLink,
+    startMessageWaypointDrag,
     routingBoxes,
     routingBoxesById,
     activeHubLayout,
@@ -168,7 +175,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           if (wirePointer.pointerDown(ev)) return;
           if (
             target.closest(
-              ".node, .fs-struct-card, .window-stub, .group-header, .composite, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-agent-slots, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card",
+              ".node, .fs-struct-card, .window-stub, .group-header, .composite, .edge-tag, .exchange-tag, .fs-message-tag, .fs-message-waypoint, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-agent-slots, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card",
             )
           ) {
             return;
@@ -242,7 +249,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           doc={doc} snapshot={snapshot} lod={lod} nodesById={nodesById}
           keepExpandedIds={keepExpandedIds} derivedStructure={derivedStructure}
           childTree={childTree} wireScene={wireScene} accessoryWires={accessoryWires}
-          exchanges={exchanges} staffWires={staffWires} prefs={prefs}
+          exchanges={exchanges} staffWires={staffWires} prefs={prefs} messageWires={messageWires}
           wireLayouts={wireLayouts} vpSize={vpSize} displayedTheme={displayedTheme}
           reducedMotion={reducedMotion} routeName={routeName} selection={selection}
           connecting={connecting} routingBoxes={routingBoxes} routingBoxesById={routingBoxesById}
@@ -342,6 +349,8 @@ export function CanvasWorld(props: CanvasWorldProps) {
                   openTeam={openTeam}
                 />
 
+                <MessageLinksLayer wires={messageWires} drag={messageDrag} selection={selection} viewport={wireViewport}
+                  nodesById={nodesById} select={selectMessageLink} start={startMessageDrag} startWaypoint={startMessageWaypointDrag} />
                 {/* Edge Pill Tags & Waypoints Layer */}
                 <EdgeTagsLayer
                   activeAgentSlotLayout={activeAgentSlotLayout}
@@ -389,6 +398,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           snapshot={snapshot} edgeIndex={edgeIndex} selectNode={selectNode} toggleNodeForm={toggleNodeForm}
           launchScope={launchScope} stopNode={stopNode} openNodeContextMenu={openNodeContextMenu}
           startInputEdgeDrag={startInputEdgeDrag} startPortDrag={startPortDrag}
+          messageDrag={messageDrag} startMessageDrag={startMessageDrag} doc={doc}
         />
         <OverviewFocusProxy
           lod={lod} selection={selection} nodesById={nodesById} keepExpandedIds={keepExpandedIds}

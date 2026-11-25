@@ -352,7 +352,8 @@ export class DirectorService {
       ...(section === "overview" || section === "all" ? { groups: nodes.filter((node) => node.kind === "group").map((node) => nodeSummary(node)) } : {}),
       ...(section === "nodes" || section === "all" ? { nodes: nodes.map((node) => nodeSummary(node, true)) } : {}),
       ...(section === "overview" ? { nodes: nodes.map((node) => nodeSummary(node)) } : {}),
-      ...(section === "edges" || section === "all" ? { edges: edges.map((edge) => structuredClone(edge)) } : {}),
+      ...(section === "edges" || section === "all" ? { edges: edges.map((edge) => structuredClone(edge)),
+        messageLinks: (doc.messageLinks ?? []).filter(link => nodes.some(node => node.id === link.a.nodeId) && nodes.some(node => node.id === link.b.nodeId)).map(link => structuredClone(link)) } : {}),
       ...(section === "templates" || section === "all" ? { templates: structuredClone(doc.templates ?? []) } : {}),
       ...(section === "node_catalog" || section === "all" ? { catalog: compactCatalog(args.flowTypes) } : {}),
     };
@@ -526,6 +527,8 @@ export class DirectorService {
     const approvalTargets = new Set(diff.approvals.map((approval) => approval.path ?? ""));
     const touchedNodeIds = this.collectTouchedNodeIds(args.ops, preview);
     const touchedEdgeIds = this.collectTouchedEdgeIds(args.ops, preview);
+    const touchedMessageLinkIds = new Set([...preview.updatedMessageLinkIds, ...preview.deletedMessageLinkIds]);
+    const messageBase = new Map(preview.beforeMessageLinks.map(link => [link.id, structuredClone(link)]));
     const layoutRevs = new Set<string>();
     const draftRevs = new Set<string>();
     for (const op of args.ops as Array<Record<string, unknown>>) {
@@ -546,6 +549,7 @@ export class DirectorService {
       const currentRevision = current.docRevision ?? 0;
       if (expected > currentRevision) throw new Error("导演修订号已过期，请先重新读取画布");
       for (const id of touchedNodeIds) if ((this.deps.state.elementRevs.nodes.get(id) ?? 0) > expected) throw new Error(`节点 ${id} 已被修改，请先重新读取画布`);
+      for (const id of touchedMessageLinkIds) if ((this.deps.state.elementRevs.edges.get("message:" + id) ?? 0) > expected || !this.sameValue(messageBase.get(id), this.deps.state.doc.messageLinks?.find(link => link.id === id))) throw new Error("消息线已被修改，请先重新读取画布");
       for (const id of touchedEdgeIds) if ((this.deps.state.elementRevs.edges.get(id) ?? 0) > expected) throw new Error(`连线 ${id} 已被修改，请先重新读取画布`);
       for (const id of layoutRevs) if ((this.deps.state.layoutRevs.get(id) ?? 0) > expected) throw new Error(`节点 ${id} 的布局已被修改，请先重新读取画布`);
       for (const id of draftRevs) if ((this.deps.state.draftRevs.get(id) ?? 0) > expected) throw new Error(`节点 ${id} 的草稿已被修改，请先重新读取画布`);
@@ -593,6 +597,8 @@ export class DirectorService {
           ? { ...edge, directorRevision: resultRevision }
           : edge
       ));
+      if (result.messageLinks) result.messageLinks = result.messageLinks.map(link =>
+        freshPreview.createdMessageLinkIds.includes(link.id) || freshPreview.updatedMessageLinkIds.includes(link.id) ? { ...link, directorRevision: resultRevision } : link);
       result.directorRevision = resultRevision;
       const batchId = crypto.randomUUID();
       const turnKey = this.turnKeyFor(sessionId, args.turnKey, exec);
@@ -602,9 +608,11 @@ export class DirectorService {
         resultDirectorRevision: resultRevision, summary: args.summary, reason: args.reason,
         opsCount: args.ops.length, createdNodeIds: freshPreview.createdNodeIds, updatedNodeIds: freshPreview.updatedNodeIds,
         deletedNodeIds: freshPreview.deletedNodeIds, createdEdgeIds: freshPreview.createdEdgeIds, updatedEdgeIds: freshPreview.updatedEdgeIds,
+        createdMessageLinkIds: freshPreview.createdMessageLinkIds, updatedMessageLinkIds: freshPreview.updatedMessageLinkIds, deletedMessageLinkIds: freshPreview.deletedMessageLinkIds,
+        beforeMessageLinks: structuredClone(current.messageLinks ?? []), afterMessageLinks: structuredClone(result.messageLinks ?? []),
         deletedEdgeIds: freshPreview.deletedEdgeIds, beforeNodes: structuredClone(current.nodes), beforeEdges: structuredClone(current.edges),
         afterNodes: structuredClone(result.nodes), afterEdges: structuredClone(result.edges),
-        elementStatuses: Object.fromEntries([...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.deletedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds, ...freshPreview.deletedEdgeIds].map((id) => [id, "applied" as const])),
+        elementStatuses: Object.fromEntries([...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.deletedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds, ...freshPreview.deletedEdgeIds, ...freshPreview.createdMessageLinkIds, ...freshPreview.updatedMessageLinkIds, ...freshPreview.deletedMessageLinkIds].map((id) => [id, "applied" as const])),
       };
       const audit = {
         id: auditId, at: Date.now(), actorNodeId: actor.id, actorSessionId: sessionId,
@@ -624,7 +632,7 @@ export class DirectorService {
       }
       this.deps.state.doc = saved;
       this.deps.publish();
-      return { batchId, turnKey, baseDocRevision: current.docRevision ?? 0, resultDocRevision: saved.docRevision ?? 0, resultDirectorRevision: saved.directorRevision ?? resultRevision, idMap: freshPreview.idMap, createdNodeIds: freshPreview.createdNodeIds, updatedNodeIds: freshPreview.updatedNodeIds, deletedNodeIds: freshPreview.deletedNodeIds, createdEdgeIds: freshPreview.createdEdgeIds, deletedEdgeIds: freshPreview.deletedEdgeIds, validation: freshPreview.validation };
+      return { batchId, turnKey, baseDocRevision: current.docRevision ?? 0, resultDocRevision: saved.docRevision ?? 0, resultDirectorRevision: saved.directorRevision ?? resultRevision, idMap: freshPreview.idMap, createdNodeIds: freshPreview.createdNodeIds, updatedNodeIds: freshPreview.updatedNodeIds, deletedNodeIds: freshPreview.deletedNodeIds, createdEdgeIds: freshPreview.createdEdgeIds, deletedEdgeIds: freshPreview.deletedEdgeIds, createdMessageLinkIds: freshPreview.createdMessageLinkIds, updatedMessageLinkIds: freshPreview.updatedMessageLinkIds, deletedMessageLinkIds: freshPreview.deletedMessageLinkIds, validation: freshPreview.validation };
     };
     return this.deps.transact ? this.deps.transact(commit) : commit();
   }
@@ -650,6 +658,8 @@ export class DirectorService {
     const nodeById = (id: string) => next.nodes.find((node) => node.id === id);
     const edgeById = (id: string) => next.edges.find((edge) => edge.id === id);
     const skip = (id: string) => { skipped.add(id); };
+    const beforeLinks = new Map((batch.beforeMessageLinks ?? []).map(link => [link.id, link]));
+    const afterLinks = new Map((batch.afterMessageLinks ?? []).map(link => [link.id, link]));
 
     for (const id of batch.createdNodeIds) {
       if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
@@ -707,6 +717,15 @@ export class DirectorService {
       next.edges.push(structuredClone(before));
       changed.add(id);
     }
+    for (const id of [...batch.createdMessageLinkIds ?? [], ...batch.updatedMessageLinkIds ?? [], ...batch.deletedMessageLinkIds ?? []]) {
+      if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
+      const current = next.messageLinks?.find(link => link.id === id), before = beforeLinks.get(id), after = afterLinks.get(id);
+      if (!this.sameValue(current, after) || before && (!nodeById(before.a.nodeId) || !nodeById(before.b.nodeId))) { skip(id); continue; }
+      next.messageLinks = (next.messageLinks ?? []).filter(link => link.id !== id);
+      if (before) next.messageLinks.push(structuredClone(before));
+      changed.add(id);
+    }
+    if (next.messageLinks) next.messageLinks = next.messageLinks.filter(link => nodeById(link.a.nodeId) && nodeById(link.b.nodeId));
     return changed;
   }
 
@@ -727,13 +746,19 @@ export class DirectorService {
     const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
     const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && !this.sameValue(beforeEdges.get(id), afterEdges.get(id)));
     const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
-    const ids = [...createdNodeIds, ...updatedNodeIds, ...deletedNodeIds, ...createdEdgeIds, ...updatedEdgeIds, ...deletedEdgeIds];
+    const beforeLinks = new Map((before.messageLinks ?? []).map(link => [link.id, link]));
+    const afterLinks = new Map((after.messageLinks ?? []).map(link => [link.id, link]));
+    const createdMessageLinkIds = [...afterLinks.keys()].filter(id => !beforeLinks.has(id));
+    const updatedMessageLinkIds = [...afterLinks.keys()].filter(id => beforeLinks.has(id) && !this.sameValue(beforeLinks.get(id), afterLinks.get(id)));
+    const deletedMessageLinkIds = [...beforeLinks.keys()].filter(id => !afterLinks.has(id));
+    const ids = [...createdNodeIds, ...updatedNodeIds, ...deletedNodeIds, ...createdEdgeIds, ...updatedEdgeIds, ...deletedEdgeIds, ...createdMessageLinkIds, ...updatedMessageLinkIds, ...deletedMessageLinkIds];
     return {
       id: crypto.randomUUID(), at: Date.now(), actorNodeId: source.actorNodeId, actorSessionId: source.actorSessionId,
       kind: "revert" as const, revertOf: source.id, turnKey: source.turnKey, baseDocRevision: before.docRevision ?? 0,
       resultDirectorRevision: revision, summary, opsCount: ids.length,
       revertedAt: Date.now(), revertedBy: source.actorNodeId,
       createdNodeIds, updatedNodeIds, deletedNodeIds, createdEdgeIds, updatedEdgeIds, deletedEdgeIds,
+      createdMessageLinkIds, updatedMessageLinkIds, deletedMessageLinkIds, beforeMessageLinks: before.messageLinks, afterMessageLinks: after.messageLinks,
       beforeNodes: before.nodes, beforeEdges: before.edges, afterNodes: after.nodes, afterEdges: after.edges,
       elementStatuses: Object.fromEntries(ids.map((id) => [id, "applied" as const])),
     };
@@ -750,6 +775,7 @@ export class DirectorService {
     const revision = (before.directorRevision ?? 0) + 1;
     for (const node of next.nodes) if (changed.has(node.id)) node.directorRevision = revision;
     for (const edge of next.edges) if (changed.has(edge.id)) edge.directorRevision = revision;
+    for (const link of next.messageLinks ?? []) if (changed.has(link.id)) link.directorRevision = revision;
     next.directorRevision = revision;
     const revertBatch = this.buildRevertBatch(batch, before, next, revision, `撤回 ${batch.summary}`);
     const statusBefore = { ...batch.elementStatuses };

@@ -474,6 +474,7 @@ export interface SlotManifestEntry {
     bytes: number;
 }
 export interface GraphDiagnostic {
+    messageLinkId?: string;
     nodeId?: string;
     edgeId?: string;
     code: string;

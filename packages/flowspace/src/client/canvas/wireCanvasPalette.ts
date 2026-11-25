@@ -14,6 +14,7 @@ export interface WirePalette {
   capAlways: string;
   display: string;
   structure: string;
+  message: string;
   msgOut: string;
   msgBack: string;
   text: string;
@@ -38,6 +39,7 @@ export function readWirePalette(root: Element): WirePalette {
     accent, amber: color("--amber", "#f59e0b"), green: color("--green", "#22c55e"), violet: color("--violet", "#8b5cf6"),
     capPending: color("--cap-pending", "#94a3b8"), capSent: color("--glyph", "#64748b"), capUpdated: color("--cap-updated", "#f59e0b"),
     capAlways: color("--cap-always", accent), display: color("--k-display", "#06b6d4"), structure,
+    message: color("--teal", "#14b8a6"),
     msgOut: color("--m-f", accent), msgBack: color("--m-b", "#22c55e"), text: color("--text", "#f5f7fa"),
     team: color("--team-ink", "#8b5cf6"), child: color("--k-sub", "#06b6d4"), surface: color("--surface", "#1c1f26"),
     eventError: color("--evt-error", "#ef4444"), eventWaiting: color("--evt-wait", "#f59e0b"), eventDone: color("--evt-done", "#22c55e"),

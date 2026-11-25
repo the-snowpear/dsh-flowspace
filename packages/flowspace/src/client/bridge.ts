@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import type {
   AgentPromptPreview,
+  MessageHistoryRequest, MessageHistoryResponse, MessageGrantRequest, MessageActionRequest,
   ArchiveTeamAssetRequest,
   BindRequest,
   DataPreview,
@@ -62,6 +63,10 @@ export interface CanvasBridge {
   useSnapshot(): FlowspaceSnapshot | null;
   useValue<T>(read: (snapshot: FlowspaceSnapshot | null) => T): T;
   connect(): () => void;
+  messageHistory(request: MessageHistoryRequest): Promise<MessageHistoryResponse>;
+  setMessageGrant(request: MessageGrantRequest): Promise<void>;
+  releaseMessage(request: MessageActionRequest): Promise<void>;
+  discardMessage(request: MessageActionRequest): Promise<void>;
   catalog(): Promise<CatalogResponse>;
   trustPack(request: { packId: string; devMode?: boolean }): Promise<void>;
   setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void>;
@@ -276,6 +281,12 @@ export class FlowClient implements CanvasBridge {
   async reloadPacks(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.reloadPacks());
   }
+  async messageHistory(request: MessageHistoryRequest): Promise<MessageHistoryResponse> {
+    return value(await this.ctx.remote.flowspace.messageHistory(request));
+  }
+  async setMessageGrant(request: MessageGrantRequest): Promise<void> { value(await this.ctx.remote.flowspace.setMessageGrant(request)); }
+  async releaseMessage(request: MessageActionRequest): Promise<void> { value(await this.ctx.remote.flowspace.releaseMessage(request)); }
+  async discardMessage(request: MessageActionRequest): Promise<void> { value(await this.ctx.remote.flowspace.discardMessage(request)); }
   async catalog(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.catalog());
   }

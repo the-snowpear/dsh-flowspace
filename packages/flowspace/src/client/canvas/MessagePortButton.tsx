@@ -1,0 +1,35 @@
+import { useState, type PointerEvent } from "react";
+import type { FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
+import { messagePortPoint } from "../../core/messages.ts";
+import { Icon } from "../icons.tsx";
+import { t } from "../i18n.ts";
+import type { Box } from "../geometry.ts";
+import { messageDirection, type MessageDragState } from "./useMessageLinks.ts";
+
+export function MessagePortButton({ node, box, doc, snapshot, drag, start }: {
+  node: FlowNode; box: Box; doc: FlowspaceDocument; snapshot: FlowspaceSnapshot | null;
+  drag: MessageDragState | null; start: (event: PointerEvent, nodeId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const links = doc.messageLinks?.filter(link => link.a.nodeId === node.id || link.b.nodeId === node.id) ?? [];
+  const summaries = new Map(snapshot?.messageSummaries?.map(item => [item.linkId, item]));
+  const point = messagePortPoint(box);
+  const origin = drag?.fromNodeId === node.id;
+  const allowed = drag && !origin && !!messageDirection(doc, drag.fromNodeId, node.id);
+  const held = links.reduce((sum, link) => sum + (summaries.get(link.id)?.counts.held ?? 0), 0);
+  const unread = links.reduce((sum, link) => { const counts = summaries.get(link.id)?.counts;
+    return sum + (counts?.pending ?? 0) + (counts?.held ?? 0) + (counts?.accepted ?? 0); }, 0);
+  return <button type="button" className={["fs-message-port", links.length && "is-linked", drag && "is-wiring", origin && "is-origin",
+    allowed && "is-available", drag?.targetNodeId === node.id && "is-target"].filter(Boolean).join(" ")}
+    data-node-id={node.id} data-message-port="message" style={{ left: point.x - box.x, top: point.y - box.y }}
+    aria-label={t("message_port_summary", { count: links.length, held })}
+    onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+    onPointerDown={event => { setOpen(false); start(event, node.id); }}><Icon name="chat" />
+    {!!held && <span className="fs-message-port-count">{held}</span>}
+    {open && !drag && <span className="fs-message-port-tip" role="tooltip"><strong>{t("message_port")}</strong>
+      {links.map(link => { const id = link.a.nodeId === node.id ? link.b.nodeId : link.a.nodeId;
+        return <span key={link.id}>{doc.nodes.find(peer => peer.id === id)?.title ?? id}</span>; })}
+      <small>{links.length ? t("message_port_pending", { unread, held }) : t("message_port_drag_hint")}</small>
+    </span>}
+  </button>;
+}

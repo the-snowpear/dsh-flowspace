@@ -480,6 +480,7 @@ export interface SlotManifestEntry {
 }
 
 export interface GraphDiagnostic {
+  messageLinkId?: string;
   nodeId?: string;
   edgeId?: string;
   code: string;
