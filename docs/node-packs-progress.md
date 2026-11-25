@@ -87,6 +87,14 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 浏览器拖口到卡片、方向修改、Delete/undo保线且run计数不变；证据`output/playwright/message-line.png`。
 - 日志：`artifacts/step3d-final.log`、`step3d-discard-spike.log`。
 
+## Step 3e — 已验收
+
+原生会话技能、有限收尾打回、装备包三层展开/去重/换装、规则静态引用及包read/check能力已接入；read缓存≥5秒/2秒超时且禁模型网络写操作，污点不能经变量/装备进入技能身份。
+
+- 全量588/588、38项integration和原生loadout skill/identity+同turn两次check后放行smoke通过。
+- 旧41配置/5417连线仅新增loadout/staticref/check，原执行口几何保持。浏览器证据`output/playwright/loadout.png`。
+- 多分支检查首分支为通过（已向用户提问确认，当前文案明确此规则）；log `artifacts/step3e-verified.log`。
+
 ## 后续阶段
 
-Step 3e、4、5、6 尚待实现与各自验收。
+Step 4、5、6 尚待实现与各自验收。

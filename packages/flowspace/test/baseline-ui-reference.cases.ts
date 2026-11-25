@@ -89,7 +89,7 @@ test("H: operation references mount tools without adding an empty context capsul
   const called: string[] = [];
   const service = new ReferenceService({
     state,
-    runtime: { reference: async (source: typeof note) => {
+    runtime: { hydrateContent: async (source: unknown) => source, reference: async (source: typeof note) => {
       called.push(source.id);
       return { id: source.id, kind: "text", sourceNodeId: source.id, title: source.title,
         text: source.text, capturedAt: 1 };

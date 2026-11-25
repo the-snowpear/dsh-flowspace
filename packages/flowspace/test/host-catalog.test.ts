@@ -21,7 +21,7 @@ test("Host catalog coalesces multi-node registration and exports isolated serial
   assert.equal(changes, 1);
   assert.ok(catalog.revision > initial);
   const snapshot = catalog.snapshot();
-  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith("flowspace/")).length, 27);
+  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith("flowspace/")).length, 28);
   assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith(manifest.id + "/")).length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), snapshot);
   snapshot.nodes.find(node => node.flowType === manifest.contributes.nodes![0].flowType)!.ports.length = 0;

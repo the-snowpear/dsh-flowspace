@@ -1,6 +1,6 @@
 import { isAgentToolReference } from "../../core/nodes/policy.ts";
 import { effectiveReferenceSlot, isInjectReference } from "../../core/agentSlots.ts";
-import { editableAgentSlots, slotAccepts } from "../canvas/agentSlotLayout.ts";
+import { editableAgentSlots, hasSlotPanel, slotAccepts } from "../canvas/agentSlotLayout.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import { wirePortIds } from "../canvas/canvasGraphOps.ts";
 import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
@@ -55,7 +55,7 @@ export function InspectorEdgeSection({
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
       const toolReference = sourceNode && targetNode?.kind === "agent" && isAgentToolReference(sourceNode, selectedEdge);
       const injectReference = sourceNode && isInjectReference(sourceNode, selectedEdge);
-      const referenceSlot = selectedEdge.kind === "reference" && sourceNode && targetNode?.kind === "agent"
+      const referenceSlot = selectedEdge.kind === "reference" && sourceNode && hasSlotPanel(targetNode)
         ? effectiveReferenceSlot(sourceNode, selectedEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
       const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
@@ -124,6 +124,8 @@ export function InspectorEdgeSection({
                 <option value="live">{t("agent_slot_live")}</option><option value="turn">{t("agent_slot_turn")}</option>
               </select>
             </label>}
+            {referenceSlot === "check" && ["flowspace/condition", "flowspace/code"].includes(sourceNode.flowType ?? "") &&
+              <p className="inspector-description">{t("agent_checks_branch_hint")}</p>}
             {referenceSlot === "identity" && sourceNode.kind === "agent" && <p className="fs-slot-warning">{t("agent_slot_agent_identity")}</p>}
           </section>}
           {selectedEdge.kind === "event" ? <EventSettings edge={selectedEdge} edit={onEditEdge} /> : selectedEdge.kind === "continuation" ? (

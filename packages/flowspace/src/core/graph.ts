@@ -1,4 +1,4 @@
-import { isInjectReference } from "./agentSlots.ts";
+import { expandAgentReferences, isInjectReference } from "./agentSlots.ts";
 import { canStartFlowNode } from "./nodes/policy.ts";
 import type {
   FlowEdge,
@@ -272,8 +272,8 @@ export function launchPlan(
       n.rerun !== "always" &&
       !(
         n.rerun === "update" &&
-        doc.edges.some(
-          (e) =>
+        expandAgentReferences(doc, n.id).some(
+          ({ edge: e }) =>
             e.kind === "reference" &&
             e.target === n.id &&
             !!doc.nodes.find(source => source.id === e.source && isInjectReference(source, e)) &&

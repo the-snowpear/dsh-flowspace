@@ -35,6 +35,7 @@ export class PackService {
   private active = new Map<string, ActivePack>();
   private summaryIds = new Set<string>();
   private disposed = false;
+  private readCache = new Map<string, { fingerprint: string; at: number; result: Promise<JsonValue> }>();
 
   constructor(private readonly deps: PackServiceDependencies) {
     this.scanner = new PackScanner({ workspaceRoots: deps.workspaceRoots, onScan: result => this.apply(result), onError: deps.log });
@@ -108,6 +109,17 @@ export class PackService {
     return createHash("sha256").update(canonicalJson({ flowType: node.flowType, config: node.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
   }
 
+  read(node: FlowNode, signal: AbortSignal): Promise<JsonValue> {
+    const id=node.flowType?.split("/")[0]??"",pack=this.requirePack(id);
+    if(!this.active.has(id)||this.deps.trust.status(pack)!=="trusted")throw new Error("节点包未获授权");
+    const key=this.fingerprint(node),current=this.readCache.get(node.id);
+    if(current&&current.fingerprint===key&&Date.now()-current.at<5000)return current.result;
+    const callId=crypto.randomUUID();
+    const result=this.invokeFace(node,"read",{callId},AbortSignal.any([signal,AbortSignal.timeout(2000)])).then(value=>this.deps.tainted?.(callId)&&value&&typeof value==="object"&&!Array.isArray(value)?{...value,taint:"untrusted"}:value);
+    this.readCache.set(node.id,{fingerprint:key,at:Date.now(),result});
+    return result;
+  }
+
   async invokeFace(node: FlowNode, face: NodeFace, params: JsonObject, signal: AbortSignal, options?: ExecutionOptions): Promise<JsonValue> {
     const id = node.flowType?.split("/")[0] ?? "";
     const pack = this.requirePack(id), active = this.active.get(id);
@@ -120,7 +132,10 @@ export class PackService {
     const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
     return this.runner.run({ packId:id,packDir:pack.packDir,entry:pack.manifest.entry!,sources:current.sources,
       flowType:node.flowType!,face,request,isolation:pack.manifest.isolation },
-      this.deps.capability(pack,node.id,typeof request.runId === "string"?request.runId:undefined,String(request.callId),options),signal);
+      async (method, params, capabilitySignal) => {
+        if (face === "read" && ["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"].includes(method)) throw new Error("read 面不允许模型或网络调用");
+        return this.deps.capability(pack,node.id,typeof request.runId === "string"?request.runId:undefined,String(request.callId),options)(method,params,capabilitySignal);
+      },signal);
   }
 
   private requirePack(id: string): ScannedPack {

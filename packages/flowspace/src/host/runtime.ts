@@ -30,6 +30,8 @@ import { inheritTaint, isUntrusted, wrapUntrustedData } from "../core/untrusted.
 import { isOperation } from "../core/nodes/operations.ts";
 import { executionGate, executionHash } from "./executionGate.ts";
 import type { PreparedOperation } from "../types.ts";
+import { readStaticSlot } from "./slotSources.ts";
+import { dataDescriptors, dataMode } from "../core/nodes/data/descriptors.ts";
 import { transformData } from "../core/nodes/data/index.ts";
 import { snapshotWithContent } from "../core/nodes/input.ts";
 import {
@@ -106,7 +108,7 @@ export class DshRuntime implements RuntimeAdapter {
       prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
       attachAgent?(node: FlowNode, sessionId: string): Promise<void>;
       isTainted?(sessionId: string): boolean; beforeInput?(sessionId: string, sources: readonly ContextSnapshot[], taint?: boolean): Promise<void>;
-      assertCanFork?(sessionId: string): void },
+      assertCanFork?(sessionId: string): void; document?(): import("../types.ts").FlowspaceDocument },
   ) {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
@@ -644,6 +646,9 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   async reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT): Promise<ContextSnapshot> {
+    const doc=this.gateOptions?.document?.();
+    if(doc&&edge&&target&&dataDescriptors.some(descriptor=>descriptor.flowType===node.flowType)&&dataMode(node)==="rule")
+      return this.freezeContent(await readStaticSlot(doc,node,edge,target,this),limit);
     const result = await this.readReference(node, edge, limit, target);
     return this.freezeContent(inheritTaint(result, node), limit);
   }

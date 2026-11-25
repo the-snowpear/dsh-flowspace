@@ -21,13 +21,22 @@ test("built-in ports preserve the 27-node, 41-configuration baseline", () => {
   assert.equal(new Set(portCases.map((row) => row.flowType)).size, 27);
   assert.deepEqual(
     listDescriptors().filter((node) => node.flowType.startsWith("flowspace/")).map((node) => node.flowType).sort(),
-    [...new Set(portCases.map((row) => row.flowType))].sort(),
+    [...new Set(portCases.map((row) => row.flowType)), "flowspace/loadout"].sort(),
   );
   for (const { flowType, config, ports } of portCases) {
     const node = { ...newFlowNode(flowType, 0, 0), config };
     const expected = ports.map((port) => isOperation(flowType) && port.role === "reference" && port.direction === "out"
       ? { ...port, purpose: "tool" as const } : port);
-    assert.deepEqual(portsOf(node), expected, flowType + " " + JSON.stringify(config));
+    const actual = portsOf(node);
+    const identity = (port: PortSpec) => [port.role, port.direction, port.id].join(":");
+    const oldIds = new Set(expected.map(identity));
+    assert.deepEqual(actual.filter(port => oldIds.has(identity(port))), expected, flowType + " " + JSON.stringify(config));
+    for (const added of actual.filter(port => !oldIds.has(identity(port)))) {
+      assert.equal(added.role, "reference", "Only reference ports may be added to old built-ins");
+      assert.equal(added.direction, "out");
+      assert.ok(added.id === "out" || added.id === "check");
+      if (added.id === "check") assert.equal(added.purpose, "check");
+    }
   }
 });
 

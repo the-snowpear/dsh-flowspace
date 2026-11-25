@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import type { ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
+import type {} from "@deepseek-ai/dsh-skill";
+import type { AgentCheckRecord, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
 import type { SlotManifestEntry } from "../sdk/index.ts";
-import { effectiveReferenceSlot } from "../core/agentSlots.ts";
+import { expandAgentReferences } from "../core/agentSlots.ts";
 import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
-import { portsOf } from "../core/nodes/registry.ts";
+import type { UserMessage } from "@deepseek-ai/dsh-llm";
 
 const SECTION_LIMIT = 16 * 1024;
 const TOTAL_LIMIT = 64 * 1024;
@@ -15,7 +16,7 @@ const PERSONA_SECTION = "deployment:persona-prefix";
 
 type IdentityMode = "append" | "persona" | "exclusive";
 type PromptService = Agent["ctx"]["systemPrompt"];
-type Slot = "identity" | "context";
+type Slot = "identity" | "context" | "skill" | "check";
 
 export interface AgentSlotPreviewSection {
   id: string;
@@ -41,6 +42,8 @@ export interface AgentSlotDependencies {
   expand?(text: string, target: FlowNode, sessionId?: string): string;
   now?(): number;
   markUntrusted?(sessionId: string): Promise<void>;
+  readSkill?(source: FlowNode, edge: FlowEdge, target: FlowNode, sessionId?: string): Promise<{ name?: string; description?: string; content: string; taint?: "untrusted" }>;
+  check?(source: FlowNode, output: ContextSnapshot, round: number, signal: AbortSignal, sessionId: string): Promise<{ ok: boolean; feedback?: string; taint?: "untrusted" }>;
 }
 
 interface PreparedSlot {
@@ -49,6 +52,7 @@ interface PreparedSlot {
   hash: string;
   bytes: number;
   warning?: string;
+  skill?: { name: string; description: string; content: string };
 }
 interface SlotEntry {
   edge: FlowEdge;
@@ -60,6 +64,7 @@ interface SlotEntry {
   visible?: PreparedSlot;
   error?: string;
   registeredOrder?: number;
+  registeredSkillHash?: string;
   dispose?: () => void;
 }
 interface SessionSlots {
@@ -78,6 +83,23 @@ interface SessionSlots {
   timer?: ReturnType<typeof setTimeout>;
   identity?: { name: string; mode: IdentityMode; requestedMode: IdentityMode; validated?: boolean; dispose: () => void };
   warnings: string[];
+}
+
+declare module "@deepseek-ai/dsh-llm" {
+  interface MessageSourceMap {
+    "flowspace-check": { kind: "flowspace-check"; form: "instructions"; nodeId: string; round: number };
+  }
+}
+
+function skillMetadata(text: string): { name?: string; description?: string; content: string } {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  if (!match) return { content: text };
+  const fields: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const field = /^(name|description):\s*(.*?)\s*$/.exec(line);
+    if (field) fields[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return { ...fields, content: text.slice(match[0].length) };
 }
 
 function xmlAttribute(value: string): string {
@@ -103,20 +125,15 @@ function sameValue(left: PreparedSlot | undefined, right: PreparedSlot | undefin
 export class AgentSlotService {
   private readonly sessions = new Map<string, SessionSlots>();
   private readonly now: () => number;
+  private readonly checkRounds = new Map<string, { turn: number; rounds: number }>();
 
   constructor(private readonly deps: AgentSlotDependencies) { this.now = deps.now ?? Date.now; }
 
   private definitions(node: FlowNode): SlotEntry[] {
-    const doc = this.deps.document();
-    return doc.edges.flatMap((edge, index): SlotEntry[] => {
-      if (edge.kind !== "reference" || edge.target !== node.id) return [];
-      const source = doc.nodes.find((candidate) => candidate.id === edge.source);
-      if (!source) return [];
-      const port = portsOf(source).find((item) => item.role === "reference" && item.direction === "out" && item.id === (edge.sourcePort ?? "out"));
-      const slot = effectiveReferenceSlot(source, edge, { port });
-      if (slot !== "identity" && slot !== "context") return [];
-      return [{ edge: structuredClone(edge), source, slot, order: index, signature: JSON.stringify([edge, source]) }];
-    }).sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
+    return expandAgentReferences(this.deps.document(), node.id).flatMap(({ source, edge, slot, order }): SlotEntry[] => {
+      if (!["identity", "context", "skill", "check"].includes(slot)) return [];
+      return [{ edge: structuredClone(edge), source, slot: slot as Slot, order, signature: JSON.stringify([edge, source]) }];
+    });
   }
 
   private sync(state: SessionSlots, node: FlowNode): void {
@@ -127,7 +144,7 @@ export class AgentSlotService {
       const previous = state.entries.get(definition.edge.id);
       if (previous && previous.slot === definition.slot && previous.source.id === definition.source.id) {
         const changed = previous.signature !== definition.signature || previous.order !== definition.order;
-        if (changed) { previous.dispose?.(); delete previous.dispose; delete previous.registeredOrder; state.revision++; }
+        if (changed) { previous.dispose?.(); delete previous.dispose; delete previous.registeredOrder; delete previous.registeredSkillHash; state.revision++; }
         Object.assign(previous, { edge: definition.edge, source: definition.source, order: definition.order, signature: definition.signature });
         next.set(definition.edge.id, previous);
       } else {
@@ -193,7 +210,7 @@ export class AgentSlotService {
   }
 
   private async prepared(entries: SlotEntry[], target: FlowNode, sessionId?: string, preview = false): Promise<Array<{ entry: SlotEntry; value?: PreparedSlot; error?: string }>> {
-    const reads = await Promise.all(entries.map(async (entry) => {
+    const reads = await Promise.all(entries.filter(entry => entry.slot !== "skill" && entry.slot !== "check").map(async (entry) => {
       try {
         const source = await this.deps.read(entry.source, entry.edge, target, sessionId);
         let text = this.deps.expand?.(source.text, target, sessionId) ?? source.text;
@@ -213,7 +230,7 @@ export class AgentSlotService {
       allocations.set(item.entry, budget);
       remaining -= budget;
     }
-    return Promise.all(reads.map(async (item) => {
+    const prepared = await Promise.all(reads.map(async (item) => {
       if (!("source" in item) || !item.source) return { entry: item.entry, error: item.error };
       const budget = allocations.get(item.entry)!;
       let body = item.text!;
@@ -232,6 +249,97 @@ export class AgentSlotService {
       return { entry: item.entry, value: { text, version: item.source.version ?? String(item.source.seq ?? hash(item.text!)),
         hash: hash(text), bytes: Buffer.byteLength(text), ...(warning ? { warning } : {}) } };
     }));
+    const skills = await Promise.all(entries.filter(entry => entry.slot === "skill").map(entry => this.prepareSkill(entry, target, sessionId)));
+    return [...prepared, ...skills];
+  }
+
+  private async prepareSkill(entry: SlotEntry, target: FlowNode, sessionId?: string): Promise<{ entry: SlotEntry; value?: PreparedSlot; error?: string }> {
+    try {
+      const raw = this.deps.readSkill ? await this.deps.readSkill(entry.source, entry.edge, target, sessionId) :
+        await this.deps.read(entry.source, entry.edge, target, sessionId).then(source => ({ content: source.text, taint: source.taint ?? source.content?.taint }));
+      if (isUntrusted(raw) || isUntrusted(entry.source)) return { entry, value: {
+        text: "", version: hash(raw.content), hash: hash(""), bytes: 0, warning: "不可信内容不能用于技能插槽。",
+      } };
+      const metadata = skillMetadata(raw.content);
+      const title = ("name" in raw ? raw.name : undefined) || metadata.name || entry.source.title;
+      const description = ("description" in raw ? raw.description : undefined) || metadata.description || entry.source.title;
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "skill";
+      const name = "canvas-" + slug + "-" + hash(entry.edge.id).slice(0, 10);
+      const content = this.deps.expand?.(metadata.content, target, sessionId) ?? metadata.content;
+      const skill = { name, description, content };
+      const text = description + "\n\n" + content;
+      return { entry, value: { text, version: hash(raw.content), hash: hash(JSON.stringify(skill)), bytes: Buffer.byteLength(content), skill } };
+    } catch (error) { return { entry, error: error instanceof Error ? error.message : String(error) }; }
+  }
+
+  private registerSkills(state: SessionSlots): void {
+    const skills = state.agent.ctx.get("skills");
+    for (const entry of state.entries.values()) {
+      if (entry.slot !== "skill") continue;
+      entry.visible = entry.latest;
+      const prepared = entry.latest;
+      if (entry.error || !prepared?.skill || !skills) {
+        entry.dispose?.(); delete entry.dispose; delete entry.registeredSkillHash;
+        if (!skills && prepared?.skill) entry.error = "当前 Agent 未安装原生技能服务。";
+        continue;
+      }
+      if (entry.registeredSkillHash === prepared.hash) continue;
+      entry.dispose?.();
+      entry.dispose = skills.register({ ...prepared.skill, source: "runtime",
+        resourceBase: { kind: "opaque", description: "FlowSpace node " + entry.source.id } });
+      entry.registeredSkillHash = prepared.hash;
+    }
+  }
+
+  /** Inspect one stop boundary and steer failing checks into the same native turn. */
+  async checkTurn(node: FlowNode, agent: Agent, context: { turn: number; output: ContextSnapshot; signal: AbortSignal }): Promise<{ checks: AgentCheckRecord[]; limitReached: boolean }> {
+    if (context.signal.aborted || !this.deps.check || node.sessionId !== agent.id) return { checks: [], limitReached: false };
+    const definitions = this.definitions(node).filter(entry => entry.slot === "check" && entry.source.participation !== "paused" && entry.source.participation !== "bypassed");
+    if (!definitions.length) return { checks: [], limitReached: false };
+    let state = this.checkRounds.get(agent.id);
+    if (!state || state.turn !== context.turn) { state = { turn: context.turn, rounds: 0 }; this.checkRounds.set(agent.id, state); }
+    const maximum = Math.max(1, Math.min(5, node.maxCheckRounds ?? 2));
+    if (state.rounds >= maximum) return { checks: [], limitReached: true };
+    const round = ++state.rounds;
+    const checks: AgentCheckRecord[] = [];
+    const failures: string[] = [];
+    let untrusted = isUntrusted(context.output);
+    for (const entry of definitions) {
+      if (context.signal.aborted) return { checks, limitReached: false };
+      const controller = new AbortController();
+      const signal = AbortSignal.any([context.signal, controller.signal]);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let abort: (() => void) | undefined;
+      try {
+        const result = await Promise.race([
+          this.deps.check(entry.source, context.output, round, signal, agent.id),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => { controller.abort(new Error("收尾检查超时")); reject(controller.signal.reason); }, 30_000);
+            abort = () => reject(context.signal.reason);
+            context.signal.addEventListener("abort", abort, { once: true });
+          }),
+        ]);
+        untrusted ||= result.taint === "untrusted" || isUntrusted(entry.source);
+        checks.push({ nodeId: entry.source.id, edgeId: entry.edge.id, round, ok: result.ok,
+          ...(result.feedback ? { feedback: result.feedback } : {}), at: this.now() });
+        if (!result.ok) failures.push((entry.edge.slotLabel ?? entry.source.title) + ": " + (result.feedback || "检查未通过，请修正后重试。"));
+      } catch (error) {
+        if (context.signal.aborted) return { checks, limitReached: false };
+        checks.push({ nodeId: entry.source.id, edgeId: entry.edge.id, round, ok: false,
+          error: error instanceof Error ? error.message : String(error), at: this.now() });
+      } finally { if (timer) clearTimeout(timer); if (abort) context.signal.removeEventListener("abort", abort); }
+    }
+    if (!failures.length || context.signal.aborted) return { checks, limitReached: false };
+    const current = this.deps.document().nodes.find(candidate => candidate.id === node.id);
+    if (!current || current.sessionId !== agent.id) return { checks, limitReached: false };
+    const currentChecks = this.definitions(current).filter(entry => entry.slot === "check");
+    if (definitions.some(entry => !currentChecks.some(candidate => candidate.edge.id === entry.edge.id && candidate.signature === entry.signature)))
+      return { checks, limitReached: false };
+    const body = failures.join("\n\n");
+    if (untrusted) await this.deps.markUntrusted?.(agent.id);
+    agent.steer({ id: crypto.randomUUID() as UserMessage["id"], role: "user", source: { kind: "flowspace-check", form: "instructions", nodeId: node.id, round },
+      content: [{ type: "text", text: "画布收尾检查未通过，请在本回合修正后再给出完整结论。\n" + (untrusted ? wrapUntrustedData(body, node.title) : body) }] });
+    return { checks, limitReached: false };
   }
 
   private read(state: SessionSlots): Promise<void> {
@@ -248,7 +356,9 @@ export class AgentSlotService {
       for (const result of results) {
         result.entry.error = result.error;
         if (result.value) result.entry.latest = result.value;
+        else if (result.entry.slot === "skill") { delete result.entry.latest; delete result.entry.visible; }
       }
+      this.registerSkills(state);
       if (state.turn === undefined) {
         for (const entry of state.entries.values()) entry.visible = entry.latest;
         await this.registerIdentity(state);
@@ -371,11 +481,11 @@ export class AgentSlotService {
 
   private describe(state: Pick<SessionSlots, "node" | "entries" | "contextUpdates" | "warnings" | "identity">): AgentSlotsPreview {
     const sections = [...state.entries.values()].map((entry): AgentSlotPreviewSection => ({
-      id: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : nameOf(state.node.id, entry),
-      name: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : nameOf(state.node.id, entry),
+      id: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : entry.slot === "skill" ? "flowspace:skill:" + (entry.visible?.skill?.name ?? entry.edge.id) : entry.slot === "check" ? "flowspace:check:" + entry.edge.id : nameOf(state.node.id, entry),
+      name: entry.slot === "identity" ? (state.identity?.name ?? "flowspace:identity:" + state.node.id) : entry.slot === "skill" ? entry.visible?.skill?.name ?? "" : entry.slot === "check" ? "flowspace:check:" + entry.edge.id : nameOf(state.node.id, entry),
       slot: entry.slot, edgeId: entry.edge.id, title: entry.edge.slotLabel ?? entry.source.title,
       text: entry.visible?.text ?? "", estimatedTokens: Math.ceil((entry.visible?.text.length ?? 0) / 4),
-      status: entry.error ? "error" : entry.visible ? "ready" : "pending",
+      status: entry.error ? "error" : entry.visible || entry.slot === "check" ? "ready" : "pending",
       ...(entry.error || entry.visible?.warning ? { warning: entry.error ?? entry.visible?.warning } : {}),
     }));
     return { sections, contextUpdates: state.contextUpdates, warnings: [...state.warnings],
@@ -386,6 +496,7 @@ export class AgentSlotService {
     const state = this.sessions.get(sessionId);
     if (!state) return;
     this.sessions.delete(sessionId);
+    this.checkRounds.delete(sessionId);
     if (state.timer) clearTimeout(state.timer);
     state.identity?.dispose();
     for (const entry of state.entries.values()) entry.dispose?.();

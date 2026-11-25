@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { FlowEdge, FlowNode, FlowspaceDocument, JsonObject } from "../types.ts";
 import type { ManifestNodeDecl, NodeToolResult } from "../sdk/index.ts";
 import { manifestNodeOf } from "../core/nodes/catalog.ts";
+import { expandAgentReferences } from "../core/agentSlots.ts";
 import { hasSideEffects, isAgentToolReference, nodeFaces } from "../core/nodes/policy.ts";
 import { localizedText } from "../core/nodes/portTemplates.ts";
 import { canonicalJson } from "../core/utils.ts";
@@ -60,8 +61,9 @@ export class PackToolService {
     const doc = this.deps.document();
     const target = doc.nodes.find((node) => node.id === state.targetId && node.kind === "agent");
     if (!target || target.sessionId !== undefined && target.sessionId !== state.agent.id || state.bound && !target.sessionId) return;
-    const edge = doc.edges.find((candidate) => candidate.id === edgeId && candidate.target === state.targetId);
-    const source = edge && doc.nodes.find((node) => node.id === edge.source);
+    const reference = expandAgentReferences(doc, state.targetId).find(reference => reference.edge.id === edgeId && reference.slot === "tool");
+    const edge = reference?.edge;
+    const source = reference?.source;
     if (!edge || !source || source.participation === "paused" || source.participation === "bypassed" ||
         !isAgentToolReference(source, edge)) return;
     const manifest = manifestNodeOf(source.flowType);
@@ -103,8 +105,7 @@ export class PackToolService {
     const tools = agent.ctx.get("tools");
     if (!tools) return;
     const wanted = new Map<string, ToolReference>();
-    for (const edge of this.deps.document().edges) {
-      if (edge.target !== target.id) continue;
+    for (const { edge } of expandAgentReferences(this.deps.document(), target.id)) {
       const reference = this.reference(state, edge.id);
       if (reference) wanted.set(edge.id, reference);
     }

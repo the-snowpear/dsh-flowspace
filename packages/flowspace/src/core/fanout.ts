@@ -278,6 +278,7 @@ function cloneMasterEdge(master: FlowEdge, fanId: string, key: string, dy: numbe
   edge.masterEdgeId = master.id;
   edge.waypoints = master.waypoints?.map(point => ({ x: point.x, y: point.y + dy }));
   delete edge.sentVersion;
+  delete edge.loadoutSentVersions;
   delete edge.currentVersion;
   delete edge.placedCapsules;
   if (prior?.sentVersion) edge.sentVersion = prior.sentVersion;

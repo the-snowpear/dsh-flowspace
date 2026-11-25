@@ -1,3 +1,4 @@
+import { hasSlotPanel } from "./agentSlotLayout.ts";
 import { defaultSlotForSource } from "../../core/agentSlots.ts";
 import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
@@ -139,7 +140,7 @@ export function addWire(
   patch: Partial<FlowEdge> = {},
 ) {
   const edge = { ...newEdge(source.id, target.id, kind), ...patch };
-  if (kind === "reference" && target.kind === "agent" && edge.slot === undefined)
+  if (kind === "reference" && hasSlotPanel(target) && edge.slot === undefined)
     edge.slot = defaultSlotForSource(source, { port: connectionPort(source, kind, "out", edge.sourcePort) });
   const check = canCreateWire({ ...edge, source, target, edges: doc.edges });
   if (check.ok && !doc.edges.some((candidate) => matchesWire(candidate, edge))) {

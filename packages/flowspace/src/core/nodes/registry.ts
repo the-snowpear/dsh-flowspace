@@ -7,6 +7,7 @@ import { assignmentNode, variableNode } from "./variables.ts";
 import { gitExec, terminalExec } from "./operations.ts";
 import { humanNodes, noticeNode, triggerNode } from "./interactions.ts";
 import { randomNode } from "./play.ts";
+import { loadout } from "./loadout.ts";
 import { evalPortTemplates, templateGroupTypes } from "./portTemplates.ts";
 
 export const DEFAULT_FLOW_SIZE: NodeDescriptor["size"] = {
@@ -15,7 +16,7 @@ export const DEFAULT_FLOW_SIZE: NodeDescriptor["size"] = {
 };
 
 const descriptors = new Map<string, NodeDescriptor>([...judges, fanout, mergeSort, variableNode, assignmentNode,
-  gitExec, terminalExec, triggerNode, noticeNode, randomNode, ...humanNodes, ...dataDescriptors].map(descriptor => [descriptor.flowType, descriptor]));
+  gitExec, terminalExec, triggerNode, noticeNode, randomNode, loadout, ...humanNodes, ...dataDescriptors].map(descriptor => [descriptor.flowType, descriptor]));
 
 const descriptorListeners = new Set<() => void>();
 export function subscribeDescriptors(listener: () => void): () => void {

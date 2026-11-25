@@ -2,6 +2,7 @@ import type { FlowEdge, FlowNode } from "../types.ts";
 import { findBoardCard } from "./board.ts";
 import { isContainer } from "./containers.ts";
 import { canPlugSlot, effectiveReferenceSlot } from "./agentSlots.ts";
+import { isLoadoutNode } from "./nodes/loadout.ts";
 import { hasStatusPort, isAgentToolReference, isCustomFlowNode, nodeCapabilities } from "./nodes/policy.ts";
 import { descriptorOf, portsOf } from "./nodes/registry.ts";
 import { customTypeOf } from "./nodes/catalog.ts";
@@ -140,9 +141,11 @@ function occupiedGrowPort(node: FlowNode, port: PortSpec, connection: Connection
 export function canConnect(connection: Connection): ConnectionResult {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
   if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
+  if (isLoadoutNode(source) && (kind !== "reference" || target.kind !== "agent" && !isLoadoutNode(target)))
+    return { ok: false, reason: "flow_slot_agent_reference" };
   const hasSlotFields = connection.slot !== undefined || connection.slotOrder !== undefined ||
     connection.slotLabel !== undefined || connection.slotPin !== undefined;
-  if (hasSlotFields && (kind !== "reference" || target.kind !== "agent"))
+  if (hasSlotFields && (kind !== "reference" || target.kind !== "agent" && !isLoadoutNode(target)))
     return { ok: false, reason: "flow_slot_agent_reference" };
   const liveReference = kind === "reference" && target.kind === "agent" &&
     connection.snapshotContent === undefined && connection.snapshotText === undefined;
@@ -169,10 +172,10 @@ export function canConnect(connection: Connection): ConnectionResult {
   const output = connectionOutput(source, target, connection);
   const input = connectionPort(target, kind, "in", targetPort);
   if (!output) return { ok: false, reason: "flow_invalid_output" };
-  if (output.purpose && (kind !== "reference" || target.kind !== "agent"))
+  if (output.purpose && (kind !== "reference" || target.kind !== "agent" && !isLoadoutNode(target)))
     return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
   if (!input) return { ok: false, reason: "flow_invalid_input" };
-  if (kind === "reference" && target.kind === "agent") {
+  if (kind === "reference" && (target.kind === "agent" || isLoadoutNode(target))) {
     const slot = effectiveReferenceSlot(source, connection, { port: output });
     // A legacy unslotted reference keeps exactly the pre-slot injection contract.
     if (connection.slot !== undefined || slot !== "inject") {
@@ -190,6 +193,7 @@ export function canConnect(connection: Connection): ConnectionResult {
   if (customTypeOf(output.dataType)?.representation === "handle" &&
       target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
     return { ok: false, reason: "flow_handle_pack_only" };
+  if (kind === "reference" && isLoadoutNode(target)) return { ok: true };
   return matchPortTypes(output, input, {
     kind, targetKind: target.kind, targetFlowType: target.flowType,
     customTypeToText: (id) => customTypeOf(id)?.serializableToText === true,

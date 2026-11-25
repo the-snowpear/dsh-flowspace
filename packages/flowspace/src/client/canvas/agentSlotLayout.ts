@@ -1,3 +1,4 @@
+import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { connectionPort } from "../../core/connect.ts";
 import { canPlugSlot, effectiveReferenceSlot } from "../../core/agentSlots.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
@@ -5,7 +6,8 @@ import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
 import { endpoint, type Box } from "../geometry.ts";
 
 export const agentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check", "task"];
-export const editableAgentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "tool"];
+export const editableAgentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check"];
+export const hasSlotPanel = (node: FlowNode | undefined): boolean => node?.kind === "agent" || !!node && isLoadoutNode(node);
 export const slotIcons: Record<AgentReferenceSlot, string> = {
   identity: "person", context: "file", inject: "chat", skill: "book", tool: "bolt", check: "check", task: "play",
 };
@@ -43,7 +45,7 @@ export function reorderSlotEdges(doc: FlowspaceDocument, nodeId: string, slot: A
 export function agentSlotLayout(doc: FlowspaceDocument, nodeId: string, progress: number, lod: boolean,
   isVisible: (node: FlowNode | undefined) => boolean, expanded?: Set<string>): AgentSlotLayout | null {
   const node = doc.nodes.find(node => node.id === nodeId);
-  if (lod || node?.kind !== "agent" || !isVisible(node)) return null;
+  if (lod || !node || !hasSlotPanel(node) || !isVisible(node)) return null;
   const point = endpoint(doc, nodeId, "reference", "in", false, expanded);
   const width = 324, height = 504;
   const viewLeft = -doc.viewport.x / doc.viewport.zoom, viewTop = -doc.viewport.y / doc.viewport.zoom;

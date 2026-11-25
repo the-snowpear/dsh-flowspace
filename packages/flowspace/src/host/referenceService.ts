@@ -1,4 +1,5 @@
-import { isInjectReference } from "../core/agentSlots.ts";
+import { expandAgentReferences, isInjectReference, markAgentReferenceSent } from "../core/agentSlots.ts";
+import { readStaticSlot } from "./slotSources.ts";
 import { hasStaticReference, isAgentToolReference, isVariableNode } from "../core/nodes/policy.ts";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
@@ -199,18 +200,18 @@ export class ReferenceService {
     const node = state.doc.nodes.find((n) => n.sessionId === sessionId);
     if (!node) return [];
     const entries: PreparedReferenceEntry[] = [];
-    for (const edge of state.doc.edges.filter(
-      (e) =>
-        e.target === node.id && (e.kind === "reference" || e.trigger === "off"),
-    )) {
-      const source = state.doc.nodes.find((n) => n.id === edge.source);
+    const references = [...expandAgentReferences(state.doc, node.id), ...state.doc.edges
+      .filter(edge => edge.target === node.id && edge.kind === "continuation" && edge.trigger === "off")
+      .map(edge => ({ edge, source: state.doc.nodes.find(source => source.id === edge.source) }))];
+    for (const { edge, source } of references) {
       if (!source || !isInjectReference(source, edge)) continue;
       const captured =
         isVariableNode(source)
           ? variables.reference(source)
           : source.kind === "agent"
             ? await runtime.capture(source, edge.mode)
-            : await runtime.reference(source, edge);
+            : source.kind === "flow" ? await readStaticSlot(state.doc, source, edge, node, runtime)
+              : await runtime.reference(source, edge);
       if (captured.referenceKind === "board-card" && captured.missing) continue;
       const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
       edge.currentVersion = version;
@@ -436,19 +437,16 @@ export class ReferenceService {
         // 2. Native / embedded chat prompt: resolve frozen reference preparation & flip capsules to `"sent"` now
         if (!preparation) return message;
         const entries = (await preparation).filter(item => {
-          const edge = state.doc.edges.find(edge => edge.id === item.edgeId && edge.target === node?.id);
-          const source = edge && state.doc.nodes.find(source => source.id === edge.source);
+          const expanded = node && expandAgentReferences(state.doc, node.id).find(reference => reference.edge.id === item.edgeId);
+          const edge = expanded?.edge ?? state.doc.edges.find(edge => edge.id === item.edgeId && edge.target === node?.id);
+          const source = expanded?.source ?? (edge && state.doc.nodes.find(source => source.id === edge.source));
           return !!edge && !!source && isInjectReference(source, edge);
         });
         if (!entries.length) return message;
 
         const sources = entries.map((e) => e.snapshot);
         for (const item of entries) {
-          const liveEdge = state.doc.edges.find((e) => e.id === item.edgeId);
-          if (liveEdge) {
-            liveEdge.sentVersion = item.version;
-            liveEdge.currentVersion = item.version;
-          }
+          if (node) markAgentReferenceSent(state.doc, node.id, item.edgeId, item.version);
         }
         const text = await runtime.contextText(sources, agent.id);
         if (step) {

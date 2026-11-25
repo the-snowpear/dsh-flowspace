@@ -1,6 +1,20 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  agent_checks_branch_hint: ["首个分支代表通过，其余分支作为反馈。", "The first branch passes the check; other branches provide feedback."],
+  "flow_loadout": ["装备包","Loadout"],
+  "flow_loadout_desc": ["把身份、背景、技能、工具和收尾检查组合成可复用装备","Bundle identity, context, skills, tools and checks for reuse"],
+  "loadout_title": ["装备包","Loadout"],
+  "loadout_hint": ["把来源放入插槽，再连接到 Agent。","Add sources to slots, then connect this loadout to an Agent."],
+  "loadout_sources": ["已收纳 {count} 个来源","{count} sources equipped"],
+  "loadout_edit_hint": ["入线定义装备内容。可在引用口浮层排序、换槽和断开。","Incoming references define this loadout. Use its reference-port panel to reorder, move or disconnect sources."],
+  "loadout_empty": ["尚未收纳来源","No sources equipped yet"],
+  "agent_checks_title": ["收尾检查","Completion checks"],
+  "agent_checks_max_rounds": ["最多打回次数","Maximum check retries"],
+  "agent_checks_limit_reached": ["已达到打回上限；本次放行，检查仍未通过。","Retry limit reached. The turn was released with checks still failing."],
+  "agent_checks_error": ["检查出错","Check error"],
+  "agent_checks_passed": ["通过","Passed"],
+  "agent_checks_retry": ["已打回","Returned for revision"],
   message_port_pending: ["未读 {unread} 条 · 待放行 {held} 条", "{unread} unread · {held} held"],
   message_port_drag_hint: ["拖向另一个消息端点", "Drag to another message endpoint"],
   "message_link": ["消息线","Message link"],

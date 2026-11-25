@@ -1,3 +1,4 @@
+import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { useEffect, useState } from "react";
 import type { AgentPromptPreview, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
@@ -20,6 +21,7 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
   inspect: (edgeId: string) => void;
 }) {
   const node = doc.nodes.find(node => node.id === layout.nodeId)!;
+  const loadout = isLoadoutNode(node);
   const [preview, setPreview] = useState<AgentPromptPreview>();
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState("");
@@ -29,12 +31,13 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
   const previewKey = JSON.stringify([node.sessionId, node.identityMode,
     incoming.map(edge => [edge.id, edge.slot, edge.slotOrder, edge.slotPin, edge.slotLabel, snapshot?.sourceVersions?.[edge.source], nodes.get(edge.source)?.text])]);
   useEffect(() => {
+    if (loadout) return;
     let active = true;
     void bridge.agentPromptPreview({ nodeId: node.id }).then(value => {
       if (active) { setPreview(value); setError(""); }
     }, cause => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); });
     return () => { active = false; };
-  }, [bridge, node.id, previewKey]);
+  }, [bridge, node.id, previewKey, loadout]);
   const keepOpenTarget = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest(
     `[data-agent-slot-panel="${node.id}"], [data-agent-slot-corridor="${node.id}"], [data-node-id="${node.id}"][data-port-kind="reference"][data-port-direction="in"]`,
   ));
@@ -57,11 +60,11 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
       }}
       onPointerDown={event => { event.stopPropagation(); open(); }} onWheel={event => event.stopPropagation()}
       onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(0); } }}>
-      <header><div><strong>{t("agent_slots_title")}</strong><small>{node.title}</small></div>
-        <button className="icon-button" type="button" title={t("agent_prompt_preview")} aria-label={t("agent_prompt_preview")}
-          onClick={() => { open(); setShowPreview(true); }}><Icon name="eye" /></button></header>
-      <div className="fs-agent-slot-meta">{t("agent_slot_updates", { count: preview?.contextUpdates ?? 0 })}</div>
-      <div className="fs-agent-slot-list">{agentSlots.map(slot => {
+      <header><div><strong>{t(loadout ? "loadout_title" : "agent_slots_title")}</strong><small>{node.title}</small></div>
+        {!loadout && <button className="icon-button" type="button" title={t("agent_prompt_preview")} aria-label={t("agent_prompt_preview")}
+          onClick={() => { open(); setShowPreview(true); }}><Icon name="eye" /></button>}</header>
+      <div className="fs-agent-slot-meta">{loadout ? t("loadout_hint") : t("agent_slot_updates", { count: preview?.contextUpdates ?? 0 })}</div>
+      <div className="fs-agent-slot-list">{(loadout ? editableAgentSlots : agentSlots).map(slot => {
         const edges = slotEdges(doc, node.id, slot);
         const editable = editableAgentSlots.includes(slot);
         const accepting = editable && (!sourceIds.length || sourceIds.some(id => {
@@ -82,7 +85,7 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
             if (!source) return null;
             const warning = slot === "identity" && source.kind === "agent";
             const diagnostic = snapshot?.diagnostics?.find(item => item.edgeId === edge.id);
-            const ready = preview?.sections.some(section => section.edgeId === edge.id);
+            const ready = loadout || preview?.sections.some(section => section.edgeId === edge.id);
             return <div className={"fs-agent-slot-source" + (warning ? " is-warning" : "")} key={edge.id}
               draggable={editable} onDragStart={event => { event.stopPropagation(); setDragged(edge.id); event.dataTransfer.setData("application/x-flowspace-slot-edge", edge.id); }}
               onDragEnd={() => setDragged(undefined)} onDragOver={event => { if (dragged) event.preventDefault(); }}

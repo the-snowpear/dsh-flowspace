@@ -23,6 +23,7 @@ export {
   expandedGroupBox,
   fit,
   flowBranchTop,
+  flowOutletLayout,
   FULL_SIZE,
   giveRoomBack,
   groupBox,

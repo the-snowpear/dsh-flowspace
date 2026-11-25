@@ -1,3 +1,4 @@
+import { LoadoutCompact, LoadoutFull } from "./LoadoutView.tsx";
 import { GenericFlowCompact, GenericFlowFull } from "./GenericFlowView.tsx";
 import { judges } from "../../core/nodes/judge/index.ts";
 import { fanout, mergeSort } from "../../core/nodes/fanout.ts";
@@ -26,6 +27,7 @@ views.set("flowspace/human-choice", { Compact: HumanCompact, Full: HumanChoiceFu
 views.set(triggerNode.flowType, { Compact: TriggerCompact, Full: TriggerFull });
 views.set(noticeNode.flowType, { Compact: JudgeCompact, Full: NoticeFull });
 views.set(randomNode.flowType, { Compact: JudgeCompact, Full: JudgeFull });
+views.set("flowspace/loadout", { Compact: LoadoutCompact, Full: LoadoutFull });
 const missing: NodeView = { Compact: MissingView, Full: MissingView };
 const generic: NodeView = { Compact: GenericFlowCompact, Full: GenericFlowFull };
 export const viewOf = (flowType?: string): NodeView => views.get(flowType ?? "")

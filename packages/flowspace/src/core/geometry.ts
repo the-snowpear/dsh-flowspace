@@ -1,3 +1,5 @@
+import { flowOutletLayout } from "./nodes/outletLayout.ts";
+export { flowOutletLayout } from "./nodes/outletLayout.ts";
 import type {
   FlowEdge,
   FlowNode,
@@ -88,13 +90,13 @@ export const flowBranchTop = branchTop;
 const branchBottom = (height: number) => height - 1 - 12;
 
 function judgeHeight(node: FlowNode, minHeight: number) {
-  const rows = portsOf(node).filter(port => port.direction === "out").length;
+  const rows = flowOutletLayout(node).rows.length;
   return clamp(Math.max(node.height ?? 0, branchTop(node) + rows * rowHeight + 13), minHeight, 480);
 }
 
 /** Total card height for the currently visible preview lines, footnotes and trial button. */
 export function dataCardHeight(node: FlowNode, lines: number, notes: number, button: boolean): number {
-  const ports = portsOf(node).filter(port => port.direction === "out").length;
+  const ports = flowOutletLayout(node).rows.length;
   const blocks = Number(lines > 0) + notes + Number(button);
   const preview = (lines ? Math.min(6, lines) * 16 + 18 : 0) + notes * 16 + (button ? 28 : 0) + blocks * 4;
   return clamp(Math.max(node.height, branchTop(node) + ports * rowHeight + 12 + preview), 200, 480);
@@ -244,7 +246,9 @@ export function portY(
   const border = 1;
   if (node.kind === "flow" && portId) {
     const ports = portsOf(node);
-    const outputs = ports.filter(port => port.direction === "out");
+    const { rows: outputs, auxiliary } = flowOutletLayout(node, ports);
+    const auxiliaryIndex = direction === "in" ? -1 : auxiliary.findIndex(port => port.id === portId && port.role === kind);
+    if (auxiliaryIndex >= 0) return border + (compact ? 10 : 62) + auxiliaryIndex * 18;
     const index = direction === "in" ? -1 : outputs.findIndex(port => port.id === portId && port.role === kind);
     if (index >= 0) {
       if (compact) return border + 12 + (index + 0.5) * 70 / outputs.length;

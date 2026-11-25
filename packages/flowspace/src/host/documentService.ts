@@ -59,7 +59,7 @@ import type { WorkspaceFs } from "./workspaceFs.ts";
 const STRUCTURE_TRANSIENT_FIELDS = new Set([
   "viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded",
   "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask",
-  "directorRevision", "generatedRevision", "x", "y", "width", "height", "draft", "taint", "agentAuthoredApproved",
+  "directorRevision", "generatedRevision", "x", "y", "width", "height", "draft", "taint", "agentAuthoredApproved", "loadoutSentVersions",
 ]);
 function structureFingerprint(value: unknown): string {
   if (!value || typeof value !== "object" || Array.isArray(value)) return JSON.stringify(value);
@@ -468,6 +468,8 @@ export class DocumentService {
     }
     for (const edge of next.edges) {
       const old = previousEdges.get(edge.id);
+      if (!portable && old?.loadoutSentVersions) edge.loadoutSentVersions = structuredClone(old.loadoutSentVersions);
+      else delete edge.loadoutSentVersions;
       const userChanged = Boolean(old && old.directorRevision !== undefined && structureFingerprint(old) !== structureFingerprint(edge));
       if (!old && !hostDirectorEdgeIds.has(edge.id) && !directorWrite) {
         delete edge.authoredByDirectorNodeId;

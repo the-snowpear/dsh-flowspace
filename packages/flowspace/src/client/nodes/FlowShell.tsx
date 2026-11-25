@@ -1,8 +1,8 @@
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
-import { descriptorOf, portsOf } from "../../core/nodes/registry.ts";
+import { descriptorOf } from "../../core/nodes/registry.ts";
 import type { PortSpec } from "../../core/nodes/types.ts";
 import type { RunStep } from "../../types.ts";
-import { flowBranchTop } from "../geometry.ts";
+import { flowBranchTop, flowOutletLayout } from "../geometry.ts";
 import { Icon } from "../icons.tsx";
 import { getLanguage, t } from "../i18n.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
@@ -42,7 +42,7 @@ export function FlowShell(props: FlowShellProps) {
   for (const step of steps) for (const route of routes(step)) hits.set(route, (hits.get(route) ?? 0) + 1);
   const latestStep = steps.findLast(step => routes(step).length > 0);
   const latest = new Set(latestStep ? routes(latestStep) : []);
-  const outlets = portsOf(node).filter(port => port.direction === "out");
+  const outlets = flowOutletLayout(node).rows;
   const extra = useRef<HTMLDivElement>(null);
   const resize = useContext(CanvasPreviewContext)?.size;
   const measured = !fixedHeight && children !== undefined && children !== null && children !== false;

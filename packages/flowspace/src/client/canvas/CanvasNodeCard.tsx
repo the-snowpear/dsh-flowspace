@@ -1,3 +1,4 @@
+import { hasSlotPanel } from "./agentSlotLayout.ts";
 import { MessagePortButton } from "./MessagePortButton.tsx";
 import { messagePortOf } from "../../core/messages.ts";
 import type { MessageDragState } from "./useMessageLinks.ts";
@@ -347,7 +348,7 @@ export function useNodeCardRenderer({
           : [];
         const lastEdge = incoming.at(-1);
         const multi = incoming.length > 1;
-        const slotPanel = node.kind === "agent" && input && kind === "reference" && placement === "canvas";
+        const slotPanel = hasSlotPanel(node) && input && kind === "reference" && placement === "canvas";
         const linked =
           atPort.length > 0 ||
           (kind === "reference" &&

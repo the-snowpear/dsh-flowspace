@@ -1,3 +1,4 @@
+import { AgentCheckResults } from "../nodes/AgentCheckResults.tsx";
 import { useState } from "react";
 import type {
   FlowspaceDocument,
@@ -451,6 +452,7 @@ export function ActivitySurface({
                                     {t("roundBadge", { round: step.iteration })}
                                     {telem ? ` · ${telem}` : ""}
                                   </button>
+                                  <AgentCheckResults step={step} nodes={run.graph.nodes} />
                                   {step.error && (
                                     <p className="danger">{step.error}</p>
                                   )}

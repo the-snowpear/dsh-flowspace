@@ -36,6 +36,7 @@ export interface InspectorProps {
   onEditNode: (id: string, changes: Partial<FlowNode>) => void;
   onApplyConfig: (id: string, config: NonNullable<FlowNode["config"]>, version: number) => Promise<void>;
   onEditEdge: (id: string, changes: Partial<FlowEdge>) => void;
+  onDisconnectEdge: (id: string) => void;
   onDeleteSelection: () => void;
   onInsertFanout?: (edgeId: string) => void;
   onUngroup: (groupId: string) => void;
@@ -81,6 +82,7 @@ export function InspectorPanel({
   onEditNode,
   onApplyConfig,
   onEditEdge,
+  onDisconnectEdge,
   onDeleteSelection,
   onInsertFanout,
   onUngroup,
@@ -461,6 +463,8 @@ export function InspectorPanel({
           workspaces={workspaces}
           bridge={bridge}
           selectedNode={selectedNode}
+          onDisconnectEdge={onDisconnectEdge}
+          onEditEdge={onEditEdge}
           onEditNode={onEditNode}
           onApplyConfig={onApplyConfig}
           onDeleteSelection={onDeleteSelection}

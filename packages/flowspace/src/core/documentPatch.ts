@@ -11,7 +11,8 @@ import { isOperation } from "./nodes/operations.ts";
 import { clearOperationApproval, disableTrigger, hasSideEffects, isAgentToolReference, isBuiltinTrigger,
   isCustomFlowNode, isTriggerNode, nodeCapabilities } from "./nodes/policy.ts";
 import { deepEqual } from "./utils.ts";
-import { effectiveReferenceSlot } from "./agentSlots.ts";
+import { effectiveReferenceSlot, validateLoadouts } from "./agentSlots.ts";
+import { isLoadoutNode } from "./nodes/loadout.ts";
 import type {
   AgentHumanPolicy,
   BoardColumn,
@@ -831,6 +832,7 @@ export function validateDocument(
     if (!parsed.success) errors.push(issue("error", "invalid_op", `补丁格式无效：${z.prettifyError(parsed.error)}`, "ops"));
     else applyPreviewOps(doc, parsed.data as DocumentPatchOp[], errors, new Set(input.nodes.filter((node) => node.kind === "board").map((node) => node.id)));
   }
+  try { validateLoadouts(doc); } catch (error) { errors.push(issue("error", "invalid_loadout", String(error), "nodes")); }
   const nodesById = new Map<string, FlowNode>();
   const duplicateNodeIds = new Set<string>();
   for (const node of doc.nodes) {
@@ -1018,7 +1020,7 @@ export function validateDocument(
       const existingNode = node && nodeProblems.has(problem.code) && custom(node) && unchangedNode(node.id);
       const existingEdge = edge && edgeProblems.has(problem.code) && deepEqual(edge, priorEdges.get(edge.id)) &&
         unchangedNode(edge.source) && unchangedNode(edge.target) && (custom(source) || custom(target) ||
-          edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent");
+          edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent" && !isLoadoutNode(target));
       if (existingNode || existingEdge) {
         errors.splice(index, 1);
         warnings.push({ ...problem, severity: "warning" });
@@ -1195,7 +1197,7 @@ export function classifyDocumentDiff(
   const approve = (code: string, message: string, path?: string) => approvals.push({ code, message, ...(path ? { path } : {}) });
   const slotRisk = (edge: FlowEdge, graphNodes: Map<string, FlowNode>) => {
     const source = graphNodes.get(edge.source), target = graphNodes.get(edge.target);
-    if (!source || edge.kind !== "reference" || target?.kind !== "agent") return false;
+    if (!source || edge.kind !== "reference" || target?.kind !== "agent" && !isLoadoutNode(target)) return false;
     return ["identity", "skill", "check", "tool"].includes(effectiveReferenceSlot(source, edge));
   };
 
@@ -1411,7 +1413,7 @@ function transientFree(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
   if (Array.isArray(value)) return value;
   const copy: Record<string, unknown> = {};
-  const omitted = new Set(["viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded", "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask", "directorRevision", "generatedRevision", "taint", "agentAuthoredApproved"]);
+  const omitted = new Set(["viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded", "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask", "directorRevision", "generatedRevision", "taint", "agentAuthoredApproved", "loadoutSentVersions"]);
   for (const [key, item] of Object.entries(value)) if (!omitted.has(key)) copy[key] = item;
   return copy;
 }

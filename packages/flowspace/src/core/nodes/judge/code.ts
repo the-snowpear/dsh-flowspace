@@ -15,6 +15,8 @@ export type CodeConfig = z.infer<typeof schema>;
 export const code: NodeDescriptor<CodeConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/code", titleKey: "flow_code", descKey: "flow_code_desc",
   configSchema: schema, capabilities: { runsCode: true, acceptsEvents: true, emitsStatusEvents: true },
+  faces: ["run", "check"],
   defaultConfig: { source: '(input) => Boolean(input.text)', timeoutMs: 1000, branches: [{ id: "pass", label: "A" }] },
-  portTemplates: judgePortTemplates("branches", "else"),
+  portTemplates: [...judgePortTemplates("branches", "else"),
+    { kind: "fixed", id: "check", role: "reference", direction: "out", dataType: "signal", purpose: "check", labelKey: "flow_slot_check" }],
 });

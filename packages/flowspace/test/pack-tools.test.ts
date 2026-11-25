@@ -196,3 +196,23 @@ test("paused and bypassed sources do not remain callable through an older tool d
   assert.equal(f.service.tools(f.agent.id).length,0);
   assert.equal(f.counts().invocations,0);
 });
+
+test("loadout tools are mounted through stable virtual edges, deduplicated and revoked when equipment disconnects",async t=>{
+  const f=await fixture(t);
+  const loadout=newFlowNode("flowspace/loadout",200,0);
+  f.doc.nodes.push(loadout);
+  f.edge.target=loadout.id;
+  const mount={...newEdge(loadout.id,f.target.id,"reference"),slot:"context" as const};
+  f.doc.edges.push(mount,{...newEdge(f.source.id,f.target.id,"reference"),sourcePort:"tool",slot:"tool"});
+  f.service.attach(f.target,f.agent);
+  const [binding]=f.service.tools(f.agent.id);
+  assert.equal(f.service.tools(f.agent.id).length,1);
+  assert.ok(binding.edgeId.startsWith("loadout:"));
+  assert.deepEqual(await f.invoke(),{content:"p:hi",structured:{ok:true}});
+  const definition=f.registry.get(binding.name,f.agent)!;
+  f.doc.edges=f.doc.edges.filter(edge=>edge.id!==mount.id);
+  f.service.refresh();
+  assert.equal(f.registry.get(binding.name,f.agent),undefined);
+  assert.equal(f.service.tools(f.agent.id).length,1);
+  await assert.rejects(()=>definition.execute({value:"hi"},f.exec()),/引用/);
+});

@@ -8,6 +8,8 @@ import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import { isOperation } from "../core/nodes/operations.ts";
 import { isAgentToolReference, isCustomFlowNode, migrateLegacyTriggerPolicy } from "../core/nodes/policy.ts";
 import { deepEqual } from "../core/utils.ts";
+import { validateLoadouts } from "../core/agentSlots.ts";
+import { isLoadoutNode } from "../core/nodes/loadout.ts";
 import { tFor } from "../core/i18n.ts";
 import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_ROLES, pruneBoardReferences } from "../core/board.ts";
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
@@ -431,6 +433,7 @@ export const flowContentSchema: z.ZodType<FlowContent> = z.object({
 });
 
 const edge = z.object({
+  loadoutSentVersions: z.record(z.string(), z.string()).optional(),
   id: z.string(),
   source: z.string(),
   target: z.string(),
@@ -728,10 +731,11 @@ export interface GraphCheckOptions {
 
 const isCustomNode = isCustomFlowNode;
 const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: FlowNode | undefined) =>
-  edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent";
+  edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent" && !isLoadoutNode(target);
 
 /** Custom-package problems are derived diagnostics; structural errors still reject the document. */
 export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): GraphDiagnostic[] {
+  validateLoadouts(graph);
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   if (nodes.size !== graph.nodes.length) throw new Error("节点身份重复");
   if (new Set(graph.edges.map(edge => edge.id)).size !== graph.edges.length) throw new Error("连线身份重复");

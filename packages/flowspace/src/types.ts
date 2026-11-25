@@ -592,6 +592,7 @@ export interface Waypoint {
 }
 
 export interface FlowEdge {
+  loadoutSentVersions?: Record<string, string>;
   id: string;
   source: string;
   target: string;
@@ -873,7 +874,19 @@ export interface StepEmission {
   reminderStepId?: string;
 }
 
+export interface AgentCheckRecord {
+  nodeId: string;
+  edgeId: string;
+  round: number;
+  ok: boolean;
+  feedback?: string;
+  error?: string;
+  at: number;
+}
+
 export interface RunStep {
+  checks?: AgentCheckRecord[];
+  checkLimitReached?: boolean;
   taint?: "untrusted";
   webFetched?: boolean;
   debug?: { reason: "breakpoint" | "budget"; tools: string[]; originalTask: string; continuation: boolean;

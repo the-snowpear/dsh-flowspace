@@ -16,9 +16,9 @@ function pack(): PackManifest {
   }] } };
 }
 
-test("all 27 built-ins have template-backed ports and defined empty-config behavior", () => {
+test("all 27 original built-ins plus loadout have template-backed ports and defined empty-config behavior", () => {
   const builtins = listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/"));
-  assert.equal(builtins.length, 27);
+  assert.equal(builtins.length, 28);
   for (const descriptor of builtins) {
     assert.ok(descriptor.portTemplates?.length, descriptor.flowType);
     const parsed = descriptor.configSchema.safeParse({});
@@ -33,7 +33,7 @@ test("all 27 built-ins have template-backed ports and defined empty-config behav
 
 test("built-in catalog serializes schemas, defaults, field metadata and Unicode pattern semantics", () => {
   const nodes = builtinCatalogNodes();
-  assert.equal(nodes.length, 27);
+  assert.equal(nodes.length, 28);
   assert.deepEqual(JSON.parse(JSON.stringify(nodes)), nodes);
   for (const node of nodes) {
     const descriptor = descriptorOf(node.flowType)!;

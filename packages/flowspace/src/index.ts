@@ -51,7 +51,10 @@ import { DshAgentAdapter } from "./host/messages/dshAgentAdapter.ts";
 import { PackMessageAdapter } from "./host/messages/packAdapter.ts";
 import { registerMessageTools } from "./host/messages/tools.ts";
 import { executionHash } from "./host/executionGate.ts";
-import { hasSideEffects } from "./core/nodes/policy.ts";
+import { snapshotWithContent } from "./core/nodes/input.ts";
+import { contentList } from "./core/content.ts";
+import { readStaticSlot, checkBuiltinSlot } from "./host/slotSources.ts";
+import { hasSideEffects, nodeFaces } from "./core/nodes/policy.ts";
 import { TaintGuard } from "./host/taintGuard.ts";
 import { inheritTaint, isUntrusted, wrapUntrustedData } from "./core/untrusted.ts";
 import { httpFetch } from "./host/packs/http.ts";
@@ -63,7 +66,7 @@ import { createCapabilityBridge } from "./host/packs/capabilityBridge.ts";
 import { streamLlmText } from "./host/llm.ts";
 import { nativePromptSections, estimatedTokens } from "./host/promptPreview.ts";
 import { AgentSlotService } from "./host/agentSlots.ts";
-import { isInjectReference } from "./core/agentSlots.ts";
+import { expandAgentReferences, isInjectReference } from "./core/agentSlots.ts";
 import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
@@ -301,7 +304,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
-      { codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
+      { document: () => this.state.doc, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
           await this.taintGuard.bindRoot(sessionId);
@@ -378,16 +381,48 @@ export class FlowspaceService extends TypertRemoteService {
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
 
+    const readPackSlot = async (source: FlowNode, signal = AbortSignal.timeout(2000)) => {
+      const read = z.object({ type: z.string(), value: z.json(), version: z.string().optional(), name: z.string().optional(), description: z.string().optional(), taint:z.literal("untrusted").optional() }).parse(await this.packs.read(source, signal));
+      const content = read.type === "list" ? contentList(read.value as JsonObject[]) : { dataType: read.type as import("./types.ts").FlowDataType, value: read.value };
+      return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source,read) };
+    };
     this.agentSlots = new AgentSlotService({
       document: () => this.state.doc,
       read: async (source, edge, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
         const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
           : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
-            : await this.runtime.reference(source, edge, target);
+            : nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/") ? (await readPackSlot(source)).snapshot
+            : await readStaticSlot(this.state.doc, source, edge, target, this.runtime);
         const hydrated = await this.runtime.hydrateContent(captured);
         const expanded = this.variables.prepare(target, hydrated.text, owner?.run, owner?.step);
         return inheritTaint(hydrated, expanded, source);
+      },
+      readSkill: async (source, edge, target, sessionId) => {
+        if (nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/")) {
+          const {read,snapshot}=await readPackSlot(source);
+          if (!read.name || !read.description) throw new Error("技能 read 面必须提供 name 与 description");
+          return {name:read.name,description:read.description,content:snapshot.text,...(isUntrusted(snapshot)?{taint:"untrusted" as const}:{})};
+        }
+        let text=source.text;
+        if(source.kind==="file"){
+          const paths=await this.runtime.reference(source,edge,target);
+          const values=paths.content?.value;
+          const files=Array.isArray(values)?values.filter((path):path is string=>typeof path==="string"):[];
+          text=(await Promise.all(files.map(path=>this.workspaceFs.readFullText(path,source.worktreePath??source.cwd)))).join("\n\n");
+        }
+        const owner=sessionId?this.scheduler.activeSessionStep(sessionId):undefined;
+        const expanded=this.variables.prepare(target,text,owner?.run,owner?.step);
+        text=expanded.resolvedTask;
+        const header=/^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
+        const field=(key:string)=>header?.[1].split(/\r?\n/).find(line=>line.startsWith(key+":"))?.slice(key.length+1).trim().replace(/^["']|["']$/g,"");
+        return {name:field("name"),description:field("description")??source.title,content:header?text.slice(header[0].length):text,...(isUntrusted(source)||isUntrusted(expanded)?{taint:"untrusted" as const}:{})};
+      },
+      check: async (source, output, round, signal, sessionId) => {
+        if(source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source,output,signal);
+        const owner=this.scheduler.activeSessionStep(sessionId),callId=crypto.randomUUID();
+        const result=await this.packs.invokeFace(source,"check",{callId,output:output.content?.value??output.text,round,...(owner?{runId:owner.run.id}:{})},AbortSignal.any([signal,AbortSignal.timeout(30000)]));
+        return z.object({ok:z.boolean(),feedback:z.string().optional(),taint:z.literal("untrusted").optional()}).parse(result);
       },
       markUntrusted: sessionId => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -826,6 +861,17 @@ export class FlowspaceService extends TypertRemoteService {
       void promise.catch((e) => this.ctx.logger.error("FlowSpace: %s", e));
     };
 
+    this.ctx.on("agent/turn-stopping", async ({agent,turn,signal}) => {
+      if(signal.aborted||this.messageTurns.has(agent.id+":"+turn))return;
+      const node=this.state.doc.nodes.find(node=>node.sessionId===agent.id);
+      if(!node)return;
+      const owner=this.scheduler.activeSessionStep(agent.id);
+      if(owner&&["cancelled","interrupted"].includes(owner.run.state))return;
+      const output=inheritTaint(snapshotWithContent(node,{dataType:"text",value:this.state.turnOutput.get(agent.id)??""}),this.taintGuard.isTainted(agent.id)?{taint:"untrusted"}:undefined);
+      const result=await this.agentSlots.checkTurn(node,agent,{turn,output,signal});
+      if(owner){(owner.step.checks??=[]).push(...result.checks);if(result.limitReached)owner.step.checkLimitReached=true;await this.documents.persist();}
+    });
+
     this.ctx.on("agent/inbox/inserted", ({ agent, message }) => {
       this.references.onInboxInserted(agent.id, message, report);
     });
@@ -974,13 +1020,14 @@ export class FlowspaceService extends TypertRemoteService {
     const sections: AgentPromptPreview["sections"] = agent ? await nativePromptSections(agent, slots)
       : slots.sections.map(section => ({ id: section.id, title: section.title, text: section.text,
         slot: section.slot, edgeId: section.edgeId, tokens: section.estimatedTokens }));
-    for (const edge of this.state.doc.edges) {
-      if (edge.target !== node.id) continue;
-      const source = this.state.doc.nodes.find(source => source.id === edge.source);
-      if (!source || !isInjectReference(source, edge)) continue;
+    const injectReferences = expandAgentReferences(this.state.doc,node.id).filter(entry=>entry.slot==="inject").map(entry=>({edge:entry.edge,source:entry.source}));
+    for(const edge of this.state.doc.edges.filter(edge=>edge.target===node.id&&edge.kind==='continuation'&&edge.trigger==='off')){
+      const source=this.state.doc.nodes.find(source=>source.id===edge.source);if(source)injectReferences.push({edge,source});
+    }
+    for (const {edge,source} of injectReferences) {
       const captured = isVariableNode(source) ? this.variables.reference(source)
         : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
-          : await this.runtime.reference(source, edge, node);
+          : await readStaticSlot(this.state.doc, source, edge, node, this.runtime);
       const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
       if (edge.kind === "reference" && !edge.always && edge.sentVersion === version) continue;
       const text = await this.runtime.contextText([captured], node.sessionId, true);

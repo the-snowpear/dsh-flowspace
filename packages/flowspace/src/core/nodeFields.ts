@@ -57,6 +57,7 @@ export const PRESERVED_BOUND_NODE_FIELDS = [
 
 /** Edge runtime-freshness fields stripped when capturing a portable template or cloning a fanout edge. */
 export const PORTABLE_STRIP_EDGE_FIELDS = [
+  "loadoutSentVersions",
   "sentVersion",
   "currentVersion",
   "originMode",

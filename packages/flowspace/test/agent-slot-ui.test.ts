@@ -41,7 +41,7 @@ test("explicit drop slots use Host-compatible rules and task never becomes a ref
   const note = newNode("note", 0, 0), agent = newNode("agent", 500, 0);
   assert.equal(checkDraggedWire(note, agent, "reference", { slot: "identity" }, "in", []).ok, true);
   assert.equal(checkDraggedWire(note, agent, "reference", { slot: "tool" }, "in", []).ok, false);
-  assert.equal(slotAccepts(note, "skill"), false, "skill execution unlocks at its own stage");
+  assert.equal(slotAccepts(note, "skill"), true);
   assert.equal(slotAccepts(note, "task"), false);
 });
 
@@ -87,7 +87,8 @@ test("slot panel presents all rows, sources, native preview action and only vali
   for (const name of ["Identity", "Context", "Conversation", "Skills", "Tools", "Checks", "Task"]) assert.match(markup, new RegExp(name));
   assert.match(markup, /Prompt preview/);
   assert.match(markup, /data-agent-slot="identity"/);
-  assert.doesNotMatch(markup, /data-agent-slot="skill"/);
+  assert.match(markup, /data-agent-slot="skill"/);
+  assert.match(markup, /data-agent-slot="check"/);
   assert.doesNotMatch(markup, /data-agent-slot="task"/);
   assert.match(markup, /Disconnect reference/);
   assert.match(markup, /Update each step/);

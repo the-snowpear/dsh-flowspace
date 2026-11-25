@@ -92,7 +92,9 @@ function describe<C extends JsonObject>(name: string, icon: string, configSchema
     ...judgeBase, flowType: `flowspace/${name}`, family: "data", icon, titleKey: `flow_data_${name}`, descKey: `flow_data_${name}_desc`,
     configSchema, defaultConfig: configSchema.parse({}), capabilities: { acceptsStream: true, ...(name === "parse" ? { acceptsEvents: true } : {}) },
     quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
-    portTemplates: [...inputs, result, ...(name === "constant" ? [{ ...result, role: "reference" as const, labelKey: "flow_data_constant_ref" }] : []),
+    portTemplates: [...inputs, result, ...(name === "constant" ? [{ ...result, role: "reference" as const, labelKey: "flow_data_constant_ref" }] :
+      name === "accumulate" ? [] : [{ ...result, role: "reference" as const,
+        when: { not: { field: "mode", in: ["code", "ai"] } }, labelKey: "flow_data_result" }]),
       { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_error", fixed: "error" }],
   });
 }

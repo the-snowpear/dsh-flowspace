@@ -1,4 +1,4 @@
-import { isInjectReference } from "./agentSlots.ts";
+import { expandAgentReferences, isInjectReference, markAgentReferenceSent } from "./agentSlots.ts";
 import type {
   ContextSnapshot,
   DataCallTrace,
@@ -698,12 +698,14 @@ export class Scheduler {
         const target = run.graph.nodes.find(node => node.id === id);
         const kept = (failedStep?.sources ?? []).flatMap((source, index) => {
           if (target?.kind !== "agent") return [{ source, index }];
-          const oldEdges = prev.graph.edges.filter(edge => edge.source === source.sourceNodeId && edge.target === id);
+          const oldEdges = [...prev.graph.edges, ...expandAgentReferences(prev.graph, id).map(reference => reference.edge)]
+            .filter(edge => edge.source === source.sourceNodeId && edge.target === id);
           const hadContinuation = oldEdges.some(edge => edge.kind === "continuation" && edge.trigger !== "off");
           const wasReference = oldEdges.some(edge => edge.kind === "reference" || edge.kind === "continuation" && edge.trigger === "off");
           if (!wasReference || hadContinuation) return [{ source, index }];
           const currentSource = run.graph.nodes.find(node => node.id === source.sourceNodeId);
-          const stillInjected = currentSource && run.graph.edges.some(edge => edge.source === currentSource.id &&
+          const currentReferences = [...run.graph.edges, ...expandAgentReferences(run.graph, id).map(reference => reference.edge)];
+          const stillInjected = currentSource && currentReferences.some(edge => edge.source === currentSource.id &&
             edge.target === id && isInjectReference(currentSource, edge));
           return stillInjected ? [{ source, index }] : [];
         });
@@ -1933,11 +1935,12 @@ export class Scheduler {
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
       const pendingSentUpdates: { edge: FlowEdge; version: string }[] = [];
-      for (const edge of (reminder ? [] : run.graph.edges).filter(
-        (e) =>
-          e.target === nodeId && (e.kind === "reference" || e.trigger === "off"),
-      )) {
-        const source = run.graph.nodes.find((n) => n.id === edge.source)!;
+      const references = reminder ? [] : node.kind === "agent"
+        ? [...expandAgentReferences(run.graph, nodeId), ...run.graph.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation" && edge.trigger === "off")
+          .map(edge => ({ edge, source: run.graph.nodes.find(source => source.id === edge.source) }))]
+        : run.graph.edges.filter(edge => edge.target === nodeId && (edge.kind === "reference" || edge.trigger === "off"))
+          .map(edge => ({ edge, source: run.graph.nodes.find(source => source.id === edge.source) }));
+      for (const { edge, source } of references) {
         if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
         if (
           reuseReferences &&
@@ -2034,7 +2037,8 @@ export class Scheduler {
   ): Promise<void> {
     const { originalTask, continuation, references } = prepared;
     const pendingSentUpdates = references.flatMap(({ edgeId, version }) => {
-      const edge = run.graph.edges.find((e) => e.id === edgeId);
+      const edge = run.graph.edges.find((e) => e.id === edgeId) ??
+        (node.kind === "agent" ? expandAgentReferences(run.graph, node.id).find(reference => reference.edge.id === edgeId)?.edge : undefined);
       return edge ? [{ edge, version }] : [];
     });
     const liveDoc = this.store.document();
@@ -2083,12 +2087,8 @@ export class Scheduler {
     await this.runtime.send(step);
     const currentDoc = this.store.document();
     for (const { edge, version } of pendingSentUpdates) {
-      edge.sentVersion = version;
-      const live = currentDoc.edges.find((e) => e.id === edge.id);
-      if (live) {
-        live.sentVersion = version;
-        live.currentVersion = version;
-      }
+      markAgentReferenceSent(run.graph, nodeId, edge.id, version);
+      markAgentReferenceSent(currentDoc, nodeId, edge.id, version);
     }
     if (!step.reminderFor) {
       await this.store.submitted(nodeId, originalTask, continuation);

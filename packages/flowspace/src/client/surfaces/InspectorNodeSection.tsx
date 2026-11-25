@@ -1,3 +1,6 @@
+import { isLoadoutNode } from "../../core/nodes/loadout.ts";
+import { LoadoutFields } from "../nodes/LoadoutView.tsx";
+import { AgentCheckResults } from "../nodes/AgentCheckResults.tsx";
 import { useState } from "react";
 import { PromptPreview } from "./PromptPreview.tsx";
 import { isTriggerNode } from "../../core/nodes/policy.ts";
@@ -8,6 +11,7 @@ import type {
   AgentHumanPolicy,
   CanvasControlAction,
   CanvasTrustTier,
+  FlowEdge,
   FlowNode,
   FlowspaceDocument,
   FlowspaceSnapshot,
@@ -33,6 +37,8 @@ export interface InspectorNodeSectionProps {
   bridge?: CanvasBridge;
   selectedNode: FlowNode;
   onEditNode: (id: string, changes: Partial<FlowNode>) => void;
+  onEditEdge: (id: string, changes: Partial<FlowEdge>) => void;
+  onDisconnectEdge: (id: string) => void;
   onApplyConfig: (id: string, config: NonNullable<FlowNode["config"]>, version: number) => Promise<void>;
   onDeleteSelection: () => void;
   onOpenNativeChat: (sessionId: string) => void;
@@ -51,6 +57,8 @@ export function InspectorNodeSection({
   bridge,
   selectedNode,
   onEditNode,
+  onEditEdge,
+  onDisconnectEdge,
   onApplyConfig,
   onDeleteSelection,
   onOpenNativeChat,
@@ -100,6 +108,11 @@ export function InspectorNodeSection({
                 {(["append", "persona", "exclusive"] as const).map(mode => <option key={mode} value={mode}>{t("agent_identity_" + mode)}</option>)}
               </select>
             </label>
+            <label className="fs-field"><span className="field-label">{t("agent_checks_max_rounds")}</span>
+              <input className="text-field" type="number" min={1} max={5} step={1} value={selectedNode.maxCheckRounds ?? 2}
+                onChange={event => { if (event.target.value && event.target.validity.valid) onEditNode(selectedNode.id, { maxCheckRounds: event.target.valueAsNumber }); }} />
+            </label>
+            <AgentCheckResults step={runtimeIndex(snapshot).steps.get(selectedNode.id)?.findLast(step => !!step.checks?.length)} nodes={doc.nodes} />
             {selectedNode.identityMode === "exclusive" && <p className="fs-slot-warning" role="status">{t("agent_identity_exclusive_warning")}</p>}
             {bridge && <button type="button" className="button-quiet" onClick={() => setPreviewOpen(true)}><Icon name="eye" />{t("agent_prompt_preview")}</button>}
             {previewOpen && bridge && <PromptPreview node={selectedNode} bridge={bridge} onClose={() => setPreviewOpen(false)} />}
@@ -204,7 +217,8 @@ export function InspectorNodeSection({
             }
           />
 
-          {descriptor && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
+          {isLoadoutNode(selectedNode) && <LoadoutFields nodeId={selectedNode.id} doc={doc} editEdge={onEditEdge} disconnect={onDisconnectEdge} />}
+          {descriptor && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
             descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
             connectedPorts={doc.edges.flatMap(edge => [
               ...(edge.source === selectedNode.id ? [{ id: edge.sourcePort ?? "out", direction: "out" as const }] : []),

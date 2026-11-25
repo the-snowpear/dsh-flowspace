@@ -34,5 +34,7 @@ export async function nativePromptSections(agent: Agent, slots: AgentSlotsPrevie
     sections.push({ id: context.name, title: source?.title ?? context.name, text: context.text, tokens: estimatedTokens(context.text),
       ...(source ? { slot: source.slot, edgeId: source.edgeId } : {}) });
   }
+  for(const entry of slots.sections)if((entry.slot==="skill"||entry.slot==="check")&&!sections.some(section=>section.id===entry.id))
+    sections.push({id:entry.id,title:entry.title,text:entry.text,slot:entry.slot,edgeId:entry.edgeId,tokens:estimatedTokens(entry.text)});
   return sections;
 }

@@ -1,4 +1,4 @@
-import { agentSlotLayout, editableAgentSlots } from "./agentSlotLayout.ts";
+import { agentSlotLayout, editableAgentSlots, hasSlotPanel } from "./agentSlotLayout.ts";
 import {
   useCallback,
   useEffect,
@@ -1111,7 +1111,7 @@ export function useCanvasGestures({
         }
       }
       if (nearest) {
-        if (kind === "reference" && direction === "in" && nodesById.get(nearest.nodeIds[0])?.kind === "agent" && !lod)
+        if (kind === "reference" && direction === "in" && hasSlotPanel(nodesById.get(nearest.nodeIds[0])) && !lod)
           openInputHub(nearest.nodeIds[0], "reference");
         return {
           current: nearest.point,
@@ -1125,7 +1125,7 @@ export function useCanvasGestures({
       const card = (cardId ? nodesById.get(cardId) : undefined) ?? nodeAtPoint(current);
       reason = undefined;
       if (card) {
-        if (kind === "reference" && direction === "in" && card.kind === "agent" && !lod) openInputHub(card.id, "reference");
+        if (kind === "reference" && direction === "in" && hasSlotPanel(card) && !lod) openInputHub(card.id, "reference");
         const ports = wirePortIds(card, kind, direction);
         for (const id of ports.length ? ports : [direction]) {
           const snappedTarget = match([card.id], id, card.title);
@@ -1648,7 +1648,7 @@ export function useCanvasGestures({
                     source: d.nodes.find((n) => n.id === existing.source),
                     target: tn,
                     targetPort,
-                    slot: tn?.kind === "agent" ? targetSlot ?? existing.slot : undefined,
+                    slot: hasSlotPanel(tn) ? targetSlot ?? existing.slot : undefined,
                     edges: d.edges,
                     edgeId: existing.id,
                   }).ok
@@ -1672,7 +1672,7 @@ export function useCanvasGestures({
               } else {
                 existing.target = firstTarget;
                 existing.targetPort = targetPort;
-                if (d.nodes.find(node => node.id === firstTarget)?.kind === "agent") existing.slot = targetSlot ?? existing.slot;
+                if (hasSlotPanel(d.nodes.find(node => node.id === firstTarget))) existing.slot = targetSlot ?? existing.slot;
                 else delete existing.slot;
                 existing.waypoints = [];
               }

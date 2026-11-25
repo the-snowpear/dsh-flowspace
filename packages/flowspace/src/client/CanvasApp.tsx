@@ -1318,6 +1318,7 @@ export function CanvasApp({
               onStopNode={actions.stopNode}
               onEditNode={actions.editNode}
               onEditEdge={actions.editEdge}
+              onDisconnectEdge={id => edit(document => { document.edges = document.edges.filter(edge => edge.id !== id); })}
               onApplyConfig={applyConfig}
               onDeleteSelection={actions.deleteSelection}
               onInsertFanout={(id) => actions.insertFanout(undefined, null, id)}

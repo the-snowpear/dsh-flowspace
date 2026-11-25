@@ -18,9 +18,9 @@ test("judges expose JSON Schema, branch ports and valid defaults", () => {
     const node = newFlowNode(descriptor.flowType, 0, 0);
     assert.deepEqual(descriptor.configSchema.parse(node.config), descriptor.defaultConfig);
     assert.equal(portsOf(node)[0].id, "in");
-    assert.equal(portsOf(node).at(-1)?.fixed, "error");
+    assert.equal(portsOf(node).filter(port => port.role === "continuation").at(-1)?.fixed, "error");
   }
-  assert.deepEqual(code.ports(code.defaultConfig).map(p => p.id), ["in", "pass", "else", "error"]);
+  assert.deepEqual(code.ports(code.defaultConfig).filter(port => port.role === "continuation").map(p => p.id), ["in", "pass", "else", "error"]);
   assert.deepEqual(human.ports({ ...human.defaultConfig, timeoutAction: "timeout-port", timeoutSec: 1 })
     .map(p => p.id), ["in", "pass", "review", "timeout", "error"]);
   assert.equal(code.configSchema.parse({ ...code.defaultConfig, timeoutMs: undefined }).timeoutMs, 1000);
