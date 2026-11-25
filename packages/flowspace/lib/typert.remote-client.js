@@ -34,73 +34,75 @@ const PortConditionRemoteCodec$schema2 = () => (PortConditionRemoteCodec$schema2
   'not': z.union([z.undefined(), z.lazy(() => PortConditionRemoteCodec$schema2())]).optional(),
 }))
 let JsonObjectRemoteCodec$schema3$value
-const JsonObjectRemoteCodec$schema3 = () => (JsonObjectRemoteCodec$schema3$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))])))
+const JsonObjectRemoteCodec$schema3 = () => (JsonObjectRemoteCodec$schema3$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3())), z.lazy(() => JsonObjectRemoteCodec$schema3())])))
 let JsonObjectRemoteCodec$schema4$value
-const JsonObjectRemoteCodec$schema4 = () => (JsonObjectRemoteCodec$schema4$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])))
+const JsonObjectRemoteCodec$schema4 = () => (JsonObjectRemoteCodec$schema4$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema5())), z.lazy(() => JsonObjectRemoteCodec$schema4())])))
 let JsonObjectRemoteCodec$schema5$value
-const JsonObjectRemoteCodec$schema5 = () => (JsonObjectRemoteCodec$schema5$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])))
+const JsonObjectRemoteCodec$schema5 = () => (JsonObjectRemoteCodec$schema5$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())])))
 let JsonObjectRemoteCodec$schema6$value
-const JsonObjectRemoteCodec$schema6 = () => (JsonObjectRemoteCodec$schema6$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])))
+const JsonObjectRemoteCodec$schema6 = () => (JsonObjectRemoteCodec$schema6$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())])))
 let JsonObjectRemoteCodec$schema7$value
-const JsonObjectRemoteCodec$schema7 = () => (JsonObjectRemoteCodec$schema7$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])))
+const JsonObjectRemoteCodec$schema7 = () => (JsonObjectRemoteCodec$schema7$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())])))
 let JsonObjectRemoteCodec$schema8$value
-const JsonObjectRemoteCodec$schema8 = () => (JsonObjectRemoteCodec$schema8$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])))
+const JsonObjectRemoteCodec$schema8 = () => (JsonObjectRemoteCodec$schema8$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema11())), z.lazy(() => JsonObjectRemoteCodec$schema8())])))
 let JsonObjectRemoteCodec$schema9$value
-const JsonObjectRemoteCodec$schema9 = () => (JsonObjectRemoteCodec$schema9$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))])))
+const JsonObjectRemoteCodec$schema9 = () => (JsonObjectRemoteCodec$schema9$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())])))
 let JsonObjectRemoteCodec$schema10$value
-const JsonObjectRemoteCodec$schema10 = () => (JsonObjectRemoteCodec$schema10$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])))
+const JsonObjectRemoteCodec$schema10 = () => (JsonObjectRemoteCodec$schema10$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())])))
 let JsonObjectRemoteCodec$schema11$value
-const JsonObjectRemoteCodec$schema11 = () => (JsonObjectRemoteCodec$schema11$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])))
+const JsonObjectRemoteCodec$schema11 = () => (JsonObjectRemoteCodec$schema11$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())])))
 let JsonObjectRemoteCodec$schema12$value
-const JsonObjectRemoteCodec$schema12 = () => (JsonObjectRemoteCodec$schema12$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])))
+const JsonObjectRemoteCodec$schema12 = () => (JsonObjectRemoteCodec$schema12$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())])))
 let JsonObjectRemoteCodec$schema13$value
-const JsonObjectRemoteCodec$schema13 = () => (JsonObjectRemoteCodec$schema13$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])))
+const JsonObjectRemoteCodec$schema13 = () => (JsonObjectRemoteCodec$schema13$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())])))
 let JsonObjectRemoteCodec$schema14$value
-const JsonObjectRemoteCodec$schema14 = () => (JsonObjectRemoteCodec$schema14$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])))
+const JsonObjectRemoteCodec$schema14 = () => (JsonObjectRemoteCodec$schema14$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema17())), z.lazy(() => JsonObjectRemoteCodec$schema14())])))
 let JsonObjectRemoteCodec$schema15$value
-const JsonObjectRemoteCodec$schema15 = () => (JsonObjectRemoteCodec$schema15$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema15()), z.array(z.lazy(() => JsonValueRemoteCodec$schema15()))])))
+const JsonObjectRemoteCodec$schema15 = () => (JsonObjectRemoteCodec$schema15$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())])))
 let JsonObjectRemoteCodec$schema16$value
-const JsonObjectRemoteCodec$schema16 = () => (JsonObjectRemoteCodec$schema16$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])))
+const JsonObjectRemoteCodec$schema16 = () => (JsonObjectRemoteCodec$schema16$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema19())), z.lazy(() => JsonObjectRemoteCodec$schema16())])))
 let JsonObjectRemoteCodec$schema17$value
-const JsonObjectRemoteCodec$schema17 = () => (JsonObjectRemoteCodec$schema17$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema17()), z.array(z.lazy(() => JsonValueRemoteCodec$schema17()))])))
+const JsonObjectRemoteCodec$schema17 = () => (JsonObjectRemoteCodec$schema17$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema20())), z.lazy(() => JsonObjectRemoteCodec$schema17())])))
 let JsonObjectRemoteCodec$schema18$value
-const JsonObjectRemoteCodec$schema18 = () => (JsonObjectRemoteCodec$schema18$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema18()), z.array(z.lazy(() => JsonValueRemoteCodec$schema18()))])))
-let JsonObjectRemoteCodec$schema19$value
-const JsonObjectRemoteCodec$schema19 = () => (JsonObjectRemoteCodec$schema19$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])))
+const JsonObjectRemoteCodec$schema18 = () => (JsonObjectRemoteCodec$schema18$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())])))
 let JsonValueRemoteCodec$schema3$value
-const JsonValueRemoteCodec$schema3 = () => (JsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))]))
+const JsonValueRemoteCodec$schema3 = () => (JsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3())), z.lazy(() => JsonObjectRemoteCodec$schema3())]))
 let JsonValueRemoteCodec$schema4$value
-const JsonValueRemoteCodec$schema4 = () => (JsonValueRemoteCodec$schema4$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]))
+const JsonValueRemoteCodec$schema4 = () => (JsonValueRemoteCodec$schema4$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema4()))]))
 let JsonValueRemoteCodec$schema5$value
-const JsonValueRemoteCodec$schema5 = () => (JsonValueRemoteCodec$schema5$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))
+const JsonValueRemoteCodec$schema5 = () => (JsonValueRemoteCodec$schema5$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema5())), z.lazy(() => JsonObjectRemoteCodec$schema4())]))
 let JsonValueRemoteCodec$schema6$value
-const JsonValueRemoteCodec$schema6 = () => (JsonValueRemoteCodec$schema6$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]))
+const JsonValueRemoteCodec$schema6 = () => (JsonValueRemoteCodec$schema6$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema6()))]))
 let JsonValueRemoteCodec$schema7$value
-const JsonValueRemoteCodec$schema7 = () => (JsonValueRemoteCodec$schema7$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]))
+const JsonValueRemoteCodec$schema7 = () => (JsonValueRemoteCodec$schema7$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))
 let JsonValueRemoteCodec$schema8$value
-const JsonValueRemoteCodec$schema8 = () => (JsonValueRemoteCodec$schema8$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]))
+const JsonValueRemoteCodec$schema8 = () => (JsonValueRemoteCodec$schema8$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))
 let JsonValueRemoteCodec$schema9$value
-const JsonValueRemoteCodec$schema9 = () => (JsonValueRemoteCodec$schema9$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]))
+const JsonValueRemoteCodec$schema9 = () => (JsonValueRemoteCodec$schema9$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))
 let JsonValueRemoteCodec$schema10$value
-const JsonValueRemoteCodec$schema10 = () => (JsonValueRemoteCodec$schema10$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))
+const JsonValueRemoteCodec$schema10 = () => (JsonValueRemoteCodec$schema10$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema10())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema10()))]))
 let JsonValueRemoteCodec$schema11$value
-const JsonValueRemoteCodec$schema11 = () => (JsonValueRemoteCodec$schema11$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))
+const JsonValueRemoteCodec$schema11 = () => (JsonValueRemoteCodec$schema11$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema11())), z.lazy(() => JsonObjectRemoteCodec$schema8())]))
 let JsonValueRemoteCodec$schema12$value
-const JsonValueRemoteCodec$schema12 = () => (JsonValueRemoteCodec$schema12$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]))
+const JsonValueRemoteCodec$schema12 = () => (JsonValueRemoteCodec$schema12$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))
 let JsonValueRemoteCodec$schema13$value
-const JsonValueRemoteCodec$schema13 = () => (JsonValueRemoteCodec$schema13$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))
+const JsonValueRemoteCodec$schema13 = () => (JsonValueRemoteCodec$schema13$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))
 let JsonValueRemoteCodec$schema14$value
-const JsonValueRemoteCodec$schema14 = () => (JsonValueRemoteCodec$schema14$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))
+const JsonValueRemoteCodec$schema14 = () => (JsonValueRemoteCodec$schema14$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))
 let JsonValueRemoteCodec$schema15$value
-const JsonValueRemoteCodec$schema15 = () => (JsonValueRemoteCodec$schema15$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema15()), z.array(z.lazy(() => JsonValueRemoteCodec$schema15()))]))
+const JsonValueRemoteCodec$schema15 = () => (JsonValueRemoteCodec$schema15$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))
 let JsonValueRemoteCodec$schema16$value
-const JsonValueRemoteCodec$schema16 = () => (JsonValueRemoteCodec$schema16$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]))
+const JsonValueRemoteCodec$schema16 = () => (JsonValueRemoteCodec$schema16$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))
 let JsonValueRemoteCodec$schema17$value
-const JsonValueRemoteCodec$schema17 = () => (JsonValueRemoteCodec$schema17$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema17()), z.array(z.lazy(() => JsonValueRemoteCodec$schema17()))]))
+const JsonValueRemoteCodec$schema17 = () => (JsonValueRemoteCodec$schema17$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema17())), z.lazy(() => JsonObjectRemoteCodec$schema14())]))
 let JsonValueRemoteCodec$schema18$value
-const JsonValueRemoteCodec$schema18 = () => (JsonValueRemoteCodec$schema18$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema18()), z.array(z.lazy(() => JsonValueRemoteCodec$schema18()))]))
+const JsonValueRemoteCodec$schema18 = () => (JsonValueRemoteCodec$schema18$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))
 let JsonValueRemoteCodec$schema19$value
-const JsonValueRemoteCodec$schema19 = () => (JsonValueRemoteCodec$schema19$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))
+const JsonValueRemoteCodec$schema19 = () => (JsonValueRemoteCodec$schema19$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema19())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))
+let JsonValueRemoteCodec$schema20$value
+const JsonValueRemoteCodec$schema20 = () => (JsonValueRemoteCodec$schema20$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema20())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))
+let JsonValueRemoteCodec$schema21$value
+const JsonValueRemoteCodec$schema21 = () => (JsonValueRemoteCodec$schema21$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))
 let dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema$value
 const dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema = () => (dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema$value ??= z.object({
   'nodeId': z.string(),
@@ -127,7 +129,7 @@ const dsh_flowspace_flowspace_answerHuman_parameter_0$schema = () => (dsh_flowsp
   'runId': z.string(),
   'stepId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema15()), z.array(z.lazy(() => JsonValueRemoteCodec$schema15()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema17())), z.lazy(() => JsonObjectRemoteCodec$schema14())]))]).optional(),
 }))
 let dsh_flowspace_flowspace_answerHuman_result$schema$value
 const dsh_flowspace_flowspace_answerHuman_result$schema = () => (dsh_flowspace_flowspace_answerHuman_result$schema$value ??= z.void())
@@ -255,7 +257,7 @@ const dsh_flowspace_flowspace_bind_result$schema = () => (dsh_flowspace_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema17()), z.array(z.lazy(() => JsonValueRemoteCodec$schema17()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema19())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -790,7 +792,7 @@ const dsh_flowspace_flowspace_display_result$schema = () => (dsh_flowspace_flows
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema18()), z.array(z.lazy(() => JsonValueRemoteCodec$schema18()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema20())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -1041,7 +1043,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -1262,11 +1264,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -1437,7 +1439,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -1658,11 +1660,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -1783,7 +1785,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -2004,11 +2006,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2252,7 +2254,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -2473,11 +2475,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2559,9 +2561,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -2615,11 +2617,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2657,11 +2659,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2688,7 +2690,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
   'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
@@ -2703,11 +2705,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2748,7 +2750,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2785,7 +2787,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -2795,7 +2797,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -2824,11 +2826,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2875,7 +2877,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2897,11 +2899,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2938,11 +2940,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2981,11 +2983,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3297,8 +3299,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'writer': z.string(),
   'at': z.number(),
-  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]),
-  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]),
+  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]),
+  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]),
   'version': z.number(),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'stepId': z.union([z.undefined(), z.string()]).optional(),
@@ -3312,7 +3314,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]),
 }))]).optional(),
   'triggers': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -3332,11 +3334,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3380,11 +3382,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema19()), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema19()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema21())), z.lazy(() => JsonObjectRemoteCodec$schema18())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3750,7 +3752,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -3971,11 +3973,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4146,7 +4148,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -4367,11 +4369,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4492,7 +4494,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -4713,11 +4715,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4854,7 +4856,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -5075,11 +5077,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema11()), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema11()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema13())), z.lazy(() => JsonObjectRemoteCodec$schema10())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -5264,7 +5266,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -5485,11 +5487,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -5660,7 +5662,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -5881,11 +5883,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -6006,7 +6008,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -6227,11 +6229,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema12()), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema12()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema14())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -6349,7 +6351,7 @@ const dsh_flowspace_flowspace_interceptHumanProposal_result$schema = () => (dsh_
 let dsh_flowspace_flowspace_launchTrigger_parameter_0$schema$value
 const dsh_flowspace_flowspace_launchTrigger_parameter_0$schema = () => (dsh_flowspace_flowspace_launchTrigger_parameter_0$schema$value ??= z.object({
   'nodeId': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema9()), z.array(z.lazy(() => JsonValueRemoteCodec$schema9()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema11())), z.lazy(() => JsonObjectRemoteCodec$schema8())]))]).optional(),
 }))
 let dsh_flowspace_flowspace_launchTrigger_result$schema$value
 const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace_flowspace_launchTrigger_result$schema$value ??= z.object({
@@ -6510,7 +6512,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -6731,11 +6733,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -6817,9 +6819,9 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -6873,11 +6875,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -6915,11 +6917,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -6946,7 +6948,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
   'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
@@ -6961,11 +6963,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7006,7 +7008,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7043,7 +7045,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -7053,7 +7055,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -7082,11 +7084,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7133,7 +7135,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7155,11 +7157,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7196,11 +7198,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7239,11 +7241,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema10()), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema12())), z.lazy(() => JsonObjectRemoteCodec$schema9())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -7373,11 +7375,23 @@ const dsh_flowspace_flowspace_messageHistory_result$schema = () => (dsh_flowspac
 })),
   'nextCursor': z.union([z.undefined(), z.string()]).optional(),
 }))
+let dsh_flowspace_flowspace_nodeAction_parameter_0$schema$value
+const dsh_flowspace_flowspace_nodeAction_parameter_0$schema = () => (dsh_flowspace_flowspace_nodeAction_parameter_0$schema$value ??= z.object({
+  'nodeId': z.string(),
+  'actionId': z.string(),
+  'payload': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
+}))
+let dsh_flowspace_flowspace_nodeAction_result$schema$value
+const dsh_flowspace_flowspace_nodeAction_result$schema = () => (dsh_flowspace_flowspace_nodeAction_result$schema$value ??= z.object({
+  'configPatch': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3())), z.lazy(() => JsonObjectRemoteCodec$schema3())]))]).optional(),
+  'summary': z.union([z.undefined(), z.string()]).optional(),
+  'data': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3())), z.lazy(() => JsonObjectRemoteCodec$schema3())]))]).optional(),
+}))
 let dsh_flowspace_flowspace_nodeOptions_parameter_0$schema$value
 const dsh_flowspace_flowspace_nodeOptions_parameter_0$schema = () => (dsh_flowspace_flowspace_nodeOptions_parameter_0$schema$value ??= z.object({
   'nodeId': z.string(),
   'field': z.string(),
-  'config': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => JsonValueRemoteCodec$schema3()))])),
+  'config': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema5())), z.lazy(() => JsonObjectRemoteCodec$schema4())])),
 }))
 let dsh_flowspace_flowspace_nodeOptions_result$schema$value
 const dsh_flowspace_flowspace_nodeOptions_result$schema = () => (dsh_flowspace_flowspace_nodeOptions_result$schema$value ??= z.array(z.object({
@@ -7934,7 +7948,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -8155,11 +8169,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8241,9 +8255,9 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -8297,11 +8311,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8339,11 +8353,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8370,7 +8384,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
   'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
@@ -8385,11 +8399,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8430,7 +8444,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8467,7 +8481,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -8477,7 +8491,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -8506,11 +8520,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8557,7 +8571,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8579,11 +8593,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8620,11 +8634,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8663,11 +8677,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema14()), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema14()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema16())), z.lazy(() => JsonObjectRemoteCodec$schema13())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -8753,7 +8767,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -8974,11 +8988,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -9149,7 +9163,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -9370,11 +9384,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -9495,7 +9509,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -9716,11 +9730,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema16()), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema16()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema18())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -9850,11 +9864,11 @@ const dsh_flowspace_flowspace_sampleTrigger_result$schema = () => (dsh_flowspace
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema4()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -9930,7 +9944,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -10151,11 +10165,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -10326,7 +10340,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -10547,11 +10561,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -10672,7 +10686,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -10893,11 +10907,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema6()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema8())), z.lazy(() => JsonObjectRemoteCodec$schema6())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -11029,7 +11043,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -11250,11 +11264,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -11425,7 +11439,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -11646,11 +11660,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -11771,7 +11785,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -11992,11 +12006,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema7()), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema7()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema9())), z.lazy(() => JsonObjectRemoteCodec$schema7())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -12346,7 +12360,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -12567,11 +12581,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -12742,7 +12756,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -12963,11 +12977,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -13088,7 +13102,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -13309,11 +13323,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -13557,7 +13571,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -13778,11 +13792,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -13864,9 +13878,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -13920,11 +13934,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -13962,11 +13976,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -13993,7 +14007,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
   'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
@@ -14008,11 +14022,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14053,7 +14067,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14090,7 +14104,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -14100,7 +14114,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -14129,11 +14143,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14180,7 +14194,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14202,11 +14216,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14243,11 +14257,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14286,11 +14300,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14602,8 +14616,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'writer': z.string(),
   'at': z.number(),
-  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]),
-  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]),
+  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]),
+  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]),
   'version': z.number(),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'stepId': z.union([z.undefined(), z.string()]).optional(),
@@ -14617,7 +14631,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]),
 }))]).optional(),
   'triggers': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -14637,11 +14651,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14685,11 +14699,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema7())), z.lazy(() => JsonObjectRemoteCodec$schema5())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -14982,7 +14996,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -15203,11 +15217,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15289,9 +15303,9 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -15345,11 +15359,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15387,11 +15401,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15418,7 +15432,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
   'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
@@ -15433,11 +15447,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15478,7 +15492,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15515,7 +15529,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -15525,7 +15539,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -15554,11 +15568,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15605,7 +15619,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15627,11 +15641,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15668,11 +15682,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15711,11 +15725,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema13()), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema13()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -15781,34 +15795,34 @@ const dsh_flowspace_flowspace_writeVariable_parameter_0$schema = () => (dsh_flow
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'expectedVersion': z.number(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => JsonObjectRemoteCodec$schema8()), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))])), z.array(z.lazy(() => JsonValueRemoteCodec$schema8()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema10())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema10()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema10()))]).optional(),
 }))
 let dsh_flowspace_flowspace_writeVariable_result$schema$value
 const dsh_flowspace_flowspace_writeVariable_result$schema = () => (dsh_flowspace_flowspace_writeVariable_result$schema$value ??= z.void())
 let closed$JsonObjectRemoteCodec$schema$value
-const closed$JsonObjectRemoteCodec$schema = () => (closed$JsonObjectRemoteCodec$schema$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))])))
+const closed$JsonObjectRemoteCodec$schema = () => (closed$JsonObjectRemoteCodec$schema$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2())), z.lazy(() => closed$JsonObjectRemoteCodec$schema())])))
 let closed$JsonObjectRemoteCodec$schema2$value
-const closed$JsonObjectRemoteCodec$schema2 = () => (closed$JsonObjectRemoteCodec$schema2$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])))
+const closed$JsonObjectRemoteCodec$schema2 = () => (closed$JsonObjectRemoteCodec$schema2$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())])))
 let closed$JsonObjectRemoteCodec$schema3$value
-const closed$JsonObjectRemoteCodec$schema3 = () => (closed$JsonObjectRemoteCodec$schema3$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3()))])))
+const closed$JsonObjectRemoteCodec$schema3 = () => (closed$JsonObjectRemoteCodec$schema3$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5())), z.lazy(() => closed$JsonObjectRemoteCodec$schema3())])))
 let closed$JsonObjectRemoteCodec$schema4$value
-const closed$JsonObjectRemoteCodec$schema4 = () => (closed$JsonObjectRemoteCodec$schema4$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])))
+const closed$JsonObjectRemoteCodec$schema4 = () => (closed$JsonObjectRemoteCodec$schema4$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())])))
 let closed$JsonObjectRemoteCodec$schema5$value
-const closed$JsonObjectRemoteCodec$schema5 = () => (closed$JsonObjectRemoteCodec$schema5$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])))
-let closed$JsonObjectRemoteCodec$schema6$value
-const closed$JsonObjectRemoteCodec$schema6 = () => (closed$JsonObjectRemoteCodec$schema6$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6()))])))
+const closed$JsonObjectRemoteCodec$schema5 = () => (closed$JsonObjectRemoteCodec$schema5$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema7())), z.lazy(() => closed$JsonObjectRemoteCodec$schema5())])))
 let closed$JsonValueRemoteCodec$schema$value
-const closed$JsonValueRemoteCodec$schema = () => (closed$JsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))]))
+const closed$JsonValueRemoteCodec$schema = () => (closed$JsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema()))]))
 let closed$JsonValueRemoteCodec$schema2$value
-const closed$JsonValueRemoteCodec$schema2 = () => (closed$JsonValueRemoteCodec$schema2$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]))
+const closed$JsonValueRemoteCodec$schema2 = () => (closed$JsonValueRemoteCodec$schema2$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2())), z.lazy(() => closed$JsonObjectRemoteCodec$schema())]))
 let closed$JsonValueRemoteCodec$schema3$value
-const closed$JsonValueRemoteCodec$schema3 = () => (closed$JsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3()))]))
+const closed$JsonValueRemoteCodec$schema3 = () => (closed$JsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))
 let closed$JsonValueRemoteCodec$schema4$value
-const closed$JsonValueRemoteCodec$schema4 = () => (closed$JsonValueRemoteCodec$schema4$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))
+const closed$JsonValueRemoteCodec$schema4 = () => (closed$JsonValueRemoteCodec$schema4$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))
 let closed$JsonValueRemoteCodec$schema5$value
-const closed$JsonValueRemoteCodec$schema5 = () => (closed$JsonValueRemoteCodec$schema5$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]))
+const closed$JsonValueRemoteCodec$schema5 = () => (closed$JsonValueRemoteCodec$schema5$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5())), z.lazy(() => closed$JsonObjectRemoteCodec$schema3())]))
 let closed$JsonValueRemoteCodec$schema6$value
-const closed$JsonValueRemoteCodec$schema6 = () => (closed$JsonValueRemoteCodec$schema6$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6()))]))
+const closed$JsonValueRemoteCodec$schema6 = () => (closed$JsonValueRemoteCodec$schema6$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))
+let closed$JsonValueRemoteCodec$schema7$value
+const closed$JsonValueRemoteCodec$schema7 = () => (closed$JsonValueRemoteCodec$schema7$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema7())), z.lazy(() => closed$JsonObjectRemoteCodec$schema5())]))
 let dsh_flowspace_flowspace_agentPromptPreview_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_agentPromptPreview_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_agentPromptPreview_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeId': z.string(),
@@ -15818,7 +15832,7 @@ const dsh_flowspace_flowspace_answerHuman_parameter_0_strict$schema = () => (dsh
   'runId': z.string(),
   'stepId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema6()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema7())), z.lazy(() => closed$JsonObjectRemoteCodec$schema5())]))]).optional(),
 }))
 let dsh_flowspace_flowspace_archiveRole_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_archiveRole_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_archiveRole_parameter_0_strict$schema$value ??= z.strictObject({
@@ -15986,7 +16000,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -16207,11 +16221,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -16382,7 +16396,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -16603,11 +16617,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -16728,7 +16742,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -16949,11 +16963,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -17090,7 +17104,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -17311,11 +17325,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema5()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema6())), z.lazy(() => closed$JsonObjectRemoteCodec$schema4())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -17457,7 +17471,7 @@ const dsh_flowspace_flowspace_interceptHumanProposal_parameter_0_strict$schema =
 let dsh_flowspace_flowspace_launchTrigger_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_launchTrigger_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_launchTrigger_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeId': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema4()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema5())), z.lazy(() => closed$JsonObjectRemoteCodec$schema3())]))]).optional(),
 }))
 let dsh_flowspace_flowspace_listConnectionAccounts_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_listConnectionAccounts_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_listConnectionAccounts_parameter_0_strict$schema$value ??= z.strictObject({
@@ -17469,11 +17483,17 @@ const dsh_flowspace_flowspace_messageHistory_parameter_0_strict$schema = () => (
   'linkId': z.string(),
   'cursor': z.union([z.undefined(), z.string()]).optional(),
 }))
+let dsh_flowspace_flowspace_nodeAction_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_nodeAction_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_nodeAction_parameter_0_strict$schema$value ??= z.strictObject({
+  'nodeId': z.string(),
+  'actionId': z.string(),
+  'payload': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema()))]).optional(),
+}))
 let dsh_flowspace_flowspace_nodeOptions_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_nodeOptions_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_nodeOptions_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeId': z.string(),
   'field': z.string(),
-  'config': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema()))])),
+  'config': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2())), z.lazy(() => closed$JsonObjectRemoteCodec$schema())])),
 }))
 let dsh_flowspace_flowspace_openSessionTerminal_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_openSessionTerminal_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_openSessionTerminal_parameter_0_strict$schema$value ??= z.strictObject({
@@ -17598,7 +17618,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -17819,11 +17839,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -17994,7 +18014,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -18215,11 +18235,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -18340,7 +18360,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("file"), z.literal("changes"), z.literal("git"), z.literal("terminal"), z.literal("display"), z.literal("note"), z.literal("board"), z.literal("agent"), z.literal("group"), z.literal("detail"), z.literal("role"), z.literal("flow")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'resolvedPorts': z.union([z.undefined(), z.array(z.strictObject({
   'id': z.string(),
@@ -18561,11 +18581,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'snapshotContent': z.union([z.undefined(), z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("file"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.strictObject({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema2()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema2()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3())), z.lazy(() => closed$JsonObjectRemoteCodec$schema2())]))]).optional(),
   'spill': z.union([z.undefined(), z.strictObject({
   'locator': z.string(),
   'preview': z.string(),
@@ -18771,7 +18791,7 @@ const dsh_flowspace_flowspace_writeVariable_parameter_0_strict$schema = () => (d
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'expectedVersion': z.number(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.lazy(() => closed$JsonObjectRemoteCodec$schema3()), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3()))])), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema3()))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$JsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema4()))])), z.record(z.string(), z.lazy(() => closed$JsonValueRemoteCodec$schema4()))]).optional(),
 }))
 
 export const TYPERT_REMOTE = createTypertRemoteInfo({
@@ -18833,7 +18853,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_answerHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1322,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1331,"column":3},
     },
     'flowspace/archiveRole': {
       service: 'flowspace',
@@ -18862,7 +18882,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1204,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1213,"column":9},
     },
     'flowspace/archiveTeam': {
       service: 'flowspace',
@@ -18891,7 +18911,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1229,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1238,"column":9},
     },
     'flowspace/beginConnectionOAuth': {
       service: 'flowspace',
@@ -18949,7 +18969,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_bind_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1414,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1423,"column":3},
     },
     'flowspace/canvasPresence': {
       service: 'flowspace',
@@ -18978,7 +18998,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_canvasPresence_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1501,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1510,"column":3},
     },
     'flowspace/catalog': {
       service: 'flowspace',
@@ -18991,7 +19011,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_catalog_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1140,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1149,"column":3},
     },
     'flowspace/command': {
       service: 'flowspace',
@@ -19020,7 +19040,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_command_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1312,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1321,"column":3},
     },
     'flowspace/completeConnectionOAuth': {
       service: 'flowspace',
@@ -19078,7 +19098,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_debugStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1263,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1272,"column":3},
     },
     'flowspace/discardMessage': {
       service: 'flowspace',
@@ -19107,7 +19127,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_discardMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1137,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1146,"column":9},
     },
     'flowspace/dismissPresentation': {
       service: 'flowspace',
@@ -19120,7 +19140,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_dismissPresentation_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1383,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1392,"column":3},
     },
     'flowspace/display': {
       service: 'flowspace',
@@ -19149,7 +19169,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_display_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1419,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1428,"column":3},
     },
     'flowspace/draft': {
       service: 'flowspace',
@@ -19178,7 +19198,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_draft_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1285,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1294,"column":3},
     },
     'flowspace/drainTrigger': {
       service: 'flowspace',
@@ -19207,7 +19227,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_drainTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1124,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1133,"column":9},
     },
     'flowspace/extendLoop': {
       service: 'flowspace',
@@ -19236,7 +19256,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_extendLoop_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1307,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1316,"column":3},
     },
     'flowspace/follow': {
       service: 'flowspace',
@@ -19251,7 +19271,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_follow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1518,"column":10},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1527,"column":10},
     },
     'flowspace/generateReport': {
       service: 'flowspace',
@@ -19280,7 +19300,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_generateReport_result$schema,
         jsonSchema: {"type":"object","properties":{"summary":{"type":"string"},"seconds":{"type":"number"},"tokens":{"type":"number"},"rounds":{"type":"number"},"bestNode":{"type":"string"},"artifacts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"nodeId":{"type":"string"},"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"time":{"type":"number"},"path":{"type":"string"},"description":{"type":"string"}},"required":["id","nodeId","sessionId","turn","seq","time","path"],"additionalProperties":true}}},"required":["summary","seconds","tokens","rounds","artifacts"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1273,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1282,"column":3},
     },
     'flowspace/gitAction': {
       service: 'flowspace',
@@ -19309,7 +19329,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitAction_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1449,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1458,"column":3},
     },
     'flowspace/gitDiff': {
       service: 'flowspace',
@@ -19338,7 +19358,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"truncated":{"type":"boolean"}},"required":["title","text","hunks","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1444,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1453,"column":3},
     },
     'flowspace/gitInspect': {
       service: 'flowspace',
@@ -19367,7 +19387,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitInspect_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1439,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1448,"column":3},
     },
     'flowspace/holdHuman': {
       service: 'flowspace',
@@ -19396,7 +19416,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_holdHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1332,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1341,"column":3},
     },
     'flowspace/importWorkflow': {
       service: 'flowspace',
@@ -19425,7 +19445,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_importWorkflow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1278,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1287,"column":3},
     },
     'flowspace/inspectEdgePayload': {
       service: 'flowspace',
@@ -19454,7 +19474,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_inspectEdgePayload_result$schema,
         jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["pending","always","live","sent","updated"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1398,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1407,"column":3},
     },
     'flowspace/interceptHumanProposal': {
       service: 'flowspace',
@@ -19483,7 +19503,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_interceptHumanProposal_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1337,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1346,"column":3},
     },
     'flowspace/launchTrigger': {
       service: 'flowspace',
@@ -19512,7 +19532,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_launchTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1258,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1267,"column":9},
     },
     'flowspace/listConnectionAccounts': {
       service: 'flowspace',
@@ -19554,7 +19574,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listModelRoutes_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"provider":{"type":"string"},"providerName":{"type":"string"},"model":{"type":"string"},"name":{"type":"string"}},"required":["provider","providerName","model","name"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1238,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1247,"column":9},
     },
     'flowspace/listRoles': {
       service: 'flowspace',
@@ -19567,7 +19587,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listRoles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1190,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1199,"column":3},
     },
     'flowspace/listTeams': {
       service: 'flowspace',
@@ -19580,7 +19600,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listTeams_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1215,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1224,"column":3},
     },
     'flowspace/messageHistory': {
       service: 'flowspace',
@@ -19609,7 +19629,36 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_messageHistory_result$schema,
         jsonSchema: {"type":"object","properties":{"messages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"linkId":{"type":"string"},"seq":{"type":"number"},"from":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"to":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"parts":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true}},"replyTo":{"type":"string"},"hop":{"type":"number"},"taint":{"type":"string","const":"untrusted"},"state":{"type":"string","enum":["pending","held","accepted","delivered","failed","expired","cancelled"]},"reason":{"type":"string"},"attempts":{"type":"number"},"createdAt":{"type":"number"},"updatedAt":{"type":"number"}},"required":["id","linkId","seq","from","to","parts","hop","state","attempts","createdAt","updatedAt"],"additionalProperties":true}},"nextCursor":{"type":"string"}},"required":["messages"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1131,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1140,"column":3},
+    },
+    'flowspace/nodeAction': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/nodeAction:request',
+            create: dsh_flowspace_flowspace_nodeAction_parameter_0$schema,
+            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/nodeAction:request',
+            create: dsh_flowspace_flowspace_nodeAction_parameter_0_strict$schema,
+            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace#flowspace/nodeAction:result',
+        create: dsh_flowspace_flowspace_nodeAction_result$schema,
+        jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1116,"column":9},
     },
     'flowspace/nodeOptions': {
       service: 'flowspace',
@@ -19638,7 +19687,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeOptions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1116,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1125,"column":9},
     },
     'flowspace/openSessionTerminal': {
       service: 'flowspace',
@@ -19667,7 +19716,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_openSessionTerminal_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1473,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1482,"column":3},
     },
     'flowspace/plan': {
       service: 'flowspace',
@@ -19696,7 +19745,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_plan_result$schema,
         jsonSchema: {"type":"object","properties":{"roots":{"type":"array","items":{"type":"string"}},"later":{"type":"array","items":{"type":"string"}},"confirmation":{"type":"array","items":{"type":"string"}},"skipped":{"type":"array","items":{"type":"object","properties":{"nodeId":{"type":"string"},"reason":{"type":"string"}},"required":["nodeId","reason"],"additionalProperties":true}}},"required":["roots","later","confirmation","skipped"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1290,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1299,"column":3},
     },
     'flowspace/previewData': {
       service: 'flowspace',
@@ -19726,7 +19775,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_previewData_result$schema,
         jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["error","waiting","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1347,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1356,"column":3},
     },
     'flowspace/projectStructures': {
       service: 'flowspace',
@@ -19739,7 +19788,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_projectStructures_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"},"isGitRepo":{"type":"boolean"},"currentBranch":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}}},"required":["id","name","path","isGitRepo","branches","worktrees"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1434,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1443,"column":3},
     },
     'flowspace/readTerminalScreen': {
       service: 'flowspace',
@@ -19768,7 +19817,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readTerminalScreen_result$schema,
         jsonSchema: {"type":"object","properties":{"sessionId":{"type":"string"},"terminalId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"text":{"type":"string"},"totalLines":{"type":"number"},"truncated":{"type":"boolean"}},"required":["sessionId","terminalId","title","state","text","totalLines","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1480,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1489,"column":3},
     },
     'flowspace/readWorkspaceFile': {
       service: 'flowspace',
@@ -19797,7 +19846,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readWorkspaceFile_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"truncated":{"type":"boolean"}},"required":["path","content","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1492,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1501,"column":3},
     },
     'flowspace/release': {
       service: 'flowspace',
@@ -19826,7 +19875,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_release_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1362,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1371,"column":3},
     },
     'flowspace/releaseMessage': {
       service: 'flowspace',
@@ -19855,7 +19904,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_releaseMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1135,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1144,"column":9},
     },
     'flowspace/reloadPacks': {
       service: 'flowspace',
@@ -19897,7 +19946,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_remindEmission_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1342,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1351,"column":3},
     },
     'flowspace/rerunFailed': {
       service: 'flowspace',
@@ -19926,7 +19975,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_rerunFailed_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1302,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1311,"column":3},
     },
     'flowspace/restoreSnapshot': {
       service: 'flowspace',
@@ -19955,7 +20004,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_restoreSnapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1371,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1380,"column":3},
     },
     'flowspace/resumeWatchedStep': {
       service: 'flowspace',
@@ -19984,7 +20033,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resumeWatchedStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1317,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1326,"column":3},
     },
     'flowspace/revertContainerChange': {
       service: 'flowspace',
@@ -20013,7 +20062,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertContainerChange_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1248,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1257,"column":9},
     },
     'flowspace/revertDirectorBatch': {
       service: 'flowspace',
@@ -20042,7 +20091,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorBatch_result$schema,
         jsonSchema: {"type":"object","properties":{"batchId":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["batchId","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1388,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1397,"column":3},
     },
     'flowspace/revertDirectorTurn': {
       service: 'flowspace',
@@ -20071,7 +20120,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorTurn_result$schema,
         jsonSchema: {"type":"object","properties":{"turnKey":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["turnKey","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1393,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1402,"column":3},
     },
     'flowspace/revokeConnectionAccount': {
       service: 'flowspace',
@@ -20129,7 +20178,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sampleTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1122,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1131,"column":3},
     },
     'flowspace/save': {
       service: 'flowspace',
@@ -20158,7 +20207,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_save_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1243,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1252,"column":3},
     },
     'flowspace/saveConnectionAccount': {
       service: 'flowspace',
@@ -20216,7 +20265,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1195,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1204,"column":9},
     },
     'flowspace/saveTeam': {
       service: 'flowspace',
@@ -20245,7 +20294,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1220,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1229,"column":9},
     },
     'flowspace/sessionChangeDiff': {
       service: 'flowspace',
@@ -20274,7 +20323,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChangeDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"kind":{"type":"string","enum":["text","binary","oversized"]},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"formatted":{"type":"string"}},"required":["path","display","kind","hunks","formatted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1461,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1470,"column":3},
     },
     'flowspace/sessionChanges': {
       service: 'flowspace',
@@ -20303,7 +20352,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChanges_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"cwd":{"type":"string"},"total":{"type":"number"},"added":{"type":"number"},"deleted":{"type":"number"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"added":{"type":"number"},"deleted":{"type":"number"},"binary":{"type":"boolean","enum":[false,true]},"oversized":{"type":"boolean","enum":[false,true]}},"required":["path","display","added","deleted"],"additionalProperties":true}}},"required":["sessionId","turn","seq","cwd","total","added","deleted","files"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1454,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1463,"column":3},
     },
     'flowspace/sessions': {
       service: 'flowspace',
@@ -20316,7 +20365,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"running":{"type":"boolean"},"updatedAt":{"type":"number"}},"required":["sessionId","title","running"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1424,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1433,"column":3},
     },
     'flowspace/sessionTerminals': {
       service: 'flowspace',
@@ -20345,7 +20394,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionTerminals_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1468,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1477,"column":3},
     },
     'flowspace/setDirectorFocus': {
       service: 'flowspace',
@@ -20374,7 +20423,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setDirectorFocus_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1378,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1387,"column":3},
     },
     'flowspace/setMessageGrant': {
       service: 'flowspace',
@@ -20403,7 +20452,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setMessageGrant_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1133,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1142,"column":9},
     },
     'flowspace/setPackDevMode': {
       service: 'flowspace',
@@ -20490,7 +20539,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_skipTriggerInbox_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1126,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1135,"column":9},
     },
     'flowspace/snapshot': {
       service: 'flowspace',
@@ -20503,7 +20552,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_snapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1145,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1154,"column":3},
     },
     'flowspace/start': {
       service: 'flowspace',
@@ -20532,7 +20581,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_start_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1296,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1305,"column":3},
     },
     'flowspace/stopNode': {
       service: 'flowspace',
@@ -20561,7 +20610,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_stopNode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1506,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1515,"column":9},
     },
     'flowspace/triggerWebhook': {
       service: 'flowspace',
@@ -20590,7 +20639,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_triggerWebhook_result$schema,
         jsonSchema: {"type":"object","properties":{"url":{"type":"string"}},"required":["url"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1128,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1137,"column":9},
     },
     'flowspace/trustPack': {
       service: 'flowspace',
@@ -20648,7 +20697,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaceFiles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"string"}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1487,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1496,"column":3},
     },
     'flowspace/workspaces': {
       service: 'flowspace',
@@ -20661,7 +20710,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaces_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"}},"required":["id","name","path"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1429,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1438,"column":3},
     },
     'flowspace/writeVariable': {
       service: 'flowspace',
@@ -20690,7 +20739,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_writeVariable_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1253,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1262,"column":9},
     },
   },
 }, z)

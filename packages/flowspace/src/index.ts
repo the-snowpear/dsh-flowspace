@@ -1113,6 +1113,15 @@ export class FlowspaceService extends TypertRemoteService {
   @Remote
   async revokeConnectionAccount(request:{id:string}):Promise<void>{await this.connections.revoke(request.id);}
   @Remote
+  async nodeAction(request:{nodeId:string;actionId:string;payload?:import("./types.ts").JsonValue}):Promise<{configPatch?:JsonObject;summary?:string;data?:import("./types.ts").JsonValue}>{
+    const node=this.state.doc.nodes.find(node=>node.id===request.nodeId);if(!node)throw new Error("节点已移除");
+    const action=descriptorOf(node.flowType)?.manifest?.actions?.find(action=>action.id===request.actionId);
+    if(!action)throw new Error("节点未声明此操作");
+    const result=await this.packs.invokeFace(node,"actions",{callId:crypto.randomUUID(),actionId:request.actionId,...(request.payload===undefined?{}:{payload:request.payload})},AbortSignal.timeout(30000));
+    return z.object({configPatch:z.record(z.string(),z.json()).optional(),summary:z.string().optional(),data:z.json().optional()}).parse(result);
+  }
+
+  @Remote
   async nodeOptions(request:{nodeId:string;field:string;config:JsonObject}):Promise<Array<{label:string;value:string}>>{
     const node=this.state.doc.nodes.find(node=>node.id===request.nodeId);if(!node)throw new Error("节点已移除");
     const result=await this.packs.invokeFace({...node,config:request.config},"options",{callId:crypto.randomUUID(),field:request.field},AbortSignal.timeout(30000));

@@ -87,11 +87,12 @@ export class PackService {
             this.active.set(id, { hash: pack.codeSha256, controller, dispose: () => { controller.abort(new Error("节点包已停用或需要重新确认")); executors.forEach(dispose => dispose()); unregister(); } });
           } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
         }
+        const widgets = trustState === "trusted" && !error ? pack.widgets : {};
         this.deps.catalog.updatePack({ id, version: pack.manifest.version, title: pack.manifest.title,
           ...(pack.manifest.description ? { description: pack.manifest.description } : {}), runtime: pack.manifest.runtime,
           location: pack.location, directory: pack.packDir, permissions: pack.manifest.permissions,
           ...(pack.manifest.connections ? { connections: pack.manifest.connections } : {}),
-          trustState: error ? "error" : trustState, devMode: this.deps.trust.record(pack)?.devMode ?? false, ...(error ? { error } : {}) });
+          trustState: error ? "error" : trustState, devMode: this.deps.trust.record(pack)?.devMode ?? false, ...(error ? { error } : {}) }, widgets);
       }
       for (const failure of result.errors) {
         const id = failure.packDir;

@@ -82,6 +82,19 @@ test("execution sources remain the exact scanned modules when files change befor
   assert.notDeepEqual(current.sources, scanned.sources);
 });
 
+test("widget HTML stays bound to the approved scan even when the entry changes before publication", async t => {
+  const directory = await temporary(t); await writePack(directory);
+  const declaration = manifest(); declaration.contributes.widgets = { view: { entry: "./widget.html", surface: "both" } };
+  await writeFile(join(directory, "pack.json"), JSON.stringify(declaration));
+  await writeFile(join(directory, "widget.html"), "<p>approved widget</p>");
+  const approved = await scanPackDirectory(directory);
+  await writeFile(join(directory, "widget.html"), "<script>changed()</script>");
+  const changed = await scanPackDirectory(directory);
+  assert.deepEqual(approved.widgets, { view: { html: "<p>approved widget</p>", surface: "both" } });
+  assert.notEqual(approved.codeSha256, changed.codeSha256);
+  assert.equal(changed.widgets.view.html, "<script>changed()</script>");
+});
+
 test("all specified caches and temporary files are excluded without hiding source changes", async t => {
   const directory = await temporary(t); await writePack(directory);
   const before = await hashPackDirectory(directory);

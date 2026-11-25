@@ -16,3 +16,4 @@
 @import "./styles/agent-control.css" layer(extensions);
 @import "./styles/packs.css" layer(extensions);
 @import "./styles/messages.css" layer(extensions);
+@import "./styles/widgets.css" layer(extensions);

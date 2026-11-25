@@ -1,3 +1,4 @@
+import { SandboxWidgetView } from "../nodes/SandboxWidgetView.tsx";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { LoadoutFields } from "../nodes/LoadoutView.tsx";
 import { AgentCheckResults } from "../nodes/AgentCheckResults.tsx";
@@ -217,6 +218,9 @@ export function InspectorNodeSection({
             }
           />
 
+          {selectedNode.kind === "flow" && bridge && <SandboxWidgetView key={selectedNode.id} node={selectedNode} doc={doc} snapshot={snapshot}
+            bridge={bridge} surface="inspector" run={runtimeIndex(snapshot).latestRun.get(selectedNode.id)}
+            applyConfig={async patch => { const config = { ...selectedNode.config, ...patch }; await onApplyConfig(selectedNode.id, config, descriptor?.version ?? selectedNode.configVersion ?? 1); return config; }} />}
           {isLoadoutNode(selectedNode) && <LoadoutFields nodeId={selectedNode.id} doc={doc} editEdge={onEditEdge} disconnect={onDisconnectEdge} />}
           {descriptor && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
             nodeId={selectedNode.id} descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}

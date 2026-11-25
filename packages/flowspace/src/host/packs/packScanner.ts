@@ -19,6 +19,8 @@ export interface ScannedPack {
   files: string[];
   /** Frozen UTF-8 modules from the exact byte set used by codeSha256. Workers never reread disk. */
   sources: Record<string, string>;
+  /** Widget HTML is frozen from the same controlled bytes as the approved pack hash. */
+  widgets: Record<string, { html: string; surface: "card" | "inspector" | "both" }>;
 }
 export interface PackScanError {
   packDir: string;
@@ -101,8 +103,12 @@ export async function scanPackDirectory(
   const moduleExtensions = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
   const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name)))
     .map(([name, content]) => [name, content.toString("utf8")]));
+  const widgets = Object.fromEntries(Object.entries(manifest.contributes.widgets ?? {}).map(([id, widget]) => {
+    const name = relative(packDir, resolve(packDir, widget.entry)).split(sep).join("/");
+    return [id, { html: bytes.get(name)!.toString("utf8"), surface: widget.surface }];
+  }));
   return { manifest, packDir, location, ...(workspaceRoot ? { workspaceRoot: resolve(workspaceRoot) } : {}),
-    ...hashFiles(bytes), sources, permissionsHash: permissionsHash(manifest) };
+    ...hashFiles(bytes), sources, widgets, permissionsHash: permissionsHash(manifest) };
 }
 
 async function directoryExists(path: string): Promise<boolean> {

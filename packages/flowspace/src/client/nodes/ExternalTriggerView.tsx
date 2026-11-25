@@ -1,3 +1,4 @@
+import { SandboxWidgetView } from "./SandboxWidgetView.tsx";
 import { useState } from "react";
 import { nodeFaces } from "../../core/nodes/policy.ts";
 import type { ContextSnapshot } from "../../types.ts";
@@ -26,6 +27,7 @@ export function ExternalTriggerFull(props: NodeViewProps) {
   const queued = status?.queuedCount ?? 0, preview = sample === undefined ? status?.samplePreview : sample;
   return <FlowShell {...props} lead={<span>{t(node.trigger?.enabled ? "flow_trig_enabled" : "flow_trig_disabled")}
     {queued > 0 && " · " + t("trigger_queue_count", { count: queued })}</span>}>
+    <SandboxWidgetView {...props} />
     <div className="fs-external-trigger">
       {status?.gap && <p className="fs-slot-warning" role="status">{t("trigger_gap_hint")}</p>}
       {(status?.error || error) && <p className="fs-slot-error" role="alert">{error || status?.error}</p>}

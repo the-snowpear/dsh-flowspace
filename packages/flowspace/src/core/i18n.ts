@@ -1,6 +1,13 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  "widget_title": ["微件","Widget"],
+  "widget_activate": ["点击交互","Click to interact"],
+  "widget_done": ["返回画布","Back to canvas"],
+  "widget_reload": ["重新加载微件","Reload widget"],
+  "widget_read_only": ["当前视图无法修改配置","This view cannot update configuration"],
+  "widget_invalid_height": ["微件高度无效","Invalid widget height"],
+  "widget_unknown_action": ["此操作未在节点清单中声明","This action is not declared by the node"],
   connection_authorization_expires: ["授权链接有效至 {time}", "Authorization link expires at {time}"],
   "connections_title": ["连接账号","Connected accounts"],
   "connections_accounts": ["已保存账号","Saved accounts"],

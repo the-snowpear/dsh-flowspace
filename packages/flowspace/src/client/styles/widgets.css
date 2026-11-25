@@ -1,0 +1,15 @@
+/* Opaque widgets only capture pointer and wheel input after explicit activation. */
+.fs-root .fs-sandbox-widget { display: grid; gap: 6px; margin-block: 8px; }
+.fs-root .fs-widget-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-3); font-size: 10px; }
+.fs-root .fs-widget-toolbar > div { display: flex; align-items: center; gap: 8px; }
+.fs-root .fs-widget-toolbar .icon-button { width: 24px; height: 24px; min-width: 24px; }
+.fs-root .fs-widget-toolbar .text-button { font-size: 10px; }
+.fs-root .fs-widget-frame { position: relative; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-8); overflow: hidden; background: var(--surface-2); }
+.fs-root .fs-widget-frame > iframe { display: block; border: 0; width: 100%; height: 100%; }
+.fs-root .fs-widget-cover, .fs-root .fs-widget-idle { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 0; background: transparent; }
+.fs-root .fs-widget-cover span { position: absolute; bottom: 8px; right: 8px; opacity: 0; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4); padding: 4px 7px; font-size: 10px; transition: opacity var(--dur-fast); }
+.fs-root .fs-widget-cover:hover span, .fs-root .fs-widget-cover:focus-visible span { opacity: 1; }
+.fs-root .fs-widget-idle { color: var(--text-3); font-size: 11px; }
+.fs-root .fs-widget-idle .ic { width: 16px; height: 16px; }
+.fs-root .fs-sandbox-widget.is-focused .fs-widget-frame { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .fs-root .fs-widget-cover span { transition: none; } }

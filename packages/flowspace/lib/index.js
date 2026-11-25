@@ -600,6 +600,13 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  "widget_title": ["\u5FAE\u4EF6", "Widget"],
+  "widget_activate": ["\u70B9\u51FB\u4EA4\u4E92", "Click to interact"],
+  "widget_done": ["\u8FD4\u56DE\u753B\u5E03", "Back to canvas"],
+  "widget_reload": ["\u91CD\u65B0\u52A0\u8F7D\u5FAE\u4EF6", "Reload widget"],
+  "widget_read_only": ["\u5F53\u524D\u89C6\u56FE\u65E0\u6CD5\u4FEE\u6539\u914D\u7F6E", "This view cannot update configuration"],
+  "widget_invalid_height": ["\u5FAE\u4EF6\u9AD8\u5EA6\u65E0\u6548", "Invalid widget height"],
+  "widget_unknown_action": ["\u6B64\u64CD\u4F5C\u672A\u5728\u8282\u70B9\u6E05\u5355\u4E2D\u58F0\u660E", "This action is not declared by the node"],
   connection_authorization_expires: ["\u6388\u6743\u94FE\u63A5\u6709\u6548\u81F3 {time}", "Authorization link expires at {time}"],
   "connections_title": ["\u8FDE\u63A5\u8D26\u53F7", "Connected accounts"],
   "connections_accounts": ["\u5DF2\u4FDD\u5B58\u8D26\u53F7", "Saved accounts"],
@@ -22110,6 +22117,10 @@ async function scanPackDirectory(directory, location = "user", workspaceRoot) {
   for (const widget of Object.values(manifest.contributes.widgets ?? {})) requireEntry(widget.entry, "\u5FAE\u4EF6\u5165\u53E3");
   const moduleExtensions = /* @__PURE__ */ new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
   const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name))).map(([name, content]) => [name, content.toString("utf8")]));
+  const widgets = Object.fromEntries(Object.entries(manifest.contributes.widgets ?? {}).map(([id, widget]) => {
+    const name = relative3(packDir, resolve7(packDir, widget.entry)).split(sep).join("/");
+    return [id, { html: bytes.get(name).toString("utf8"), surface: widget.surface }];
+  }));
   return {
     manifest,
     packDir,
@@ -22117,6 +22128,7 @@ async function scanPackDirectory(directory, location = "user", workspaceRoot) {
     ...workspaceRoot ? { workspaceRoot: resolve7(workspaceRoot) } : {},
     ...hashFiles(bytes),
     sources,
+    widgets,
     permissionsHash: permissionsHash(manifest)
   };
 }
@@ -22534,6 +22546,7 @@ var PackService = class {
             error = failure instanceof Error ? failure.message : String(failure);
           }
         }
+        const widgets = trustState === "trusted" && !error ? pack.widgets : {};
         this.deps.catalog.updatePack({
           id,
           version: pack.manifest.version,
@@ -22547,7 +22560,7 @@ var PackService = class {
           trustState: error ? "error" : trustState,
           devMode: this.deps.trust.record(pack)?.devMode ?? false,
           ...error ? { error } : {}
-        });
+        }, widgets);
       }
       for (const failure of result.errors) {
         const id = failure.packDir;
@@ -24766,7 +24779,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -24863,7 +24876,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -25703,6 +25716,14 @@ ${resolvedTask}` : resolvedTask;
   async revokeConnectionAccount(request) {
     await this.connections.revoke(request.id);
   }
+  async nodeAction(request) {
+    const node2 = this.state.doc.nodes.find((node3) => node3.id === request.nodeId);
+    if (!node2) throw new Error("\u8282\u70B9\u5DF2\u79FB\u9664");
+    const action = descriptorOf(node2.flowType)?.manifest?.actions?.find((action2) => action2.id === request.actionId);
+    if (!action) throw new Error("\u8282\u70B9\u672A\u58F0\u660E\u6B64\u64CD\u4F5C");
+    const result = await this.packs.invokeFace(node2, "actions", { callId: crypto.randomUUID(), actionId: request.actionId, ...request.payload === void 0 ? {} : { payload: request.payload } }, AbortSignal.timeout(3e4));
+    return z37.object({ configPatch: z37.record(z37.string(), z37.json()).optional(), summary: z37.string().optional(), data: z37.json().optional() }).parse(result);
+  }
   async nodeOptions(request) {
     const node2 = this.state.doc.nodes.find((node3) => node3.id === request.nodeId);
     if (!node2) throw new Error("\u8282\u70B9\u5DF2\u79FB\u9664");
@@ -26052,6 +26073,7 @@ __decorateElement(_init, 1, "saveConnectionAccount", _saveConnectionAccount_dec,
 __decorateElement(_init, 1, "beginConnectionOAuth", _beginConnectionOAuth_dec, FlowspaceService);
 __decorateElement(_init, 1, "completeConnectionOAuth", _completeConnectionOAuth_dec, FlowspaceService);
 __decorateElement(_init, 1, "revokeConnectionAccount", _revokeConnectionAccount_dec, FlowspaceService);
+__decorateElement(_init, 1, "nodeAction", _nodeAction_dec, FlowspaceService);
 __decorateElement(_init, 1, "nodeOptions", _nodeOptions_dec, FlowspaceService);
 __decorateElement(_init, 1, "sampleTrigger", _sampleTrigger_dec, FlowspaceService);
 __decorateElement(_init, 1, "drainTrigger", _drainTrigger_dec, FlowspaceService);

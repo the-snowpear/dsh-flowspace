@@ -1,3 +1,5 @@
+import type { JsonObject } from "../types.ts";
+import { CanvasWidgetContext } from "./nodes/widgetContext.ts";
 import { useMessageLinks } from "./canvas/useMessageLinks.ts";
 import { PacksSurface } from "./surfaces/PacksSurface.tsx";
 import {
@@ -960,6 +962,13 @@ export function CanvasApp({
     setFileModal,
   });
 
+  const widgetContext = useMemo(() => ({ applyConfig: async (nodeId: string, patch: JsonObject) => {
+    const node = docRef.current.nodes.find(node => node.id === nodeId);
+    if (!node) throw new Error(t("flow_missing_endpoint"));
+    await applyConfig(node.id, { ...node.config, ...patch }, node.configVersion ?? 1);
+    return docRef.current.nodes.find(node => node.id === nodeId)?.config ?? {};
+  } }), [applyConfig]);
+
   if (replayRun) {
     return (
       <>
@@ -983,6 +992,7 @@ export function CanvasApp({
   return (
     <CanvasInteractionContext.Provider value={interactionStore}>
     <CanvasPreviewContext.Provider value={dataPreviews}>
+    <CanvasWidgetContext.Provider value={widgetContext}>
       <div
         ref={rootRef}
         className="fs-root"
@@ -1462,6 +1472,7 @@ export function CanvasApp({
           {toastState.text}
         </div>
       </div>
+    </CanvasWidgetContext.Provider>
     </CanvasPreviewContext.Provider>
     </CanvasInteractionContext.Provider>
   );

@@ -55,7 +55,7 @@ import type {} from "../../lib/typert.remote-client.js";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-subagent/remote";
 import { setLanguage } from "./i18n.ts";
-import type { CatalogResponse } from "../sdk/index.ts";
+import type { CatalogResponse, NodeActionResult } from "../sdk/index.ts";
 import { catalogVersion, ClientCatalog } from "./catalog.ts";
 import { reuseRunHistory, shareSnapshotValue } from "./sceneModel.ts";
 
@@ -79,6 +79,7 @@ export interface CanvasBridge {
   drainTrigger(request: { nodeId: string }): Promise<void>;
   skipTriggerInbox(request: { nodeId: string }): Promise<void>;
   triggerWebhook(request: { nodeId: string; rotate?: boolean }): Promise<{ url: string }>;
+  nodeAction(request: { nodeId: string; actionId: string; payload?: import("../types.ts").JsonValue }): Promise<NodeActionResult>;
   catalog(): Promise<CatalogResponse>;
   trustPack(request: { packId: string; devMode?: boolean }): Promise<void>;
   setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void>;
@@ -309,6 +310,9 @@ export class FlowClient implements CanvasBridge {
   async drainTrigger(request: { nodeId: string }): Promise<void> { value(await this.ctx.remote.flowspace.drainTrigger(request)); }
   async skipTriggerInbox(request: { nodeId: string }): Promise<void> { value(await this.ctx.remote.flowspace.skipTriggerInbox(request)); }
   async triggerWebhook(request: { nodeId: string; rotate?: boolean }): Promise<{ url: string }> { return value(await this.ctx.remote.flowspace.triggerWebhook(request)); }
+  async nodeAction(request: { nodeId: string; actionId: string; payload?: import("../types.ts").JsonValue }): Promise<NodeActionResult> {
+    return value(await this.ctx.remote.flowspace.nodeAction(request));
+  }
   async catalog(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.catalog());
   }

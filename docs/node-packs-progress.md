@@ -104,6 +104,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 浏览器试拉、积压、动态栏目、连接账号表单通过，未连接真实外部账号；证据`output/playwright/external-trigger.png`。
 - 日志：`artifacts/step4-check.log`、`step4-native.log`、`step4-final-targeted.log`。
 
+## Step 5 — 已验收
+
+双opaque iframe/CSP壳、来源限定RPC、仅本节点init数据、配置单undo、操作白名单、14活跃LRU/失焦遮罩与HTML哈希冻结已实现。
+
+- 全量620/620、38项integration通过。生产minified壳Chrome158九向量HTTP/导航/弹窗全部零sink请求；死循环时父heartbeat/缩放/移除保持响应。
+- 实际页面action阈值0.8→0.5，单次undo恢复0.8；证据`output/playwright/sandbox-widget.png`；安全报告`output/playwright/widget-security-1795645374520/report.json`。
+- CSP WebRTC底层通道仍是计划已说明的平台残余限制，不承诺阻断一切协议。
+- 日志：`artifacts/step5-check.log`、`step5-integration.log`。
+
 ## 后续阶段
 
-Step 5、6 尚待实现与各自验收。
+Step 6 尚待实现与全量交付验收。
