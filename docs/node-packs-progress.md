@@ -113,6 +113,18 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - CSP WebRTC底层通道仍是计划已说明的平台残余限制，不承诺阻断一切协议。
 - 日志：`artifacts/step5-check.log`、`step5-integration.log`。
 
-## 后续阶段
+## Step 6 — 已验收
 
-Step 6 尚待实现与全量交付验收。
+Node24/Python原生stdin/stdout进程包、哈希冻结文件缓存、中文UTF8/日志协议隔离、5分钟idle与3次崩溃熔断、同包同进程句柄、常驻消息会话及codehash绑定产出信任已完成。Node依赖采用原生node+pnpm入口、ignore-scripts/ignore-workspace/hoisted（兼容本机Windows文件重命名约束）；Python仅wheel依赖，Windows JobObject/POSIX资源限制。
+
+- 最终 `pnpm check`：**641/641 通过**；`pnpm test:integration`：**38/38 通过**。
+- Node 9项原生子进程测试、Python8项原生测试覆盖中文/并发/日志/依赖/idle/circuit/cancel/LLM等待/内存/句柄/驻留关闭。
+- 真实Host样例5用中文CSV+File引用+启动线输出列表/统计/句柄且默认untrusted；真实进程messageOpen主动发中文消息、断线取消和正常关闭通过。
+- `pnpm pack:plugin && node scripts/package-smoke.mjs`通过；包含SDK/QuickJS worker/Node runner/Python引导。包位于`artifacts/dsh-flowspace-0.2.0.tgz`。
+- 最终日志：`artifacts/final-verification.log`；真实迁移面校验`artifacts/pack-migration-check.ts`通过。
+
+## 交付状态与取舍
+
+实施代码全部在独立工作树分支`codex/extensible-node-packs`，原工作区`D:/Project/dsh-flowspace`及原有未提交改动未修改。已有文件编辑前均备份到`.backups/`；浏览器证据在`output/playwright/`。
+
+计划内的发布版API差异按rc.3落地：存储域名使用下划线，新增SDK入口和本地Typert兼容层，不修改安装的DSH包。三项用户选择问题尚未收到答复：导演编辑触发器继续采用严格关闭；原生空历史分叉采用证据归因方案（不能保证阻止创建）；条件/代码检查首个分支代表通过。后续可按答复调整。WebRTC残余风险仍与计划一致。

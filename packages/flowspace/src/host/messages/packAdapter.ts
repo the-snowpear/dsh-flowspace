@@ -1,4 +1,4 @@
-import type { MessageEndpointAdapter, MessageEnvelope, JsonObject, JsonValue } from "../../sdk/index.ts";
+import type { MessageEndpointAdapter, MessageEnvelope, JsonObject, JsonValue, MessageLink, MessagePeer } from "../../sdk/index.ts";
 import type { FlowNode } from "../../types.ts";
 import type { PackService } from "../packs/packService.ts";
 import { nodeFaces } from "../../core/nodes/policy.ts";
@@ -10,9 +10,10 @@ const response=z.discriminatedUnion("status",[
 ]);
 export class PackMessageAdapter implements MessageEndpointAdapter<FlowNode>{
  readonly kind="pack";
- constructor(private readonly packs:PackService,private readonly received?:(node:FlowNode,envelope:MessageEnvelope)=>void,private readonly finished?:(envelope:MessageEnvelope)=>void){}
+ constructor(private readonly packs:PackService,private readonly received?:(node:FlowNode,envelope:MessageEnvelope)=>void,private readonly finished?:(envelope:MessageEnvelope)=>void,private readonly peers?:(nodeId:string)=>Promise<MessagePeer[]>,private readonly log?:(error:unknown)=>void){}
  supports(node:FlowNode){return node.kind==='flow'&&nodeFaces(node).includes('message');}
- async status(_node:FlowNode){return{availability:'ready' as const};}
+ linksChanged(node:FlowNode,links:MessageLink[]):void{void (async()=>{await this.packs.syncMessageSession(node,links.length&&this.peers?await this.peers(node.id):[]);})().catch(error=>this.log?.(error));}
+ async status(node:FlowNode){return{availability:this.packs.messageAvailability(node)};}
  async deliver(envelope:MessageEnvelope,context:Parameters<MessageEndpointAdapter<FlowNode>["deliver"]>[1]){
    this.received?.(context.node,envelope);
    try {

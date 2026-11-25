@@ -78,3 +78,12 @@
 .fs-root .fs-connected-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fs-root .fs-connected-field > select { flex: 1; min-width: 140px; }
 .fs-root .fs-connected-field > p { flex-basis: 100%; }
+
+
+.fs-root .fs-process-pack { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.fs-root .fs-process-status { margin-bottom: 14px; color: var(--text-3); font-size: 11px; }
+.fs-root .fs-process-status .is-preparing { color: var(--accent); }
+.fs-root .fs-process-status .is-error { color: var(--amber); }
+.fs-root .fs-process-status p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 6px 0; max-height: 110px; overflow: auto; }
+.fs-root .fs-process-recover { margin-bottom: 18px; }
+.fs-root .fs-process-recover p, .fs-root .fs-process-trust-hint { color: var(--text-3); font-size: 11px; line-height: 1.7; margin: 8px 0; }

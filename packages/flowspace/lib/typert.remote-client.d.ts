@@ -55,6 +55,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     reloadPacks: () => Promise<RemoteResult<CatalogResponse>>
     remindEmission: (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     rerunFailed: (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
+    resetPack: (request: { packId: string; }) => Promise<RemoteResult<void>>
     restoreSnapshot: (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
     resumeWatchedStep: (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     revertContainerChange: (id: string) => Promise<RemoteResult<void>>
@@ -74,6 +75,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     setMessageGrant: (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     setPackDevMode: (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     setPackEnabled: (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
+    setPackOutputTrust: (request: { packId: string; trusted: boolean; }) => Promise<RemoteResult<void>>
     skipTriggerInbox: (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     snapshot: () => Promise<RemoteResult<FlowspaceSnapshot>>
     start: (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
@@ -130,6 +132,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/reloadPacks': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/remindEmission': (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     'flowspace/rerunFailed': (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
+    'flowspace/resetPack': (request: { packId: string; }) => Promise<RemoteResult<void>>
     'flowspace/restoreSnapshot': (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
     'flowspace/resumeWatchedStep': (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     'flowspace/revertContainerChange': (id: string) => Promise<RemoteResult<void>>
@@ -149,6 +152,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/setMessageGrant': (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     'flowspace/setPackDevMode': (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/setPackEnabled': (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
+    'flowspace/setPackOutputTrust': (request: { packId: string; trusted: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/skipTriggerInbox': (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     'flowspace/snapshot': () => Promise<RemoteResult<FlowspaceSnapshot>>
     'flowspace/start': (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
@@ -210,6 +214,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/reloadPacks': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/remindEmission': TypertRemoteMethod<{ readonly 'request': RemindEmissionRequest }, void>
   readonly 'flowspace/rerunFailed': TypertRemoteMethod<{ readonly 'request': RerunFailedRequest }, FlowspaceRun>
+  readonly 'flowspace/resetPack': TypertRemoteMethod<{ readonly 'request': { packId: string; } }, void>
   readonly 'flowspace/restoreSnapshot': TypertRemoteMethod<{ readonly 'request': RestoreSnapshotRequest }, FlowspaceDocument>
   readonly 'flowspace/resumeWatchedStep': TypertRemoteMethod<{ readonly 'request': { runId: string; stepId: string; } }, void>
   readonly 'flowspace/revertContainerChange': TypertRemoteMethod<{ readonly 'id': string }, void>
@@ -229,6 +234,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/setMessageGrant': TypertRemoteMethod<{ readonly 'request': MessageGrantRequest }, void>
   readonly 'flowspace/setPackDevMode': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode: boolean; } }, void>
   readonly 'flowspace/setPackEnabled': TypertRemoteMethod<{ readonly 'request': { packId: string; enabled: boolean; } }, void>
+  readonly 'flowspace/setPackOutputTrust': TypertRemoteMethod<{ readonly 'request': { packId: string; trusted: boolean; } }, void>
   readonly 'flowspace/skipTriggerInbox': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, void>
   readonly 'flowspace/snapshot': TypertRemoteMethod<{  }, FlowspaceSnapshot>
   readonly 'flowspace/start': TypertRemoteMethod<{ readonly 'request': StartRequest }, FlowspaceRun>

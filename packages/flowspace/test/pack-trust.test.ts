@@ -6,7 +6,7 @@ import type { PackManifest } from "../src/sdk/index.ts";
 
 function fixture() {
   const manifest: PackManifest = { protocol: 1, id: "trust-spec", version: "1.0.0", title: "Trust", runtime: "sandbox", entry: "index.ts", permissions: {}, contributes: {} };
-  const pack: ScannedPack = { manifest, packDir: "/tmp/trust-spec", location: "workspace", codeSha256: "a".repeat(64), permissionsHash: permissionsHash(manifest), files: ["pack.json", "index.ts"], sources: { "index.ts": "" }, widgets: {} };
+  const pack: ScannedPack = { manifest, packDir: "/tmp/trust-spec", location: "workspace", codeSha256: "a".repeat(64), permissionsHash: permissionsHash(manifest), files: ["pack.json", "index.ts"], sources: { "index.ts": "" }, widgets: {}, filesContent: {} };
   const records = new Map<string, TrustedPackRecord>();
   const store = new PackTrustStore({ get: id => records.get(id), entries: () => records.entries(),
     put: async (id, record) => { records.set(id, structuredClone(trustedPackSchema.parse(record))); } });

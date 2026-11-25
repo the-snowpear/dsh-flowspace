@@ -1,6 +1,15 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  "packs_python_preparing": ["正在准备 Python 环境","Preparing the Python environment"],
+  "packs_runtime_status_idle": ["等待调用","Ready when called"],
+  "packs_runtime_status_preparing": ["正在准备运行环境","Preparing runtime"],
+  "packs_runtime_status_running": ["进程已启动","Process running"],
+  "packs_runtime_status_error": ["运行环境错误","Runtime error"],
+  "packs_process_recover_hint": ["进程已停止自动重试。修复原因后，可手动重置并再次尝试。","Automatic retries have stopped. Resolve the cause, then reset the pack to try again."],
+  "packs_process_reset": ["重置并重试","Reset and retry"],
+  "packs_trust_output": ["信任此版本的产出","Trust output from this version"],
+  "packs_trust_output_hint": ["默认将进程包产出标为不可信。此授权绑定当前代码，代码变化后失效；输入和网络来源的污点仍会保留。","Process output is untrusted by default. This grant applies to the current code and expires when it changes. Taint from inputs and network sources is still preserved."],
   "widget_title": ["微件","Widget"],
   "widget_activate": ["点击交互","Click to interact"],
   "widget_done": ["返回画布","Back to canvas"],

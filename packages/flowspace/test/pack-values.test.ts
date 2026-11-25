@@ -40,3 +40,10 @@ test("cancellation while hydrating input never invokes the package implementatio
     sources:[snapshotWithContent(node,{dataType:"file",value:["input.csv"]})],sourcePorts:["files"]};
   await assert.rejects(executor(node,step,controller.signal));assert.equal(calls,0);
 });
+
+
+test("a registered process handle still must match its declared outlet type",async t=>{
+ const spec=structuredClone(manifest);spec.runtime="node";spec.contributes.types=[{id:"values-spec/one",title:"One",representation:"handle"},{id:"values-spec/two",title:"Two",representation:"handle"}];
+ spec.contributes.nodes![0].ports=[{kind:"fixed",id:"out",role:"continuation",direction:"out",dataType:"values-spec/two"}];t.after(registerPackManifest(spec));const node=newFlowNode("values-spec/echo",0,0);
+ await assert.rejects(packNodeOutputs(node,{outputs:{out:{kind:"handle",handleId:"registered",customType:"values-spec/one"}}},{...boundary,validateHandle:()=>{}}),/不一致/);
+});

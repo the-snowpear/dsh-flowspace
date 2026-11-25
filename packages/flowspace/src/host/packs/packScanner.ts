@@ -21,6 +21,8 @@ export interface ScannedPack {
   sources: Record<string, string>;
   /** Widget HTML is frozen from the same controlled bytes as the approved pack hash. */
   widgets: Record<string, { html: string; surface: "card" | "inspector" | "both" }>;
+  /** Complete controlled bytes for immutable process staging; base64 preserves binary resources. */
+  filesContent: Record<string, string>;
 }
 export interface PackScanError {
   packDir: string;
@@ -107,8 +109,9 @@ export async function scanPackDirectory(
     const name = relative(packDir, resolve(packDir, widget.entry)).split(sep).join("/");
     return [id, { html: bytes.get(name)!.toString("utf8"), surface: widget.surface }];
   }));
+  const filesContent = Object.fromEntries([...bytes].map(([name, content]) => [name, content.toString("base64")]));
   return { manifest, packDir, location, ...(workspaceRoot ? { workspaceRoot: resolve(workspaceRoot) } : {}),
-    ...hashFiles(bytes), sources, widgets, permissionsHash: permissionsHash(manifest) };
+    ...hashFiles(bytes), sources, widgets, filesContent, permissionsHash: permissionsHash(manifest) };
 }
 
 async function directoryExists(path: string): Promise<boolean> {

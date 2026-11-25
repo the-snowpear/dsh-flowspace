@@ -1,3 +1,4 @@
+import type { SubprocessRuntime } from "@deepseek-ai/dsh-subprocess";
 import type { CredentialProvider } from "@deepseek-ai/dsh-credentials";
 import type { AuthorizationService } from "@deepseek-ai/dsh-authorization";
 import type { WebServer } from "@deepseek-ai/dsh-host-webserver";
@@ -236,3 +237,5 @@ export function shortHash(value: string): string {
 export const getCredentials = (ctx: Context) => optionalService<CredentialProvider>(ctx, "credentials");
 export const getAuthorization = (ctx: Context) => optionalService<AuthorizationService>(ctx, "authorization");
 export const getWebServer = (ctx: Context) => optionalService<WebServer>(ctx, "webServer");
+
+export const getPackSubprocess = (ctx: Context) => optionalService<SubprocessRuntime>(ctx, "subprocess");

@@ -37,6 +37,7 @@ function validate(value: unknown, type: ValueDataType, portId: string, boundary:
     if (!declaration) throw new Error("未注册的数据类型：" + type);
     if (declaration.schema) z.fromJSONSchema(declaration.schema).parse(json);
     if (declaration.representation === "handle") {
+      if(!json||typeof json!=="object"||Array.isArray(json)||json.customType!==type)throw error();
       if (!boundary.validateHandle) throw new Error("句柄只能在同一受管进程包内使用");
       boundary.validateHandle(json, node);
     }

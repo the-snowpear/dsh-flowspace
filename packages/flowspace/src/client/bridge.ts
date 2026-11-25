@@ -82,6 +82,8 @@ export interface CanvasBridge {
   nodeAction(request: { nodeId: string; actionId: string; payload?: import("../types.ts").JsonValue }): Promise<NodeActionResult>;
   catalog(): Promise<CatalogResponse>;
   trustPack(request: { packId: string; devMode?: boolean }): Promise<void>;
+  setPackOutputTrust(request: { packId: string; trusted: boolean }): Promise<void>;
+  resetPack(request: { packId: string }): Promise<void>;
   setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void>;
   setPackDevMode(request: { packId: string; devMode: boolean }): Promise<void>;
   reloadPacks(): Promise<CatalogResponse>;
@@ -282,6 +284,8 @@ export class FlowClient implements CanvasBridge {
   async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview> {
     return value(await this.ctx.remote.flowspace.agentPromptPreview(request));
   }
+  async setPackOutputTrust(request: { packId: string; trusted: boolean }): Promise<void> { value(await this.ctx.remote.flowspace.setPackOutputTrust(request)); }
+  async resetPack(request: { packId: string }): Promise<void> { value(await this.ctx.remote.flowspace.resetPack(request)); }
   async trustPack(request: { packId: string; devMode?: boolean }): Promise<void> {
     value(await this.ctx.remote.flowspace.trustPack(request));
   }

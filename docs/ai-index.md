@@ -55,3 +55,14 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 - 扩展节点、控制流和数据流的需求与阶段方案见扩展文档。 [扩展设计](canvas-extensions.md) · [实施计划](plan-canvas-extensions.md) · [P2](plan-canvas-extensions-p2.md) · [P3–P6](plan-canvas-extensions-p3-p6.md)
 - 大画布渲染架构升级与性能优化方案见性能实施计划。 [画布性能架构计划](plan-canvas-performance-architecture.md)
 - 历史验收、浏览器证据及性能复现方法见验证记录。 [验证记录](verification.md)
+
+## 可扩展节点包、Agent 插槽与消息线
+
+- 节点包协议、清单与端口：`src/sdk/index.ts`、`src/core/nodes/catalog.ts`、`portTemplates.ts`；内置兼容基线见 `test/builtin-protocol-compatibility.test.ts`。
+- Host 扫描和信任：`src/host/packs/packScanner.ts`、`trustStore.ts`、`packService.ts`；沙箱 `sandboxRunner.ts`，进程 `processSupervisor.ts`、`nodeRunner.ts`、`pythonRunner.ts`、`handleStore.ts`。Python引导在 `python/py_runner.py`，构建输出 `lib/sdk.*`、`lib/sandbox-worker.js`、`lib/node-pack-runner.js`。
+- Agent身份/背景/技能/收尾：`src/host/agentSlots.ts`、`slotSources.ts`、`promptPreview.ts`；装备包展开 `src/core/agentSlots.ts`。
+- 消息线：文档使用独立 `messageLinks`；Host独立域 `flowspace_messages`，源码 `src/host/messages/`；客户端 `canvas/useMessageLinks.ts`、`messageLinkScene.ts`、`surfaces/InspectorMessageLinkSection.tsx`。
+- 外部连接和触发器：`src/host/connections.ts`、`triggerRuntime.ts`，运行态独立域 `flowspace_triggers`；凭据留在原生 Credentials Grant。
+- 不可信内容保护：`src/core/untrusted.ts`、`src/host/taintGuard.ts`、`executionGate.ts`，网络边界 `src/host/packs/http.ts`。
+- 双层沙箱微件：`src/client/nodes/SandboxWidgetView.tsx`、`widgetProtocol.ts`、`widgetPool.ts`；独立浏览器验证 `scripts/widget-security.mjs`。
+- 分阶段验收、已知原生限制和本地证据：[实施记录](node-packs-progress.md)。

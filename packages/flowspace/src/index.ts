@@ -46,7 +46,7 @@ import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
 import { Connections, OAUTH_CALLBACK_PATH } from "./host/connections.ts";
 import { TriggerRuntime, flowspaceTriggersDomain } from "./host/triggerRuntime.ts";
-import { getCredentials, getAuthorization, getWebServer } from "./host/dshServices.ts";
+import { getCredentials, getAuthorization, getWebServer, getPackSubprocess } from "./host/dshServices.ts";
 import { listPackManifests } from "./core/nodes/catalog.ts";
 import { MessageStore, flowspaceMessagesDomain } from "./host/messages/messageStore.ts";
 import { MessageService } from "./host/messages/messageService.ts";
@@ -245,6 +245,7 @@ export class FlowspaceService extends TypertRemoteService {
     return {
       hydrate: source => this.runtime.hydrateContent(source),
       freeze: (source, limit) => this.runtime.freezeContent(source, limit),
+      validateHandle: (value,node) => this.packs.validateHandle(value,node),
       resolveFile: async (path, node) => (await this.workspaceFs.workspaceFile({ path, cwd: node.worktreePath ?? node.cwd })).full,
     };
   }
@@ -433,7 +434,8 @@ export class FlowspaceService extends TypertRemoteService {
         if(source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source,output,signal);
         const owner=this.scheduler.activeSessionStep(sessionId),callId=crypto.randomUUID();
         const result=await this.packs.invokeFace(source,"check",{callId,output:output.content?.value??output.text,round,...(owner?{runId:owner.run.id}:{})},AbortSignal.any([signal,AbortSignal.timeout(30000)]));
-        return z.object({ok:z.boolean(),feedback:z.string().optional(),taint:z.literal("untrusted").optional()}).parse(result);
+        const checked=z.object({ok:z.boolean(),feedback:z.string().optional(),taint:z.literal("untrusted").optional()}).parse(result);
+        return inheritTaint(checked,this.packs.processOutputUntrusted(source)||this.taintedPackCalls.delete(callId)?{taint:"untrusted"}:undefined);
       },
       markUntrusted: sessionId => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -738,7 +740,7 @@ export class FlowspaceService extends TypertRemoteService {
     });
 
     this.packs = new PackService({
-      trust: new PackTrustStore(this.domain.table("trusted_packs")), catalog: this.nodeCatalog,
+      trust: new PackTrustStore(this.domain.table("trusted_packs")), subprocess:()=>getPackSubprocess(this.ctx), catalog: this.nodeCatalog,
       workspaceRoots: () => this.ctx.workspaceRegistry.list().map(workspace => workspace.path),
       values: this.packValueBoundary(),
       tainted: callId => this.taintedPackCalls.delete(callId),
@@ -762,7 +764,7 @@ export class FlowspaceService extends TypertRemoteService {
             if (value.taint) { this.taintedPackCalls.add(callId); if (step) step.taint = value.taint; }
             return value.value;
           },
-          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation as "set" | "append" | "increment" | "decrement" | "merge", value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) ? "untrusted" : undefined)),
+          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation as "set" | "append" | "increment" | "decrement" | "merge", value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) || !!node&&this.packs.processOutputUntrusted(node) ? "untrusted" : undefined)),
           complete: async (request, signal) => {
             const provider = request.provider ?? (typeof node?.config?.provider === "string" ? node.config.provider : undefined);
             const model = request.model ?? (typeof node?.config?.model === "string" ? node.config.model : undefined);
@@ -772,7 +774,7 @@ export class FlowspaceService extends TypertRemoteService {
             return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
           },
           messagePeers: async () => await this.messages.peers(nodeId) as unknown as JsonObject[],
-          sendMessage: async request => await this.messages.send({nodeId,portId:"message"},request,{hop:this.messageHops.get("call:"+callId)??0,tainted:this.taintedPackCalls.has(callId)}) as unknown as JsonObject,
+          sendMessage: async request => await this.messages.send({nodeId,portId:"message"},request,{hop:this.messageHops.get("call:"+callId)??0,tainted:this.taintedPackCalls.has(callId)||!!node&&this.packs.processOutputUntrusted(node)}) as unknown as JsonObject,
           fetchConnection: async request => {
             const response=await this.connections.fetch(pack.manifest.id,request.connectionKey,request,request.signal);
             this.taintedPackCalls.add(callId);if(step)step.taint="untrusted";
@@ -804,7 +806,7 @@ export class FlowspaceService extends TypertRemoteService {
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : undefined;
         const result = await this.packs.invokeFace(node, "tool", { callId: exec.callId, args, ...(owner ? { runId: owner.run.id } : {}) }, exec.signal);
         const output = z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
-        if (this.taintedPackCalls.delete(exec.callId) && exec.agent) {
+        if ((this.taintedPackCalls.delete(exec.callId)||this.packs.processOutputUntrusted(node)) && exec.agent) {
           await this.taintGuard.mark(exec.agent.id, "pack-network");
           output.content = wrapUntrustedData(output.content, node.title);
         }
@@ -837,7 +839,7 @@ export class FlowspaceService extends TypertRemoteService {
     await this.externalTriggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
     this.messageAdapters.register(new DshAgentAdapter(this.ctx, id => this.state.doc.nodes.find(node => node.id === id)));
-    this.messageAdapters.register(new PackMessageAdapter(this.packs,(node,envelope)=>{ this.messageHops.set("call:"+envelope.id,envelope.hop+1); if(envelope.taint)this.taintedPackCalls.add(envelope.id); },envelope=>{this.messageHops.delete("call:"+envelope.id);this.taintedPackCalls.delete(envelope.id)}));
+    this.messageAdapters.register(new PackMessageAdapter(this.packs,(node,envelope)=>{ this.messageHops.set("call:"+envelope.id,envelope.hop+1); if(envelope.taint)this.taintedPackCalls.add(envelope.id); },envelope=>{this.messageHops.delete("call:"+envelope.id);this.taintedPackCalls.delete(envelope.id)},nodeId=>this.messages.peers(nodeId),error=>this.ctx.logger.warn("FlowSpace process message session: %s",error)));
     this.messages = new MessageService({
       store: new MessageStore({ records: this.messageDomain.table("message_records"), grants: this.messageDomain.table("message_link_grants"), endpoints: this.messageDomain.table("message_endpoint_state") },
         { spillParts: (parts, owner) => this.runtime.persistMessageParts(parts, owner), hydrateParts: spill => this.runtime.hydrateMessageParts(spill) }),
@@ -1033,6 +1035,7 @@ export class FlowspaceService extends TypertRemoteService {
   private catalogChanged(): void {
     if (!this.scheduler) { this.publish(); return; }
     void this.scheduler.transact(async () => {
+      await this.packs?.migrateDocument(this.state.doc);
       checkGraph(this.state.doc, { mode: "load" });
       await this.documents.persist();
     }).catch(error => this.ctx.logger.warn("FlowSpace catalog refresh: %s", error));
@@ -1045,6 +1048,8 @@ export class FlowspaceService extends TypertRemoteService {
         this.slotSyncQueued = false;
         if (this.disposed) return;
         for (const node of this.state.doc.nodes) if (node.sessionId) void this.taintGuard.bindRoot(node.sessionId).catch(error => this.ctx.logger.warn("FlowSpace family binding: %s", error));
+        for(const run of this.state.runs)if(["completed","cancelled","error","interrupted"].includes(run.state))void this.packs?.releaseRun(run.id).catch(error=>this.ctx.logger.warn("FlowSpace handle cleanup: %s",error));
+        if(this.packs)void this.packs.syncRemovedMessageSessions(new Set(this.state.doc.nodes.map(node=>node.id))).catch(error=>this.ctx.logger.warn("FlowSpace message session cleanup: %s",error));
         this.packTools?.refresh();
         if (this.externalTriggers) void this.externalTriggers.sync().catch(error=>this.ctx.logger.warn("FlowSpace trigger sync: %s",error));
         if (this.messages) void this.messages.syncLinks().catch(error => this.ctx.logger.warn("FlowSpace message links: %s", error));
@@ -1080,6 +1085,11 @@ export class FlowspaceService extends TypertRemoteService {
     return { nodeId: node.id, ...(node.sessionId ? { sessionId: node.sessionId } : {}), draft: !agent,
       sections, contextUpdates: slots.contextUpdates, warnings: slots.warnings, effectiveIdentityMode: slots.effectiveIdentityMode };
   }
+
+  @Remote
+  async resetPack(request:{packId:string}):Promise<void>{await this.packs.reset(request.packId);}
+  @Remote
+  async setPackOutputTrust(request:{packId:string;trusted:boolean}):Promise<void>{await this.packs.setOutputTrust(request.packId,request.trusted);}
 
   @Remote
   async trustPack(request: { packId: string; devMode?: boolean }): Promise<void> {

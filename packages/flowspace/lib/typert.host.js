@@ -450,7 +450,10 @@ const dsh_flowspace_flowspace_catalog_result$schema = () => (dsh_flowspace_flows
   'runtime': z.union([z.literal("sandbox"), z.literal("node"), z.literal("python")]),
   'location': z.union([z.literal("user"), z.literal("workspace")]),
   'directory': z.union([z.undefined(), z.string()]).optional(),
-  'trustState': z.union([z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("error"), z.literal("circuit_open")]),
+  'runtimeStatus': z.union([z.undefined(), z.literal("idle"), z.literal("preparing"), z.literal("running"), z.literal("error")]).optional(),
+  'runtimeDetail': z.union([z.undefined(), z.string()]).optional(),
+  'trustedOutput': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'trustState': z.union([z.literal("error"), z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("circuit_open")]),
   'devMode': z.boolean(),
   'permissions': z.object({
   'hosts': z.union([z.undefined(), z.array(z.string())]).optional(),
@@ -1246,7 +1249,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -1375,7 +1378,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -1642,7 +1645,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -1988,7 +1991,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -2105,7 +2108,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -2125,7 +2128,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -2184,7 +2187,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -2457,7 +2460,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -2600,7 +2603,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
@@ -2925,7 +2928,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("running"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -3181,7 +3184,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'depth': z.number(),
   'name': z.string(),
   'label': z.string(),
-  'activity': z.union([z.literal("running"), z.literal("idle")]),
+  'activity': z.union([z.literal("idle"), z.literal("running")]),
   'mode': z.union([z.literal("continuable"), z.literal("one-shot"), z.literal("external")]),
   'slotId': z.union([z.literal(null), z.string()]),
   'nodeId': z.union([z.undefined(), z.string()]).optional().describe('The canvas role node whose slot this member fills now.'),
@@ -3955,7 +3958,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -4084,7 +4087,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -4351,7 +4354,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -4697,7 +4700,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -5059,7 +5062,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -5469,7 +5472,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -5598,7 +5601,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -5865,7 +5868,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -6211,7 +6214,7 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -6363,7 +6366,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -6383,7 +6386,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -6442,7 +6445,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -6715,7 +6718,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -6858,7 +6861,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
@@ -7183,7 +7186,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("running"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -7408,7 +7411,7 @@ const dsh_flowspace_flowspace_openSessionTerminal_result$schema = () => (dsh_flo
   'sessionId': z.string(),
   'title': z.string(),
   'cwd': z.string(),
-  'state': z.union([z.literal("failed"), z.literal("running"), z.literal("exited")]),
+  'state': z.union([z.literal("running"), z.literal("failed"), z.literal("exited")]),
   'exitCode': z.union([z.literal(null), z.number()]),
   'origin': z.union([z.literal("user"), z.literal("agent")]),
 }))
@@ -7486,7 +7489,7 @@ const dsh_flowspace_flowspace_readTerminalScreen_result$schema = () => (dsh_flow
   'sessionId': z.string(),
   'terminalId': z.string(),
   'title': z.string(),
-  'state': z.union([z.literal("failed"), z.literal("running"), z.literal("exited")]),
+  'state': z.union([z.literal("running"), z.literal("failed"), z.literal("exited")]),
   'text': z.string(),
   'totalLines': z.number(),
   'truncated': z.boolean(),
@@ -7533,7 +7536,10 @@ const dsh_flowspace_flowspace_reloadPacks_result$schema = () => (dsh_flowspace_f
   'runtime': z.union([z.literal("sandbox"), z.literal("node"), z.literal("python")]),
   'location': z.union([z.literal("user"), z.literal("workspace")]),
   'directory': z.union([z.undefined(), z.string()]).optional(),
-  'trustState': z.union([z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("error"), z.literal("circuit_open")]),
+  'runtimeStatus': z.union([z.undefined(), z.literal("idle"), z.literal("preparing"), z.literal("running"), z.literal("error")]).optional(),
+  'runtimeDetail': z.union([z.undefined(), z.string()]).optional(),
+  'trustedOutput': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'trustState': z.union([z.literal("error"), z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("circuit_open")]),
   'devMode': z.boolean(),
   'permissions': z.object({
   'hosts': z.union([z.undefined(), z.array(z.string())]).optional(),
@@ -7799,7 +7805,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -7819,7 +7825,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -7878,7 +7884,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -8151,7 +8157,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -8294,7 +8300,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
@@ -8619,7 +8625,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("running"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -8709,6 +8715,12 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'description': z.union([z.undefined(), z.string()]).optional(),
 }))]).optional(),
 }))
+let dsh_flowspace_flowspace_resetPack_parameter_0$schema$value
+const dsh_flowspace_flowspace_resetPack_parameter_0$schema = () => (dsh_flowspace_flowspace_resetPack_parameter_0$schema$value ??= z.object({
+  'packId': z.string(),
+}))
+let dsh_flowspace_flowspace_resetPack_result$schema$value
+const dsh_flowspace_flowspace_resetPack_result$schema = () => (dsh_flowspace_flowspace_resetPack_result$schema$value ??= z.void())
 let dsh_flowspace_flowspace_restoreSnapshot_parameter_0$schema$value
 const dsh_flowspace_flowspace_restoreSnapshot_parameter_0$schema = () => (dsh_flowspace_flowspace_restoreSnapshot_parameter_0$schema$value ??= z.object({
   'snapshotId': z.string(),
@@ -8970,7 +8982,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -9099,7 +9111,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -9366,7 +9378,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -9712,7 +9724,7 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10147,7 +10159,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10276,7 +10288,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -10543,7 +10555,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -10889,7 +10901,7 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -11246,7 +11258,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -11375,7 +11387,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -11642,7 +11654,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -11988,7 +12000,7 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -12254,7 +12266,7 @@ const dsh_flowspace_flowspace_sessionTerminals_result$schema = () => (dsh_flowsp
   'sessionId': z.string(),
   'title': z.string(),
   'cwd': z.string(),
-  'state': z.union([z.literal("failed"), z.literal("running"), z.literal("exited")]),
+  'state': z.union([z.literal("running"), z.literal("failed"), z.literal("exited")]),
   'exitCode': z.union([z.literal(null), z.number()]),
   'origin': z.union([z.literal("user"), z.literal("agent")]),
 })))
@@ -12297,6 +12309,13 @@ const dsh_flowspace_flowspace_setPackEnabled_parameter_0$schema = () => (dsh_flo
 }))
 let dsh_flowspace_flowspace_setPackEnabled_result$schema$value
 const dsh_flowspace_flowspace_setPackEnabled_result$schema = () => (dsh_flowspace_flowspace_setPackEnabled_result$schema$value ??= z.void())
+let dsh_flowspace_flowspace_setPackOutputTrust_parameter_0$schema$value
+const dsh_flowspace_flowspace_setPackOutputTrust_parameter_0$schema = () => (dsh_flowspace_flowspace_setPackOutputTrust_parameter_0$schema$value ??= z.object({
+  'packId': z.string(),
+  'trusted': z.boolean(),
+}))
+let dsh_flowspace_flowspace_setPackOutputTrust_result$schema$value
+const dsh_flowspace_flowspace_setPackOutputTrust_result$schema = () => (dsh_flowspace_flowspace_setPackOutputTrust_result$schema$value ??= z.void())
 let dsh_flowspace_flowspace_skipTriggerInbox_parameter_0$schema$value
 const dsh_flowspace_flowspace_skipTriggerInbox_parameter_0$schema = () => (dsh_flowspace_flowspace_skipTriggerInbox_parameter_0$schema$value ??= z.object({
   'nodeId': z.string(),
@@ -12563,7 +12582,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -12692,7 +12711,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -12959,7 +12978,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13305,7 +13324,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13422,7 +13441,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -13442,7 +13461,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -13501,7 +13520,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -13774,7 +13793,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -13917,7 +13936,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
@@ -14242,7 +14261,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("running"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -14498,7 +14517,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'depth': z.number(),
   'name': z.string(),
   'label': z.string(),
-  'activity': z.union([z.literal("running"), z.literal("idle")]),
+  'activity': z.union([z.literal("idle"), z.literal("running")]),
   'mode': z.union([z.literal("continuable"), z.literal("one-shot"), z.literal("external")]),
   'slotId': z.union([z.literal(null), z.string()]),
   'nodeId': z.union([z.undefined(), z.string()]).optional().describe('The canvas role node whose slot this member fills now.'),
@@ -14847,7 +14866,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -14867,7 +14886,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'id': z.string(),
   'nodeId': z.string(),
   'stepId': z.string(),
-  'kind': z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
+  'kind': z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")]),
   'at': z.number(),
   'round': z.number(),
   'reason': z.union([z.undefined(), z.string()]).optional(),
@@ -14926,7 +14945,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'description': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("running"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("paused"), z.literal("waiting"), z.literal("completed"), z.literal("interrupted")]),
   'createdAt': z.number(),
   'scope': z.union([z.literal(null), z.array(z.string())]),
   'invocation': z.union([z.undefined(), z.object({
@@ -15199,7 +15218,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.object({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -15342,7 +15361,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
 })]).optional(),
   'turn': z.union([z.undefined(), z.number()]).optional(),
   'turnStartedRequestId': z.union([z.undefined(), z.string()]).optional().describe('Request ID confirmed by the native session\'s turn/start event.'),
-  'state': z.union([z.literal("error"), z.literal("running"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
   'sources': z.array(z.object({
@@ -15667,7 +15686,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'capturedAt': z.number(),
   'version': z.union([z.undefined(), z.string()]).optional(),
 }),
-  'state': z.union([z.literal("error"), z.literal("cancelled"), z.literal("running"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
+  'state': z.union([z.literal("running"), z.literal("error"), z.literal("cancelled"), z.literal("completed"), z.literal("queued"), z.literal("skipped")]),
   'result': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -16203,7 +16222,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -16332,7 +16351,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -16599,7 +16618,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -16945,7 +16964,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -17307,7 +17326,7 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -17540,6 +17559,10 @@ const dsh_flowspace_flowspace_remindEmission_parameter_0_strict$schema = () => (
 let dsh_flowspace_flowspace_rerunFailed_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_rerunFailed_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_rerunFailed_parameter_0_strict$schema$value ??= z.strictObject({
   'runId': z.string(),
+}))
+let dsh_flowspace_flowspace_resetPack_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_resetPack_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_resetPack_parameter_0_strict$schema$value ??= z.strictObject({
+  'packId': z.string(),
 }))
 let dsh_flowspace_flowspace_restoreSnapshot_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_restoreSnapshot_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_restoreSnapshot_parameter_0_strict$schema$value ??= z.strictObject({
@@ -17821,7 +17844,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -17950,7 +17973,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'wheel': z.union([z.undefined(), z.literal("zoom"), z.literal("pan")]).optional(),
   'wireRouting': z.union([z.undefined(), z.literal("avoid"), z.literal("overlap")]).optional(),
   'snap': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'filter': z.union([z.undefined(), z.literal("all"), z.literal("running"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
+  'filter': z.union([z.undefined(), z.literal("running"), z.literal("all"), z.literal("auto"), z.literal("3d"), z.literal("7d")]).optional(),
   'hiddenWorkspaces': z.union([z.undefined(), z.array(z.string())]).optional(),
   'showBranches': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'showWorktrees': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -18217,7 +18240,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -18563,7 +18586,7 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'kind': z.union([z.literal("continuation"), z.literal("reference"), z.literal("event")]),
   'event': z.union([z.undefined(), z.strictObject({
   'mode': z.union([z.literal("change"), z.literal("end"), z.literal("continuous")]),
-  'kinds': z.array(z.union([z.literal("tool"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("running"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
+  'kinds': z.array(z.union([z.literal("tool"), z.literal("running"), z.literal("error"), z.literal("container"), z.literal("done"), z.literal("waiting"), z.literal("budget"), z.literal("output"), z.literal("usage")])),
   'reasons': z.union([z.undefined(), z.array(z.string())]).optional(),
   'cooldownMs': z.union([z.undefined(), z.number()]).optional(),
   'maxTimes': z.union([z.undefined(), z.number()]).optional(),
@@ -18758,6 +18781,11 @@ const dsh_flowspace_flowspace_setPackEnabled_parameter_0_strict$schema = () => (
   'packId': z.string(),
   'enabled': z.boolean(),
 }))
+let dsh_flowspace_flowspace_setPackOutputTrust_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_setPackOutputTrust_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_setPackOutputTrust_parameter_0_strict$schema$value ??= z.strictObject({
+  'packId': z.string(),
+  'trusted': z.boolean(),
+}))
 let dsh_flowspace_flowspace_skipTriggerInbox_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_skipTriggerInbox_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_skipTriggerInbox_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeId': z.string(),
@@ -18824,7 +18852,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_agentPromptPreview_result$schema,
         jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"sessionId":{"type":"string"},"draft":{"type":"boolean"},"sections":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"slot":{"type":"string","enum":["tool","check","identity","context","inject","skill","task"]},"edgeId":{"type":"string"},"tokens":{"type":"number"}},"required":["id","title","text","tokens"],"additionalProperties":true}},"contextUpdates":{"type":"number"},"warnings":{"type":"array","items":{"type":"string"}},"effectiveIdentityMode":{"type":"string","enum":["append","persona","exclusive"]}},"required":["nodeId","draft","sections","contextUpdates","warnings","effectiveIdentityMode"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1058,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1063,"column":9},
     },
     'flowspace/answerHuman': {
       service: 'flowspace',
@@ -18853,7 +18881,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_answerHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1331,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1341,"column":3},
     },
     'flowspace/archiveRole': {
       service: 'flowspace',
@@ -18882,7 +18910,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1213,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1223,"column":9},
     },
     'flowspace/archiveTeam': {
       service: 'flowspace',
@@ -18911,7 +18939,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1238,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1248,"column":9},
     },
     'flowspace/beginConnectionOAuth': {
       service: 'flowspace',
@@ -18940,7 +18968,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_beginConnectionOAuth_result$schema,
         jsonSchema: {"type":"object","properties":{"pendingId":{"type":"string"},"authorizationUrl":{"type":"string"},"redirectUri":{"type":"string"},"expiresAt":{"type":"number"}},"required":["pendingId","authorizationUrl","redirectUri","expiresAt"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1110,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1120,"column":3},
     },
     'flowspace/bind': {
       service: 'flowspace',
@@ -18969,7 +18997,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_bind_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1423,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1433,"column":3},
     },
     'flowspace/canvasPresence': {
       service: 'flowspace',
@@ -18998,7 +19026,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_canvasPresence_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1510,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1520,"column":3},
     },
     'flowspace/catalog': {
       service: 'flowspace',
@@ -19011,7 +19039,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_catalog_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1149,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1159,"column":3},
     },
     'flowspace/command': {
       service: 'flowspace',
@@ -19040,7 +19068,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_command_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1321,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1331,"column":3},
     },
     'flowspace/completeConnectionOAuth': {
       service: 'flowspace',
@@ -19069,7 +19097,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_completeConnectionOAuth_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1112,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1122,"column":3},
     },
     'flowspace/debugStep': {
       service: 'flowspace',
@@ -19098,7 +19126,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_debugStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1272,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1282,"column":3},
     },
     'flowspace/discardMessage': {
       service: 'flowspace',
@@ -19127,7 +19155,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_discardMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1146,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1156,"column":9},
     },
     'flowspace/dismissPresentation': {
       service: 'flowspace',
@@ -19140,7 +19168,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_dismissPresentation_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1392,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1402,"column":3},
     },
     'flowspace/display': {
       service: 'flowspace',
@@ -19169,7 +19197,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_display_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1428,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1438,"column":3},
     },
     'flowspace/draft': {
       service: 'flowspace',
@@ -19198,7 +19226,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_draft_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1294,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1304,"column":3},
     },
     'flowspace/drainTrigger': {
       service: 'flowspace',
@@ -19227,7 +19255,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_drainTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1133,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1143,"column":9},
     },
     'flowspace/extendLoop': {
       service: 'flowspace',
@@ -19256,7 +19284,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_extendLoop_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1316,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1326,"column":3},
     },
     'flowspace/follow': {
       service: 'flowspace',
@@ -19271,7 +19299,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_follow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1527,"column":10},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1537,"column":10},
     },
     'flowspace/generateReport': {
       service: 'flowspace',
@@ -19300,7 +19328,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_generateReport_result$schema,
         jsonSchema: {"type":"object","properties":{"summary":{"type":"string"},"seconds":{"type":"number"},"tokens":{"type":"number"},"rounds":{"type":"number"},"bestNode":{"type":"string"},"artifacts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"nodeId":{"type":"string"},"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"time":{"type":"number"},"path":{"type":"string"},"description":{"type":"string"}},"required":["id","nodeId","sessionId","turn","seq","time","path"],"additionalProperties":true}}},"required":["summary","seconds","tokens","rounds","artifacts"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1282,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1292,"column":3},
     },
     'flowspace/gitAction': {
       service: 'flowspace',
@@ -19329,7 +19357,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitAction_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1458,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1468,"column":3},
     },
     'flowspace/gitDiff': {
       service: 'flowspace',
@@ -19358,7 +19386,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"truncated":{"type":"boolean"}},"required":["title","text","hunks","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1453,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1463,"column":3},
     },
     'flowspace/gitInspect': {
       service: 'flowspace',
@@ -19387,7 +19415,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitInspect_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1448,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1458,"column":3},
     },
     'flowspace/holdHuman': {
       service: 'flowspace',
@@ -19416,7 +19444,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_holdHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1341,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1351,"column":3},
     },
     'flowspace/importWorkflow': {
       service: 'flowspace',
@@ -19445,7 +19473,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_importWorkflow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1287,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1297,"column":3},
     },
     'flowspace/inspectEdgePayload': {
       service: 'flowspace',
@@ -19474,7 +19502,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_inspectEdgePayload_result$schema,
         jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["pending","always","live","sent","updated"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1407,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1417,"column":3},
     },
     'flowspace/interceptHumanProposal': {
       service: 'flowspace',
@@ -19503,7 +19531,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_interceptHumanProposal_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1346,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1356,"column":3},
     },
     'flowspace/launchTrigger': {
       service: 'flowspace',
@@ -19532,7 +19560,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_launchTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1267,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1277,"column":9},
     },
     'flowspace/listConnectionAccounts': {
       service: 'flowspace',
@@ -19561,7 +19589,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listConnectionAccounts_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1106,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1116,"column":3},
     },
     'flowspace/listModelRoutes': {
       service: 'flowspace',
@@ -19574,7 +19602,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listModelRoutes_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"provider":{"type":"string"},"providerName":{"type":"string"},"model":{"type":"string"},"name":{"type":"string"}},"required":["provider","providerName","model","name"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1247,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1257,"column":9},
     },
     'flowspace/listRoles': {
       service: 'flowspace',
@@ -19587,7 +19615,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listRoles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1199,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1209,"column":3},
     },
     'flowspace/listTeams': {
       service: 'flowspace',
@@ -19600,7 +19628,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listTeams_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1224,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1234,"column":3},
     },
     'flowspace/messageHistory': {
       service: 'flowspace',
@@ -19629,7 +19657,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_messageHistory_result$schema,
         jsonSchema: {"type":"object","properties":{"messages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"linkId":{"type":"string"},"seq":{"type":"number"},"from":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"to":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"parts":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true}},"replyTo":{"type":"string"},"hop":{"type":"number"},"taint":{"type":"string","const":"untrusted"},"state":{"type":"string","enum":["pending","held","accepted","delivered","failed","expired","cancelled"]},"reason":{"type":"string"},"attempts":{"type":"number"},"createdAt":{"type":"number"},"updatedAt":{"type":"number"}},"required":["id","linkId","seq","from","to","parts","hop","state","attempts","createdAt","updatedAt"],"additionalProperties":true}},"nextCursor":{"type":"string"}},"required":["messages"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1140,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1150,"column":3},
     },
     'flowspace/nodeAction': {
       service: 'flowspace',
@@ -19658,7 +19686,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeAction_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1116,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1126,"column":9},
     },
     'flowspace/nodeOptions': {
       service: 'flowspace',
@@ -19687,7 +19715,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeOptions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1125,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1135,"column":9},
     },
     'flowspace/openSessionTerminal': {
       service: 'flowspace',
@@ -19714,9 +19742,9 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#SessionTerminalBrief',
         create: dsh_flowspace_flowspace_openSessionTerminal_result$schema,
-        jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1482,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1492,"column":3},
     },
     'flowspace/plan': {
       service: 'flowspace',
@@ -19745,7 +19773,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_plan_result$schema,
         jsonSchema: {"type":"object","properties":{"roots":{"type":"array","items":{"type":"string"}},"later":{"type":"array","items":{"type":"string"}},"confirmation":{"type":"array","items":{"type":"string"}},"skipped":{"type":"array","items":{"type":"object","properties":{"nodeId":{"type":"string"},"reason":{"type":"string"}},"required":["nodeId","reason"],"additionalProperties":true}}},"required":["roots","later","confirmation","skipped"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1299,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1309,"column":3},
     },
     'flowspace/previewData': {
       service: 'flowspace',
@@ -19775,7 +19803,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_previewData_result$schema,
         jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["error","waiting","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1356,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1366,"column":3},
     },
     'flowspace/projectStructures': {
       service: 'flowspace',
@@ -19788,7 +19816,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_projectStructures_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"},"isGitRepo":{"type":"boolean"},"currentBranch":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}}},"required":["id","name","path","isGitRepo","branches","worktrees"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1443,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1453,"column":3},
     },
     'flowspace/readTerminalScreen': {
       service: 'flowspace',
@@ -19815,9 +19843,9 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#TerminalScreenSnapshot',
         create: dsh_flowspace_flowspace_readTerminalScreen_result$schema,
-        jsonSchema: {"type":"object","properties":{"sessionId":{"type":"string"},"terminalId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"text":{"type":"string"},"totalLines":{"type":"number"},"truncated":{"type":"boolean"}},"required":["sessionId","terminalId","title","state","text","totalLines","truncated"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"sessionId":{"type":"string"},"terminalId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"text":{"type":"string"},"totalLines":{"type":"number"},"truncated":{"type":"boolean"}},"required":["sessionId","terminalId","title","state","text","totalLines","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1489,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1499,"column":3},
     },
     'flowspace/readWorkspaceFile': {
       service: 'flowspace',
@@ -19846,7 +19874,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readWorkspaceFile_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"truncated":{"type":"boolean"}},"required":["path","content","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1501,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1511,"column":3},
     },
     'flowspace/release': {
       service: 'flowspace',
@@ -19875,7 +19903,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_release_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1371,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1381,"column":3},
     },
     'flowspace/releaseMessage': {
       service: 'flowspace',
@@ -19904,7 +19932,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_releaseMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1144,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1154,"column":9},
     },
     'flowspace/reloadPacks': {
       service: 'flowspace',
@@ -19917,7 +19945,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_reloadPacks_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1100,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1110,"column":9},
     },
     'flowspace/remindEmission': {
       service: 'flowspace',
@@ -19946,7 +19974,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_remindEmission_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1351,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1361,"column":3},
     },
     'flowspace/rerunFailed': {
       service: 'flowspace',
@@ -19975,7 +20003,36 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_rerunFailed_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1311,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1321,"column":3},
+    },
+    'flowspace/resetPack': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/resetPack:request',
+            create: dsh_flowspace_flowspace_resetPack_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"packId":{"type":"string"}},"required":["packId"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/resetPack:request',
+            create: dsh_flowspace_flowspace_resetPack_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"packId":{"type":"string"}},"required":["packId"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace#flowspace/resetPack:result',
+        create: dsh_flowspace_flowspace_resetPack_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported void value',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1090,"column":9},
     },
     'flowspace/restoreSnapshot': {
       service: 'flowspace',
@@ -20004,7 +20061,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_restoreSnapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1380,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1390,"column":3},
     },
     'flowspace/resumeWatchedStep': {
       service: 'flowspace',
@@ -20033,7 +20090,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resumeWatchedStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1326,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1336,"column":3},
     },
     'flowspace/revertContainerChange': {
       service: 'flowspace',
@@ -20062,7 +20119,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertContainerChange_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1257,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1267,"column":9},
     },
     'flowspace/revertDirectorBatch': {
       service: 'flowspace',
@@ -20091,7 +20148,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorBatch_result$schema,
         jsonSchema: {"type":"object","properties":{"batchId":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["batchId","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1397,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1407,"column":3},
     },
     'flowspace/revertDirectorTurn': {
       service: 'flowspace',
@@ -20120,7 +20177,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorTurn_result$schema,
         jsonSchema: {"type":"object","properties":{"turnKey":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["turnKey","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1402,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1412,"column":3},
     },
     'flowspace/revokeConnectionAccount': {
       service: 'flowspace',
@@ -20149,7 +20206,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revokeConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1114,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1124,"column":9},
     },
     'flowspace/sampleTrigger': {
       service: 'flowspace',
@@ -20178,7 +20235,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sampleTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1131,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1141,"column":3},
     },
     'flowspace/save': {
       service: 'flowspace',
@@ -20207,7 +20264,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_save_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1252,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1262,"column":3},
     },
     'flowspace/saveConnectionAccount': {
       service: 'flowspace',
@@ -20236,7 +20293,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1108,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1118,"column":3},
     },
     'flowspace/saveRole': {
       service: 'flowspace',
@@ -20265,7 +20322,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1204,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1214,"column":9},
     },
     'flowspace/saveTeam': {
       service: 'flowspace',
@@ -20294,7 +20351,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1229,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1239,"column":9},
     },
     'flowspace/sessionChangeDiff': {
       service: 'flowspace',
@@ -20323,7 +20380,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChangeDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"kind":{"type":"string","enum":["text","binary","oversized"]},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"formatted":{"type":"string"}},"required":["path","display","kind","hunks","formatted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1470,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1480,"column":3},
     },
     'flowspace/sessionChanges': {
       service: 'flowspace',
@@ -20352,7 +20409,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChanges_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"cwd":{"type":"string"},"total":{"type":"number"},"added":{"type":"number"},"deleted":{"type":"number"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"added":{"type":"number"},"deleted":{"type":"number"},"binary":{"type":"boolean","enum":[false,true]},"oversized":{"type":"boolean","enum":[false,true]}},"required":["path","display","added","deleted"],"additionalProperties":true}}},"required":["sessionId","turn","seq","cwd","total","added","deleted","files"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1463,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1473,"column":3},
     },
     'flowspace/sessions': {
       service: 'flowspace',
@@ -20365,7 +20422,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"running":{"type":"boolean"},"updatedAt":{"type":"number"}},"required":["sessionId","title","running"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1433,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1443,"column":3},
     },
     'flowspace/sessionTerminals': {
       service: 'flowspace',
@@ -20392,9 +20449,9 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace#flowspace/sessionTerminals:result',
         create: dsh_flowspace_flowspace_sessionTerminals_result$schema,
-        jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["failed","running","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true}},
+        jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1477,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1487,"column":3},
     },
     'flowspace/setDirectorFocus': {
       service: 'flowspace',
@@ -20423,7 +20480,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setDirectorFocus_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1387,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1397,"column":3},
     },
     'flowspace/setMessageGrant': {
       service: 'flowspace',
@@ -20452,7 +20509,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setMessageGrant_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1142,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1152,"column":9},
     },
     'flowspace/setPackDevMode': {
       service: 'flowspace',
@@ -20481,7 +20538,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackDevMode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1095,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1105,"column":9},
     },
     'flowspace/setPackEnabled': {
       service: 'flowspace',
@@ -20510,7 +20567,36 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackEnabled_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1090,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1100,"column":9},
+    },
+    'flowspace/setPackOutputTrust': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/setPackOutputTrust:request',
+            create: dsh_flowspace_flowspace_setPackOutputTrust_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"packId":{"type":"string"},"trusted":{"type":"boolean"}},"required":["packId","trusted"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/setPackOutputTrust:request',
+            create: dsh_flowspace_flowspace_setPackOutputTrust_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"packId":{"type":"string"},"trusted":{"type":"boolean"}},"required":["packId","trusted"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace#flowspace/setPackOutputTrust:result',
+        create: dsh_flowspace_flowspace_setPackOutputTrust_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported void value',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1092,"column":9},
     },
     'flowspace/skipTriggerInbox': {
       service: 'flowspace',
@@ -20539,7 +20625,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_skipTriggerInbox_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1135,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1145,"column":9},
     },
     'flowspace/snapshot': {
       service: 'flowspace',
@@ -20552,7 +20638,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_snapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1154,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1164,"column":3},
     },
     'flowspace/start': {
       service: 'flowspace',
@@ -20581,7 +20667,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_start_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1305,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1315,"column":3},
     },
     'flowspace/stopNode': {
       service: 'flowspace',
@@ -20610,7 +20696,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_stopNode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1515,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1525,"column":9},
     },
     'flowspace/triggerWebhook': {
       service: 'flowspace',
@@ -20639,7 +20725,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_triggerWebhook_result$schema,
         jsonSchema: {"type":"object","properties":{"url":{"type":"string"}},"required":["url"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1137,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1147,"column":9},
     },
     'flowspace/trustPack': {
       service: 'flowspace',
@@ -20668,7 +20754,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_trustPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1085,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1095,"column":9},
     },
     'flowspace/workspaceFiles': {
       service: 'flowspace',
@@ -20697,7 +20783,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaceFiles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"string"}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1496,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1506,"column":3},
     },
     'flowspace/workspaces': {
       service: 'flowspace',
@@ -20710,7 +20796,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaces_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"}},"required":["id","name","path"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1438,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1448,"column":3},
     },
     'flowspace/writeVariable': {
       service: 'flowspace',
@@ -20739,7 +20825,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_writeVariable_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1262,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1272,"column":9},
     },
   },
 }, z)
@@ -20782,6 +20868,16 @@ export const TYPERT = {
             "kind": "method",
             "name": "agentPromptPreview",
             "signature": "@Remote async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview>"
+          },
+          {
+            "kind": "method",
+            "name": "resetPack",
+            "signature": "@Remote async resetPack(request:{packId:string}):Promise<void>"
+          },
+          {
+            "kind": "method",
+            "name": "setPackOutputTrust",
+            "signature": "@Remote async setPackOutputTrust(request:{packId:string;trusted:boolean}):Promise<void>"
           },
           {
             "kind": "method",
@@ -21712,7 +21808,7 @@ export const TYPERT = {
           },
           {
             "name": "PackSummary",
-            "declaration": "export interface PackSummary {\n    id: string;\n    version: string;\n    title: LocalizedText;\n    description?: LocalizedText;\n    runtime: PackManifest[\"runtime\"];\n    location: \"user\" | \"workspace\";\n    directory?: string;\n    trustState: \"trusted\" | \"untrusted\" | \"modified\" | \"disabled\" | \"error\" | \"circuit_open\";\n    devMode: boolean;\n    permissions: PackManifest[\"permissions\"];\n    connections?: Record<string, ConnectionDeclaration>;\n    error?: string;\n}"
+            "declaration": "export interface PackSummary {\n    id: string;\n    version: string;\n    title: LocalizedText;\n    description?: LocalizedText;\n    runtime: PackManifest[\"runtime\"];\n    location: \"user\" | \"workspace\";\n    directory?: string;\n    runtimeStatus?: \"idle\" | \"preparing\" | \"running\" | \"error\";\n    runtimeDetail?: string;\n    trustedOutput?: boolean;\n    trustState: \"trusted\" | \"untrusted\" | \"modified\" | \"disabled\" | \"error\" | \"circuit_open\";\n    devMode: boolean;\n    permissions: PackManifest[\"permissions\"];\n    connections?: Record<string, ConnectionDeclaration>;\n    error?: string;\n}"
           },
           {
             "name": "ParticipationMode",

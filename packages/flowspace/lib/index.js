@@ -600,6 +600,15 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  "packs_python_preparing": ["\u6B63\u5728\u51C6\u5907 Python \u73AF\u5883", "Preparing the Python environment"],
+  "packs_runtime_status_idle": ["\u7B49\u5F85\u8C03\u7528", "Ready when called"],
+  "packs_runtime_status_preparing": ["\u6B63\u5728\u51C6\u5907\u8FD0\u884C\u73AF\u5883", "Preparing runtime"],
+  "packs_runtime_status_running": ["\u8FDB\u7A0B\u5DF2\u542F\u52A8", "Process running"],
+  "packs_runtime_status_error": ["\u8FD0\u884C\u73AF\u5883\u9519\u8BEF", "Runtime error"],
+  "packs_process_recover_hint": ["\u8FDB\u7A0B\u5DF2\u505C\u6B62\u81EA\u52A8\u91CD\u8BD5\u3002\u4FEE\u590D\u539F\u56E0\u540E\uFF0C\u53EF\u624B\u52A8\u91CD\u7F6E\u5E76\u518D\u6B21\u5C1D\u8BD5\u3002", "Automatic retries have stopped. Resolve the cause, then reset the pack to try again."],
+  "packs_process_reset": ["\u91CD\u7F6E\u5E76\u91CD\u8BD5", "Reset and retry"],
+  "packs_trust_output": ["\u4FE1\u4EFB\u6B64\u7248\u672C\u7684\u4EA7\u51FA", "Trust output from this version"],
+  "packs_trust_output_hint": ["\u9ED8\u8BA4\u5C06\u8FDB\u7A0B\u5305\u4EA7\u51FA\u6807\u4E3A\u4E0D\u53EF\u4FE1\u3002\u6B64\u6388\u6743\u7ED1\u5B9A\u5F53\u524D\u4EE3\u7801\uFF0C\u4EE3\u7801\u53D8\u5316\u540E\u5931\u6548\uFF1B\u8F93\u5165\u548C\u7F51\u7EDC\u6765\u6E90\u7684\u6C61\u70B9\u4ECD\u4F1A\u4FDD\u7559\u3002", "Process output is untrusted by default. This grant applies to the current code and expires when it changes. Taint from inputs and network sources is still preserved."],
   "widget_title": ["\u5FAE\u4EF6", "Widget"],
   "widget_activate": ["\u70B9\u51FB\u4EA4\u4E92", "Click to interact"],
   "widget_done": ["\u8FD4\u56DE\u753B\u5E03", "Back to canvas"],
@@ -6812,7 +6821,7 @@ async function advanceGraph(host, run) {
         }
       }
       const chosen = [];
-      let missing = false;
+      let missing2 = false;
       for (const edge2 of incoming) {
         const back = feedback.has(edge2.id);
         if (back && count === 0) continue;
@@ -6831,12 +6840,12 @@ async function advanceGraph(host, run) {
         if (back && !token && candidates.some((t) => t.skip)) continue;
         if (!token && !internal && cyclic.has(group)) token = candidates.at(-1);
         if (!token?.ready) {
-          missing = true;
+          missing2 = true;
           break;
         }
         chosen.push(token);
       }
-      if (missing || !chosen.some((token) => !token.consumed)) continue;
+      if (missing2 || !chosen.some((token) => !token.consumed)) continue;
       const live = chosen.filter((token) => !token.skip);
       const fires = live.some((token) => !token.consumed);
       chosen.forEach(consumeToken);
@@ -9403,6 +9412,7 @@ function shortHash(value) {
 var getCredentials = (ctx) => optionalService(ctx, "credentials");
 var getAuthorization = (ctx) => optionalService(ctx, "authorization");
 var getWebServer = (ctx) => optionalService(ctx, "webServer");
+var getPackSubprocess = (ctx) => optionalService(ctx, "subprocess");
 
 // packages/flowspace/src/host/toolPrimitives.ts
 var jsonToolOutput = {
@@ -10052,7 +10062,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
   let timer;
   let abort;
   try {
-    return await new Promise((resolve9, reject) => {
+    return await new Promise((resolve11, reject) => {
       timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD Worker \u521D\u59CB\u5316\u8D85\u65F6")), startupMs);
       abort = () => reject(signal.reason);
       signal.addEventListener("abort", abort, { once: true });
@@ -10063,7 +10073,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
           clearTimeout(timer);
           timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD\u6267\u884C\u8D85\u65F6")), timeoutMs);
         } else if (reply.kind === "result") {
-          resolve9(reply.value);
+          resolve11(reply.value);
         } else {
           reject(new Error(reply.message));
         }
@@ -10612,7 +10622,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     if (op.op === "instantiate_template") reserve(op.groupClientId);
     if (op.op === "group_nodes") reserve(op.groupClientId);
   }
-  const resolve9 = (value) => {
+  const resolve11 = (value) => {
     const resolved = idMap.get(value) ?? value;
     if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved) && !document.messageLinks?.some((link) => link.id === resolved)) {
       throw new Error(`\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`);
@@ -10627,7 +10637,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         title: op.title,
         ...op.identityMode !== void 0 ? { identityMode: op.identityMode } : {},
         ...op.maxCheckRounds !== void 0 ? { maxCheckRounds: op.maxCheckRounds } : {},
-        ...op.parentId !== void 0 ? { parentId: resolve9(op.parentId) } : {},
+        ...op.parentId !== void 0 ? { parentId: resolve11(op.parentId) } : {},
         ...op.width !== void 0 ? { width: op.width } : {},
         ...op.height !== void 0 ? { height: op.height } : {},
         ...op.task !== void 0 ? { task: op.task, draft: op.task } : {},
@@ -10643,7 +10653,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve9(op.staffOf) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve11(op.staffOf) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -10660,19 +10670,19 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve9(op.nodeId);
+      const id = resolve11(op.nodeId);
       const node2 = document.nodes.find((item) => item.id === id);
       if (!node2) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`);
       if ("columns" in op.patch) throw new Error("\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217");
       const patch = structuredClone(op.patch);
-      if (patch.parentId !== void 0) patch.parentId = resolve9(String(patch.parentId));
-      if (patch.staffOf !== void 0) patch.staffOf = resolve9(String(patch.staffOf));
+      if (patch.parentId !== void 0) patch.parentId = resolve11(String(patch.parentId));
+      if (patch.staffOf !== void 0) patch.staffOf = resolve11(String(patch.staffOf));
       Object.assign(node2, patch);
       markDirectorNode(node2, options, false);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve9(op.nodeId);
+      const id = resolve11(op.nodeId);
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
         let changed = true;
@@ -10690,11 +10700,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve9(op.groupId);
+      const groupId = resolve11(op.groupId);
       const group = document.nodes.find((node2) => node2.id === groupId);
       if (!group || group.kind !== "group") throw new Error(`\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve9(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve11(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -10706,11 +10716,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       group.id = idMap.get(op.groupClientId);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
-      if (op.parentId !== void 0) group.parentId = resolve9(op.parentId);
+      if (op.parentId !== void 0) group.parentId = resolve11(op.parentId);
       document.nodes.push(group);
       markDirectorNode(group, options);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve9(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve11(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -10718,7 +10728,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const board = document.nodes.find((node2) => node2.id === resolve9(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve11(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       if (before.nodes.some((node2) => node2.id === board.id && node2.kind === "board")) {
         throw new Error("\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column");
@@ -10729,7 +10739,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_edge") {
-      const edge2 = newEdge(resolve9(op.source), resolve9(op.target), op.kind);
+      const edge2 = newEdge(resolve11(op.source), resolve11(op.target), op.kind);
       edge2.id = op.clientId ? idMap.get(op.clientId) : edge2.id;
       Object.assign(edge2, {
         ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
@@ -10755,33 +10765,33 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_edge") {
-      const edge2 = document.edges.find((item) => item.id === resolve9(op.edgeId));
+      const edge2 = document.edges.find((item) => item.id === resolve11(op.edgeId));
       if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
       Object.assign(edge2, structuredClone(op.patch));
       markDirectorEdge(edge2, options, false);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve9(op.edgeId);
+      const id = resolve11(op.edgeId);
       document.edges = document.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
     if (op.op === "add_message_link") {
       const { op: _op, clientId: _clientId, a, b, ...patch } = op;
-      const link = newMessageLink(idMap.get(op.clientId), { ...a, nodeId: resolve9(a.nodeId) }, { ...b, nodeId: resolve9(b.nodeId) }, patch);
+      const link = newMessageLink(idMap.get(op.clientId), { ...a, nodeId: resolve11(a.nodeId) }, { ...b, nodeId: resolve11(b.nodeId) }, patch);
       markDirectorEdge(link, options);
       (document.messageLinks ??= []).push(link);
       continue;
     }
     if (op.op === "update_message_link") {
-      const link = document.messageLinks?.find((link2) => link2.id === resolve9(op.messageLinkId));
+      const link = document.messageLinks?.find((link2) => link2.id === resolve11(op.messageLinkId));
       if (!link) throw new Error("\u6D88\u606F\u7EBF\u4E0D\u5B58\u5728\uFF1A" + op.messageLinkId);
       Object.assign(link, structuredClone(op.patch));
       markDirectorEdge(link, options, false);
       continue;
     }
     if (op.op === "remove_message_link") {
-      const id = resolve9(op.messageLinkId);
+      const id = resolve11(op.messageLinkId);
       document.messageLinks = (document.messageLinks ?? []).filter((link) => link.id !== id);
       continue;
     }
@@ -10806,7 +10816,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const board = document.nodes.find((node2) => node2.id === resolve9(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve11(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       board.columns ??= [];
       if (op.op === "add_board_column") {
@@ -10856,7 +10866,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
 }
 function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ new Set()) {
   const idMap = /* @__PURE__ */ new Map();
-  const resolve9 = (value, path) => {
+  const resolve11 = (value, path) => {
     if (value === void 0) return void 0;
     const resolved = idMap.get(value) ?? value;
     if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved) && !doc.messageLinks?.some((link) => link.id === resolved)) {
@@ -10881,7 +10891,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const id = uid();
       idMap.set(op.clientId, id);
-      const parentId = op.parentId === void 0 ? void 0 : resolve9(op.parentId, `${path}.parentId`);
+      const parentId = op.parentId === void 0 ? void 0 : resolve11(op.parentId, `${path}.parentId`);
       const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
       Object.assign(node2, {
         id,
@@ -10904,7 +10914,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve9(op.staffOf, `${path}.staffOf`) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve11(op.staffOf, `${path}.staffOf`) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -10913,7 +10923,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve9(op.nodeId, `${path}.nodeId`);
+      const id = resolve11(op.nodeId, `${path}.nodeId`);
       const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
       if (!node2) continue;
       if ("columns" in op.patch) {
@@ -10921,13 +10931,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const patch = { ...op.patch };
       delete patch.columns;
-      if (patch.parentId !== void 0) patch.parentId = resolve9(String(patch.parentId), `${path}.patch.parentId`);
-      if (patch.staffOf !== void 0) patch.staffOf = resolve9(String(patch.staffOf), `${path}.patch.staffOf`);
+      if (patch.parentId !== void 0) patch.parentId = resolve11(String(patch.parentId), `${path}.patch.parentId`);
+      if (patch.staffOf !== void 0) patch.staffOf = resolve11(String(patch.staffOf), `${path}.patch.staffOf`);
       Object.assign(node2, patch);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve9(op.nodeId, `${path}.nodeId`);
+      const id = resolve11(op.nodeId, `${path}.nodeId`);
       if (!id) continue;
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
@@ -10946,14 +10956,14 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve9(op.groupId, `${path}.groupId`);
+      const groupId = resolve11(op.groupId, `${path}.groupId`);
       const group = groupId ? doc.nodes.find((node2) => node2.id === groupId) : void 0;
       if (!group || group.kind !== "group") {
         errors.push(issue("error", "invalid_parent", `\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`, `${path}.groupId`));
         continue;
       }
       for (const nodeRef of op.nodeIds) {
-        const id = resolve9(nodeRef, `${path}.nodeIds`);
+        const id = resolve11(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10968,12 +10978,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
       group.id = uid();
       idMap.set(op.groupClientId, group.id);
-      if (op.parentId !== void 0) group.parentId = resolve9(op.parentId, `${path}.parentId`);
+      if (op.parentId !== void 0) group.parentId = resolve11(op.parentId, `${path}.parentId`);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
       doc.nodes.push(group);
       for (const nodeRef of op.nodeIds) {
-        const id = resolve9(nodeRef, `${path}.nodeIds`);
+        const id = resolve11(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10981,7 +10991,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const id = resolve9(op.nodeId, `${path}.nodeId`);
+      const id = resolve11(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") {
         errors.push(issue("error", "unknown_ref", `\u76EE\u6807\u770B\u677F\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`, `${path}.nodeId`));
@@ -10996,8 +11006,8 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_edge") {
-      const source = resolve9(op.source, `${path}.source`);
-      const target = resolve9(op.target, `${path}.target`);
+      const source = resolve11(op.source, `${path}.source`);
+      const target = resolve11(op.target, `${path}.target`);
       if (!source || !target) continue;
       const id = op.clientId ? idMap.get(op.clientId) ?? uid() : uid();
       if (op.clientId) {
@@ -11032,18 +11042,18 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_edge") {
-      const id = resolve9(op.edgeId, `${path}.edgeId`);
+      const id = resolve11(op.edgeId, `${path}.edgeId`);
       const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
       if (edge2) Object.assign(edge2, op.patch);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve9(op.edgeId, `${path}.edgeId`);
+      const id = resolve11(op.edgeId, `${path}.edgeId`);
       if (id) doc.edges = doc.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
     if (op.op === "add_message_link") {
-      const a = resolve9(op.a.nodeId, path + ".a.nodeId"), b = resolve9(op.b.nodeId, path + ".b.nodeId");
+      const a = resolve11(op.a.nodeId, path + ".a.nodeId"), b = resolve11(op.b.nodeId, path + ".b.nodeId");
       if (!a || !b) continue;
       const id = uid();
       idMap.set(op.clientId, id);
@@ -11052,13 +11062,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_message_link") {
-      const id = resolve9(op.messageLinkId, path + ".messageLinkId");
+      const id = resolve11(op.messageLinkId, path + ".messageLinkId");
       const link = doc.messageLinks?.find((link2) => link2.id === id);
       if (link) Object.assign(link, structuredClone(op.patch));
       continue;
     }
     if (op.op === "remove_message_link") {
-      const id = resolve9(op.messageLinkId, path + ".messageLinkId");
+      const id = resolve11(op.messageLinkId, path + ".messageLinkId");
       doc.messageLinks = (doc.messageLinks ?? []).filter((link) => link.id !== id);
       continue;
     }
@@ -11077,7 +11087,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const id = resolve9(op.nodeId, `${path}.nodeId`);
+      const id = resolve11(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") continue;
       board.columns ??= [];
@@ -12280,6 +12290,7 @@ var trustedPackSchema = z18.object({
   devMode: z18.boolean(),
   devSuspended: z18.boolean().optional(),
   enabled: z18.boolean(),
+  trustedOutputHash: z18.string().optional(),
   approvedAt: z18.number(),
   updatedAt: z18.number()
 });
@@ -12337,6 +12348,17 @@ var PackTrustStore = class {
     };
     await this.table.put(record.id, record);
     return record;
+  }
+  trustedOutput(pack) {
+    return this.record(pack)?.trustedOutputHash === pack.codeSha256;
+  }
+  async setOutputTrust(pack, trusted) {
+    const record = this.record(pack);
+    if (!record || this.status(pack) !== "trusted") throw new Error("\u8BF7\u5148\u4FE1\u4EFB\u542F\u7528\u5F53\u524D\u5305");
+    const next = { ...record, updatedAt: Date.now() };
+    if (trusted) next.trustedOutputHash = pack.codeSha256;
+    else delete next.trustedOutputHash;
+    await this.table.put(next.id, next);
   }
   async setEnabled(pack, enabled) {
     const record = this.record(pack);
@@ -12706,7 +12728,7 @@ async function httpRequestOnce(options, hosts2, signal) {
   const { url, address, family } = await checkedHttpUrl(options.url, hosts2);
   const method = options.method ?? (options.json === void 0 ? "GET" : "POST"), body = options.json === void 0 ? options.body : JSON.stringify(options.json);
   const headers = { ...options.headers, ...options.json === void 0 ? {} : { "content-type": "application/json" } };
-  const response3 = await new Promise((resolve9, reject) => {
+  const response3 = await new Promise((resolve11, reject) => {
     const transport = url.protocol === "https:" ? requestHttps : requestHttp;
     const req = transport(url, { method, headers, signal, lookup: (_host, options2, callback) => {
       if (options2.all) callback(null, [{ address, family }]);
@@ -12722,7 +12744,7 @@ async function httpRequestOnce(options, hosts2, signal) {
         }
         chunks.push(chunk);
       });
-      res.on("end", () => resolve9({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("end", () => resolve11({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
       res.on("error", reject);
     });
     req.on("error", reject);
@@ -12937,9 +12959,9 @@ var Connections = class {
           response3.end("\u6388\u6743\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FD4\u56DE\u5E94\u7528\u91CD\u8BD5\u3002");
         });
       });
-      await new Promise((resolve9, reject) => {
+      await new Promise((resolve11, reject) => {
         server.once("error", reject);
-        server.listen(0, "127.0.0.1", () => resolve9());
+        server.listen(0, "127.0.0.1", () => resolve11());
       });
       server.unref();
       const address = server.address();
@@ -17038,7 +17060,7 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
     const values = {};
     const parent = run?.steps.findLast((entry) => step.upstreamStepIds?.includes(entry.id) && entry.sessionId === sessionId);
     const prefetched = parent?.operationParameters?.[node2.id] ?? {};
-    const missing = [];
+    const missing2 = [];
     for (const parameter of config.parameters) {
       const { name, source, value } = parameter;
       let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, node2, step) : void 0;
@@ -17049,15 +17071,15 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
       }
       if (source === "model") resolved = await this.generate(config, node2, step, name, signal, record);
       if (source === "human") resolved = supplied[name];
-      if (resolved === void 0 || source !== "fixed" && !resolved.trim()) missing.push(name);
+      if (resolved === void 0 || source !== "fixed" && !resolved.trim()) missing2.push(name);
       else values[name] = resolved;
     }
     if ("action" in config) {
       const required = requiredFields[config.action] ?? [];
-      for (const field of required) if (!values[field]?.trim() && !missing.includes(field)) missing.push(field);
+      for (const field of required) if (!values[field]?.trim() && !missing2.includes(field)) missing2.push(field);
     }
     const revision = "action" in config ? (await this.git.inspect(cwd)).revision : void 0;
-    return { cwd, sessionId, values, missing, preview: this.preview(config, values, cwd), revision };
+    return { cwd, sessionId, values, missing: missing2, preview: this.preview(config, values, cwd), revision };
   }
   async requiresApproval(node2, config, operation) {
     const live = this.document().nodes.find((item) => item.id === node2.id) ?? node2;
@@ -17540,14 +17562,14 @@ var OperatorService = class _OperatorService {
   }
   reservePendingStart(scope) {
     if (!scope) return;
-    let resolve9;
+    let resolve11;
     let reject;
     const promise = new Promise((resolveValue, rejectValue) => {
-      resolve9 = resolveValue;
+      resolve11 = resolveValue;
       reject = rejectValue;
     });
     void promise.catch(() => void 0);
-    this.pendingStarts.set(scope, { promise, resolve: resolve9, reject });
+    this.pendingStarts.set(scope, { promise, resolve: resolve11, reject });
     while (this.pendingStarts.size > _OperatorService.MAX_CACHE_ENTRIES) this.pendingStarts.delete(this.pendingStarts.keys().next().value);
   }
   async releaseStartReservation(invocation, idempotencyScope) {
@@ -21829,17 +21851,24 @@ var response2 = z31.discriminatedUnion("status", [
   z31.object({ status: z31.literal("rejected"), reason: z31.string() })
 ]);
 var PackMessageAdapter = class {
-  constructor(packs, received, finished) {
+  constructor(packs, received, finished, peers, log) {
     this.packs = packs;
     this.received = received;
     this.finished = finished;
+    this.peers = peers;
+    this.log = log;
   }
   kind = "pack";
   supports(node2) {
     return node2.kind === "flow" && nodeFaces(node2).includes("message");
   }
-  async status(_node) {
-    return { availability: "ready" };
+  linksChanged(node2, links) {
+    void (async () => {
+      await this.packs.syncMessageSession(node2, links.length && this.peers ? await this.peers(node2.id) : []);
+    })().catch((error) => this.log?.(error));
+  }
+  async status(node2) {
+    return { availability: this.packs.messageAvailability(node2) };
   }
   async deliver(envelope, context) {
     this.received?.(context.node, envelope);
@@ -21899,11 +21928,894 @@ function registerMessageTools(ctx, deps) {
 // packages/flowspace/src/index.ts
 import { z as z37 } from "zod";
 
+// packages/flowspace/src/host/packs/processSupervisor.ts
+import { randomUUID as randomUUID4 } from "node:crypto";
+import { StringDecoder } from "node:string_decoder";
+async function runSetupCommand(subprocess, argv, cwd, signal) {
+  signal.throwIfAborted();
+  const process2 = subprocess.spawn({ argv, cwd, stdio: { stdin: "ignore", stdout: { maxBytes: 65536 }, stderr: { maxBytes: 65536 } }, graceMs: 1e3, signal });
+  const result = await process2.done;
+  const stdout = process2.collected.stdout?.readFrom(0).text ?? "", stderr = process2.collected.stderr?.readFrom(0).text ?? "";
+  signal.throwIfAborted();
+  if (result.exitCode !== 0) throw new Error("\u8FDB\u7A0B\u51C6\u5907\u5931\u8D25\uFF08" + result.exitCode + "\uFF09\uFF1A" + (stderr || stdout).slice(-4e3));
+  return { stdout, stderr };
+}
+var ProcessSupervisor = class {
+  constructor(options) {
+    this.options = options;
+    this.now = options.now ?? Date.now;
+    this.idleMs = options.idleMs ?? 3e5;
+    this.timer = setInterval(() => {
+      void this.reapIdle();
+    }, Math.min(this.idleMs, 3e4));
+    this.timer.unref();
+  }
+  processes = /* @__PURE__ */ new Map();
+  starts = /* @__PURE__ */ new Map();
+  crashes = /* @__PURE__ */ new Map();
+  circuits = /* @__PURE__ */ new Set();
+  now;
+  idleMs;
+  timer;
+  disposed = false;
+  processId(packId2) {
+    return this.processes.get(packId2)?.id;
+  }
+  isCircuitOpen(packId2) {
+    return this.circuits.has(packId2);
+  }
+  resetCircuit(packId2) {
+    this.crashes.delete(packId2);
+    this.circuits.delete(packId2);
+    this.options.onCircuit?.(packId2, false);
+  }
+  async ensure(spec) {
+    if (this.disposed) throw new Error("\u8FDB\u7A0B\u76D1\u7BA1\u5668\u5DF2\u5173\u95ED");
+    if (this.circuits.has(spec.packId)) throw new Error("\u8282\u70B9\u5305\u8FDE\u7EED\u5D29\u6E83\uFF0C\u5DF2\u7194\u65AD\uFF0C\u8BF7\u624B\u52A8\u91CD\u8F7D");
+    const current = this.processes.get(spec.packId);
+    if (current && !current.closed && current.spec.codeSha256 === spec.codeSha256) {
+      await current.ready;
+      return current;
+    }
+    const starting = this.starts.get(spec.packId);
+    if (starting) {
+      const state = await starting;
+      if (state.spec.codeSha256 === spec.codeSha256) return state;
+      return this.ensure(spec);
+    }
+    const work = (async () => {
+      if (current) await this.closePack(spec.packId);
+      const subprocess = this.options.subprocess();
+      if (!subprocess) throw new Error("\u6B64 DSH \u914D\u7F6E\u6CA1\u6709\u5B50\u8FDB\u7A0B\u670D\u52A1");
+      const controller = new AbortController();
+      let handle;
+      try {
+        handle = subprocess.spawn({ argv: spec.argv, cwd: spec.cwd, stdio: { stdin: "pipe", stdout: "pipe", stderr: { maxBytes: 65536 } }, graceMs: 1e3, signal: controller.signal });
+      } catch (error) {
+        this.crashed(spec.packId);
+        throw error;
+      }
+      const state = {
+        spec,
+        id: randomUUID4(),
+        handle,
+        controller,
+        ready: Promise.resolve(),
+        pending: /* @__PURE__ */ new Map(),
+        sessions: /* @__PURE__ */ new Map(),
+        writeTail: Promise.resolve(),
+        lastActiveAt: this.now(),
+        stopping: false,
+        closed: false,
+        successful: false
+      };
+      this.processes.set(spec.packId, state);
+      void handle.done.then((result) => this.exited(state, result.exitCode, result.signal), (error) => this.exited(state, null, null, error));
+      if (!handle.stdin || !handle.stdout) {
+        handle.terminate();
+        await handle.done.catch(() => {
+        });
+        throw new Error("\u539F\u751F\u5B50\u8FDB\u7A0B\u672A\u63D0\u4F9B stdin/stdout \u7BA1\u9053");
+      }
+      this.read(state);
+      state.ready = this.rpc(state, "pack.init", { ...spec.init, packId: spec.packId, processId: state.id }, void 0, void 0, 3e4).then(() => {
+      });
+      try {
+        await state.ready;
+      } catch (error) {
+        if (!state.closed) {
+          state.handle.terminate();
+          await state.handle.done.catch(() => {
+          });
+        }
+        throw error;
+      }
+      return state;
+    })().finally(() => this.starts.delete(spec.packId));
+    this.starts.set(spec.packId, work);
+    return work;
+  }
+  crashed(packId2) {
+    const count = (this.crashes.get(packId2) ?? 0) + 1;
+    this.crashes.set(packId2, count);
+    if (count >= 3) {
+      this.circuits.add(packId2);
+      this.options.onCircuit?.(packId2, true);
+    }
+  }
+  async exited(state, exitCode, signal, error) {
+    if (state.closed) return;
+    state.closed = true;
+    if (this.processes.get(state.spec.packId) === state) this.processes.delete(state.spec.packId);
+    const failure = error ?? new Error("\u8282\u70B9\u5305\u8FDB\u7A0B\u9000\u51FA\uFF08" + exitCode + (signal ? ", " + signal : "") + "\uFF09");
+    for (const [id, pending2] of state.pending) {
+      this.cleanup(pending2);
+      pending2.reject(failure);
+      state.pending.delete(id);
+    }
+    state.sessions.clear();
+    if (!state.stopping) this.crashed(state.spec.packId);
+    const stderr = state.handle.collected.stderr?.readFrom(0).text;
+    if (stderr) this.options.log?.(state.spec.packId, stderr);
+    await this.options.onExit?.(state.spec.packId, state.id);
+  }
+  send(state, value) {
+    const data = JSON.stringify(value) + "\n";
+    const work = state.writeTail.then(() => new Promise((resolve11, reject) => {
+      if (state.closed || !state.handle.stdin) {
+        reject(new Error("\u8282\u70B9\u5305\u8FDB\u7A0B\u5DF2\u5173\u95ED"));
+        return;
+      }
+      state.handle.stdin.write(data, "utf8", (error) => error ? reject(error) : resolve11());
+    }));
+    state.writeTail = work.catch(() => {
+    });
+    return work;
+  }
+  read(state) {
+    const decoder = new StringDecoder("utf8");
+    let buffered = "";
+    state.handle.stdout.on("data", (chunk) => {
+      buffered += decoder.write(chunk);
+      if (Buffer.byteLength(buffered) > 16 * 1024 * 1024) {
+        state.handle.terminate();
+        return;
+      }
+      for (; ; ) {
+        const end = buffered.indexOf("\n");
+        if (end < 0) break;
+        const line = buffered.slice(0, end);
+        buffered = buffered.slice(end + 1);
+        if (!line.trim()) continue;
+        try {
+          this.message(state, JSON.parse(line));
+        } catch (error) {
+          this.options.log?.(state.spec.packId, String(error));
+          state.handle.terminate();
+        }
+      }
+    });
+    state.handle.stdout.on("error", () => state.handle.terminate());
+  }
+  message(state, message) {
+    if (message.jsonrpc !== "2.0") throw new Error("\u8282\u70B9\u5305\u8FD4\u56DE\u4E86\u65E0\u6548 JSON-RPC \u5E27");
+    if (message.method) {
+      const params = message.params ?? {}, callId = typeof params.callId === "string" ? params.callId : void 0;
+      const token = typeof params.sessionToken === "string" ? params.sessionToken : void 0;
+      const pending3 = [...state.pending.values()].find((pending4) => pending4.callId === callId && callId !== void 0);
+      const session = token ? state.sessions.get(token) : void 0;
+      const bridge = pending3?.bridge ?? session?.bridge;
+      const context = {
+        packId: state.spec.packId,
+        processId: state.id,
+        callId: pending3?.callId,
+        ...pending3?.runId ? { runId: pending3.runId } : {},
+        nodeId: pending3?.nodeId ?? session?.nodeId,
+        ...session ? { sessionToken: token } : {},
+        signal: pending3?.controller.signal ?? state.controller.signal
+      };
+      if (!bridge) {
+        void this.send(state, { jsonrpc: "2.0", id: message.id, error: { code: -32e3, message: "\u8C03\u7528\u6216\u5E38\u9A7B\u6D88\u606F\u4F1A\u8BDD\u5DF2\u5931\u6548" } }).catch(() => {
+        });
+        return;
+      }
+      if (message.method === "ctx.llm.complete" && pending3) {
+        pending3.llmWaits++;
+        this.pauseTimer(pending3);
+      }
+      const admitted = {
+        ...params,
+        ...pending3 ? { callId: pending3.callId, runId: pending3.runId, nodeId: pending3.nodeId } : {},
+        ...session ? { sessionToken: token, nodeId: session.nodeId } : {}
+      };
+      void Promise.resolve().then(() => bridge(message.method, admitted, context)).then(
+        (result) => this.send(state, { jsonrpc: "2.0", id: message.id, result: result ?? null }),
+        (error) => this.send(state, { jsonrpc: "2.0", id: message.id, error: { code: -32e3, message: error instanceof Error ? error.message : String(error) } })
+      ).catch(() => {
+      }).finally(() => {
+        if (message.method === "ctx.llm.complete" && pending3 && --pending3.llmWaits === 0) this.armTimer(state, pending3);
+      });
+      return;
+    }
+    const id = String(message.id), pending2 = state.pending.get(id);
+    if (!pending2) return;
+    state.pending.delete(id);
+    this.cleanup(pending2);
+    state.lastActiveAt = this.now();
+    if (pending2.signal?.aborted) pending2.reject(pending2.signal.reason);
+    else if (message.error) pending2.reject(new Error(message.error.message ?? "\u8282\u70B9\u5305\u6267\u884C\u5931\u8D25"));
+    else {
+      state.successful = true;
+      if (pending2.method !== "pack.init") this.crashes.set(state.spec.packId, 0);
+      pending2.resolve(message.result ?? null);
+    }
+  }
+  cleanup(pending2) {
+    pending2.settled = true;
+    clearTimeout(pending2.timer);
+    if (pending2.abort) pending2.signal?.removeEventListener("abort", pending2.abort);
+    pending2.controller.abort(new Error("\u8FDB\u7A0B\u8C03\u7528\u5DF2\u7ED3\u675F"));
+  }
+  pauseTimer(pending2) {
+    if (pending2.deadline !== void 0) pending2.remaining = Math.max(1, pending2.deadline - this.now());
+    clearTimeout(pending2.timer);
+    delete pending2.timer;
+    delete pending2.deadline;
+  }
+  armTimer(state, pending2) {
+    if (pending2.settled || pending2.controller.signal.aborted || pending2.llmWaits > 0) return;
+    pending2.deadline = this.now() + pending2.remaining;
+    pending2.timer = setTimeout(() => {
+      state.handle.terminate();
+    }, pending2.remaining);
+    pending2.timer.unref();
+  }
+  rpc(state, method, params, bridge, signal, timeoutMs = 3e4) {
+    signal?.throwIfAborted();
+    const id = "host-" + randomUUID4();
+    return new Promise((resolve11, reject) => {
+      const pending2 = {
+        resolve: resolve11,
+        reject,
+        bridge,
+        method,
+        callId: typeof params.callId === "string" ? params.callId : void 0,
+        runId: typeof params.runId === "string" ? params.runId : void 0,
+        nodeId: typeof params.nodeId === "string" ? params.nodeId : void 0,
+        controller: new AbortController(),
+        signal,
+        remaining: timeoutMs,
+        llmWaits: 0
+      };
+      pending2.abort = () => {
+        clearTimeout(pending2.timer);
+        pending2.controller.abort(signal?.reason);
+        void this.send(state, { jsonrpc: "2.0", method: "call.cancel", params: { callId: pending2.callId } }).catch(() => {
+        });
+        pending2.timer = setTimeout(() => {
+          state.stopping = true;
+          state.handle.terminate();
+        }, 500);
+        pending2.timer.unref();
+      };
+      state.pending.set(id, pending2);
+      signal?.addEventListener("abort", pending2.abort, { once: true });
+      this.armTimer(state, pending2);
+      void this.send(state, { jsonrpc: "2.0", id, method, params }).catch((error) => {
+        if (state.pending.delete(id)) {
+          this.cleanup(pending2);
+          reject(error);
+        }
+      });
+    });
+  }
+  async request(spec, method, params, bridge, signal, timeoutMs) {
+    signal.throwIfAborted();
+    const state = await this.ensure(spec);
+    signal.throwIfAborted();
+    return this.rpc(state, method, params, bridge, signal, timeoutMs ?? spec.timeoutMs ?? 3e4);
+  }
+  async requestForProcess(processId, method, params) {
+    const state = [...this.processes.values()].find((state2) => state2.id === processId);
+    if (!state) throw new Error("\u53E5\u67C4\u6240\u5C5E\u8FDB\u7A0B\u5DF2\u9000\u51FA");
+    await state.ready;
+    return this.rpc(state, method, params, void 0, void 0, 5e3);
+  }
+  async openSession(spec, token, nodeId, config, peers, bridge, signal, flowType) {
+    const state = await this.ensure(spec);
+    state.sessions.set(token, { nodeId, bridge });
+    try {
+      return await this.rpc(state, "message.open", { sessionToken: token, nodeId, config, peers: JSON.parse(JSON.stringify(peers)), ...flowType ? { flowType } : {} }, bridge, signal);
+    } catch (error) {
+      state.sessions.delete(token);
+      throw error;
+    }
+  }
+  async closeSession(packId2, token) {
+    const state = this.processes.get(packId2);
+    if (!state) return;
+    const session = state.sessions.get(token);
+    state.sessions.delete(token);
+    if (session) await this.rpc(state, "message.close", { sessionToken: token, nodeId: session.nodeId }, void 0, void 0, 5e3);
+    state.lastActiveAt = this.now();
+  }
+  async reapIdle() {
+    for (const [packId2, state] of this.processes) if (!state.pending.size && !state.sessions.size && !this.options.hasHandles?.(state.id) && this.now() - state.lastActiveAt >= this.idleMs) await this.closePack(packId2);
+  }
+  async closePack(packId2) {
+    const state = this.processes.get(packId2);
+    if (!state || state.closed) return;
+    state.stopping = true;
+    state.sessions.clear();
+    try {
+      await this.rpc(state, "pack.shutdown", {}, void 0, void 0, 1e3);
+    } catch {
+    }
+    state.controller.abort(new Error("\u8282\u70B9\u5305\u8FDB\u7A0B\u5173\u95ED"));
+    state.handle.terminate();
+    await state.handle.done.catch(() => {
+    });
+    await this.exited(state, 0, null);
+  }
+  stop(packId2) {
+    return this.closePack(packId2);
+  }
+  async dispose() {
+    this.disposed = true;
+    clearInterval(this.timer);
+    await Promise.allSettled([...this.starts.values()]);
+    await Promise.all([...this.processes.keys()].map((id) => this.closePack(id)));
+  }
+};
+
+// packages/flowspace/src/host/packs/nodeRunner.ts
+import { readFile as readFile4, writeFile as writeFile3, realpath as realpath2 } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
+import { dirname as dirname4, join as join6 } from "node:path";
+
+// packages/flowspace/src/host/packs/packStage.ts
+import { randomUUID as randomUUID5, createHash as createHash13 } from "node:crypto";
+import { mkdir as mkdir3, readFile as readFile3, rename, writeFile as writeFile2, lstat as lstat2 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute4, join as join5, relative as relative4, resolve as resolve7, sep as sep2 } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
+
+// packages/flowspace/src/host/dshHome.ts
+import { homedir } from "node:os";
+import { join as join3, resolve as resolve5 } from "node:path";
+function resolveDshHome() {
+  const configured = process.env.DSH_HOME;
+  const path = configured !== void 0 && configured.trim().length > 0 ? configured : join3(homedir(), ".dsh");
+  const expanded = path === "~" ? homedir() : path.startsWith("~/") || path.startsWith("~\\") ? join3(homedir(), path.slice(2)) : path;
+  return resolve5(expanded);
+}
+
+// packages/flowspace/src/host/packs/packScanner.ts
+import { createHash as createHash12 } from "node:crypto";
+import { watch } from "node:fs";
+import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
+import { dirname as dirname2, extname, isAbsolute as isAbsolute3, join as join4, relative as relative3, resolve as resolve6, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+var ignoredDirectories = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache"]);
+var ignoredFiles = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db"]);
+var ignoreFile = (name) => ignoredFiles.has(name) || name.endsWith(".pyc") || name.endsWith(".tmp");
+var absent = (error) => error.code === "ENOENT";
+var inside = (root, path) => {
+  const offset = relative3(root, path);
+  return offset === "" || offset !== ".." && !offset.startsWith(".." + sep) && !isAbsolute3(offset);
+};
+var utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+function permissionsHash(manifest) {
+  return createHash12("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
+}
+async function controlledFiles(packDir) {
+  const root = await realpath(packDir);
+  const files = /* @__PURE__ */ new Map();
+  const visit = async (directory, prefix, ancestors) => {
+    const canonical2 = await realpath(directory);
+    if (!inside(root, canonical2)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + (prefix || "."));
+    if (ancestors.has(canonical2)) throw new Error("\u5305\u5185\u76EE\u5F55\u94FE\u63A5\u5F62\u6210\u5FAA\u73AF\uFF1A" + (prefix || "."));
+    const nextAncestors = new Set(ancestors).add(canonical2);
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const full = join4(directory, entry.name), name = prefix ? prefix + "/" + entry.name : entry.name;
+      let info = await lstat(full);
+      if (info.isSymbolicLink()) {
+        const target = await realpath(full);
+        if (!inside(root, target)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + name);
+        info = await lstat(target);
+      }
+      if (info.isDirectory()) {
+        if (!ignoredDirectories.has(entry.name)) await visit(full, name, nextAncestors);
+      } else if (info.isFile()) {
+        if (!ignoreFile(entry.name)) files.set(name, await readFile2(full));
+      }
+    }
+  };
+  await visit(packDir, "", /* @__PURE__ */ new Set());
+  return files;
+}
+function hashFiles(bytes) {
+  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash12("sha256");
+  for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
+  return { codeSha256: hash2.digest("hex"), files };
+}
+async function scanPackDirectory(directory, location = "user", workspaceRoot) {
+  const packDir = await realpath(directory), bytes = await controlledFiles(packDir);
+  const manifestBytes = bytes.get("pack.json");
+  if (!manifestBytes) throw new Error("\u8282\u70B9\u5305\u7F3A\u5C11 pack.json");
+  const manifest = parsePackManifest(JSON.parse(manifestBytes.toString("utf8")));
+  const requireEntry = (entry, label) => {
+    const path = resolve6(packDir, entry);
+    if (!inside(packDir, path)) throw new Error(label + " \u8D8A\u8FC7\u5305\u76EE\u5F55");
+    const name = relative3(packDir, path).split(sep).join("/");
+    if (!bytes.has(name)) throw new Error(label + " \u4E0D\u5B58\u5728\u6216\u88AB\u6392\u9664\uFF1A" + entry);
+  };
+  if (manifest.entry) requireEntry(manifest.entry, "\u8282\u70B9\u5165\u53E3");
+  else if (manifest.contributes.nodes?.length) throw new Error("\u542B\u8282\u70B9\u8D21\u732E\u7684\u5305\u5FC5\u987B\u58F0\u660E entry");
+  for (const widget of Object.values(manifest.contributes.widgets ?? {})) requireEntry(widget.entry, "\u5FAE\u4EF6\u5165\u53E3");
+  const moduleExtensions = /* @__PURE__ */ new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
+  const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name))).map(([name, content]) => [name, content.toString("utf8")]));
+  const widgets = Object.fromEntries(Object.entries(manifest.contributes.widgets ?? {}).map(([id, widget]) => {
+    const name = relative3(packDir, resolve6(packDir, widget.entry)).split(sep).join("/");
+    return [id, { html: bytes.get(name).toString("utf8"), surface: widget.surface }];
+  }));
+  const filesContent = Object.fromEntries([...bytes].map(([name, content]) => [name, content.toString("base64")]));
+  return {
+    manifest,
+    packDir,
+    location,
+    ...workspaceRoot ? { workspaceRoot: resolve6(workspaceRoot) } : {},
+    ...hashFiles(bytes),
+    sources,
+    widgets,
+    filesContent,
+    permissionsHash: permissionsHash(manifest)
+  };
+}
+async function directoryExists(path) {
+  try {
+    return (await lstat(path)).isDirectory();
+  } catch (error) {
+    if (absent(error)) return false;
+    throw error;
+  }
+}
+async function ensureSdkLink(parent, packageRoot2) {
+  const modules = resolve6(parent, "node_modules"), destination = resolve6(modules, "dsh-flowspace");
+  await mkdir2(modules, { recursive: true });
+  let info;
+  try {
+    info = await lstat(destination);
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  if (info) {
+    if (!info.isSymbolicLink()) throw new Error("SDK \u8DEF\u5F84\u5DF2\u88AB\u666E\u901A\u6587\u4EF6\u6216\u76EE\u5F55\u5360\u7528\uFF1A" + destination);
+    try {
+      if (await realpath(destination) === await realpath(packageRoot2)) return;
+    } catch (error) {
+      if (!absent(error)) throw error;
+    }
+    if (!inside(modules, destination)) throw new Error("SDK \u94FE\u63A5\u8DEF\u5F84\u8D8A\u754C");
+    try {
+      await unlink(destination);
+    } catch (error) {
+      if (process.platform !== "win32" || !["EPERM", "EISDIR"].includes(error.code ?? "")) throw error;
+      await rmdir(destination);
+    }
+  }
+  await symlink(await realpath(packageRoot2), destination, process.platform === "win32" ? "junction" : "dir");
+}
+async function ensureWorkspaceIgnore(workspaceRoot) {
+  const ignore = join4(workspaceRoot, ".flowspace", ".gitignore");
+  let previous = "";
+  try {
+    previous = await readFile2(ignore, "utf8");
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  if (previous.split(/\r?\n/).some((line) => line.trim() === "node_modules/")) return;
+  if (previous) {
+    const backups = join4(workspaceRoot, ".flowspace", ".backups");
+    await mkdir2(backups, { recursive: true });
+    await copyFile(ignore, join4(backups, "gitignore-" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")));
+    await appendFile(ignore, (previous.endsWith("\n") ? "" : "\n") + "node_modules/\n");
+  } else await writeFile(ignore, "node_modules/\n");
+}
+function defaultPackageRoot() {
+  return dirname2(fileURLToPath(import.meta.resolve("dsh-flowspace/package.json")));
+}
+async function scanPackRoots(options) {
+  const packageRoot2 = options.packageRoot ?? defaultPackageRoot();
+  const userRoot = join4(resolveDshHome(), "flowspace", "packs");
+  await mkdir2(userRoot, { recursive: true });
+  await ensureSdkLink(userRoot, packageRoot2);
+  const roots = [{ directory: userRoot, location: "user" }];
+  for (const workspaceRoot of [...new Set(options.workspaceRoots.map((root) => resolve6(root)))]) {
+    const directory = join4(workspaceRoot, ".flowspace", "packs");
+    if (!await directoryExists(directory)) continue;
+    await ensureSdkLink(join4(workspaceRoot, ".flowspace"), packageRoot2);
+    await ensureWorkspaceIgnore(workspaceRoot);
+    roots.push({ directory, location: "workspace", workspaceRoot });
+  }
+  const result = { packs: [], errors: [] };
+  for (const root of roots) {
+    for (const entry of await readdir(root.directory, { withFileTypes: true })) {
+      if (ignoredDirectories.has(entry.name) || entry.name.startsWith(".")) continue;
+      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+      const packDir = join4(root.directory, entry.name);
+      try {
+        result.packs.push(await scanPackDirectory(packDir, root.location, root.workspaceRoot));
+      } catch (error) {
+        result.errors.push({ packDir, location: root.location, message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+  result.packs.sort((a, b) => utf8Order(a.packDir, b.packDir));
+  const duplicateIds = new Set(result.packs.filter((pack, index, all) => all.some((other, otherIndex) => otherIndex !== index && other.manifest.id === pack.manifest.id)).map((pack) => pack.manifest.id));
+  for (const pack of result.packs.filter((pack2) => duplicateIds.has(pack2.manifest.id)))
+    result.errors.push({ packDir: pack.packDir, packId: pack.manifest.id, location: pack.location, message: "\u5305 ID \u5728\u591A\u4E2A\u76EE\u5F55\u4E2D\u91CD\u590D\uFF1A" + pack.manifest.id });
+  result.packs = result.packs.filter((pack) => !duplicateIds.has(pack.manifest.id));
+  return result;
+}
+var PackScanner = class {
+  constructor(options) {
+    this.options = options;
+  }
+  queue = new SerialQueue();
+  watchers = [];
+  timer;
+  disposed = false;
+  watching = false;
+  scan() {
+    return this.queue.run(async () => {
+      if (this.disposed) throw new Error("\u5305\u626B\u63CF\u5668\u5DF2\u5173\u95ED");
+      const result = await scanPackRoots({ workspaceRoots: this.options.workspaceRoots(), packageRoot: this.options.packageRoot });
+      if (!this.disposed) {
+        if (this.watching) await this.watchRoots(result);
+        await this.options.onScan(result);
+      }
+      return result;
+    });
+  }
+  async start() {
+    this.watching = true;
+    await this.scan();
+  }
+  schedule = () => {
+    if (this.disposed) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      void this.scan().catch((error) => this.options.onError?.(error));
+    }, this.options.debounceMs ?? 250);
+    this.timer.unref();
+  };
+  async watchRoots(result) {
+    const userRoot = join4(resolveDshHome(), "flowspace", "packs");
+    const roots = [userRoot, ...this.options.workspaceRoots().map((root) => join4(root, ".flowspace", "packs"))];
+    const next = [];
+    for (const directory of roots) {
+      if (!await directoryExists(directory)) {
+        let ancestor = dirname2(directory);
+        while (!await directoryExists(ancestor) && dirname2(ancestor) !== ancestor) ancestor = dirname2(ancestor);
+        const watchedAncestor = ancestor;
+        next.push(watch(watchedAncestor, (_event, filename) => {
+          if (!filename || inside(resolve6(watchedAncestor, filename.toString()), resolve6(directory))) this.schedule();
+        }));
+        continue;
+      }
+      try {
+        next.push(watch(directory, { recursive: true }, this.schedule));
+      } catch (error) {
+        const code2 = error.code;
+        if (code2 !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code2 !== "ENOSYS" && code2 !== "EINVAL") throw error;
+        next.push(watch(directory, this.schedule));
+        for (const pack of result.packs.filter((pack2) => inside(resolve6(directory), pack2.packDir))) next.push(watch(pack.packDir, this.schedule));
+      }
+    }
+    for (const watcher of next) watcher.on("error", (error) => this.options.onError?.(error));
+    for (const watcher of this.watchers) watcher.close();
+    this.watchers = next;
+  }
+  dispose() {
+    this.disposed = true;
+    clearTimeout(this.timer);
+    for (const watcher of this.watchers) watcher.close();
+    this.watchers = [];
+  }
+};
+
+// packages/flowspace/src/host/packs/packStage.ts
+var staging = /* @__PURE__ */ new Map();
+var missing = (error) => error.code === "ENOENT";
+function targetFor(root, name) {
+  const target = resolve7(root, name), path = relative4(root, target);
+  if (isAbsolute4(name) || path === ".." || path.startsWith(".." + sep2) || isAbsolute4(path)) throw new Error("\u8FDB\u7A0B\u5305\u8D44\u6E90\u8DEF\u5F84\u8D8A\u754C");
+  return target;
+}
+function snapshotHash(pack) {
+  const hash2 = createHash13("sha256");
+  for (const name of Object.keys(pack.filesContent).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
+    hash2.update(name).update("\0").update(Buffer.from(pack.filesContent[name], "base64")).update("\0");
+  return hash2.digest("hex");
+}
+function preparePackStage(pack, packageRoot2 = dirname3(fileURLToPath2(import.meta.resolve("dsh-flowspace/package.json")))) {
+  const cache = join5(resolveDshHome(), "flowspace", "cache"), stageDir = join5(cache, pack.codeSha256);
+  const key = stageDir + "\0" + packageRoot2;
+  const current = staging.get(key);
+  if (current) return current;
+  const operation = (async () => {
+    if (snapshotHash(pack) !== pack.codeSha256) throw new Error("\u8FDB\u7A0B\u5305\u51BB\u7ED3\u8D44\u6E90\u4E0E\u6388\u6743\u54C8\u5E0C\u4E0D\u4E00\u81F4");
+    await mkdir3(cache, { recursive: true });
+    let complete = false;
+    try {
+      complete = await readFile3(join5(stageDir, ".flowspace-stage"), "utf8") === pack.codeSha256;
+    } catch (error) {
+      if (!missing(error)) throw error;
+    }
+    if (!complete) {
+      const temporary = join5(cache, ".staging-" + randomUUID5());
+      await mkdir3(temporary);
+      for (const [name, bytes] of Object.entries(pack.filesContent)) {
+        const target = targetFor(temporary, name);
+        await mkdir3(dirname3(target), { recursive: true });
+        await writeFile2(target, Buffer.from(bytes, "base64"));
+      }
+      await writeFile2(join5(temporary, ".flowspace-stage"), pack.codeSha256);
+      try {
+        await rename(temporary, stageDir);
+      } catch (error) {
+        if (!["EEXIST", "ENOTEMPTY", "EPERM"].includes(error.code ?? "") || await readFile3(join5(stageDir, ".flowspace-stage"), "utf8").catch(() => "") !== pack.codeSha256) throw error;
+      }
+    }
+    for (const [name, bytes] of Object.entries(pack.filesContent)) {
+      const target = targetFor(stageDir, name), info = await lstat2(target);
+      if (!info.isFile() || info.isSymbolicLink() || !(await readFile3(target)).equals(Buffer.from(bytes, "base64")))
+        throw new Error("\u7F13\u5B58\u7684\u8FDB\u7A0B\u5305\u8D44\u6E90\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u8F7D\u6216\u6E05\u7406\u6B64\u7F13\u5B58\uFF1A" + name);
+    }
+    await ensureSdkLink(stageDir, packageRoot2);
+    return { stageDir, entryPath: targetFor(stageDir, pack.manifest.entry ?? "index.js") };
+  })().finally(() => staging.delete(key));
+  staging.set(key, operation);
+  return operation;
+}
+
+// packages/flowspace/src/host/packs/nodeRunner.ts
+async function pnpmInvocation(subprocess, signal) {
+  const launcher = await subprocess.resolveExecutable(process.platform === "win32" ? "pnpm.cmd" : "pnpm", void 0, signal);
+  if (process.platform !== "win32" || !/\.(?:cmd|bat)$/i.test(launcher)) return [launcher];
+  const require2 = createRequire(join6(dirname4(launcher), "flowspace-pnpm-resolver.cjs"));
+  let manifest;
+  try {
+    manifest = await realpath2(join6(dirname4(launcher), "node_modules", "pnpm", "package.json"));
+  } catch {
+    try {
+      manifest = require2.resolve("pnpm/package.json");
+    } catch {
+      throw new Error("\u672A\u627E\u5230 pnpm JavaScript \u5165\u53E3\uFF1B\u8BF7\u4F7F\u7528\u5B98\u65B9 Node.js \u7248 pnpm \u5B89\u88C5");
+    }
+  }
+  const metadata = JSON.parse(await readFile4(manifest, "utf8"));
+  const entry = typeof metadata.bin === "string" ? metadata.bin : metadata.bin?.pnpm;
+  if (typeof entry !== "string") throw new Error("pnpm \u672A\u58F0\u660E\u547D\u4EE4\u5165\u53E3");
+  return [await subprocess.resolveExecutable(process.execPath, void 0, signal), await realpath2(join6(dirname4(manifest), entry))];
+}
+var NodeRunner = class {
+  constructor(options) {
+    this.options = options;
+  }
+  prepared = /* @__PURE__ */ new Map();
+  prepare(pack, signal) {
+    const key = pack.manifest.id + ":" + pack.codeSha256;
+    const existing = this.prepared.get(key);
+    if (existing) return existing;
+    const work = (async () => {
+      signal.throwIfAborted();
+      const subprocess = this.options.subprocess();
+      if (!subprocess) throw new Error("\u6B64 DSH \u914D\u7F6E\u6CA1\u6709\u5B50\u8FDB\u7A0B\u670D\u52A1");
+      const { stageDir } = await preparePackStage(pack);
+      let dependencies = {};
+      try {
+        const metadata = JSON.parse(await readFile4(join6(stageDir, "package.json"), "utf8"));
+        dependencies = metadata.dependencies ?? {};
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      if (Object.keys(dependencies).length) {
+        const marker = join6(stageDir, ".flowspace-node-deps");
+        if (await readFile4(marker, "utf8").catch(() => "") !== pack.codeSha256) {
+          const pnpm = await pnpmInvocation(subprocess, signal);
+          await runSetupCommand(subprocess, [...pnpm, "install", "--ignore-scripts", "--ignore-workspace", "--prod", "--lockfile=false", "--node-linker=hoisted"], stageDir, signal);
+          await writeFile3(marker, pack.codeSha256);
+        }
+      }
+      const executable = await subprocess.resolveExecutable(process.execPath, void 0, signal);
+      const runner = fileURLToPath3(new URL("./lib/node-pack-runner.js", import.meta.resolve("dsh-flowspace/package.json")));
+      return {
+        packId: pack.manifest.id,
+        codeSha256: pack.codeSha256,
+        argv: [executable, "--max-old-space-size=" + (pack.manifest.isolation?.memoryLimitMb ?? 256), runner],
+        cwd: stageDir,
+        init: { packDir: stageDir, entry: pack.manifest.entry },
+        timeoutMs: pack.manifest.isolation?.timeoutMs ?? 3e4
+      };
+    })().finally(() => this.prepared.delete(key));
+    this.prepared.set(key, work);
+    return work;
+  }
+  async run(pack, face, request, bridge, signal) {
+    return this.options.supervisor.request(
+      await this.prepare(pack, signal),
+      face === "actions" ? "node.action" : "node." + face,
+      request,
+      bridge,
+      signal,
+      face === "read" ? 2e3 : face === "message" ? 1e4 : void 0
+    );
+  }
+};
+
+// packages/flowspace/src/host/packs/pythonRunner.ts
+import { mkdir as mkdir4, readFile as readFile5, writeFile as writeFile4 } from "node:fs/promises";
+import { join as join7, resolve as resolve8 } from "node:path";
+import { fileURLToPath as fileURLToPath4 } from "node:url";
+var runnerPath = fileURLToPath4(new URL("./python/py_runner.py", import.meta.resolve("dsh-flowspace/package.json")));
+function versionMatches(version, requirement) {
+  const installed = version.split(".").map(Number);
+  return requirement.split(",").every((clause) => {
+    const rule = /^\s*(>=|>|<=|<|==|~=)?\s*(\d+(?:\.\d+){0,2})\s*$/.exec(clause);
+    if (!rule) throw new Error("Python requires \u76EE\u524D\u652F\u6301\u9017\u53F7\u5206\u9694\u7684\u6570\u5B57\u7248\u672C\u6BD4\u8F83\uFF0C\u4F8B\u5982 >=3.10,<4");
+    const expected = rule[2].split(".").map(Number);
+    const compare2 = (a, b) => {
+      for (let index = 0; index < 3; index++) {
+        const diff2 = (a[index] ?? 0) - (b[index] ?? 0);
+        if (diff2) return Math.sign(diff2);
+      }
+      return 0;
+    };
+    const diff = compare2(installed, expected);
+    switch (rule[1] ?? "==") {
+      case ">=":
+        return diff >= 0;
+      case ">":
+        return diff > 0;
+      case "<=":
+        return diff <= 0;
+      case "<":
+        return diff < 0;
+      case "~=":
+        return diff >= 0 && installed[0] === expected[0] && (expected.length < 3 || installed[1] === expected[1]);
+      default:
+        return diff === 0;
+    }
+  });
+}
+function pythonDependencyArgs(executable, dependencies) {
+  if (dependencies.some((value) => value.startsWith("-") || /(?:git\+|file:|\.tar\.gz(?:#|$)|\.zip(?:#|$))/i.test(value)))
+    throw new Error("Python \u4F9D\u8D56\u5FC5\u987B\u4E3A\u53EF\u83B7\u53D6\u7684 wheel \u9700\u6C42\uFF0C\u4E0D\u652F\u6301\u6E90\u7801\u5305\u3001\u8DEF\u5F84\u6216 pip \u53C2\u6570");
+  return [executable, "-X", "utf8", "-I", "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", "--", ...dependencies];
+}
+var PythonRunner = class {
+  constructor(options) {
+    this.options = options;
+  }
+  preparing = /* @__PURE__ */ new Map();
+  prepare(pack, signal) {
+    signal.throwIfAborted();
+    const key = pack.manifest.id + ":" + pack.codeSha256;
+    const current = this.preparing.get(key);
+    if (current) return current;
+    const work = this.preparePack(pack, signal).finally(() => this.preparing.delete(key));
+    this.preparing.set(key, work);
+    return work;
+  }
+  async preparePack(pack, signal) {
+    if (pack.manifest.runtime !== "python") throw new Error("PythonRunner requires a python pack");
+    const subprocess = this.options.subprocess();
+    if (!subprocess) throw new Error("\u6B64 DSH \u914D\u7F6E\u6CA1\u6709\u5B50\u8FDB\u7A0B\u670D\u52A1");
+    const python = await subprocess.resolveExecutable(this.options.python ?? "python", void 0, signal);
+    const { stageDir } = await preparePackStage(pack, this.options.packageRoot);
+    const version = await runSetupCommand(subprocess, [
+      python,
+      "-X",
+      "utf8",
+      "-I",
+      "-c",
+      "import sys; print('.'.join(map(str,sys.version_info[:3])))"
+    ], stageDir, signal);
+    const installed = version.stdout.trim();
+    if (!/^\d+\.\d+\.\d+$/.test(installed) || !versionMatches(installed, pack.manifest.python?.requires ?? ">=3.10"))
+      throw new Error("Python \u7248\u672C\u4E0D\u7B26\u5408\u8282\u70B9\u5305\u8981\u6C42\uFF1A" + installed + " / " + (pack.manifest.python?.requires ?? ">=3.10"));
+    const venv = resolve8(resolveDshHome(), "flowspace", "python", pack.manifest.id, pack.codeSha256);
+    const executable = join7(venv, process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+    const marker = join7(venv, ".flowspace-ready.json");
+    const dependencies = pack.manifest.python?.dependencies ?? [];
+    const signature = JSON.stringify({ python, installed, dependencies });
+    const ready2 = await readFile5(marker, "utf8").catch(() => "");
+    if (ready2 !== signature) {
+      await mkdir4(venv, { recursive: true });
+      await runSetupCommand(subprocess, [python, "-X", "utf8", "-I", "-m", "venv", venv], stageDir, signal);
+      if (dependencies.length) {
+        await runSetupCommand(subprocess, pythonDependencyArgs(executable, dependencies), stageDir, signal);
+      }
+      signal.throwIfAborted();
+      await writeFile4(marker, signature);
+    }
+    return {
+      packId: pack.manifest.id,
+      codeSha256: pack.codeSha256,
+      cwd: stageDir,
+      argv: [executable, "-X", "utf8", "-I", "-u", this.options.packageRoot ? join7(this.options.packageRoot, "python/py_runner.py") : runnerPath],
+      init: { packDir: stageDir, entry: pack.manifest.entry ?? "./nodes.py", memoryLimitMb: pack.manifest.isolation?.memoryLimitMb ?? 256 },
+      timeoutMs: pack.manifest.isolation?.timeoutMs ?? 3e4
+    };
+  }
+  async run(pack, face, request, bridge, signal) {
+    if (!this.options.supervisor) throw new Error("Python runner requires a process supervisor");
+    return this.options.supervisor.request(
+      await this.prepare(pack, signal),
+      face === "actions" ? "node.action" : "node." + face,
+      request,
+      bridge,
+      signal,
+      face === "read" ? 2e3 : face === "message" ? 1e4 : void 0
+    );
+  }
+};
+
+// packages/flowspace/src/host/packs/handleStore.ts
+import { randomUUID as randomUUID6 } from "node:crypto";
+var HostHandleStore = class {
+  constructor(deps) {
+    this.deps = deps;
+  }
+  handles = /* @__PURE__ */ new Map();
+  register(owner) {
+    if (!owner.runId || !owner.processId || !owner.packId) throw new Error("\u53E5\u67C4\u5FC5\u987B\u5C5E\u4E8E\u4E00\u4E2A\u6B63\u5728\u6267\u884C\u7684\u8FD0\u884C\u4E0E\u53D7\u7BA1\u8FDB\u7A0B");
+    if (!owner.customType.startsWith(owner.packId + "/")) throw new Error("\u53E5\u67C4\u7C7B\u578B\u5FC5\u987B\u5C5E\u4E8E\u5F53\u524D\u8282\u70B9\u5305");
+    const token = {
+      kind: "handle",
+      handleId: randomUUID6(),
+      customType: owner.customType,
+      ...owner.summary ? { summary: owner.summary } : {}
+    };
+    this.handles.set(token.handleId, { ...owner, token });
+    return { ...token };
+  }
+  validate(value, owner) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u65E0\u6548\u7684\u53E5\u67C4\u4EE4\u724C");
+    const token = value;
+    const registered = typeof token.handleId === "string" ? this.handles.get(token.handleId) : void 0;
+    if (token.kind !== "handle" || !registered || token.customType !== registered.customType) throw new Error("\u53E5\u67C4\u4E0D\u5B58\u5728\u3001\u5DF2\u91CA\u653E\u6216\u7C7B\u578B\u4E0D\u5339\u914D");
+    if (registered.packId !== owner.packId || registered.processId !== owner.processId) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u8282\u70B9\u5305\u7684\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5185\u4F7F\u7528");
+    if (owner.runId !== void 0 && registered.runId !== owner.runId) throw new Error("\u53E5\u67C4\u4E0D\u80FD\u8DE8\u8FD0\u884C\u4F20\u9012");
+  }
+  hasProcess(processId) {
+    return [...this.handles.values()].some((handle) => handle.processId === processId);
+  }
+  get size() {
+    return this.handles.size;
+  }
+  async releaseRun(runId) {
+    const selected = [...this.handles.entries()].filter(([, handle]) => handle.runId === runId);
+    for (const [id] of selected) this.handles.delete(id);
+    const results = await Promise.allSettled(selected.map(([id, handle]) => this.deps.dispose(handle.processId, id)));
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
+  }
+  async releaseProcess(processId) {
+    for (const [id, handle] of this.handles) if (handle.processId === processId) this.handles.delete(id);
+  }
+  async dispose() {
+    for (const runId of new Set([...this.handles.values()].map((handle) => handle.runId))) await this.releaseRun(runId);
+  }
+};
+
 // packages/flowspace/src/host/packs/packService.ts
-import { createHash as createHash13 } from "node:crypto";
+import { createHash as createHash14 } from "node:crypto";
 
 // packages/flowspace/src/host/packs/values.ts
-import { isAbsolute as isAbsolute3, resolve as resolve5 } from "node:path";
+import { isAbsolute as isAbsolute5, resolve as resolve9 } from "node:path";
 import { z as z33 } from "zod";
 var runResultSchema = z33.object({
   route: z33.string().min(1).optional(),
@@ -21931,6 +22843,7 @@ function validate(value, type, portId, boundary, node2) {
     if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
     if (declaration.schema) z33.fromJSONSchema(declaration.schema).parse(json);
     if (declaration.representation === "handle") {
+      if (!json || typeof json !== "object" || Array.isArray(json) || json.customType !== type) throw error();
       if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
       boundary.validateHandle(json, node2);
     }
@@ -21946,7 +22859,7 @@ function inferredType(value) {
 }
 async function filePaths(value, node2, boundary) {
   const paths2 = typeof value === "string" ? [value] : value;
-  const resolved = await Promise.all(paths2.map((path) => boundary.resolveFile ? boundary.resolveFile(path, node2) : isAbsolute3(path) ? path : resolve5(node2.worktreePath ?? node2.cwd ?? process.cwd(), path)));
+  const resolved = await Promise.all(paths2.map((path) => boundary.resolveFile ? boundary.resolveFile(path, node2) : isAbsolute5(path) ? path : resolve9(node2.worktreePath ?? node2.cwd ?? process.cwd(), path)));
   return [...new Set(resolved)];
 }
 async function unpackNodeInputs(node2, step, boundary) {
@@ -22040,253 +22953,8 @@ function createPackExecutor(handler, boundary) {
   };
 }
 
-// packages/flowspace/src/host/packs/packScanner.ts
-import { createHash as createHash12 } from "node:crypto";
-import { watch } from "node:fs";
-import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
-import { dirname as dirname2, extname, isAbsolute as isAbsolute4, join as join4, relative as relative3, resolve as resolve7, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-
-// packages/flowspace/src/host/dshHome.ts
-import { homedir } from "node:os";
-import { join as join3, resolve as resolve6 } from "node:path";
-function resolveDshHome() {
-  const configured = process.env.DSH_HOME;
-  const path = configured !== void 0 && configured.trim().length > 0 ? configured : join3(homedir(), ".dsh");
-  const expanded = path === "~" ? homedir() : path.startsWith("~/") || path.startsWith("~\\") ? join3(homedir(), path.slice(2)) : path;
-  return resolve6(expanded);
-}
-
-// packages/flowspace/src/host/packs/packScanner.ts
-var ignoredDirectories = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache"]);
-var ignoredFiles = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db"]);
-var ignoreFile = (name) => ignoredFiles.has(name) || name.endsWith(".pyc") || name.endsWith(".tmp");
-var absent = (error) => error.code === "ENOENT";
-var inside = (root, path) => {
-  const offset = relative3(root, path);
-  return offset === "" || offset !== ".." && !offset.startsWith(".." + sep) && !isAbsolute4(offset);
-};
-var utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
-function permissionsHash(manifest) {
-  return createHash12("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
-}
-async function controlledFiles(packDir) {
-  const root = await realpath(packDir);
-  const files = /* @__PURE__ */ new Map();
-  const visit = async (directory, prefix, ancestors) => {
-    const canonical2 = await realpath(directory);
-    if (!inside(root, canonical2)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + (prefix || "."));
-    if (ancestors.has(canonical2)) throw new Error("\u5305\u5185\u76EE\u5F55\u94FE\u63A5\u5F62\u6210\u5FAA\u73AF\uFF1A" + (prefix || "."));
-    const nextAncestors = new Set(ancestors).add(canonical2);
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const full = join4(directory, entry.name), name = prefix ? prefix + "/" + entry.name : entry.name;
-      let info = await lstat(full);
-      if (info.isSymbolicLink()) {
-        const target = await realpath(full);
-        if (!inside(root, target)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + name);
-        info = await lstat(target);
-      }
-      if (info.isDirectory()) {
-        if (!ignoredDirectories.has(entry.name)) await visit(full, name, nextAncestors);
-      } else if (info.isFile()) {
-        if (!ignoreFile(entry.name)) files.set(name, await readFile2(full));
-      }
-    }
-  };
-  await visit(packDir, "", /* @__PURE__ */ new Set());
-  return files;
-}
-function hashFiles(bytes) {
-  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash12("sha256");
-  for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
-  return { codeSha256: hash2.digest("hex"), files };
-}
-async function scanPackDirectory(directory, location = "user", workspaceRoot) {
-  const packDir = await realpath(directory), bytes = await controlledFiles(packDir);
-  const manifestBytes = bytes.get("pack.json");
-  if (!manifestBytes) throw new Error("\u8282\u70B9\u5305\u7F3A\u5C11 pack.json");
-  const manifest = parsePackManifest(JSON.parse(manifestBytes.toString("utf8")));
-  const requireEntry = (entry, label) => {
-    const path = resolve7(packDir, entry);
-    if (!inside(packDir, path)) throw new Error(label + " \u8D8A\u8FC7\u5305\u76EE\u5F55");
-    const name = relative3(packDir, path).split(sep).join("/");
-    if (!bytes.has(name)) throw new Error(label + " \u4E0D\u5B58\u5728\u6216\u88AB\u6392\u9664\uFF1A" + entry);
-  };
-  if (manifest.entry) requireEntry(manifest.entry, "\u8282\u70B9\u5165\u53E3");
-  else if (manifest.contributes.nodes?.length) throw new Error("\u542B\u8282\u70B9\u8D21\u732E\u7684\u5305\u5FC5\u987B\u58F0\u660E entry");
-  for (const widget of Object.values(manifest.contributes.widgets ?? {})) requireEntry(widget.entry, "\u5FAE\u4EF6\u5165\u53E3");
-  const moduleExtensions = /* @__PURE__ */ new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
-  const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name))).map(([name, content]) => [name, content.toString("utf8")]));
-  const widgets = Object.fromEntries(Object.entries(manifest.contributes.widgets ?? {}).map(([id, widget]) => {
-    const name = relative3(packDir, resolve7(packDir, widget.entry)).split(sep).join("/");
-    return [id, { html: bytes.get(name).toString("utf8"), surface: widget.surface }];
-  }));
-  return {
-    manifest,
-    packDir,
-    location,
-    ...workspaceRoot ? { workspaceRoot: resolve7(workspaceRoot) } : {},
-    ...hashFiles(bytes),
-    sources,
-    widgets,
-    permissionsHash: permissionsHash(manifest)
-  };
-}
-async function directoryExists(path) {
-  try {
-    return (await lstat(path)).isDirectory();
-  } catch (error) {
-    if (absent(error)) return false;
-    throw error;
-  }
-}
-async function ensureSdkLink(parent, packageRoot2) {
-  const modules = resolve7(parent, "node_modules"), destination = resolve7(modules, "dsh-flowspace");
-  await mkdir2(modules, { recursive: true });
-  let info;
-  try {
-    info = await lstat(destination);
-  } catch (error) {
-    if (!absent(error)) throw error;
-  }
-  if (info) {
-    if (!info.isSymbolicLink()) throw new Error("SDK \u8DEF\u5F84\u5DF2\u88AB\u666E\u901A\u6587\u4EF6\u6216\u76EE\u5F55\u5360\u7528\uFF1A" + destination);
-    try {
-      if (await realpath(destination) === await realpath(packageRoot2)) return;
-    } catch (error) {
-      if (!absent(error)) throw error;
-    }
-    if (!inside(modules, destination)) throw new Error("SDK \u94FE\u63A5\u8DEF\u5F84\u8D8A\u754C");
-    try {
-      await unlink(destination);
-    } catch (error) {
-      if (process.platform !== "win32" || !["EPERM", "EISDIR"].includes(error.code ?? "")) throw error;
-      await rmdir(destination);
-    }
-  }
-  await symlink(await realpath(packageRoot2), destination, process.platform === "win32" ? "junction" : "dir");
-}
-async function ensureWorkspaceIgnore(workspaceRoot) {
-  const ignore = join4(workspaceRoot, ".flowspace", ".gitignore");
-  let previous = "";
-  try {
-    previous = await readFile2(ignore, "utf8");
-  } catch (error) {
-    if (!absent(error)) throw error;
-  }
-  if (previous.split(/\r?\n/).some((line) => line.trim() === "node_modules/")) return;
-  if (previous) {
-    const backups = join4(workspaceRoot, ".flowspace", ".backups");
-    await mkdir2(backups, { recursive: true });
-    await copyFile(ignore, join4(backups, "gitignore-" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")));
-    await appendFile(ignore, (previous.endsWith("\n") ? "" : "\n") + "node_modules/\n");
-  } else await writeFile(ignore, "node_modules/\n");
-}
-function defaultPackageRoot() {
-  return dirname2(fileURLToPath(import.meta.resolve("dsh-flowspace/package.json")));
-}
-async function scanPackRoots(options) {
-  const packageRoot2 = options.packageRoot ?? defaultPackageRoot();
-  const userRoot = join4(resolveDshHome(), "flowspace", "packs");
-  await mkdir2(userRoot, { recursive: true });
-  await ensureSdkLink(userRoot, packageRoot2);
-  const roots = [{ directory: userRoot, location: "user" }];
-  for (const workspaceRoot of [...new Set(options.workspaceRoots.map((root) => resolve7(root)))]) {
-    const directory = join4(workspaceRoot, ".flowspace", "packs");
-    if (!await directoryExists(directory)) continue;
-    await ensureSdkLink(join4(workspaceRoot, ".flowspace"), packageRoot2);
-    await ensureWorkspaceIgnore(workspaceRoot);
-    roots.push({ directory, location: "workspace", workspaceRoot });
-  }
-  const result = { packs: [], errors: [] };
-  for (const root of roots) {
-    for (const entry of await readdir(root.directory, { withFileTypes: true })) {
-      if (ignoredDirectories.has(entry.name) || entry.name.startsWith(".")) continue;
-      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
-      const packDir = join4(root.directory, entry.name);
-      try {
-        result.packs.push(await scanPackDirectory(packDir, root.location, root.workspaceRoot));
-      } catch (error) {
-        result.errors.push({ packDir, location: root.location, message: error instanceof Error ? error.message : String(error) });
-      }
-    }
-  }
-  result.packs.sort((a, b) => utf8Order(a.packDir, b.packDir));
-  const duplicateIds = new Set(result.packs.filter((pack, index, all) => all.some((other, otherIndex) => otherIndex !== index && other.manifest.id === pack.manifest.id)).map((pack) => pack.manifest.id));
-  for (const pack of result.packs.filter((pack2) => duplicateIds.has(pack2.manifest.id)))
-    result.errors.push({ packDir: pack.packDir, packId: pack.manifest.id, location: pack.location, message: "\u5305 ID \u5728\u591A\u4E2A\u76EE\u5F55\u4E2D\u91CD\u590D\uFF1A" + pack.manifest.id });
-  result.packs = result.packs.filter((pack) => !duplicateIds.has(pack.manifest.id));
-  return result;
-}
-var PackScanner = class {
-  constructor(options) {
-    this.options = options;
-  }
-  queue = new SerialQueue();
-  watchers = [];
-  timer;
-  disposed = false;
-  watching = false;
-  scan() {
-    return this.queue.run(async () => {
-      if (this.disposed) throw new Error("\u5305\u626B\u63CF\u5668\u5DF2\u5173\u95ED");
-      const result = await scanPackRoots({ workspaceRoots: this.options.workspaceRoots(), packageRoot: this.options.packageRoot });
-      if (!this.disposed) {
-        if (this.watching) await this.watchRoots(result);
-        await this.options.onScan(result);
-      }
-      return result;
-    });
-  }
-  async start() {
-    this.watching = true;
-    await this.scan();
-  }
-  schedule = () => {
-    if (this.disposed) return;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      void this.scan().catch((error) => this.options.onError?.(error));
-    }, this.options.debounceMs ?? 250);
-    this.timer.unref();
-  };
-  async watchRoots(result) {
-    const userRoot = join4(resolveDshHome(), "flowspace", "packs");
-    const roots = [userRoot, ...this.options.workspaceRoots().map((root) => join4(root, ".flowspace", "packs"))];
-    const next = [];
-    for (const directory of roots) {
-      if (!await directoryExists(directory)) {
-        let ancestor = dirname2(directory);
-        while (!await directoryExists(ancestor) && dirname2(ancestor) !== ancestor) ancestor = dirname2(ancestor);
-        const watchedAncestor = ancestor;
-        next.push(watch(watchedAncestor, (_event, filename) => {
-          if (!filename || inside(resolve7(watchedAncestor, filename.toString()), resolve7(directory))) this.schedule();
-        }));
-        continue;
-      }
-      try {
-        next.push(watch(directory, { recursive: true }, this.schedule));
-      } catch (error) {
-        const code2 = error.code;
-        if (code2 !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code2 !== "ENOSYS" && code2 !== "EINVAL") throw error;
-        next.push(watch(directory, this.schedule));
-        for (const pack of result.packs.filter((pack2) => inside(resolve7(directory), pack2.packDir))) next.push(watch(pack.packDir, this.schedule));
-      }
-    }
-    for (const watcher of next) watcher.on("error", (error) => this.options.onError?.(error));
-    for (const watcher of this.watchers) watcher.close();
-    this.watchers = next;
-  }
-  dispose() {
-    this.disposed = true;
-    clearTimeout(this.timer);
-    for (const watcher of this.watchers) watcher.close();
-    this.watchers = [];
-  }
-};
-
 // packages/flowspace/src/host/packs/sandboxRunner.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID7 } from "node:crypto";
 import { Worker as Worker2 } from "node:worker_threads";
 var FAST_FACES = /* @__PURE__ */ new Set(["options", "sample", "poll", "webhook", "actions"]);
 var packageRoot = import.meta.resolve("dsh-flowspace/package.json");
@@ -22307,14 +22975,14 @@ var SandboxRunner = class {
     signal.throwIfAborted();
     if (this.disposed) return Promise.reject(new Error("Sandbox runner has been disposed"));
     const frozen = JSON.parse(JSON.stringify(call));
-    return new Promise((resolve9, reject) => {
+    return new Promise((resolve11, reject) => {
       const job = {
-        id: randomUUID4(),
+        id: randomUUID7(),
         call: frozen,
         bridge,
         signal,
         controller: new AbortController(),
-        resolve: resolve9,
+        resolve: resolve11,
         reject,
         normal: !FAST_FACES.has(call.face),
         abort: () => {
@@ -22466,10 +23134,43 @@ var SandboxRunner = class {
 var PackService = class {
   constructor(deps) {
     this.deps = deps;
+    this.handles = new HostHandleStore({ dispose: async (processId, handleId) => {
+      await this.supervisor.requestForProcess(processId, "handle.dispose", { handleId });
+    } });
+    this.supervisor = new ProcessSupervisor({
+      subprocess: deps.subprocess,
+      hasHandles: (id) => this.handles.hasProcess(id),
+      onExit: async (packId2, id) => {
+        await this.handles.releaseProcess(id);
+        this.runtimeStates.set(packId2, { status: "idle" });
+        this.processGenerations.set(packId2, (this.processGenerations.get(packId2) ?? 0) + 1);
+        for (const [nodeId, session] of this.messageSessions) if (session.packId === packId2) {
+          session.controller.abort();
+          this.messageSessions.delete(nodeId);
+        }
+        void this.reload().catch(deps.log);
+      },
+      onCircuit: (id, open2) => {
+        this.runtimeStates.set(id, { status: open2 ? "error" : "idle", ...open2 ? { detail: "\u8FDE\u7EED\u4E09\u6B21\u5F02\u5E38\u9000\u51FA\uFF0C\u70B9\u51FB\u91CD\u8BD5\u6062\u590D" } : {} });
+        void this.reload().catch(deps.log);
+      },
+      log: (id, message) => deps.log(id + ": " + message)
+    });
+    this.nodeRunner = new NodeRunner({ subprocess: deps.subprocess, supervisor: this.supervisor });
+    this.pythonRunner = new PythonRunner({ subprocess: deps.subprocess });
     this.scanner = new PackScanner({ workspaceRoots: deps.workspaceRoots, onScan: (result) => this.apply(result), onError: deps.log });
   }
   scanner;
   runner = new SandboxRunner();
+  supervisor;
+  nodeRunner;
+  pythonRunner;
+  handles;
+  runtimeStates = /* @__PURE__ */ new Map();
+  messageQueue = new KeyedSerialQueue();
+  processGenerations = /* @__PURE__ */ new Map();
+  availability = /* @__PURE__ */ new Map();
+  messageSessions = /* @__PURE__ */ new Map();
   queue = new SerialQueue();
   packs = /* @__PURE__ */ new Map();
   active = /* @__PURE__ */ new Map();
@@ -22503,9 +23204,8 @@ var PackService = class {
           active2 = void 0;
         }
         let error;
-        if (trustState === "trusted" && !active2) {
+        if (trustState === "trusted" && !active2 && !this.supervisor.isCircuitOpen(id)) {
           try {
-            if (pack.manifest.runtime !== "sandbox") throw new Error("\u6B64\u8FDB\u7A0B\u8FD0\u884C\u65F6\u5C1A\u672A\u542F\u7528");
             const controller = new AbortController();
             const unregister = registerPackManifest(pack.manifest);
             const executors = [];
@@ -22525,7 +23225,7 @@ var PackService = class {
                     }, signal, options);
                     result2 = await packNodeOutputs(flow, event === null ? { outputs: {}, routes: [] } : event, this.deps.values, options?.listLimit);
                   } else result2 = await createPackExecutor(async (request, signal2, options2) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), signal2, options2), this.deps.values)(flow, step, signal, options);
-                  if (this.deps.tainted?.(step.id) && !("awaiting" in result2)) {
+                  if ((this.deps.tainted?.(step.id) || pack.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(pack)) && !("awaiting" in result2)) {
                     result2.source = inheritTaint(result2.source, { taint: "untrusted" });
                     if (result2.portOutputs) result2.portOutputs = Object.fromEntries(Object.entries(result2.portOutputs).map(([key, value]) => [key, inheritTaint(value, { taint: "untrusted" })]));
                   }
@@ -22539,6 +23239,7 @@ var PackService = class {
             }
             this.active.set(id, { hash: pack.codeSha256, controller, dispose: () => {
               controller.abort(new Error("\u8282\u70B9\u5305\u5DF2\u505C\u7528\u6216\u9700\u8981\u91CD\u65B0\u786E\u8BA4"));
+              void this.supervisor.closePack(id).catch(this.deps.log);
               executors.forEach((dispose) => dispose());
               unregister();
             } });
@@ -22557,7 +23258,10 @@ var PackService = class {
           directory: pack.packDir,
           permissions: pack.manifest.permissions,
           ...pack.manifest.connections ? { connections: pack.manifest.connections } : {},
-          trustState: error ? "error" : trustState,
+          trustState: this.supervisor.isCircuitOpen(id) ? "circuit_open" : error ? "error" : trustState,
+          runtimeStatus: this.runtimeStates.get(id)?.status ?? "idle",
+          runtimeDetail: this.runtimeStates.get(id)?.detail,
+          trustedOutput: this.deps.trust.trustedOutput(pack),
           devMode: this.deps.trust.record(pack)?.devMode ?? false,
           ...error ? { error } : {}
         }, widgets);
@@ -22582,9 +23286,101 @@ var PackService = class {
       this.summaryIds = nextIds;
     });
   }
+  validateHandle(value, node2) {
+    const packId2 = node2.flowType?.split("/")[0] ?? "", processId = this.supervisor.processId(packId2);
+    if (!processId) throw new Error("\u53E5\u67C4\u6240\u5C5E\u8FDB\u7A0B\u5DF2\u7ED3\u675F");
+    this.handles.validate(value, { packId: packId2, processId });
+  }
+  releaseRun(runId) {
+    return this.handles.releaseRun(runId);
+  }
+  async setOutputTrust(id, trusted) {
+    await this.deps.trust.setOutputTrust(this.requirePack(id), trusted);
+    this.readCache.clear();
+    await this.reload();
+  }
+  async reset(id) {
+    await this.supervisor.closePack(id);
+    this.supervisor.resetCircuit(id);
+    await this.reload();
+  }
+  messageAvailability(node2) {
+    return this.availability.get(node2.id) ?? "ready";
+  }
+  syncMessageSession(node2, peers) {
+    return this.messageQueue.run(node2.id, () => this.syncMessageSessionLocked(node2, peers));
+  }
+  async syncMessageSessionLocked(node2, peers) {
+    const id = node2.flowType?.split("/")[0] ?? "", pack = this.packs.get(id), existing = this.messageSessions.get(node2.id);
+    const fingerprint = this.fingerprint(node2) + JSON.stringify(peers);
+    if (existing && (existing.fingerprint !== fingerprint || !this.supervisor.processId(existing.packId) || !peers.length || !pack || this.deps.trust.status(pack) !== "trusted")) {
+      this.messageSessions.delete(node2.id);
+      this.availability.delete(node2.id);
+      existing.controller.abort();
+      await this.supervisor.closeSession(existing.packId, existing.token);
+    }
+    if (!pack || pack.manifest.runtime === "sandbox" || !peers.length || this.messageSessions.has(node2.id) || this.deps.trust.status(pack) !== "trusted") return;
+    const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+    if (current.codeSha256 !== pack.codeSha256) return;
+    const active2 = this.active.get(id);
+    if (!active2) return;
+    const controller = new AbortController(), token = crypto.randomUUID(), signal = AbortSignal.any([controller.signal, active2.controller.signal]);
+    const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
+    signal.throwIfAborted();
+    if (this.active.get(id) !== active2 || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u5728\u51C6\u5907\u671F\u95F4\u5DF2\u505C\u7528");
+    this.messageSessions.set(node2.id, { packId: id, token, fingerprint, controller });
+    const bridge = async (method, params, context) => {
+      const session = this.messageSessions.get(node2.id);
+      if (!session || session.token !== token || controller.signal.aborted) throw new Error("\u6D88\u606F\u4F1A\u8BDD\u4EE4\u724C\u5DF2\u5931\u6548");
+      if (method === "ctx.messages.setAvailability") {
+        if (!["ready", "busy", "offline"].includes(String(params.availability))) throw new Error("\u65E0\u6548\u6D88\u606F\u7AEF\u70B9\u72B6\u6001");
+        this.availability.set(node2.id, params.availability);
+        this.deps.catalog.invalidate();
+        return null;
+      }
+      if (!["ctx.messages.peers", "ctx.messages.send", "ctx.log"].includes(method)) throw new Error("\u5E38\u9A7B\u6D88\u606F\u4F1A\u8BDD\u4E0D\u5141\u8BB8\u6B64\u80FD\u529B");
+      return this.deps.capability(pack, node2.id, void 0, token)(method, params, context.signal);
+    };
+    try {
+      await this.supervisor.openSession(spec, token, node2.id, node2.config ?? {}, peers, bridge, signal, node2.flowType);
+    } catch (error) {
+      this.messageSessions.delete(node2.id);
+      controller.abort();
+      throw error;
+    }
+  }
+  async syncRemovedMessageSessions(liveIds) {
+    for (const [nodeId, session] of this.messageSessions) if (!liveIds.has(nodeId)) await this.messageQueue.run(nodeId, async () => {
+      if (this.messageSessions.get(nodeId) !== session) return;
+      this.messageSessions.delete(nodeId);
+      this.availability.delete(nodeId);
+      session.controller.abort();
+      await this.supervisor.closeSession(session.packId, session.token);
+    });
+  }
+  processOutputUntrusted(node2) {
+    const p = this.packs.get(node2.flowType?.split("/")[0] ?? "");
+    return !!p && p.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(p);
+  }
+  async migrateDocument(document) {
+    const nodes = [...document.nodes, ...(document.templates ?? []).flatMap((template3) => template3.nodes), ...(document.snapshots ?? []).flatMap((snapshot4) => snapshot4.nodes)];
+    for (const node2 of nodes) {
+      const descriptor = descriptorOf(node2.flowType), version = node2.configVersion ?? 1;
+      if (!descriptor?.manifest?.faces.includes("migrate") || version >= descriptor.version || !this.active.has(node2.flowType.split("/")[0])) continue;
+      try {
+        const result = await this.invokeFace(node2, "migrate", { callId: crypto.randomUUID(), oldConfig: node2.config ?? {}, fromVersion: version }, AbortSignal.timeout(3e4));
+        if (!result || typeof result !== "object" || Array.isArray(result) || !result.config) throw new Error("\u8FC1\u79FB\u9762\u6CA1\u6709\u8FD4\u56DE\u914D\u7F6E");
+        const config = descriptor.configSchema.parse(result.config);
+        node2.config = config;
+        node2.configVersion = descriptor.version;
+      } catch (error) {
+        this.deps.log(error);
+      }
+    }
+  }
   fingerprint(node2) {
     const pack = this.packs.get(node2.flowType?.split("/")[0] ?? "");
-    return createHash13("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
+    return createHash14("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "", generation: this.processGenerations.get(pack?.manifest.id ?? "") ?? 0 })).digest("hex");
   }
   read(node2, signal) {
     const id = node2.flowType?.split("/")[0] ?? "", pack = this.requirePack(id);
@@ -22592,7 +23388,7 @@ var PackService = class {
     const key = this.fingerprint(node2), current = this.readCache.get(node2.id);
     if (current && current.fingerprint === key && Date.now() - current.at < 5e3) return current.result;
     const callId = crypto.randomUUID();
-    const result = this.invokeFace(node2, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => this.deps.tainted?.(callId) && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value);
+    const result = this.invokeFace(node2, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => (this.deps.tainted?.(callId) || this.processOutputUntrusted(node2)) && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value);
     this.readCache.set(node2.id, { fingerprint: key, at: Date.now(), result });
     return result;
   }
@@ -22600,13 +23396,41 @@ var PackService = class {
     const id = node2.flowType?.split("/")[0] ?? "";
     const pack = this.requirePack(id), active2 = this.active.get(id);
     const declaration = pack.manifest.contributes.nodes?.find((declaration2) => declaration2.flowType === node2.flowType);
-    if (!active2 || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u672A\u542F\u7528\u6216\u4E0D\u63D0\u4F9B\u6B64\u6267\u884C\u9762");
+    if (!active2 || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted" || this.supervisor.isCircuitOpen(id)) throw new Error("\u8282\u70B9\u5305\u672A\u542F\u7528\u6216\u4E0D\u63D0\u4F9B\u6B64\u6267\u884C\u9762");
     const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
     signal = AbortSignal.any([signal, active2.controller.signal]);
     signal.throwIfAborted();
     if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active2) throw new Error("\u8282\u70B9\u5305\u4EE3\u7801\u5DF2\u53D8\u5316\uFF0C\u8BF7\u7B49\u5F85\u91CD\u8F7D\u5E76\u91CD\u65B0\u786E\u8BA4");
-    const config = descriptorOf(node2.flowType).configSchema.parse(node2.config ?? {});
+    const config = face === "migrate" ? node2.config ?? {} : descriptorOf(node2.flowType).configSchema.parse(node2.config ?? {});
     const request = { ...params, config, flowType: node2.flowType, nodeId: node2.id };
+    if (pack.manifest.runtime !== "sandbox") {
+      this.runtimeStates.set(id, { status: "preparing" });
+      await this.reload();
+      try {
+        const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
+        this.runtimeStates.set(id, { status: "running" });
+        await this.reload();
+        const bridge = async (method, params2, context) => {
+          if (method === "ctx.handles.register") {
+            const customType = String(params2.customType);
+            const token = this.handles.register({ packId: id, processId: context.processId, runId: context.runId ?? "", customType, ...typeof params2.summary === "string" ? { summary: params2.summary } : {} });
+            return { handleId: token.handleId };
+          }
+          if (method === "ctx.files.openReadPath") {
+            if (!["workspace-read", "workspace-write"].includes(pack.manifest.permissions.files ?? "")) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u5DE5\u4F5C\u533A\u8BFB\u53D6\u6743\u9650");
+            if (!this.deps.values.resolveFile) throw new Error("\u6587\u4EF6\u89E3\u6790\u4E0D\u53EF\u7528");
+            return this.deps.values.resolveFile(String(params2.locatorOrPath), node2);
+          }
+          if (face === "read" && ["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"].includes(method)) throw new Error("read \u9762\u7981\u6B62\u6B64\u80FD\u529B");
+          return this.deps.capability(pack, node2.id, typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options)(method, params2, context.signal);
+        };
+        return await this.supervisor.request(spec, face === "actions" ? "node.action" : "node." + face, request, bridge, signal, face === "read" ? 2e3 : face === "message" ? 1e4 : pack.manifest.isolation?.timeoutMs);
+      } catch (error) {
+        this.runtimeStates.set(id, { status: "error", detail: error instanceof Error ? error.message : String(error) });
+        await this.reload();
+        throw error;
+      }
+    }
     return this.runner.run(
       {
         packId: id,
@@ -22652,6 +23476,10 @@ var PackService = class {
     });
     for (const active2 of this.active.values()) active2.dispose();
     this.active.clear();
+    for (const session of this.messageSessions.values()) session.controller.abort();
+    this.messageSessions.clear();
+    await this.handles.dispose().catch(this.deps.log);
+    await this.supervisor.dispose();
     await this.runner.dispose();
   }
 };
@@ -22748,11 +23576,11 @@ function createCapabilityBridge(call, deps) {
 }
 
 // packages/flowspace/src/host/promptPreview.ts
-import { createRequire } from "node:module";
+import { createRequire as createRequire2 } from "node:module";
 import { pathToFileURL } from "node:url";
 var renderers;
 function nativeRenderers() {
-  const require2 = createRequire(import.meta.resolve("@deepseek-ai/dsh-agent/package.json"));
+  const require2 = createRequire2(import.meta.resolve("@deepseek-ai/dsh-agent/package.json"));
   return renderers ??= import(pathToFileURL(require2.resolve("@deepseek-ai/dsh-system-prompt")).href);
 }
 var estimatedTokens = (text) => Math.ceil([...text].length / 3);
@@ -22790,7 +23618,7 @@ async function nativePromptSections(agent, slots) {
 }
 
 // packages/flowspace/src/host/agentSlots.ts
-import { createHash as createHash14 } from "node:crypto";
+import { createHash as createHash15 } from "node:crypto";
 var SECTION_LIMIT = 16 * 1024;
 var TOTAL_LIMIT = 64 * 1024;
 var INITIAL_WAIT_MS = 2e3;
@@ -22822,7 +23650,7 @@ function truncateUtf8(value, bytes) {
   return buffer.subarray(0, end).toString("utf8");
 }
 function hash(value) {
-  return createHash14("sha256").update(value).digest("hex");
+  return createHash15("sha256").update(value).digest("hex");
 }
 function nameOf(nodeId, entry) {
   return "flowspace:context:" + nodeId + ":" + entry.edge.id;
@@ -23149,8 +23977,8 @@ var AgentSlotService = class {
   async waitInitial(task) {
     let timer;
     try {
-      await Promise.race([task, new Promise((resolve9) => {
-        timer = setTimeout(resolve9, INITIAL_WAIT_MS);
+      await Promise.race([task, new Promise((resolve11) => {
+        timer = setTimeout(resolve11, INITIAL_WAIT_MS);
       })]);
     } finally {
       if (timer) clearTimeout(timer);
@@ -23468,12 +24296,12 @@ var TeamAssets = class {
     return results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   }
   async validateModels(models) {
-    const [missing] = await this.missingModels(models);
-    if (missing) throw new Error(`\u6A21\u578B\u4E0D\u53EF\u7528 / Model unavailable: ${missing.provider}/${missing.model}${missing.reasoningEffort ? ` (${missing.reasoningEffort})` : ""}`);
+    const [missing2] = await this.missingModels(models);
+    if (missing2) throw new Error(`\u6A21\u578B\u4E0D\u53EF\u7528 / Model unavailable: ${missing2.provider}/${missing2.model}${missing2.reasoningEffort ? ` (${missing2.reasoningEffort})` : ""}`);
   }
   async missingModels(models) {
     const catalogs = /* @__PURE__ */ new Map();
-    const missing = [];
+    const missing2 = [];
     for (const model of new Map(models.map((model2) => [modelKey(model2), model2])).values()) {
       let catalog = catalogs.get(model.provider);
       if (!catalog) {
@@ -23481,14 +24309,14 @@ var TeamAssets = class {
         catalogs.set(model.provider, catalog);
       }
       if (!catalog.some((entry) => entry.id === model.model)) {
-        missing.push(model);
+        missing2.push(model);
       } else if (model.reasoningEffort) {
         await this.llm.resolveCallConfig(model).catch(() => {
-          missing.push(model);
+          missing2.push(model);
         });
       }
     }
-    return missing;
+    return missing2;
   }
   async prepareImport(request, referenced) {
     const input = teamDependenciesSchema.parse(request.dependencies ?? { teams: [], roles: [] });
@@ -24633,8 +25461,8 @@ var VariableStore = class {
 };
 
 // packages/flowspace/src/host/workspaceFs.ts
-import { open, readdir as readdir2, readFile as readFile3, realpath as realpath2, stat } from "node:fs/promises";
-import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute5, relative as relative4, resolve as resolve8 } from "node:path";
+import { open, readdir as readdir2, readFile as readFile6, realpath as realpath3, stat } from "node:fs/promises";
+import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute6, relative as relative5, resolve as resolve10 } from "node:path";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -24651,7 +25479,7 @@ var WorkspaceFs = class {
   }
   knownWorktrees = /* @__PURE__ */ new Set();
   trackWorktree(path) {
-    if (path) this.knownWorktrees.add(resolve8(path));
+    if (path) this.knownWorktrees.add(resolve10(path));
   }
   /**
    * Confine `cwd` strictly to registered DSH workspaces, `<repo>-worktrees/*` managed directories,
@@ -24660,30 +25488,30 @@ var WorkspaceFs = class {
   resolveWorkspaceRoot(cwd) {
     const list = this.ctx.workspaceRegistry.list();
     if (cwd) {
-      const candidate = resolve8(cwd);
+      const candidate = resolve10(cwd);
       const inRegisteredWorkspace = list.some((w) => isSubPath(w.path, candidate));
       const inManagedWorktreesDir = list.some(
         (w) => isSubPath(
-          resolve8(w.path, "..", `${basename2(w.path)}-worktrees`),
+          resolve10(w.path, "..", `${basename2(w.path)}-worktrees`),
           candidate
         )
       );
       const inVerifiedWorktree = [...this.knownWorktrees].some(
         (wt) => isSubPath(wt, candidate)
       );
-      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve8(process.cwd()), candidate)) {
+      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve10(process.cwd()), candidate)) {
         return candidate;
       }
     }
-    return resolve8(list[0]?.path ?? process.cwd());
+    return resolve10(list[0]?.path ?? process.cwd());
   }
   workspacePath(request) {
     const base = this.resolveWorkspaceRoot(request.cwd);
     const raw = request.path.trim();
     if (!raw) throw new Error("\u672A\u6307\u5B9A\u6587\u4EF6\u8DEF\u5F84");
-    const full = resolve8(base, raw);
-    const rel = relative4(base, full);
-    if (rel.startsWith("..") || isAbsolute5(rel)) {
+    const full = resolve10(base, raw);
+    const rel = relative5(base, full);
+    if (rel.startsWith("..") || isAbsolute6(rel)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { base, raw, full, rel };
@@ -24692,7 +25520,7 @@ var WorkspaceFs = class {
     const { base, raw, full, rel } = this.workspacePath(request);
     const info = await stat(full).catch(() => null);
     if (!info || !info.isFile()) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${raw}`);
-    if (!isSubPath(await realpath2(base), await realpath2(full))) {
+    if (!isSubPath(await realpath3(base), await realpath3(full))) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { full, rel, info, raw };
@@ -24708,18 +25536,18 @@ var WorkspaceFs = class {
   }
   async checkedWatchTarget(path, cwd, signal) {
     const { base, full } = this.workspacePath({ path, cwd });
-    const physical = await realpath2(full).catch((error) => {
+    const physical = await realpath3(full).catch((error) => {
       if (error.code !== "ENOENT") throw error;
-      return realpath2(dirname3(full));
+      return realpath3(dirname5(full));
     });
-    if (!isSubPath(await realpath2(base), physical)) {
+    if (!isSubPath(await realpath3(base), physical)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return this.ctx.fs.resolve(full, { signal });
   }
   async readFullText(path, cwd, signal) {
     const { full } = await this.workspaceFile({ path, cwd });
-    const body = await readFile3(full, { signal });
+    const body = await readFile6(full, { signal });
     if (body.includes(0)) throw new Error(`\u4E8C\u8FDB\u5236\u6587\u4EF6\u4E0D\u80FD\u4F5C\u4E3A\u6587\u672C\u8F93\u5165\uFF1A${path}`);
     return new TextDecoder().decode(body);
   }
@@ -24766,10 +25594,10 @@ var WorkspaceFs = class {
       for (const entry of entries) {
         if (out.length >= 80) break;
         if (SKIP_DIRS.has(entry.name)) continue;
-        const full = resolve8(dir, entry.name);
+        const full = resolve10(dir, entry.name);
         if (entry.isDirectory()) await walk(full, depth + 1);
         else if (entry.isFile()) {
-          out.push(relative4(base, full).replaceAll("\\", "/"));
+          out.push(relative5(base, full).replaceAll("\\", "/"));
         }
       }
     };
@@ -24779,7 +25607,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _setPackOutputTrust_dec, _resetPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -24843,6 +25671,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     return {
       hydrate: (source) => this.runtime.hydrateContent(source),
       freeze: (source, limit2) => this.runtime.freezeContent(source, limit2),
+      validateHandle: (value, node2) => this.packs.validateHandle(value, node2),
       resolveFile: async (path, node2) => (await this.workspaceFs.workspaceFile({ path, cwd: node2.worktreePath ?? node2.cwd })).full
     };
   }
@@ -24876,7 +25705,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _resetPack_dec = [Remote], _setPackOutputTrust_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -25016,7 +25845,8 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
         if (source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source, output, signal);
         const owner = this.scheduler.activeSessionStep(sessionId), callId = crypto.randomUUID();
         const result = await this.packs.invokeFace(source, "check", { callId, output: output.content?.value ?? output.text, round, ...owner ? { runId: owner.run.id } : {} }, AbortSignal.any([signal, AbortSignal.timeout(3e4)]));
-        return z37.object({ ok: z37.boolean(), feedback: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(result);
+        const checked = z37.object({ ok: z37.boolean(), feedback: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(result);
+        return inheritTaint(checked, this.packs.processOutputUntrusted(source) || this.taintedPackCalls.delete(callId) ? { taint: "untrusted" } : void 0);
       },
       markUntrusted: (sessionId) => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -25301,6 +26131,7 @@ ${resolvedTask}` : resolvedTask;
     });
     this.packs = new PackService({
       trust: new PackTrustStore(this.domain.table("trusted_packs")),
+      subprocess: () => getPackSubprocess(this.ctx),
       catalog: this.nodeCatalog,
       workspaceRoots: () => this.ctx.workspaceRegistry.list().map((workspace) => workspace.path),
       values: this.packValueBoundary(),
@@ -25337,7 +26168,7 @@ ${resolvedTask}` : resolvedTask;
             }
             return value.value;
           },
-          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation, value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) ? "untrusted" : void 0)),
+          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation, value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) || !!node2 && this.packs.processOutputUntrusted(node2) ? "untrusted" : void 0)),
           complete: async (request, signal) => {
             const provider = request.provider ?? (typeof node2?.config?.provider === "string" ? node2.config.provider : void 0);
             const model = request.model ?? (typeof node2?.config?.model === "string" ? node2.config.model : void 0);
@@ -25353,7 +26184,7 @@ ${resolvedTask}` : resolvedTask;
             return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
           },
           messagePeers: async () => await this.messages.peers(nodeId),
-          sendMessage: async (request) => await this.messages.send({ nodeId, portId: "message" }, request, { hop: this.messageHops.get("call:" + callId) ?? 0, tainted: this.taintedPackCalls.has(callId) }),
+          sendMessage: async (request) => await this.messages.send({ nodeId, portId: "message" }, request, { hop: this.messageHops.get("call:" + callId) ?? 0, tainted: this.taintedPackCalls.has(callId) || !!node2 && this.packs.processOutputUntrusted(node2) }),
           fetchConnection: async (request) => {
             const response3 = await this.connections.fetch(pack.manifest.id, request.connectionKey, request, request.signal);
             this.taintedPackCalls.add(callId);
@@ -25387,7 +26218,7 @@ ${resolvedTask}` : resolvedTask;
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : void 0;
         const result = await this.packs.invokeFace(node2, "tool", { callId: exec.callId, args, ...owner ? { runId: owner.run.id } : {} }, exec.signal);
         const output = z37.object({ content: z37.string(), structured: z37.json().optional() }).parse(result);
-        if (this.taintedPackCalls.delete(exec.callId) && exec.agent) {
+        if ((this.taintedPackCalls.delete(exec.callId) || this.packs.processOutputUntrusted(node2)) && exec.agent) {
           await this.taintGuard.mark(exec.agent.id, "pack-network");
           output.content = wrapUntrustedData(output.content, node2.title);
         }
@@ -25439,7 +26270,7 @@ ${resolvedTask}` : resolvedTask;
     }, (envelope) => {
       this.messageHops.delete("call:" + envelope.id);
       this.taintedPackCalls.delete(envelope.id);
-    }));
+    }, (nodeId) => this.messages.peers(nodeId), (error) => this.ctx.logger.warn("FlowSpace process message session: %s", error)));
     this.messages = new MessageService({
       store: new MessageStore(
         { records: this.messageDomain.table("message_records"), grants: this.messageDomain.table("message_link_grants"), endpoints: this.messageDomain.table("message_endpoint_state") },
@@ -25627,6 +26458,7 @@ ${resolvedTask}` : resolvedTask;
       return;
     }
     void this.scheduler.transact(async () => {
+      await this.packs?.migrateDocument(this.state.doc);
       checkGraph(this.state.doc, { mode: "load" });
       await this.documents.persist();
     }).catch((error) => this.ctx.logger.warn("FlowSpace catalog refresh: %s", error));
@@ -25638,6 +26470,8 @@ ${resolvedTask}` : resolvedTask;
         this.slotSyncQueued = false;
         if (this.disposed) return;
         for (const node2 of this.state.doc.nodes) if (node2.sessionId) void this.taintGuard.bindRoot(node2.sessionId).catch((error) => this.ctx.logger.warn("FlowSpace family binding: %s", error));
+        for (const run of this.state.runs) if (["completed", "cancelled", "error", "interrupted"].includes(run.state)) void this.packs?.releaseRun(run.id).catch((error) => this.ctx.logger.warn("FlowSpace handle cleanup: %s", error));
+        if (this.packs) void this.packs.syncRemovedMessageSessions(new Set(this.state.doc.nodes.map((node2) => node2.id))).catch((error) => this.ctx.logger.warn("FlowSpace message session cleanup: %s", error));
         this.packTools?.refresh();
         if (this.externalTriggers) void this.externalTriggers.sync().catch((error) => this.ctx.logger.warn("FlowSpace trigger sync: %s", error));
         if (this.messages) void this.messages.syncLinks().catch((error) => this.ctx.logger.warn("FlowSpace message links: %s", error));
@@ -25687,6 +26521,12 @@ ${resolvedTask}` : resolvedTask;
       warnings: slots.warnings,
       effectiveIdentityMode: slots.effectiveIdentityMode
     };
+  }
+  async resetPack(request) {
+    await this.packs.reset(request.packId);
+  }
+  async setPackOutputTrust(request) {
+    await this.packs.setOutputTrust(request.packId, request.trusted);
   }
   async trustPack(request) {
     await this.packs.trust(request.packId, request.devMode);
@@ -26045,8 +26885,8 @@ ${resolvedTask}` : resolvedTask;
     try {
       while (!signal.aborted && !this.disposed) {
         if (!changed) {
-          await new Promise((resolve9) => {
-            wake = resolve9;
+          await new Promise((resolve11) => {
+            wake = resolve11;
           });
         }
         if (signal.aborted || this.disposed) break;
@@ -26064,6 +26904,8 @@ ${resolvedTask}` : resolvedTask;
 };
 _init = __decoratorStart(_b);
 __decorateElement(_init, 1, "agentPromptPreview", _agentPromptPreview_dec, FlowspaceService);
+__decorateElement(_init, 1, "resetPack", _resetPack_dec, FlowspaceService);
+__decorateElement(_init, 1, "setPackOutputTrust", _setPackOutputTrust_dec, FlowspaceService);
 __decorateElement(_init, 1, "trustPack", _trustPack_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackEnabled", _setPackEnabled_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackDevMode", _setPackDevMode_dec, FlowspaceService);

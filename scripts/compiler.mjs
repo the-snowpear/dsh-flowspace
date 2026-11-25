@@ -137,6 +137,11 @@ export function hostEsbuildOptions() {
 }
 
 
+export function nodePackEsbuildOptions() {
+  return { entryPoints:[resolve(pkg,"src/host/packs/node-pack-runner.ts")],outfile:resolve(pkg,"lib/node-pack-runner.js"),
+    platform:"node",format:"esm",bundle:true,packages:"external",target:"node24",logLevel:"silent" };
+}
+
 export function sandboxEsbuildOptions() {
   return {
     entryPoints: [resolve(pkg, "src/host/packs/sandbox-worker.ts")],
@@ -252,7 +257,7 @@ async function emitClientOutput(result) {
 export async function buildAll({ forceTypert = true, withLicenses = true } = {}) {
   await mkdir(resolve(pkg, "lib"), { recursive: true });
   await generateTypert({ force: forceTypert });
-  await Promise.all([build(hostEsbuildOptions()), build(sdkEsbuildOptions()), build(sandboxEsbuildOptions()), emitSdkDeclarations()]);
+  await Promise.all([build(hostEsbuildOptions()), build(sdkEsbuildOptions()), build(sandboxEsbuildOptions()), build(nodePackEsbuildOptions()), emitSdkDeclarations()]);
   const clientResult = await build(clientEsbuildOptions({ dev: false }));
   const js = clientResult.outputFiles.find((f) => f.path.endsWith(".js")).text;
   const css =
@@ -274,11 +279,12 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
     await generateTypert({ force: false });
   }
 
-  const [hostCtx, clientCtx, sdkCtx, sandboxCtx] = await Promise.all([
+  const [hostCtx, clientCtx, sdkCtx, sandboxCtx, nodePackCtx] = await Promise.all([
     context(hostEsbuildOptions()),
     context(clientEsbuildOptions({ dev })),
     context(sdkEsbuildOptions()),
     context(sandboxEsbuildOptions()),
+    context(nodePackEsbuildOptions()),
   ]);
 
   return {
@@ -292,6 +298,7 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
         clientCtx.rebuild(),
         sdkCtx.rebuild(),
         sandboxCtx.rebuild(),
+        nodePackCtx.rebuild(),
         emitSdkDeclarations(),
       ]);
       await emitClientOutput(clientResult);
@@ -315,7 +322,7 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
         typert = await generateTypert({ force: false });
       }
       const prevHost = await readOptional(resolve(pkg, "lib/index.js"));
-      await Promise.all([hostCtx.rebuild(), sdkCtx.rebuild(), sandboxCtx.rebuild(), emitSdkDeclarations()]);
+      await Promise.all([hostCtx.rebuild(), sdkCtx.rebuild(), sandboxCtx.rebuild(), nodePackCtx.rebuild(), emitSdkDeclarations()]);
       const nextHost = await readOptional(resolve(pkg, "lib/index.js"));
       const hostChanged = prevHost !== nextHost || typert.hostChanged;
 
@@ -334,7 +341,7 @@ export async function createIncrementalBuilder({ dev = true } = {}) {
     },
 
     async dispose() {
-      await Promise.allSettled([hostCtx.dispose(), clientCtx.dispose(), sdkCtx.dispose(), sandboxCtx.dispose()]);
+      await Promise.allSettled([hostCtx.dispose(), clientCtx.dispose(), sdkCtx.dispose(), sandboxCtx.dispose(), nodePackCtx.dispose()]);
     },
   };
 }

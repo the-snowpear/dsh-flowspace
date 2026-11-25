@@ -30,6 +30,34 @@ export function PackPermissions({ pack }: { pack: PackSummary }) {
   </div>;
 }
 
+
+export function ProcessPackControls({ pack, pending, setOutputTrust, reset }: {
+  pack: PackSummary; pending: boolean; setOutputTrust: (trusted: boolean) => void; reset: () => void;
+}) {
+  if (pack.runtime === "sandbox") return null;
+  const preparing = pack.runtimeStatus === "preparing";
+  const trusted = pack.trustState === "trusted" || pack.trustState === "circuit_open";
+  const recoverable = pack.trustState === "circuit_open" || pack.runtimeStatus === "error";
+  return <section className="fs-process-pack">
+    {pack.runtimeStatus && <div className="fs-process-status" role="status"><span className={"is-" + pack.runtimeStatus}>
+      {t(preparing && pack.runtime === "python" ? "packs_python_preparing" : "packs_runtime_status_" + pack.runtimeStatus)}</span>
+      {pack.runtimeDetail && <p>{pack.runtimeDetail}</p>}
+    </div>}
+    {recoverable && <div className="fs-process-recover"><p>{t("packs_process_recover_hint")}</p>
+      <button className="button-quiet" type="button" disabled={pending || preparing} onClick={reset}><Icon name="refresh" />{t("packs_process_reset")}</button>
+    </div>}
+    <label className="switch-row"><span>{t("packs_trust_output")}</span><button type="button" role="switch" className="switch"
+      aria-label={t("packs_trust_output")} aria-checked={!!pack.trustedOutput} disabled={pending || !trusted || preparing}
+      onClick={() => setOutputTrust(!pack.trustedOutput)} /></label>
+    <p className="fs-process-trust-hint">{t("packs_trust_output_hint")}</p>
+  </section>;
+}
+
+/** An unset review choice follows the Host, including dev-mode changes made while this drawer stays open. */
+export function packDevelopmentMode(pack: Pick<PackSummary, "devMode"> | undefined, reviewChoice?: boolean): boolean {
+  return reviewChoice ?? pack?.devMode ?? false;
+}
+
 export function PacksSurface({ bridge, catalogRevision, onClose }: {
   bridge: CanvasBridge;
   catalogRevision?: number;
@@ -40,7 +68,7 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<string>();
   const [error, setError] = useState("");
-  const [devChoice, setDevChoice] = useState(false);
+  const [devChoice, setDevChoice] = useState<boolean>();
   const [notice, setNotice] = useState("");
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const load = useCallback(async () => {
@@ -61,8 +89,7 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
     .filter(Boolean).join(" ").toLowerCase().includes(match));
   const pack = packs.find(pack => pack.id === selected);
   const choose = (id: string) => {
-    const selectedPack = packs.find(pack => pack.id === id)!;
-    setSelected(id); setDevChoice(selectedPack.devMode); setError(""); setNotice("");
+    setSelected(id); setDevChoice(undefined); setError(""); setNotice("");
   };
   const perform = async (name: string, work: () => Promise<unknown>) => {
     setPending(name); setError(""); setNotice("");
@@ -72,6 +99,7 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
   };
   const needsTrust = pack && ["untrusted", "modified"].includes(pack.trustState);
   const enabled = pack?.trustState === "trusted";
+  const reviewedDevMode = packDevelopmentMode(pack, devChoice);
   const nodes = pack ? catalog?.nodes.filter(node => node.flowType.startsWith(pack.id + "/")) ?? [] : [];
   return <CanvasDialog title={t("packs_title")} description={t("packs_description")} className="fs-packs-drawer" onClose={onClose}>
     <div className="fs-packs-surface">
@@ -102,19 +130,25 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
         {pack.error && <p className="fs-pack-error" role="status">{pack.error}</p>}
         {pack.trustState === "modified" && <p className="fs-pack-review-note">{t("packs_review_changed")}</p>}
         <PackPermissions pack={pack} />
+        <ProcessPackControls pack={pack} pending={!!pending}
+          setOutputTrust={trusted => void perform("output-trust", () => bridge.setPackOutputTrust({ packId: pack.id, trusted }))}
+          reset={() => void perform("reset", () => bridge.resetPack({ packId: pack.id }))} />
         {!!Object.keys(pack.connections ?? {}).length && <button className="button-quiet" type="button" onClick={() => setConnectionsOpen(true)}>{t("connection_manage")}</button>}
         {connectionsOpen && pack.connections && <ConnectionsSurface bridge={bridge} packId={pack.id} declarations={pack.connections} onClose={() => setConnectionsOpen(false)} />}
         {!!nodes.length && <div className="fs-pack-nodes"><h3>{t("packs_nodes", { count: nodes.length })}</h3>
           <ul>{nodes.map(node => <li key={node.flowType}><Icon name={node.icon} /><span>{localizedText(node.title, getLanguage())}</span></li>)}</ul></div>}
         <div className="fs-pack-dev">
           <label className="switch-row"><span>{t("packs_dev_mode")}</span><button type="button" role="switch" className="switch"
-            aria-label={t("packs_dev_mode")} aria-checked={needsTrust ? devChoice : pack.devMode} disabled={!!pending || (!enabled && !needsTrust)}
-            onClick={() => needsTrust ? setDevChoice(value => !value) : void perform("dev", () => bridge.setPackDevMode({ packId: pack.id, devMode: !pack.devMode }))} /></label>
+            aria-label={t("packs_dev_mode")} aria-checked={needsTrust ? reviewedDevMode : pack.devMode} disabled={!!pending || (!enabled && !needsTrust)}
+            onClick={() => needsTrust ? setDevChoice(!reviewedDevMode) : void perform("dev", () => bridge.setPackDevMode({ packId: pack.id, devMode: !pack.devMode }))} /></label>
           <p>{t("packs_dev_hint")}</p>
         </div>
         <div className="fs-pack-actions">
           {needsTrust ? <button className="button button-primary" type="button" disabled={!!pending}
-            onClick={() => void perform("trust", () => bridge.trustPack({ packId: pack.id, devMode: devChoice }))}>
+            onClick={() => void perform("trust", async () => {
+              await bridge.trustPack({ packId: pack.id, devMode: reviewedDevMode });
+              setDevChoice(undefined);
+            })}>
             <Icon name="check" />{t(pack.trustState === "modified" ? "packs_trust_again" : "packs_trust_enable")}</button>
             : enabled ? <button className="button-quiet" type="button" disabled={!!pending}
                 onClick={() => void perform("disable", () => bridge.setPackEnabled({ packId: pack.id, enabled: false }))}>{t("packs_disable")}</button>

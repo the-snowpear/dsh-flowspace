@@ -273,6 +273,9 @@ export interface PackSummary {
     runtime: PackManifest["runtime"];
     location: "user" | "workspace";
     directory?: string;
+    runtimeStatus?: "idle" | "preparing" | "running" | "error";
+    runtimeDetail?: string;
+    trustedOutput?: boolean;
     trustState: "trusted" | "untrusted" | "modified" | "disabled" | "error" | "circuit_open";
     devMode: boolean;
     permissions: PackManifest["permissions"];

@@ -18,6 +18,7 @@ export interface TrustedPackRecord {
   devMode: boolean;
   devSuspended?: boolean;
   enabled: boolean;
+  trustedOutputHash?: string;
   approvedAt: number;
   updatedAt: number;
 }
@@ -30,7 +31,7 @@ export const trustedPackSchema: z.ZodType<TrustedPackRecord> = z.object({
     llm: z.boolean().optional(), vars: z.enum(["none", "read", "write"]).optional(),
     files: z.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(), webhook: z.boolean().optional() }),
   connections: z.record(z.string(), z.custom<ConnectionDeclaration>(value => !!value && typeof value === "object")).optional(),
-  devMode: z.boolean(), devSuspended: z.boolean().optional(), enabled: z.boolean(), approvedAt: z.number(), updatedAt: z.number(),
+  devMode: z.boolean(), devSuspended: z.boolean().optional(), enabled: z.boolean(), trustedOutputHash: z.string().optional(), approvedAt: z.number(), updatedAt: z.number(),
 });
 
 export function packTrustKey(pack: Pick<ScannedPack, "packDir" | "manifest">): string {
@@ -97,6 +98,13 @@ export class PackTrustStore {
     };
     await this.table.put(record.id, record);
     return record;
+  }
+
+  trustedOutput(pack: ScannedPack): boolean { return this.record(pack)?.trustedOutputHash === pack.codeSha256; }
+  async setOutputTrust(pack: ScannedPack, trusted: boolean): Promise<void> {
+    const record=this.record(pack);if(!record||this.status(pack)!=="trusted")throw new Error("请先信任启用当前包");
+    const next={...record,updatedAt:Date.now()};if(trusted)next.trustedOutputHash=pack.codeSha256;else delete next.trustedOutputHash;
+    await this.table.put(next.id,next);
   }
 
   async setEnabled(pack: ScannedPack, enabled: boolean): Promise<void> {
