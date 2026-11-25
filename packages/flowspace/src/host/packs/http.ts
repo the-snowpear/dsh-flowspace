@@ -22,6 +22,7 @@ export interface HttpRequestOptions {
   url: string; method?: string; headers?: Record<string,string>; body?: string; json?: JsonValue;
 }
 export interface HttpResult { status: number; headers: Record<string,string>; data: JsonValue; }
+export interface HttpOnceResult extends HttpResult { text: string; }
 
 export async function checkedHttpUrl(raw: string, hosts: readonly string[], resolveAddresses = (host:string)=>lookup(host,{all:true})): Promise<{ url: URL; address: string; family: number }> {
   const url=new URL(raw);
@@ -33,12 +34,11 @@ export async function checkedHttpUrl(raw: string, hosts: readonly string[], reso
   return {url,...addresses[0]};
 }
 
-/** DNS is resolved and pinned for the socket; redirects repeat the same origin/DNS policy. */
-export async function httpFetch(options: HttpRequestOptions, hosts: readonly string[], signal: AbortSignal): Promise<HttpResult> {
-  let current=options.url,method=options.method??(options.json===undefined?'GET':'POST'),body=options.json===undefined?options.body:JSON.stringify(options.json);
-  let headers={...options.headers,...(options.json===undefined?{}:{'content-type':'application/json'})};
-  for(let redirects=0;redirects<=5;redirects++){
-    signal.throwIfAborted();const {url,address,family}=await checkedHttpUrl(current,hosts);
+/** One validated and DNS-pinned exchange; credential owners decide how each redirect is handled. */
+export async function httpRequestOnce(options: HttpRequestOptions, hosts: readonly string[], signal: AbortSignal): Promise<HttpOnceResult> {
+    signal.throwIfAborted();const {url,address,family}=await checkedHttpUrl(options.url,hosts);
+    const method=options.method??(options.json===undefined?'GET':'POST'),body=options.json===undefined?options.body:JSON.stringify(options.json);
+    const headers={...options.headers,...(options.json===undefined?{}:{'content-type':'application/json'})};
     const response=await new Promise<{status:number;headers:Record<string,string>;body:string}>((resolve,reject)=>{
       const transport=url.protocol==='https:'?requestHttps:requestHttp;
       const req=transport(url,{method,headers,signal,lookup:(_host,options,callback)=>{
@@ -49,12 +49,22 @@ export async function httpFetch(options: HttpRequestOptions, hosts: readonly str
         res.on('end',()=>resolve({status:res.statusCode??0,headers:Object.fromEntries(Object.entries(res.headers).flatMap(([key,value])=>value===undefined?[]:[[key,Array.isArray(value)?value.join(', '):value]])),body:Buffer.concat(chunks).toString('utf8')}));res.on('error',reject);
       });req.on('error',reject);if(body!==undefined)req.write(body);req.end();
     });
+    let data:JsonValue=response.body;try{data=JSON.parse(response.body) as JsonValue}catch{}
+    return {status:response.status,headers:response.headers,data,text:response.body};
+}
+
+/** DNS is resolved and pinned for the socket; redirects repeat the same origin/DNS policy. */
+export async function httpFetch(options: HttpRequestOptions, hosts: readonly string[], signal: AbortSignal): Promise<HttpResult> {
+  let current=options.url,method=options.method??(options.json===undefined?'GET':'POST'),body=options.json===undefined?options.body:JSON.stringify(options.json);
+  let headers={...options.headers,...(options.json===undefined?{}:{'content-type':'application/json'})};
+  for(let redirects=0;redirects<=5;redirects++){
+    const response=await httpRequestOnce({url:current,method,headers,body},hosts,signal);
+    const url=new URL(current);
     if(response.status>=300&&response.status<400&&response.headers.location){
       const next=new URL(response.headers.location,url);if(next.origin!==url.origin){headers=Object.fromEntries(Object.entries(headers).filter(([key])=>!['authorization','cookie','proxy-authorization'].includes(key.toLowerCase())));next.search='';}
       if(response.status===303||[301,302].includes(response.status)&&method==='POST'){method='GET';body=undefined;}current=next.href;continue;
     }
-    let data:JsonValue=response.body;try{data=JSON.parse(response.body) as JsonValue}catch{}
-    return {status:response.status,headers:response.headers,data};
+    return {status:response.status,headers:response.headers,data:response.data};
   }
   throw new Error("HTTP 重定向次数过多");
 }

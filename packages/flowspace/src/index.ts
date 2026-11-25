@@ -44,6 +44,10 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { Connections, OAUTH_CALLBACK_PATH } from "./host/connections.ts";
+import { TriggerRuntime, flowspaceTriggersDomain } from "./host/triggerRuntime.ts";
+import { getCredentials, getAuthorization, getWebServer } from "./host/dshServices.ts";
+import { listPackManifests } from "./core/nodes/catalog.ts";
 import { MessageStore, flowspaceMessagesDomain } from "./host/messages/messageStore.ts";
 import { MessageService } from "./host/messages/messageService.ts";
 import { MessageAdapterRegistry } from "./host/messages/adapterRegistry.ts";
@@ -71,13 +75,17 @@ import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
 import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
-import { packNodeOutputs, type PackValueBoundary } from "./host/packs/values.ts";
+import { packNodeOutputs, packTriggerOutputs, type PackValueBoundary } from "./host/packs/values.ts";
 import { TeamAssets } from "./host/teamAssets.ts";
 import { TeamRuntime } from "./host/teamRuntime.ts";
 import { HostToolBridge } from "./host/toolBridge.ts";
 import { VariableStore } from "./host/variables.ts";
 import { WorkspaceFs } from "./host/workspaceFs.ts";
 import type {
+  SaveConnectionAccountRequest,
+  BeginConnectionOAuthRequest,
+  CompleteConnectionOAuthRequest,
+  ConnectionOAuthPending,
   MessageHistoryRequest,
   MessageHistoryResponse,
   MessageGrantRequest,
@@ -192,6 +200,9 @@ export class FlowspaceService extends TypertRemoteService {
   private messageAdapters = new MessageAdapterRegistry();
   private messageTurns = new Set<string>();
   private messageHops = new Map<string, number>();
+  private connections!: Connections;
+  private externalTriggers!: TriggerRuntime;
+  private triggerDomain!: Domain<typeof flowspaceTriggersDomain>;
   private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
@@ -762,6 +773,11 @@ export class FlowspaceService extends TypertRemoteService {
           },
           messagePeers: async () => await this.messages.peers(nodeId) as unknown as JsonObject[],
           sendMessage: async request => await this.messages.send({nodeId,portId:"message"},request,{hop:this.messageHops.get("call:"+callId)??0,tainted:this.taintedPackCalls.has(callId)}) as unknown as JsonObject,
+          fetchConnection: async request => {
+            const response=await this.connections.fetch(pack.manifest.id,request.connectionKey,request,request.signal);
+            this.taintedPackCalls.add(callId);if(step)step.taint="untrusted";
+            return response as unknown as JsonObject;
+          },
           fetchHttp: async (request, signal) => {
             const response = await httpFetch(request, pack.manifest.permissions.hosts ?? [], signal);
             this.taintedPackCalls.add(callId);
@@ -795,7 +811,30 @@ export class FlowspaceService extends TypertRemoteService {
         return output;
       },
     });
+    this.connections = new Connections({
+      accounts:this.domain.table("connection_accounts"),credentials:()=>getCredentials(this.ctx),authorization:()=>getAuthorization(this.ctx),
+      connection:(packId,key)=>listPackManifests().find(pack=>pack.id===packId)?.connections?.[key],
+      callbackOrigin:()=>getWebServer(this.ctx)?.getOrigin(),onChanged:()=>this.publish(),
+    });
+    const web=getWebServer(this.ctx);
+    if(web)this.ctx.effect(()=>web.register({kind:"exact",path:OAUTH_CALLBACK_PATH,handler:async(req,res)=>{
+      const url=new URL(req.url??OAUTH_CALLBACK_PATH,web.getOrigin());
+      try{await this.connections.handleCallback({state:url.searchParams.get("state")??"",code:url.searchParams.get("code")??undefined,error:url.searchParams.get("error")??undefined});res.statusCode=200;res.setHeader("Content-Type","text/plain; charset=utf-8");res.end("授权完成，可以关闭此页面。");}
+      catch{res.statusCode=400;res.end("Authorization could not be completed.");}
+    }}));
     await this.packs.start();
+    this.triggerDomain=await this.ctx.storageDomain.open(flowspaceTriggersDomain);
+    this.externalTriggers=new TriggerRuntime({
+      tables:{records:this.triggerDomain.table("trigger_records"),bootstrapped:this.triggerDomain.table("trigger_bootstrapped"),endpoints:this.triggerDomain.table("webhook_endpoints")},
+      document:()=>this.state.doc,runs:()=>this.state.runs,
+      invoke:(node,face,params,signal)=>this.packs.invokeFace(node,face,{...params,callId:crypto.randomUUID()},signal),
+      packEvent:(node,event)=>packTriggerOutputs(node,event,this.packValueBoundary(),this.state.doc.settings.listLimit),
+      freeze:source=>this.runtime.freezeTriggerContent(source),
+      dispatch:(nodeId,item)=>this.scheduler.startTriggered(nodeId,item.source,undefined,item.portOutputs,{runId:item.runId}),
+      cancelRun:id=>this.scheduler.command(id,"cancel"),changed:()=>this.publish(),log:error=>this.ctx.logger.warn("FlowSpace external trigger: %s",error),
+    });
+    if(web)this.ctx.effect(()=>this.externalTriggers.mountWebhookRoute(web));
+    await this.externalTriggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
     this.messageAdapters.register(new DshAgentAdapter(this.ctx, id => this.state.doc.nodes.find(node => node.id === id)));
     this.messageAdapters.register(new PackMessageAdapter(this.packs,(node,envelope)=>{ this.messageHops.set("call:"+envelope.id,envelope.hop+1); if(envelope.taint)this.taintedPackCalls.add(envelope.id); },envelope=>{this.messageHops.delete("call:"+envelope.id);this.taintedPackCalls.delete(envelope.id)}));
@@ -972,6 +1011,9 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      await this.externalTriggers.dispose();
+      this.connections.dispose();
+      await this.triggerDomain.close();
       await this.messages.dispose();
       await this.messageAdapters.dispose();
       await this.messageDomain.close();
@@ -1004,6 +1046,7 @@ export class FlowspaceService extends TypertRemoteService {
         if (this.disposed) return;
         for (const node of this.state.doc.nodes) if (node.sessionId) void this.taintGuard.bindRoot(node.sessionId).catch(error => this.ctx.logger.warn("FlowSpace family binding: %s", error));
         this.packTools?.refresh();
+        if (this.externalTriggers) void this.externalTriggers.sync().catch(error=>this.ctx.logger.warn("FlowSpace trigger sync: %s",error));
         if (this.messages) void this.messages.syncLinks().catch(error => this.ctx.logger.warn("FlowSpace message links: %s", error));
         void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
@@ -1060,6 +1103,31 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
+  listConnectionAccounts(request: {packId?:string;connectionKey?:string}): import("./sdk/index.ts").ConnectionAccountRecord[] { return this.connections.list(request); }
+  @Remote
+  saveConnectionAccount(request:SaveConnectionAccountRequest):Promise<import("./sdk/index.ts").ConnectionAccountRecord>{return this.connections.save(request);}
+  @Remote
+  beginConnectionOAuth(request:BeginConnectionOAuthRequest):Promise<ConnectionOAuthPending>{return this.connections.beginOAuth(request);}
+  @Remote
+  completeConnectionOAuth(request:CompleteConnectionOAuthRequest):Promise<import("./sdk/index.ts").ConnectionAccountRecord>{return this.connections.completeOAuth(request);}
+  @Remote
+  async revokeConnectionAccount(request:{id:string}):Promise<void>{await this.connections.revoke(request.id);}
+  @Remote
+  async nodeOptions(request:{nodeId:string;field:string;config:JsonObject}):Promise<Array<{label:string;value:string}>>{
+    const node=this.state.doc.nodes.find(node=>node.id===request.nodeId);if(!node)throw new Error("节点已移除");
+    const result=await this.packs.invokeFace({...node,config:request.config},"options",{callId:crypto.randomUUID(),field:request.field},AbortSignal.timeout(30000));
+    return z.array(z.object({label:z.string(),value:z.string()})).parse(result);
+  }
+  @Remote
+  sampleTrigger(request:{nodeId:string}):Promise<import("./types.ts").ContextSnapshot|null>{return this.externalTriggers.sample(request.nodeId);}
+  @Remote
+  async drainTrigger(request:{nodeId:string}):Promise<void>{await this.externalTriggers.drain(request.nodeId);}
+  @Remote
+  async skipTriggerInbox(request:{nodeId:string}):Promise<void>{await this.externalTriggers.skip(request.nodeId);}
+  @Remote
+  async triggerWebhook(request:{nodeId:string;rotate?:boolean}):Promise<{url:string}>{const web=getWebServer(this.ctx);if(!web)throw new Error("此配置未提供Web服务");const result=await this.externalTriggers.ensureWebhook(request.nodeId,web.getOrigin(),request.rotate);return{url:result.url};}
+
+  @Remote
   messageHistory(request: MessageHistoryRequest): Promise<MessageHistoryResponse> { return this.messages.history(request.linkId, request.cursor); }
   @Remote
   async setMessageGrant(request: MessageGrantRequest): Promise<void> { await this.messages.setGrant(request.linkId, request.nodeId, request); }
@@ -1107,7 +1175,7 @@ export class FlowspaceService extends TypertRemoteService {
       teams: this.teams.snapshot(),
       containerChanges: this.containers.changes(),
       variables: this.variables.list(),
-      triggers: this.triggers.list(),
+      triggers: [...this.triggers.list(), ...(this.externalTriggers?.list() ?? [])],
       notices: this.state.notices,
       arena: this.arena.list(),
       presentation: structuredClone(this.state.presentation),

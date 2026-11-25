@@ -505,8 +505,24 @@ export class Scheduler {
     input: ContextSnapshot,
     invocation?: InvocationContext,
     portOutputs?: Record<string, ContextSnapshot>,
+    options?: { runId: string },
   ): Promise<FlowspaceRun> {
     return this.transact(async () => {
+      if (options) {
+        const existing = this.runs.find(run => run.id === options.runId);
+        if (existing) {
+          if (existing.triggerId !== nodeId) throw new Error("运行 ID 已被其他触发器占用");
+          this.validateRunBoundary(existing, invocation);
+          if (!existing.steps.length && !existing.tokens.length) this.runs.splice(this.runs.indexOf(existing), 1);
+          else {
+            await this.store.changed();
+            await this.advance(existing);
+            settleRun(existing);
+            await this.store.changed();
+            return structuredClone(existing);
+          }
+        }
+      }
       const doc = this.store.document();
       const access = this.agentAccess(invocation);
       if (access && !access.visible.has(nodeId)) throw new Error("触发器超出操作员作用域");
@@ -516,6 +532,10 @@ export class Scheduler {
           (n) => n.id === nodeId && emitsTriggers(n),
         );
       if (!node) throw new Error("触发器已移除");
+      input = (await this.runtime.freezeContent?.(input, doc.settings.listLimit ?? DEFAULT_LIST_LIMIT)) ?? input;
+      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
+        async ([portId, source]) => [portId, (await this.runtime.freezeContent?.(source, doc.settings.listLimit ?? DEFAULT_LIST_LIMIT)) ?? source],
+      )));
       const run = this.create(
         [nodeId],
         access ? [...access.visible] : null,
@@ -523,13 +543,10 @@ export class Scheduler {
         node.title,
         invocation,
         access ? [...access.visible] : undefined,
+        options?.runId,
       );
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
-      input = (await this.runtime.freezeContent?.(input, run.listLimit)) ?? input;
-      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
-        async ([portId, source]) => [portId, (await this.runtime.freezeContent?.(source, run.listLimit)) ?? source],
-      )));
       const routes = outputs && Object.keys(outputs).length ? Object.keys(outputs) : ["out"];
       const now = Date.now();
       const step: RunStep = {
@@ -560,6 +577,7 @@ export class Scheduler {
         false,
         input,
       );
+      if (options) await this.store.changed();
       await this.advance(run);
       settleRun(run);
       await this.store.changed();
@@ -734,12 +752,13 @@ export class Scheduler {
     customTitle?: string,
     invocation?: InvocationContext,
     hardBoundaryScope?: string[] | null,
+    allocatedRunId?: string,
   ): FlowspaceRun {
     const doc = this.store.document();
     const participants = reachableWithEvents(roots, doc.edges, doc.nodes)
       .filter(id => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
     this.store.validateRun?.(doc, participants);
-    const runId = uid();
+    const runId = allocatedRunId ?? uid();
     const run: FlowspaceRun = {
       id: runId,
       title:

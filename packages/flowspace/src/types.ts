@@ -2,6 +2,18 @@ import type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope } from
 export type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope };
 import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, SlotManifestEntry, ValueDataType } from "./sdk/index.ts";
 export type { GraphDiagnostic } from "./sdk/index.ts";
+export type { ConnectionAccountRecord } from "./sdk/index.ts";
+export interface ConnectionAccountListRequest { packId?: string; connectionKey?: string; }
+export interface SaveConnectionAccountRequest {
+  packId: string; connectionKey: string; label: string; boundOrigin?: string;
+  apiKey?: string; username?: string; password?: string;
+}
+export interface BeginConnectionOAuthRequest {
+  packId: string; connectionKey: string; label: string; boundOrigin?: string; clientId?: string; clientSecret?: string;
+}
+export interface ConnectionOAuthPending { pendingId: string; authorizationUrl: string; redirectUri: string; expiresAt: number; }
+export interface CompleteConnectionOAuthRequest { pendingId: string; code: string; }
+export interface RevokeConnectionAccountRequest { id: string; }
 /** Persisted canvas vocabulary. Session history remains owned by DSH. */
 export type NodeKind =
   | "agent"
@@ -666,6 +678,11 @@ export interface TriggerGuards {
 }
 export interface TriggerStatus {
   id: string;
+  queuedCount?: number;
+  gap?: boolean;
+  samplePreview?: ContextSnapshot;
+  error?: string;
+  pausedReason?: string;
   nextAt?: number;
   lastAt?: number;
   missed: number;

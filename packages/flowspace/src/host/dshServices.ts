@@ -1,3 +1,6 @@
+import type { CredentialProvider } from "@deepseek-ai/dsh-credentials";
+import type { AuthorizationService } from "@deepseek-ai/dsh-authorization";
+import type { WebServer } from "@deepseek-ai/dsh-host-webserver";
 import { createHash } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
@@ -229,3 +232,7 @@ export function formatTurnChangesSummary(sum: TurnChangesSummary): string {
 export function shortHash(value: string): string {
   return createHash("sha1").update(value).digest("hex").slice(0, 12);
 }
+
+export const getCredentials = (ctx: Context) => optionalService<CredentialProvider>(ctx, "credentials");
+export const getAuthorization = (ctx: Context) => optionalService<AuthorizationService>(ctx, "authorization");
+export const getWebServer = (ctx: Context) => optionalService<WebServer>(ctx, "webServer");

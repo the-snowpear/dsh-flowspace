@@ -16,6 +16,7 @@ import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
 import { SLOT_ID } from "../core/team.ts";
 import { trustedPackSchema } from "./packs/trustStore.ts";
 import { familyMessageOwnersSchema, sessionFamilySchema, taintedSessionSchema } from "./taintGuard.ts";
+import { connectionAccountSchema } from "./connections.ts";
 import type {
   AgentHumanPolicy,
   CanvasAgentControlSettings,
@@ -676,6 +677,7 @@ export const flowspaceDomain = defineDomain({
   name: "flowspace",
   version: 1,
   tables: {
+    connection_accounts: domainTable(connectionAccountSchema),
     canvas_session_family: domainTable(sessionFamilySchema),
     tainted_sessions: domainTable(taintedSessionSchema),
     family_message_owners: domainTable(familyMessageOwnersSchema),

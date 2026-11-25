@@ -20,6 +20,7 @@ export interface CapabilityDependencies {
   readFile?(path: string, signal: AbortSignal): Promise<string>;
   messagePeers?(): Promise<JsonValue>;
   sendMessage?(request: {to:string;parts:Array<{type:"text";text:string}>;replyTo?:string;clientMessageId?:string}): Promise<JsonValue>;
+  fetchConnection?(request: {connectionKey:string;accountId?:string;pathOrUrl:string;signal:AbortSignal;method?:string;headers?:Record<string,string>;body?:string;json?:JsonValue;allowStatuses?:number[]}):Promise<JsonValue>;
   fetchHttp?(request: { url: string; method?: string; headers?: Record<string,string>; body?: string; json?: JsonValue }, signal: AbortSignal): Promise<JsonValue>;
   writeFile?(path: string, content: string, signal: AbortSignal): Promise<JsonValue>;
 }
@@ -92,7 +93,11 @@ export function createCapabilityBridge(call: CapabilityCall, deps: CapabilityDep
         headers: z.record(z.string(),z.string()).optional(), body: z.string().optional(), json: z.json().optional() }).parse(params);
       return deps.fetchHttp(request,signal);
     }
-    if (method === "ctx.connection.fetch") throw new Error("账号连接能力尚未启用");
+    if (method === "ctx.connection.fetch") {
+      const request=z.object({connectionKey:z.string(),accountId:z.string().optional(),pathOrUrl:z.string(),method:z.string().optional(),headers:z.record(z.string(),z.string()).optional(),body:z.string().optional(),json:z.json().optional(),allowStatuses:z.array(z.number().int()).optional()}).parse(params);
+      if(!permissions.connections?.includes(request.connectionKey)||!deps.fetchConnection)throw new Error("节点包未获此账号连接权限");
+      return deps.fetchConnection({...request,signal});
+    }
     throw new Error("此节点调用不支持能力：" + method);
   };
 }

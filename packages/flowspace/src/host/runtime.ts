@@ -117,6 +117,10 @@ export class DshRuntime implements RuntimeAdapter {
     return this.spills.freeze(snapshot, limit, ownerSessionId);
   }
 
+  freezeTriggerContent(snapshot: ContextSnapshot): Promise<ContextSnapshot> {
+    return this.spills.freeze(snapshot, this.getListLimit() ?? DEFAULT_LIST_LIMIT, undefined, 4096);
+  }
+
   hydrateContent(snapshot: ContextSnapshot) {
     return this.spills.hydrate(snapshot);
   }

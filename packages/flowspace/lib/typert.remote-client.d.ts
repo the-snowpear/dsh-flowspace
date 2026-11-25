@@ -5,8 +5,8 @@ import type {
   TypertRemoteInfo,
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
-import type { CatalogResponse } from 'dsh-flowspace/sdk'
-import type { AgentPromptPreview, ArchiveTeamAssetRequest, BindRequest, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
+import type { CatalogResponse, ConnectionAccountRecord } from 'dsh-flowspace/sdk'
+import type { AgentPromptPreview, ArchiveTeamAssetRequest, BeginConnectionOAuthRequest, BindRequest, CompleteConnectionOAuthRequest, ConnectionOAuthPending, ContextSnapshot, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, JsonObject, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveConnectionAccountRequest, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$666c6f777370616365 {
@@ -14,15 +14,18 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     answerHuman: (request: HumanAnswerRequest) => Promise<RemoteResult<void>>
     archiveRole: (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<RoleDefinition>>
     archiveTeam: (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
+    beginConnectionOAuth: (request: BeginConnectionOAuthRequest) => Promise<RemoteResult<ConnectionOAuthPending>>
     bind: (request: BindRequest) => Promise<RemoteResult<FlowNode>>
     canvasPresence: (sessionIds: string[]) => Promise<RemoteResult<void>>
     catalog: () => Promise<RemoteResult<CatalogResponse>>
     command: (request: RunCommand) => Promise<RemoteResult<void>>
+    completeConnectionOAuth: (request: CompleteConnectionOAuthRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
     debugStep: (request: DebugStepRequest) => Promise<RemoteResult<void>>
     discardMessage: (request: MessageActionRequest) => Promise<RemoteResult<void>>
     dismissPresentation: () => Promise<RemoteResult<void>>
     display: (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     draft: (request: DraftRequest) => Promise<RemoteResult<void>>
+    drainTrigger: (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     extendLoop: (request: ExtendLoopRequest) => Promise<RemoteResult<void>>
     follow: (signal?: AbortSignal) => RemoteStreamHandle<FlowspaceSnapshot, never>
     generateReport: (request: GenerateReportRequest) => Promise<RemoteResult<RunReport>>
@@ -34,10 +37,12 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     inspectEdgePayload: (request: InspectEdgeRequest) => Promise<RemoteResult<EdgePayloadPreview>>
     interceptHumanProposal: (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     launchTrigger: (request: LaunchTriggerRequest) => Promise<RemoteResult<FlowspaceRun>>
+    listConnectionAccounts: (request: { packId?: string; connectionKey?: string; }) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord[]>>
     listModelRoutes: () => Promise<RemoteResult<TeamModelRoute[]>>
     listRoles: () => Promise<RemoteResult<RoleDefinition[]>>
     listTeams: () => Promise<RemoteResult<TeamBlueprint[]>>
     messageHistory: (request: MessageHistoryRequest) => Promise<RemoteResult<MessageHistoryResponse>>
+    nodeOptions: (request: { nodeId: string; field: string; config: JsonObject; }) => Promise<RemoteResult<Array<{ label: string; value: string; }>>>
     openSessionTerminal: (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief>>
     plan: (request: StartRequest) => Promise<RemoteResult<LaunchPlan>>
     previewData: (request: DataPreviewRequest, signal?: AbortSignal) => Promise<RemoteResult<DataPreview>>
@@ -54,7 +59,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     revertContainerChange: (id: string) => Promise<RemoteResult<void>>
     revertDirectorBatch: (batchId: string) => Promise<RemoteResult<{ batchId: string; revertedIds: string[]; skippedIds: string[]; }>>
     revertDirectorTurn: (turnKey: string) => Promise<RemoteResult<{ turnKey: string; revertedIds: string[]; skippedIds: string[]; }>>
+    revokeConnectionAccount: (request: { id: string; }) => Promise<RemoteResult<void>>
+    sampleTrigger: (request: { nodeId: string; }) => Promise<RemoteResult<import('./types.ts').ContextSnapshot | null>>
     save: (document: FlowspaceDocument) => Promise<RemoteResult<FlowspaceDocument>>
+    saveConnectionAccount: (request: SaveConnectionAccountRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
     saveRole: (request: SaveRoleRequest) => Promise<RemoteResult<RoleDefinition>>
     saveTeam: (request: SaveTeamRequest) => Promise<RemoteResult<TeamBlueprint>>
     sessionChangeDiff: (request: SessionChangeDiffRequest) => Promise<RemoteResult<SessionFileDiffView>>
@@ -65,9 +73,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     setMessageGrant: (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     setPackDevMode: (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     setPackEnabled: (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
+    skipTriggerInbox: (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     snapshot: () => Promise<RemoteResult<FlowspaceSnapshot>>
     start: (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
     stopNode: (nodeId: string) => Promise<RemoteResult<void>>
+    triggerWebhook: (request: { nodeId: string; rotate?: boolean; }) => Promise<RemoteResult<{ url: string; }>>
     trustPack: (request: { packId: string; devMode?: boolean; }) => Promise<RemoteResult<void>>
     workspaceFiles: (request: WorkspaceFilesRequest) => Promise<RemoteResult<string[]>>
     workspaces: () => Promise<RemoteResult<WorkspaceBrief[]>>
@@ -78,15 +88,18 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/answerHuman': (request: HumanAnswerRequest) => Promise<RemoteResult<void>>
     'flowspace/archiveRole': (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<RoleDefinition>>
     'flowspace/archiveTeam': (request: ArchiveTeamAssetRequest) => Promise<RemoteResult<TeamBlueprint>>
+    'flowspace/beginConnectionOAuth': (request: BeginConnectionOAuthRequest) => Promise<RemoteResult<ConnectionOAuthPending>>
     'flowspace/bind': (request: BindRequest) => Promise<RemoteResult<FlowNode>>
     'flowspace/canvasPresence': (sessionIds: string[]) => Promise<RemoteResult<void>>
     'flowspace/catalog': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/command': (request: RunCommand) => Promise<RemoteResult<void>>
+    'flowspace/completeConnectionOAuth': (request: CompleteConnectionOAuthRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
     'flowspace/debugStep': (request: DebugStepRequest) => Promise<RemoteResult<void>>
     'flowspace/discardMessage': (request: MessageActionRequest) => Promise<RemoteResult<void>>
     'flowspace/dismissPresentation': () => Promise<RemoteResult<void>>
     'flowspace/display': (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     'flowspace/draft': (request: DraftRequest) => Promise<RemoteResult<void>>
+    'flowspace/drainTrigger': (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     'flowspace/extendLoop': (request: ExtendLoopRequest) => Promise<RemoteResult<void>>
     'flowspace/follow': (signal?: AbortSignal) => RemoteStreamHandle<FlowspaceSnapshot, never>
     'flowspace/generateReport': (request: GenerateReportRequest) => Promise<RemoteResult<RunReport>>
@@ -98,10 +111,12 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/inspectEdgePayload': (request: InspectEdgeRequest) => Promise<RemoteResult<EdgePayloadPreview>>
     'flowspace/interceptHumanProposal': (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     'flowspace/launchTrigger': (request: LaunchTriggerRequest) => Promise<RemoteResult<FlowspaceRun>>
+    'flowspace/listConnectionAccounts': (request: { packId?: string; connectionKey?: string; }) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord[]>>
     'flowspace/listModelRoutes': () => Promise<RemoteResult<TeamModelRoute[]>>
     'flowspace/listRoles': () => Promise<RemoteResult<RoleDefinition[]>>
     'flowspace/listTeams': () => Promise<RemoteResult<TeamBlueprint[]>>
     'flowspace/messageHistory': (request: MessageHistoryRequest) => Promise<RemoteResult<MessageHistoryResponse>>
+    'flowspace/nodeOptions': (request: { nodeId: string; field: string; config: JsonObject; }) => Promise<RemoteResult<Array<{ label: string; value: string; }>>>
     'flowspace/openSessionTerminal': (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief>>
     'flowspace/plan': (request: StartRequest) => Promise<RemoteResult<LaunchPlan>>
     'flowspace/previewData': (request: DataPreviewRequest, signal?: AbortSignal) => Promise<RemoteResult<DataPreview>>
@@ -118,7 +133,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/revertContainerChange': (id: string) => Promise<RemoteResult<void>>
     'flowspace/revertDirectorBatch': (batchId: string) => Promise<RemoteResult<{ batchId: string; revertedIds: string[]; skippedIds: string[]; }>>
     'flowspace/revertDirectorTurn': (turnKey: string) => Promise<RemoteResult<{ turnKey: string; revertedIds: string[]; skippedIds: string[]; }>>
+    'flowspace/revokeConnectionAccount': (request: { id: string; }) => Promise<RemoteResult<void>>
+    'flowspace/sampleTrigger': (request: { nodeId: string; }) => Promise<RemoteResult<import('./types.ts').ContextSnapshot | null>>
     'flowspace/save': (document: FlowspaceDocument) => Promise<RemoteResult<FlowspaceDocument>>
+    'flowspace/saveConnectionAccount': (request: SaveConnectionAccountRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
     'flowspace/saveRole': (request: SaveRoleRequest) => Promise<RemoteResult<RoleDefinition>>
     'flowspace/saveTeam': (request: SaveTeamRequest) => Promise<RemoteResult<TeamBlueprint>>
     'flowspace/sessionChangeDiff': (request: SessionChangeDiffRequest) => Promise<RemoteResult<SessionFileDiffView>>
@@ -129,9 +147,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/setMessageGrant': (request: MessageGrantRequest) => Promise<RemoteResult<void>>
     'flowspace/setPackDevMode': (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/setPackEnabled': (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
+    'flowspace/skipTriggerInbox': (request: { nodeId: string; }) => Promise<RemoteResult<void>>
     'flowspace/snapshot': () => Promise<RemoteResult<FlowspaceSnapshot>>
     'flowspace/start': (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
     'flowspace/stopNode': (nodeId: string) => Promise<RemoteResult<void>>
+    'flowspace/triggerWebhook': (request: { nodeId: string; rotate?: boolean; }) => Promise<RemoteResult<{ url: string; }>>
     'flowspace/trustPack': (request: { packId: string; devMode?: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/workspaceFiles': (request: WorkspaceFilesRequest) => Promise<RemoteResult<string[]>>
     'flowspace/workspaces': () => Promise<RemoteResult<WorkspaceBrief[]>>
@@ -147,15 +167,18 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/answerHuman': TypertRemoteMethod<{ readonly 'request': HumanAnswerRequest }, void>
   readonly 'flowspace/archiveRole': TypertRemoteMethod<{ readonly 'request': ArchiveTeamAssetRequest }, RoleDefinition>
   readonly 'flowspace/archiveTeam': TypertRemoteMethod<{ readonly 'request': ArchiveTeamAssetRequest }, TeamBlueprint>
+  readonly 'flowspace/beginConnectionOAuth': TypertRemoteMethod<{ readonly 'request': BeginConnectionOAuthRequest }, ConnectionOAuthPending>
   readonly 'flowspace/bind': TypertRemoteMethod<{ readonly 'request': BindRequest }, FlowNode>
   readonly 'flowspace/canvasPresence': TypertRemoteMethod<{ readonly 'sessionIds': string[] }, void>
   readonly 'flowspace/catalog': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/command': TypertRemoteMethod<{ readonly 'request': RunCommand }, void>
+  readonly 'flowspace/completeConnectionOAuth': TypertRemoteMethod<{ readonly 'request': CompleteConnectionOAuthRequest }, import('./sdk/index.ts').ConnectionAccountRecord>
   readonly 'flowspace/debugStep': TypertRemoteMethod<{ readonly 'request': DebugStepRequest }, void>
   readonly 'flowspace/discardMessage': TypertRemoteMethod<{ readonly 'request': MessageActionRequest }, void>
   readonly 'flowspace/dismissPresentation': TypertRemoteMethod<{  }, void>
   readonly 'flowspace/display': TypertRemoteMethod<{ readonly 'request': SourceRequest }, FlowNode>
   readonly 'flowspace/draft': TypertRemoteMethod<{ readonly 'request': DraftRequest }, void>
+  readonly 'flowspace/drainTrigger': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, void>
   readonly 'flowspace/extendLoop': TypertRemoteMethod<{ readonly 'request': ExtendLoopRequest }, void>
   readonly 'flowspace/follow': TypertRemoteMethod<{  }, FlowspaceSnapshot, 'stream'>
   readonly 'flowspace/generateReport': TypertRemoteMethod<{ readonly 'request': GenerateReportRequest }, RunReport>
@@ -167,10 +190,12 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/inspectEdgePayload': TypertRemoteMethod<{ readonly 'request': InspectEdgeRequest }, EdgePayloadPreview>
   readonly 'flowspace/interceptHumanProposal': TypertRemoteMethod<{ readonly 'request': { runId: string; stepId: string; } }, void>
   readonly 'flowspace/launchTrigger': TypertRemoteMethod<{ readonly 'request': LaunchTriggerRequest }, FlowspaceRun>
+  readonly 'flowspace/listConnectionAccounts': TypertRemoteMethod<{ readonly 'request': { packId?: string; connectionKey?: string; } }, import('./sdk/index.ts').ConnectionAccountRecord[]>
   readonly 'flowspace/listModelRoutes': TypertRemoteMethod<{  }, TeamModelRoute[]>
   readonly 'flowspace/listRoles': TypertRemoteMethod<{  }, RoleDefinition[]>
   readonly 'flowspace/listTeams': TypertRemoteMethod<{  }, TeamBlueprint[]>
   readonly 'flowspace/messageHistory': TypertRemoteMethod<{ readonly 'request': MessageHistoryRequest }, MessageHistoryResponse>
+  readonly 'flowspace/nodeOptions': TypertRemoteMethod<{ readonly 'request': { nodeId: string; field: string; config: JsonObject; } }, Array<{ label: string; value: string; }>>
   readonly 'flowspace/openSessionTerminal': TypertRemoteMethod<{ readonly 'request': SessionTerminalsRequest }, SessionTerminalBrief>
   readonly 'flowspace/plan': TypertRemoteMethod<{ readonly 'request': StartRequest }, LaunchPlan>
   readonly 'flowspace/previewData': TypertRemoteMethod<{ readonly 'request': DataPreviewRequest }, DataPreview>
@@ -187,7 +212,10 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/revertContainerChange': TypertRemoteMethod<{ readonly 'id': string }, void>
   readonly 'flowspace/revertDirectorBatch': TypertRemoteMethod<{ readonly 'batchId': string }, { batchId: string; revertedIds: string[]; skippedIds: string[]; }>
   readonly 'flowspace/revertDirectorTurn': TypertRemoteMethod<{ readonly 'turnKey': string }, { turnKey: string; revertedIds: string[]; skippedIds: string[]; }>
+  readonly 'flowspace/revokeConnectionAccount': TypertRemoteMethod<{ readonly 'request': { id: string; } }, void>
+  readonly 'flowspace/sampleTrigger': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, import('./types.ts').ContextSnapshot | null>
   readonly 'flowspace/save': TypertRemoteMethod<{ readonly 'document': FlowspaceDocument }, FlowspaceDocument>
+  readonly 'flowspace/saveConnectionAccount': TypertRemoteMethod<{ readonly 'request': SaveConnectionAccountRequest }, import('./sdk/index.ts').ConnectionAccountRecord>
   readonly 'flowspace/saveRole': TypertRemoteMethod<{ readonly 'request': SaveRoleRequest }, RoleDefinition>
   readonly 'flowspace/saveTeam': TypertRemoteMethod<{ readonly 'request': SaveTeamRequest }, TeamBlueprint>
   readonly 'flowspace/sessionChangeDiff': TypertRemoteMethod<{ readonly 'request': SessionChangeDiffRequest }, SessionFileDiffView>
@@ -198,9 +226,11 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/setMessageGrant': TypertRemoteMethod<{ readonly 'request': MessageGrantRequest }, void>
   readonly 'flowspace/setPackDevMode': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode: boolean; } }, void>
   readonly 'flowspace/setPackEnabled': TypertRemoteMethod<{ readonly 'request': { packId: string; enabled: boolean; } }, void>
+  readonly 'flowspace/skipTriggerInbox': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, void>
   readonly 'flowspace/snapshot': TypertRemoteMethod<{  }, FlowspaceSnapshot>
   readonly 'flowspace/start': TypertRemoteMethod<{ readonly 'request': StartRequest }, FlowspaceRun>
   readonly 'flowspace/stopNode': TypertRemoteMethod<{ readonly 'nodeId': string }, void>
+  readonly 'flowspace/triggerWebhook': TypertRemoteMethod<{ readonly 'request': { nodeId: string; rotate?: boolean; } }, { url: string; }>
   readonly 'flowspace/trustPack': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode?: boolean; } }, void>
   readonly 'flowspace/workspaceFiles': TypertRemoteMethod<{ readonly 'request': WorkspaceFilesRequest }, string[]>
   readonly 'flowspace/workspaces': TypertRemoteMethod<{  }, WorkspaceBrief[]>

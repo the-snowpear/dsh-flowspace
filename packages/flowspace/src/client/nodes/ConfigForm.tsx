@@ -1,3 +1,4 @@
+import { ConnectionField, DynamicOptionsField } from "./ConnectedFields.tsx";
 import { useEffect, useId, useMemo, useState } from "react";
 import { z } from "zod";
 import type { FlowEdge, JsonObject, JsonValue, TeamModelRoute } from "../../types.ts";
@@ -50,6 +51,7 @@ interface FieldProps {
   dataType?: string;
   multiline?: boolean;
   ui?: FieldUiMeta;
+  connected?: { nodeId?: string; flowType: string; config: JsonObject; bridge: CanvasBridge };
   change: (value: JsonValue | undefined) => void;
 }
 
@@ -57,15 +59,15 @@ interface FieldProps {
 const FIRST = ["mode", "program", "action", "question", "message", "title", "options", "branches", "fields", "name", "scope", "type", "initial", "parameters"];
 const rank = (key: string) => { const index = FIRST.indexOf(key); return index < 0 ? FIRST.length : index; };
 
-function Fields({ schema, data, change, omit = [], only, dataType, ui }: {
+function Fields({ schema, data, change, omit = [], only, dataType, ui, connected }: {
   schema: FieldSchema; data: JsonObject; change: (value: JsonObject) => void; omit?: string[];
-  only?: readonly string[]; dataType?: string; ui?: Record<string, FieldUiMeta>;
+  only?: readonly string[]; dataType?: string; ui?: Record<string, FieldUiMeta>; connected?: FieldProps["connected"];
 }) {
   const entries = Object.entries(schema.properties ?? {}).filter(([key]) => !omit.includes(key) && (!only || only.includes(key))
     && matchesPortCondition(ui?.[key]?.visibleWhen, data));
   if (!only) entries.sort(([a], [b]) => (ui?.[a]?.order ?? rank(a)) - (ui?.[b]?.order ?? rank(b)));
   return <>{entries.map(([key, child]) =>
-    <Field key={key} name={key} schema={child} value={data[key]} optional={!schema.required?.includes(key)} ui={ui?.[key]}
+    <Field key={key} name={key} schema={child} value={data[key]} optional={!schema.required?.includes(key)} ui={ui?.[key]} connected={connected}
       dataType={dataType}
       mono={key === "source" || (key === "value" && data.op === "regex") || (!!dataType &&
         (["path", "pattern", "delimiter", "template", "inputs"].includes(key) || (key === "value" && data.mode === "list")))}
@@ -78,7 +80,7 @@ function Fields({ schema, data, change, omit = [], only, dataType, ui }: {
       }} />)}</>;
 }
 
-function Field({ name, schema, value, optional, mono, dataType, multiline, ui, change }: FieldProps) {
+function Field({ name, schema, value, optional, mono, dataType, multiline, ui, connected, change }: FieldProps) {
   const id = useId();
   const key = `flow_data_field_${name}`;
   const title = ui?.label !== undefined ? localizedText(ui.label, getLanguage()) : dataType && t(key) !== key && (name !== "value" || dataType === "flowspace/constant")
@@ -101,7 +103,11 @@ function Field({ name, schema, value, optional, mono, dataType, multiline, ui, c
       {optional && nested && <button className="switch" type="button" role="switch" aria-label={title} aria-checked={value !== undefined}
         onClick={() => change(value === undefined ? initialValue(schema, name) : undefined)} />}
     </div>
-    {(!optional || !nested || value !== undefined) && (nested ? <div role="group" aria-labelledby={id + "-label"}>
+    {connected && ui?.widget === "connection" && ui.connectionKey ? <ConnectionField id={id} packId={connected.flowType.split("/")[0]}
+      connectionKey={ui.connectionKey} value={typeof value === "string" ? value : undefined} bridge={connected.bridge} change={change} />
+      : connected?.nodeId && ui?.widget === "dynamic-select" ? <DynamicOptionsField id={id} nodeId={connected.nodeId} field={name}
+        config={connected.config} value={typeof value === "string" ? value : undefined} bridge={connected.bridge} change={change} />
+      : (!optional || !nested || value !== undefined) && (nested ? <div role="group" aria-labelledby={id + "-label"}>
       {schema.type === "object"
         ? <Fields schema={schema} data={value && typeof value === "object" && !Array.isArray(value) ? value : {}} change={change} dataType={dataType} />
         : <ArrayField name={name} schema={schema} items={Array.isArray(value) ? value : []} change={change} dataType={dataType} />}
@@ -156,8 +162,8 @@ function ArrayField({ name, schema, items, change, dataType }: { name: string; s
   </div>;
 }
 
-export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolvedPorts, apply }: {
-  descriptor: NodeDescriptor; value: JsonObject; bridge?: CanvasBridge; resolvedPorts?: readonly PortSpec[];
+export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolvedPorts, nodeId, apply }: {
+  descriptor: NodeDescriptor; value: JsonObject; bridge?: CanvasBridge; resolvedPorts?: readonly PortSpec[]; nodeId?: string;
   connectedPorts: { id: string; direction: "in" | "out" }[]; apply: (config: JsonObject) => Promise<void>;
 }) {
   const schema = useMemo(() => (descriptor.manifest?.configSchema ?? z.toJSONSchema(descriptor.configSchema)) as FieldSchema, [descriptor]);
@@ -212,7 +218,8 @@ export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolved
         }} />
       {routeError && <p role="alert">{routeError}</p>}
     </div>}
-    {!merge && !data && <Fields schema={schema} data={draft} change={setDraft} omit={omitted} ui={descriptor.manifest?.ui} />}
+    {!merge && !data && <Fields schema={schema} data={draft} change={setDraft} omit={omitted} ui={descriptor.manifest?.ui}
+      connected={bridge ? { bridge, nodeId, flowType: descriptor.flowType, config: draft } : undefined} />}
     {detailKey && detailConfig && schema.properties?.[detailKey] &&
       <Fields schema={schema.properties[detailKey]} data={detailConfig} omit={ai ? ["provider", "model"] : []}
         dataType={data ? descriptor.flowType : undefined}

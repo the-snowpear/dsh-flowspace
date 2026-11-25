@@ -75,7 +75,7 @@ export class ContentSpills {
     return typeof value === "string" ? value : JSON.stringify(value);
   }
 
-  async freeze(source: ContextSnapshot, limit: number, ownerSessionId?: string): Promise<ContextSnapshot> {
+  async freeze(source: ContextSnapshot, limit: number, ownerSessionId?: string, threshold = MAX_INLINE_CONTEXT_BYTES): Promise<ContextSnapshot> {
     // Static and pure flows use a private spill namespace without creating a DSH Session.
     const owner = ownerSessionId ?? source.sourceSessionId ?? `flowspace:${source.sourceNodeId}`;
     let content = source.content;
@@ -90,20 +90,20 @@ export class ContentSpills {
       const items: FlowItem[] = [];
       for (const item of content.items!) {
         if (item.spill) this.saved(item.spill);
-        const spill = item.value === undefined ? undefined : await this.store(item.value, source, owner);
+        const spill = item.value === undefined ? undefined : await this.store(item.value, source, owner, threshold);
         items.push(spill ? { key: item.key, spill, ...(item.taint ? { taint: item.taint } : {}) } : item);
       }
       content = { ...content, items };
     } else if (content?.spill) {
       this.saved(content.spill);
     } else if (content?.value !== undefined) {
-      const spill = await this.store(content.value, source, owner);
+      const spill = await this.store(content.value, source, owner, threshold);
       if (spill) {
         const { value: _value, ...fields } = content;
         content = { ...fields, spill };
       }
     }
-    textSpill ??= await this.store(text, source, owner);
+    textSpill ??= await this.store(text, source, owner, threshold);
     if (textSpill) {
       const saved = this.saved(textSpill);
       text = `${saved.preview}\n\n完整内容：${saved.locator}\n${saved.retrievalHint}`;

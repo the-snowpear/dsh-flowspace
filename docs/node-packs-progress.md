@@ -95,6 +95,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 旧41配置/5417连线仅新增loadout/staticref/check，原执行口几何保持。浏览器证据`output/playwright/loadout.png`。
 - 多分支检查首分支为通过（已向用户提问确认，当前文案明确此规则）；log `artifacts/step3e-verified.log`。
 
+## Step 4 — 已验收
+
+原生凭据Grant+账号metadata、OAuth PKCE/固定callback/回环回退、严格origin/path/redirect、刷新单飞与退避；独立flowspace_triggers域、4KiB落盘、私有Webhook、200/300背压、预分配runId恢复及管理UI已接入。
+
+- 全量611/611及38项integration通过；最终11连接+12trigger定向真实HTTP/凭据/恢复测试通过。
+- 真实Webhook总闸关闭重复事件留箱一次、启用后一次run、污点传播通过；token不进snapshot。
+- 浏览器试拉、积压、动态栏目、连接账号表单通过，未连接真实外部账号；证据`output/playwright/external-trigger.png`。
+- 日志：`artifacts/step4-check.log`、`step4-native.log`、`step4-final-targeted.log`。
+
 ## 后续阶段
 
-Step 4、5、6 尚待实现与各自验收。
+Step 5、6 尚待实现与各自验收。

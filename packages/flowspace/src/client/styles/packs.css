@@ -62,3 +62,19 @@
 .fs-root .fs-pack-notice { margin: 0; color: var(--text-3); font-size: 11px; }
 .fs-root[data-perf-tier="L1"] .fs-pack-detail { animation: none; }
 .fs-root[data-perf-tier="L1"] .fs-pack-row { transition: none; }
+
+
+.fs-root .fs-connections-surface { display: grid; gap: 22px; }
+.fs-root .fs-connection-accounts > header { display: flex; justify-content: space-between; align-items: center; }
+.fs-root .fs-connections-surface h3 { margin: 0 0 12px; font-size: 12px; font-weight: 550; }
+.fs-root .fs-connection-account { display: flex; align-items: center; gap: 10px; padding-block: 12px; border-top: 1px solid var(--border); }
+.fs-root .fs-connection-account > div { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.fs-root .fs-connection-account strong { font-size: 12px; font-weight: 500; }
+.fs-root .fs-connection-account small, .fs-root .fs-connection-account code { color: var(--text-3); font-size: 10px; overflow-wrap: anywhere; }
+.fs-root .fs-connection-form, .fs-root .fs-connection-oauth, .fs-root .fs-connection-oauth form { display: grid; gap: 12px; }
+.fs-root .fs-connection-form, .fs-root .fs-connection-oauth { border-top: 1px solid var(--border); padding-top: 20px; }
+.fs-root .fs-connection-hosts { margin: 0; color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
+.fs-root .fs-connection-oauth > p { color: var(--text-3); font-size: 12px; line-height: 1.6; }
+.fs-root .fs-connected-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fs-root .fs-connected-field > select { flex: 1; min-width: 140px; }
+.fs-root .fs-connected-field > p { flex-basis: 100%; }

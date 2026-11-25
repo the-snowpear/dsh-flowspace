@@ -6,6 +6,8 @@ import { useSyncExternalStore } from "react";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import type {
   AgentPromptPreview,
+  ContextSnapshot, ConnectionAccountRecord, ConnectionAccountListRequest, SaveConnectionAccountRequest,
+  BeginConnectionOAuthRequest, ConnectionOAuthPending, CompleteConnectionOAuthRequest, RevokeConnectionAccountRequest,
   MessageHistoryRequest, MessageHistoryResponse, MessageGrantRequest, MessageActionRequest,
   ArchiveTeamAssetRequest,
   BindRequest,
@@ -67,6 +69,16 @@ export interface CanvasBridge {
   setMessageGrant(request: MessageGrantRequest): Promise<void>;
   releaseMessage(request: MessageActionRequest): Promise<void>;
   discardMessage(request: MessageActionRequest): Promise<void>;
+  listConnectionAccounts(request: ConnectionAccountListRequest): Promise<ConnectionAccountRecord[]>;
+  saveConnectionAccount(request: SaveConnectionAccountRequest): Promise<ConnectionAccountRecord>;
+  beginConnectionOAuth(request: BeginConnectionOAuthRequest): Promise<ConnectionOAuthPending>;
+  completeConnectionOAuth(request: CompleteConnectionOAuthRequest): Promise<ConnectionAccountRecord>;
+  revokeConnectionAccount(request: RevokeConnectionAccountRequest): Promise<void>;
+  nodeOptions(request: { nodeId: string; field: string; config: JsonObject }): Promise<Array<{ label: string; value: string }>>;
+  sampleTrigger(request: { nodeId: string }): Promise<ContextSnapshot | null>;
+  drainTrigger(request: { nodeId: string }): Promise<void>;
+  skipTriggerInbox(request: { nodeId: string }): Promise<void>;
+  triggerWebhook(request: { nodeId: string; rotate?: boolean }): Promise<{ url: string }>;
   catalog(): Promise<CatalogResponse>;
   trustPack(request: { packId: string; devMode?: boolean }): Promise<void>;
   setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void>;
@@ -287,6 +299,16 @@ export class FlowClient implements CanvasBridge {
   async setMessageGrant(request: MessageGrantRequest): Promise<void> { value(await this.ctx.remote.flowspace.setMessageGrant(request)); }
   async releaseMessage(request: MessageActionRequest): Promise<void> { value(await this.ctx.remote.flowspace.releaseMessage(request)); }
   async discardMessage(request: MessageActionRequest): Promise<void> { value(await this.ctx.remote.flowspace.discardMessage(request)); }
+  async listConnectionAccounts(request: ConnectionAccountListRequest): Promise<ConnectionAccountRecord[]> { return value(await this.ctx.remote.flowspace.listConnectionAccounts(request)); }
+  async saveConnectionAccount(request: SaveConnectionAccountRequest): Promise<ConnectionAccountRecord> { return value(await this.ctx.remote.flowspace.saveConnectionAccount(request)); }
+  async beginConnectionOAuth(request: BeginConnectionOAuthRequest): Promise<ConnectionOAuthPending> { return value(await this.ctx.remote.flowspace.beginConnectionOAuth(request)); }
+  async completeConnectionOAuth(request: CompleteConnectionOAuthRequest): Promise<ConnectionAccountRecord> { return value(await this.ctx.remote.flowspace.completeConnectionOAuth(request)); }
+  async revokeConnectionAccount(request: RevokeConnectionAccountRequest): Promise<void> { value(await this.ctx.remote.flowspace.revokeConnectionAccount(request)); }
+  async nodeOptions(request: { nodeId: string; field: string; config: JsonObject }): Promise<Array<{ label: string; value: string }>> { return value(await this.ctx.remote.flowspace.nodeOptions(request)); }
+  async sampleTrigger(request: { nodeId: string }): Promise<ContextSnapshot | null> { return value(await this.ctx.remote.flowspace.sampleTrigger(request)); }
+  async drainTrigger(request: { nodeId: string }): Promise<void> { value(await this.ctx.remote.flowspace.drainTrigger(request)); }
+  async skipTriggerInbox(request: { nodeId: string }): Promise<void> { value(await this.ctx.remote.flowspace.skipTriggerInbox(request)); }
+  async triggerWebhook(request: { nodeId: string; rotate?: boolean }): Promise<{ url: string }> { return value(await this.ctx.remote.flowspace.triggerWebhook(request)); }
   async catalog(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.catalog());
   }

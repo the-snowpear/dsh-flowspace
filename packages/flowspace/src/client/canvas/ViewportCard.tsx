@@ -1,3 +1,4 @@
+import { isTriggerNode } from "../../core/nodes/policy.ts";
 import { isInjectReference } from "../../core/agentSlots.ts";
 import {
   createContext,
@@ -379,7 +380,7 @@ export const ViewportCard = memo(
     if (node.flowType === "flowspace/variable") {
       return before.snapshot?.variables === after.snapshot?.variables;
     }
-    if (node.flowType === "flowspace/trigger") {
+    if (isTriggerNode(node)) {
       return before.snapshot?.triggers === after.snapshot?.triggers;
     }
     if (node.kind === "changes") {

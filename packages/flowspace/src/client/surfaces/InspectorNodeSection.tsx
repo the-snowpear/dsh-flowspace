@@ -219,7 +219,7 @@ export function InspectorNodeSection({
 
           {isLoadoutNode(selectedNode) && <LoadoutFields nodeId={selectedNode.id} doc={doc} editEdge={onEditEdge} disconnect={onDisconnectEdge} />}
           {descriptor && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
-            descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
+            nodeId={selectedNode.id} descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
             connectedPorts={doc.edges.flatMap(edge => [
               ...(edge.source === selectedNode.id ? [{ id: edge.sourcePort ?? "out", direction: "out" as const }] : []),
               ...(edge.target === selectedNode.id ? [{ id: edge.targetPort ?? "in", direction: "in" as const }] : []),

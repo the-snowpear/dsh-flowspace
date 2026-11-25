@@ -1,3 +1,4 @@
+import { ConnectionsSurface } from "./ConnectionsSurface.tsx";
 import { useCallback, useEffect, useState } from "react";
 import type { CatalogResponse, PackSummary } from "../../sdk/index.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
@@ -41,6 +42,7 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
   const [error, setError] = useState("");
   const [devChoice, setDevChoice] = useState(false);
   const [notice, setNotice] = useState("");
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const load = useCallback(async () => {
     const next = await bridge.catalog();
     setCatalog(current => current && current.catalogRevision > next.catalogRevision ? current : next);
@@ -100,6 +102,8 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
         {pack.error && <p className="fs-pack-error" role="status">{pack.error}</p>}
         {pack.trustState === "modified" && <p className="fs-pack-review-note">{t("packs_review_changed")}</p>}
         <PackPermissions pack={pack} />
+        {!!Object.keys(pack.connections ?? {}).length && <button className="button-quiet" type="button" onClick={() => setConnectionsOpen(true)}>{t("connection_manage")}</button>}
+        {connectionsOpen && pack.connections && <ConnectionsSurface bridge={bridge} packId={pack.id} declarations={pack.connections} onClose={() => setConnectionsOpen(false)} />}
         {!!nodes.length && <div className="fs-pack-nodes"><h3>{t("packs_nodes", { count: nodes.length })}</h3>
           <ul>{nodes.map(node => <li key={node.flowType}><Icon name={node.icon} /><span>{localizedText(node.title, getLanguage())}</span></li>)}</ul></div>}
         <div className="fs-pack-dev">

@@ -182,8 +182,8 @@ function inheritTaint(value, ...sources) {
   }
   return result;
 }
-function clearSnapshotTaint(snapshot3) {
-  const result = structuredClone(snapshot3);
+function clearSnapshotTaint(snapshot4) {
+  const result = structuredClone(snapshot4);
   delete result.taint;
   if (result.content) {
     delete result.content.taint;
@@ -600,6 +600,49 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  connection_authorization_expires: ["\u6388\u6743\u94FE\u63A5\u6709\u6548\u81F3 {time}", "Authorization link expires at {time}"],
+  "connections_title": ["\u8FDE\u63A5\u8D26\u53F7", "Connected accounts"],
+  "connections_accounts": ["\u5DF2\u4FDD\u5B58\u8D26\u53F7", "Saved accounts"],
+  "connections_empty": ["\u6682\u65E0\u8FDE\u63A5\u8D26\u53F7", "No connected accounts"],
+  "connection_add": ["\u65B0\u589E\u8D26\u53F7", "Add account"],
+  "connection_service": ["\u8FDE\u63A5\u670D\u52A1", "Service"],
+  "connection_label": ["\u8D26\u53F7\u540D\u79F0", "Account label"],
+  "connection_origin": ["\u670D\u52A1\u5730\u5740", "Service origin"],
+  "connection_clientId": ["Client ID", "Client ID"],
+  "connection_clientSecret": ["Client Secret\uFF08\u53EF\u9009\uFF09", "Client secret (optional)"],
+  "connection_apiKey": ["API \u5BC6\u94A5", "API key"],
+  "connection_username": ["\u7528\u6237\u540D", "Username"],
+  "connection_password": ["\u5BC6\u7801", "Password"],
+  "connection_status_active": ["\u53EF\u7528", "Active"],
+  "connection_status_reauth_required": ["\u9700\u8981\u91CD\u65B0\u6388\u6743", "Authorization required"],
+  "connection_status_revoked": ["\u5DF2\u64A4\u9500", "Revoked"],
+  "connection_use": ["\u4F7F\u7528", "Use"],
+  "connection_revoke": ["\u64A4\u9500\u8FDE\u63A5", "Revoke"],
+  "connection_begin_oauth": ["\u521B\u5EFA\u6388\u6743\u94FE\u63A5", "Create authorization link"],
+  "connection_save": ["\u4FDD\u5B58\u8D26\u53F7", "Save account"],
+  "connection_authorize": ["\u5B8C\u6210\u6388\u6743", "Complete authorization"],
+  "connection_authorize_hint": ["\u6253\u5F00\u6388\u6743\u9875\u9762\u5E76\u767B\u5F55\u3002\u56DE\u8C03\u5B8C\u6210\u540E\u5237\u65B0\u8D26\u53F7\uFF1B\u4E5F\u53EF\u4EE5\u7C98\u8D34\u6388\u6743\u7801\u3002", "Open the authorization page and sign in. Refresh accounts after the callback, or paste an authorization code."],
+  "connection_open_authorization": ["\u6253\u5F00\u6388\u6743\u9875\u9762", "Open authorization page"],
+  "connection_callback": ["\u56DE\u8C03\u5730\u5740", "Callback URL"],
+  "connection_code": ["\u6388\u6743\u7801", "Authorization code"],
+  "connection_finish_oauth": ["\u63D0\u4EA4\u6388\u6743\u7801", "Submit authorization code"],
+  "connection_select": ["\u9009\u62E9\u8FDE\u63A5\u8D26\u53F7", "Select account"],
+  "connection_missing": ["\u8D26\u53F7\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9", "Account unavailable \u2014 select another"],
+  "connection_manage": ["\u7BA1\u7406\u8FDE\u63A5\u8D26\u53F7", "Manage accounts"],
+  "connection_options_loading": ["\u6B63\u5728\u8BFB\u53D6\u9009\u9879\u2026", "Loading options\u2026"],
+  "connection_option_select": ["\u9009\u62E9\u9009\u9879", "Select an option"],
+  "trigger_gap_short": ["\u53EF\u80FD\u6709\u9057\u6F0F", "Possible gap"],
+  "trigger_gap_hint": ["\u89E6\u53D1\u5668\u8BB0\u5F55\u66FE\u91CD\u7F6E\uFF0C\u53EF\u80FD\u6709\u9057\u6F0F\u3002", "The trigger record was reset. Some events may be missing."],
+  "trigger_queue_count": ["\u79EF\u538B {count} \u6761", "{count} queued"],
+  "trigger_sample": ["\u8BD5\u62C9\u4E00\u6761", "Fetch sample"],
+  "trigger_sample_result": ["\u8BD5\u62C9\u9884\u89C8", "Sample preview"],
+  "trigger_sample_empty": ["\u6682\u65E0\u53EF\u9884\u89C8\u4E8B\u4EF6", "No event available to preview"],
+  "trigger_drain": ["\u6392\u7A7A\u5E76\u542F\u52A8", "Drain and start"],
+  "trigger_skip": ["\u5168\u90E8\u8DF3\u8FC7", "Skip all"],
+  "trigger_webhook_show": ["\u663E\u793A Webhook \u5730\u5740", "Show webhook URL"],
+  "trigger_webhook_url": ["\u79C1\u6709 Webhook \u5730\u5740", "Private webhook URL"],
+  "trigger_webhook_rotate": ["\u8F6E\u6362 Webhook \u5730\u5740", "Rotate webhook URL"],
+  "trigger_webhook_private": ["\u6B64\u5730\u5740\u5305\u542B\u79C1\u6709\u4EE4\u724C\uFF0C\u4EC5\u5728\u6B64\u663E\u793A\uFF0C\u4E0D\u5199\u5165\u753B\u5E03\u6216\u6A21\u677F\u3002", "This URL contains a private token. It is shown here only and is not stored in the canvas or templates."],
   agent_checks_branch_hint: ["\u9996\u4E2A\u5206\u652F\u4EE3\u8868\u901A\u8FC7\uFF0C\u5176\u4F59\u5206\u652F\u4F5C\u4E3A\u53CD\u9988\u3002", "The first branch passes the check; other branches provide feedback."],
   "flow_loadout": ["\u88C5\u5907\u5305", "Loadout"],
   "flow_loadout_desc": ["\u628A\u8EAB\u4EFD\u3001\u80CC\u666F\u3001\u6280\u80FD\u3001\u5DE5\u5177\u548C\u6536\u5C3E\u68C0\u67E5\u7EC4\u5408\u6210\u53EF\u590D\u7528\u88C5\u5907", "Bundle identity, context, skills, tools and checks for reuse"],
@@ -3445,7 +3488,7 @@ function workflowNodes(document) {
   return [
     ...document.nodes,
     ...(document.templates ?? []).flatMap((template3) => template3.nodes),
-    ...(document.snapshots ?? []).flatMap((snapshot3) => snapshot3.nodes)
+    ...(document.snapshots ?? []).flatMap((snapshot4) => snapshot4.nodes)
   ];
 }
 var uid = () => crypto.randomUUID();
@@ -4997,7 +5040,7 @@ function edgeFires(run, edge2, step, selected) {
   if (step.iteration < (logic?.fromRound ?? 0)) return false;
   return logic?.maxTimes === void 0 || run.tokens.filter((token) => token.edgeId === edge2.id && !token.skip).length < logic.maxTimes;
 }
-function pushToken(run, edge2, step, target, source, planGate, armDelay, origin = step) {
+function pushToken(run, edge2, step, target, source, planGate, armDelay, origin2 = step) {
   const now = Date.now();
   if (!isWithinHardBoundary(run, target.id)) {
     addNoteOnce(run, `\u5DF2\u622A\u65AD\u8D8A\u8FC7\u64CD\u4F5C\u5458\u786C\u8FB9\u754C\u7684\u6295\u9012\uFF1A${target.title}`);
@@ -5032,8 +5075,8 @@ function pushToken(run, edge2, step, target, source, planGate, armDelay, origin 
     id: uid(),
     edgeId: edge2.id,
     stepId: step.id,
-    ...origin.streamFrom ? { streamFrom: origin.streamFrom } : {},
-    ...origin.fanoutBatchId && (target.generatedBy || target.flowType === "flowspace/merge-sort") ? { fanoutBatchId: origin.fanoutBatchId } : {},
+    ...origin2.streamFrom ? { streamFrom: origin2.streamFrom } : {},
+    ...origin2.fanoutBatchId && (target.generatedBy || target.flowType === "flowspace/merge-sort") ? { fanoutBatchId: origin2.fanoutBatchId } : {},
     source: source ?? {
       id: uid(),
       kind: "text",
@@ -5428,16 +5471,16 @@ var EventRouter = class {
     }
   }
   async sendEvent(run, edge2, event, content) {
-    const origin = run.graph.nodes.find((node2) => node2.id === event.nodeId);
+    const origin2 = run.graph.nodes.find((node2) => node2.id === event.nodeId);
     const target = run.graph.nodes.find((node2) => node2.id === edge2.target);
     const step = run.steps.find((s) => s.id === event.stepId);
-    if (!origin || !step || !target || target.participation === "paused" || target.kind === "agent" && target.participation === "bypassed" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
+    if (!origin2 || !step || !target || target.participation === "paused" || target.kind === "agent" && target.participation === "bypassed" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
       if (!isWithinHardBoundary(run, edge2.target)) {
         run.tokens.push({
           id: uid(),
           edgeId: edge2.id,
           stepId: event.stepId,
-          source: snapshotWithContent(origin ?? target ?? { id: edge2.source, title: "" }, { dataType: "text", value: "" }),
+          source: snapshotWithContent(origin2 ?? target ?? { id: edge2.source, title: "" }, { dataType: "text", value: "" }),
           createdAt: Date.now(),
           ready: false,
           consumed: true,
@@ -5454,16 +5497,16 @@ var EventRouter = class {
         ...edge2.event?.full || edge2.event?.mode === "continuous" ? { content } : {}
       })
     );
-    const snapshot3 = {
-      ...snapshotWithContent(origin, { dataType: "record", value }),
+    const snapshot4 = {
+      ...snapshotWithContent(origin2, { dataType: "record", value }),
       seq: event.seq,
       sourceSessionId: event.sessionId
     };
     const frozen = await this.host.runtime.freezeContent?.(
-      snapshot3,
+      snapshot4,
       run.listLimit,
       event.sessionId
-    ) ?? snapshot3;
+    ) ?? snapshot4;
     const reachableTargets = reachable(
       [target.id],
       run.graph.edges.filter((link) => isWithinHardBoundary(run, link.source) && isWithinHardBoundary(run, link.target)),
@@ -6772,10 +6815,10 @@ async function advanceGraph(host, run) {
             return false;
           }
           if (!internal) return true;
-          const origin = steps.get(token2.stepId);
-          if (component.get(origin.nodeId) !== group) return true;
-          const sourceFeedsBack = rank2.get(origin.nodeId) >= rank2.get(nodeId);
-          return origin.iteration === count + (sourceFeedsBack ? 0 : 1);
+          const origin2 = steps.get(token2.stepId);
+          if (component.get(origin2.nodeId) !== group) return true;
+          const sourceFeedsBack = rank2.get(origin2.nodeId) >= rank2.get(nodeId);
+          return origin2.iteration === count + (sourceFeedsBack ? 0 : 1);
         });
         let token = candidates.find((t) => !t.consumed && (!back || !t.skip));
         if (back && !token && candidates.some((t) => t.skip)) continue;
@@ -7102,11 +7145,11 @@ function itemContent(value, limit2) {
   if (value && typeof value === "object") return { dataType: "record", value };
   return { dataType: typeof value === "string" ? "text" : "signal", value };
 }
-function incomingItems(snapshot3, limit2) {
-  const content = contentOf(snapshot3);
+function incomingItems(snapshot4, limit2) {
+  const content = contentOf(snapshot4);
   if (content.dataType === "list") return content.items ?? [];
   if (content.dataType === "file" && Array.isArray(content.value)) {
-    return contentList(content.value, limit2, content.value.map((file) => typeof file === "string" ? file : void 0)).items.map((item) => inheritTaint(item, snapshot3));
+    return contentList(content.value, limit2, content.value.map((file) => typeof file === "string" ? file : void 0)).items.map((item) => inheritTaint(item, snapshot4));
   }
   throw new Error("\u6247\u51FA\u9700\u8981\u5217\u8868\u8F93\u5165");
 }
@@ -7430,7 +7473,7 @@ var Scheduler = class {
       armDelay: (run, token) => this.armDelay(run, token),
       advance: (run) => this.advance(run),
       settle: (run) => settleRun(run),
-      enqueueEventTarget: (run, nodeId, sources, origin) => this.enqueue(run, nodeId, sources, true, void 0, origin)
+      enqueueEventTarget: (run, nodeId, sources, origin2) => this.enqueue(run, nodeId, sources, true, void 0, origin2)
     });
     this.emissions = new EmissionController({
       runtime,
@@ -7776,8 +7819,23 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  startTriggered(nodeId, input, invocation, portOutputs) {
+  startTriggered(nodeId, input, invocation, portOutputs, options) {
     return this.transact(async () => {
+      if (options) {
+        const existing = this.runs.find((run2) => run2.id === options.runId);
+        if (existing) {
+          if (existing.triggerId !== nodeId) throw new Error("\u8FD0\u884C ID \u5DF2\u88AB\u5176\u4ED6\u89E6\u53D1\u5668\u5360\u7528");
+          this.validateRunBoundary(existing, invocation);
+          if (!existing.steps.length && !existing.tokens.length) this.runs.splice(this.runs.indexOf(existing), 1);
+          else {
+            await this.store.changed();
+            await this.advance(existing);
+            settleRun(existing);
+            await this.store.changed();
+            return structuredClone(existing);
+          }
+        }
+      }
       const doc = this.store.document();
       const access = this.agentAccess(invocation);
       if (access && !access.visible.has(nodeId)) throw new Error("\u89E6\u53D1\u5668\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
@@ -7786,20 +7844,21 @@ var Scheduler = class {
         (n) => n.id === nodeId && emitsTriggers(n)
       );
       if (!node2) throw new Error("\u89E6\u53D1\u5668\u5DF2\u79FB\u9664");
+      input = await this.runtime.freezeContent?.(input, doc.settings.listLimit ?? DEFAULT_LIST_LIMIT) ?? input;
+      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
+        async ([portId, source]) => [portId, await this.runtime.freezeContent?.(source, doc.settings.listLimit ?? DEFAULT_LIST_LIMIT) ?? source]
+      )));
       const run = this.create(
         [nodeId],
         access ? [...access.visible] : null,
         "trigger",
         node2.title,
         invocation,
-        access ? [...access.visible] : void 0
+        access ? [...access.visible] : void 0,
+        options?.runId
       );
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
-      input = await this.runtime.freezeContent?.(input, run.listLimit) ?? input;
-      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
-        async ([portId, source]) => [portId, await this.runtime.freezeContent?.(source, run.listLimit) ?? source]
-      )));
       const routes = outputs && Object.keys(outputs).length ? Object.keys(outputs) : ["out"];
       const now = Date.now();
       const step = {
@@ -7830,6 +7889,7 @@ var Scheduler = class {
         false,
         input
       );
+      if (options) await this.store.changed();
       await this.advance(run);
       settleRun(run);
       await this.store.changed();
@@ -7959,15 +8019,15 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  create(roots, scope, origin, customTitle, invocation, hardBoundaryScope) {
+  create(roots, scope, origin2, customTitle, invocation, hardBoundaryScope, allocatedRunId) {
     const doc = this.store.document();
     const participants = reachableWithEvents(roots, doc.edges, doc.nodes).filter((id) => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
     this.store.validateRun?.(doc, participants);
-    const runId = uid();
+    const runId = allocatedRunId ?? uid();
     const run = {
       id: runId,
       title: customTitle || roots.map((id) => doc.nodes.find((n) => n.id === id)?.title).filter(Boolean).join(" \xB7 "),
-      origin,
+      origin: origin2,
       budget: doc.settings.budget,
       state: "running",
       createdAt: Date.now(),
@@ -8701,7 +8761,7 @@ var Scheduler = class {
           runtime: this.runtime,
           store: this.store,
           armDelay: (r, t) => this.armDelay(r, t),
-          enqueue: (r, nodeId, sources, isCont, rem, origin) => this.enqueue(r, nodeId, sources, isCont, rem, origin)
+          enqueue: (r, nodeId, sources, isCont, rem, origin2) => this.enqueue(r, nodeId, sources, isCont, rem, origin2)
         },
         run
       );
@@ -8833,7 +8893,7 @@ var Scheduler = class {
     settleRun(run);
     await this.store.changed();
   }
-  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin = {}, reuseReferences = false, overrideTask) {
+  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin2 = {}, reuseReferences = false, overrideTask) {
     const liveDoc = this.store.document();
     const liveNode = liveDoc.nodes.find((n) => n.id === nodeId);
     const node2 = run.graph.nodes.find((n) => n.id === nodeId);
@@ -8862,13 +8922,13 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
       task,
       sources: [...sources],
       ...node2.generatedBy ? { fanoutId: node2.generatedBy, itemKey: node2.itemKey } : {},
-      ...origin,
+      ...origin2,
       createdAt: Date.now(),
       ...reminder ? { reminderFor: reminder.id } : {}
     };
     if (node2.kind === "flow") {
       step.sourcePorts = [
-        ...origin.sourcePorts ?? sources.map(
+        ...origin2.sourcePorts ?? sources.map(
           (source) => run.graph.edges.find(
             (edge2) => edge2.source === source.sourceNodeId && edge2.target === nodeId
           )?.targetPort ?? "in"
@@ -8883,7 +8943,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
       for (const { edge: edge2, source } of references) {
         if (!source || node2.kind === "agent" && !isInjectReference(source, edge2) || isAgentToolReference(source, edge2)) continue;
         if (reuseReferences && sources.some(
-          (saved, index) => saved.sourceNodeId === edge2.source && (!origin.sourcePorts || origin.sourcePorts[index] === (edge2.targetPort ?? "in"))
+          (saved, index) => saved.sourceNodeId === edge2.source && (!origin2.sourcePorts || origin2.sourcePorts[index] === (edge2.targetPort ?? "in"))
         )) {
           continue;
         }
@@ -9333,6 +9393,9 @@ function formatTurnChangesSummary(sum) {
 function shortHash(value) {
   return createHash("sha1").update(value).digest("hex").slice(0, 12);
 }
+var getCredentials = (ctx) => optionalService(ctx, "credentials");
+var getAuthorization = (ctx) => optionalService(ctx, "authorization");
+var getWebServer = (ctx) => optionalService(ctx, "webServer");
 
 // packages/flowspace/src/host/toolPrimitives.ts
 var jsonToolOutput = {
@@ -11303,8 +11366,8 @@ function validateDocument(input, options = {}) {
   };
   for (const [index, template3] of (doc.templates ?? []).entries())
     validateNestedGraph(template3, `templates[${index}]`, options.previous?.templates?.find((item) => item.id === template3.id));
-  for (const [index, snapshot3] of (doc.snapshots ?? []).entries())
-    validateNestedGraph(snapshot3, `snapshots[${index}]`, options.previous?.snapshots?.find((item) => item.id === snapshot3.id));
+  for (const [index, snapshot4] of (doc.snapshots ?? []).entries())
+    validateNestedGraph(snapshot4, `snapshots[${index}]`, options.previous?.snapshots?.find((item) => item.id === snapshot4.id));
   const healthScore = Math.max(0, Math.min(100, 100 - errors.length * 10 - warnings.length * 3));
   return { ok: errors.length === 0, errors, warnings, healthScore };
 }
@@ -12184,7 +12247,7 @@ function pruneHostState(state) {
 }
 
 // packages/flowspace/src/host/storage.ts
-import { z as z20 } from "zod";
+import { z as z21 } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 
 // packages/flowspace/src/host/packs/trustStore.ts
@@ -12600,97 +12663,603 @@ var TaintGuard = class {
   }
 };
 
+// packages/flowspace/src/host/connections.ts
+import { createHash as createHash4, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
+import { z as z20 } from "zod";
+
+// packages/flowspace/src/host/packs/http.ts
+import { lookup as lookup2 } from "node:dns/promises";
+import { request as requestHttp } from "node:http";
+import { request as requestHttps } from "node:https";
+import { isIP } from "node:net";
+function isPublicAddress(address) {
+  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
+  if (isIP(ip) === 4) {
+    const [a, b, c] = ip.split(".").map(Number);
+    return a > 0 && a < 224 && a !== 10 && a !== 127 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127) && !(a === 198 && (b === 18 || b === 19)) && !(a === 192 && b === 0) && !(a === 198 && b === 51 && c === 100) && !(a === 203 && b === 0 && c === 113);
+  }
+  if (isIP(ip) !== 6) return false;
+  if (ip.includes(".")) return false;
+  const head = parseInt(ip.split(":")[0] || "0", 16);
+  return head >= 8192 && head <= 16383 && !ip.startsWith("2001:db8:") && !ip.startsWith("2001:0:") && !ip.startsWith("2002:");
+}
+async function checkedHttpUrl(raw, hosts2, resolveAddresses = (host) => lookup2(host, { all: true })) {
+  const url = new URL(raw);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("\u4EC5\u5141\u8BB8\u65E0\u5185\u5D4C\u51ED\u636E\u7684 HTTP(S) \u5730\u5740");
+  const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!hosts2.some((host) => host.toLowerCase() === hostname)) throw new Error("\u57DF\u540D\u672A\u5728\u8282\u70B9\u5305\u5141\u8BB8\u5217\u8868\u4E2D\uFF1A" + hostname);
+  const addresses = isIP(hostname) ? [{ address: hostname, family: isIP(hostname) }] : await resolveAddresses(hostname);
+  if (!addresses.length || addresses.some((item) => !isPublicAddress(item.address))) throw new Error("\u7981\u6B62\u8BBF\u95EE\u79C1\u7F51\u3001\u56DE\u73AF\u6216\u4FDD\u7559\u5730\u5740");
+  return { url, ...addresses[0] };
+}
+async function httpRequestOnce(options, hosts2, signal) {
+  signal.throwIfAborted();
+  const { url, address, family } = await checkedHttpUrl(options.url, hosts2);
+  const method = options.method ?? (options.json === void 0 ? "GET" : "POST"), body = options.json === void 0 ? options.body : JSON.stringify(options.json);
+  const headers = { ...options.headers, ...options.json === void 0 ? {} : { "content-type": "application/json" } };
+  const response3 = await new Promise((resolve9, reject) => {
+    const transport = url.protocol === "https:" ? requestHttps : requestHttp;
+    const req = transport(url, { method, headers, signal, lookup: (_host, options2, callback) => {
+      if (options2.all) callback(null, [{ address, family }]);
+      else callback(null, address, family);
+    } }, (res) => {
+      const chunks = [];
+      let size = 0;
+      res.on("data", (chunk) => {
+        size += chunk.length;
+        if (size > 8 * 1024 * 1024) {
+          req.destroy(new Error("HTTP \u54CD\u5E94\u8D85\u8FC7 8 MiB"));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      res.on("end", () => resolve9({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    if (body !== void 0) req.write(body);
+    req.end();
+  });
+  let data = response3.body;
+  try {
+    data = JSON.parse(response3.body);
+  } catch {
+  }
+  return { status: response3.status, headers: response3.headers, data, text: response3.body };
+}
+async function httpFetch(options, hosts2, signal) {
+  let current = options.url, method = options.method ?? (options.json === void 0 ? "GET" : "POST"), body = options.json === void 0 ? options.body : JSON.stringify(options.json);
+  let headers = { ...options.headers, ...options.json === void 0 ? {} : { "content-type": "application/json" } };
+  for (let redirects = 0; redirects <= 5; redirects++) {
+    const response3 = await httpRequestOnce({ url: current, method, headers, body }, hosts2, signal);
+    const url = new URL(current);
+    if (response3.status >= 300 && response3.status < 400 && response3.headers.location) {
+      const next = new URL(response3.headers.location, url);
+      if (next.origin !== url.origin) {
+        headers = Object.fromEntries(Object.entries(headers).filter(([key]) => !["authorization", "cookie", "proxy-authorization"].includes(key.toLowerCase())));
+        next.search = "";
+      }
+      if (response3.status === 303 || [301, 302].includes(response3.status) && method === "POST") {
+        method = "GET";
+        body = void 0;
+      }
+      current = next.href;
+      continue;
+    }
+    return { status: response3.status, headers: response3.headers, data: response3.data };
+  }
+  throw new Error("HTTP \u91CD\u5B9A\u5411\u6B21\u6570\u8FC7\u591A");
+}
+
+// packages/flowspace/src/host/connections.ts
+var OAUTH_CALLBACK_PATH = "/api/flowspace/oauth/callback";
+var connectionAccountSchema = z20.object({
+  id: z20.string().regex(/^[a-z0-9]{16}$/),
+  packId: z20.string(),
+  connectionKey: z20.string(),
+  label: z20.string(),
+  boundOrigin: z20.string().optional(),
+  oauthClientId: z20.string().optional(),
+  credentialKey: z20.templateLiteral(["dsh-flowspace/conn-", z20.string()]),
+  status: z20.enum(["active", "reauth_required", "revoked"]),
+  lastError: z20.string().optional(),
+  createdAt: z20.number(),
+  updatedAt: z20.number()
+});
+var requestSchema = z20.object({ packId: z20.string().min(1), connectionKey: z20.string().min(1), label: z20.string().trim().min(1), boundOrigin: z20.string().optional() });
+var tokenSchema = z20.object({ access_token: z20.string().min(1), refresh_token: z20.string().optional(), token_type: z20.string().optional(), expires_in: z20.number().optional() });
+var secretSchema = z20.object({
+  connectionType: z20.enum(["api-key", "basic", "oauth2-pkce"]),
+  apiKey: z20.string().optional(),
+  username: z20.string().optional(),
+  password: z20.string().optional(),
+  accessToken: z20.string().optional(),
+  refreshToken: z20.string().optional(),
+  tokenType: z20.string().optional(),
+  expiresAt: z20.number().optional(),
+  clientId: z20.string().optional(),
+  clientSecret: z20.string().optional()
+});
+var b64url = (bytes) => bytes.toString("base64url");
+function rejectTraversal(raw) {
+  let decoded = raw;
+  for (let round = 0; round < 8; round++) {
+    const path = decoded.split(/[?#]/, 1)[0].replaceAll("\\", "/");
+    if (path.split("/").includes("..")) throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u4E0D\u5141\u8BB8 .. \u8DEF\u5F84\u7A7F\u8D8A");
+    let next;
+    try {
+      next = decodeURIComponent(decoded);
+    } catch {
+      throw new Error("\u8FDE\u63A5\u5730\u5740\u542B\u65E0\u6548\u7F16\u7801");
+    }
+    if (next === decoded) return;
+    decoded = next;
+  }
+  throw new Error("\u8FDE\u63A5\u5730\u5740\u7F16\u7801\u5C42\u7EA7\u8FC7\u6DF1");
+}
+function origin(raw) {
+  const url = new URL(raw);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== "/")
+    throw new Error("\u8D26\u53F7\u5B9E\u4F8B\u5730\u5740\u5FC5\u987B\u662F\u65E0\u8DEF\u5F84\u3001\u67E5\u8BE2\u548C\u51ED\u636E\u7684 HTTP(S) origin");
+  return url.origin;
+}
+function hosts(declaration, account) {
+  return account.boundOrigin ? [new URL(account.boundOrigin).hostname.replace(/^\[|\]$/g, "")] : declaration.hosts ?? [];
+}
+function allowedUrl(raw, declaration, account, base) {
+  rejectTraversal(raw);
+  const defaultBase = account.boundOrigin ?? (declaration.hosts?.[0] ? "https://" + declaration.hosts[0] : void 0);
+  const url = new URL(raw, base ?? defaultBase);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u5730\u5740\u65E0\u6548");
+  if (account.boundOrigin) {
+    if (url.origin !== account.boundOrigin) throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u8D85\u51FA\u8D26\u53F7\u7ED1\u5B9A\u7684 origin");
+  } else if (!declaration.hosts?.some((host) => url.origin === new URL("https://" + host).origin)) {
+    throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u8D85\u51FA\u58F0\u660E\u7684 HTTPS origin");
+  }
+  url.hash = "";
+  return url;
+}
+function readSecret(record) {
+  if (record?.kind !== "grant") throw new Error("\u8FDE\u63A5\u51ED\u636E\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u65B0\u6388\u6743");
+  return secretSchema.parse(record.payload);
+}
+function withoutHeaders(headers, names) {
+  const denied = new Set(names.map((name) => name.toLowerCase()));
+  return Object.fromEntries(Object.entries(headers).filter(([name]) => !denied.has(name.toLowerCase())));
+}
+var Connections = class {
+  constructor(deps) {
+    this.deps = deps;
+    this.now = deps.now ?? Date.now;
+    this.transport = deps.requestOnce ?? httpRequestOnce;
+  }
+  controller = new AbortController();
+  pending = /* @__PURE__ */ new Map();
+  refreshes = /* @__PURE__ */ new Map();
+  now;
+  transport;
+  disposed = false;
+  list(filter2 = {}) {
+    return [...this.deps.accounts.entries()].map(([, record]) => structuredClone(record)).filter((record) => (!filter2.packId || record.packId === filter2.packId) && (!filter2.connectionKey || record.connectionKey === filter2.connectionKey));
+  }
+  credentials() {
+    const credentials = this.deps.credentials();
+    if (!credentials) throw new Error("\u6B64 DSH \u914D\u7F6E\u6CA1\u6709\u51ED\u636E\u670D\u52A1");
+    return credentials;
+  }
+  declaration(packId2, key) {
+    const declaration = this.deps.connection(packId2, key);
+    if (!declaration) throw new Error("\u8282\u70B9\u5305\u672A\u58F0\u660E\u6B64\u8FDE\u63A5");
+    return declaration;
+  }
+  account(input, declaration) {
+    const id = randomBytes(8).toString("hex"), now = this.now();
+    if (declaration.allowUserBaseUrl && !input.boundOrigin) throw new Error("\u8BF7\u8F93\u5165\u8D26\u53F7\u7ED1\u5B9A\u7684\u5B9E\u4F8B\u5730\u5740");
+    if (!declaration.allowUserBaseUrl && input.boundOrigin) throw new Error("\u6B64\u8FDE\u63A5\u4E0D\u5141\u8BB8\u81EA\u5B9A\u4E49\u5B9E\u4F8B\u5730\u5740");
+    return {
+      id,
+      packId: input.packId,
+      connectionKey: input.connectionKey,
+      label: input.label,
+      ...input.boundOrigin ? { boundOrigin: origin(input.boundOrigin) } : {},
+      credentialKey: `dsh-flowspace/conn-${id}`,
+      status: "active",
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+  async save(input) {
+    this.controller.signal.throwIfAborted();
+    const parsed2 = requestSchema.extend({ apiKey: z20.string().optional(), username: z20.string().optional(), password: z20.string().optional() }).parse(input);
+    const declaration = this.declaration(parsed2.packId, parsed2.connectionKey), account = this.account(parsed2, declaration);
+    let payload;
+    if (declaration.type === "api-key") {
+      if (!parsed2.apiKey) throw new Error("\u8BF7\u8F93\u5165 API Key");
+      payload = { connectionType: "api-key", apiKey: parsed2.apiKey };
+    } else if (declaration.type === "basic") {
+      if (!parsed2.username || !parsed2.password) throw new Error("\u8BF7\u8F93\u5165\u7528\u6237\u540D\u548C\u5BC6\u7801");
+      payload = { connectionType: "basic", username: parsed2.username, password: parsed2.password };
+    } else throw new Error("OAuth \u8FDE\u63A5\u9700\u8981\u5F00\u59CB\u6388\u6743\u6D41\u7A0B");
+    await this.credentials().modifyRecord(account.credentialKey, async () => ({ kind: "grant", payload }));
+    await this.deps.accounts.put(account.id, account);
+    this.deps.onChanged?.();
+    return account;
+  }
+  async revoke(id) {
+    const account = this.deps.accounts.get(id);
+    if (!account) throw new Error("\u8FDE\u63A5\u8D26\u53F7\u4E0D\u5B58\u5728");
+    await this.deps.accounts.put(id, { ...account, status: "revoked", updatedAt: this.now() });
+    this.deps.onChanged?.();
+    await this.credentials().deleteRecord(account.credentialKey);
+  }
+  async beginOAuth(input) {
+    if (this.disposed) throw new Error("\u8FDE\u63A5\u670D\u52A1\u5DF2\u5173\u95ED");
+    this.credentials();
+    const parsed2 = requestSchema.extend({ clientId: z20.string().optional(), clientSecret: z20.string().optional() }).parse(input);
+    const declaration = this.declaration(parsed2.packId, parsed2.connectionKey), oauth = declaration.oauth2;
+    if (declaration.type !== "oauth2-pkce" || !oauth) throw new Error("\u6B64\u8FDE\u63A5\u4E0D\u652F\u6301 OAuth2 PKCE");
+    const clientId2 = oauth.client === "user-provided" ? parsed2.clientId?.trim() : oauth.client.clientId;
+    if (!clientId2) throw new Error("\u8BF7\u8F93\u5165 OAuth Client ID");
+    if (parsed2.clientSecret && !oauth.allowClientSecret) throw new Error("\u6B64\u8FDE\u63A5\u4E0D\u63A5\u53D7 Client Secret");
+    const account = this.account(parsed2, declaration);
+    account.oauthClientId = clientId2;
+    const id = b64url(randomBytes(18)), state = b64url(randomBytes(32)), verifier = b64url(randomBytes(32));
+    let server;
+    const callbackOrigin = this.deps.callbackOrigin?.();
+    let redirectUri;
+    if (callbackOrigin) redirectUri = origin(callbackOrigin) + OAUTH_CALLBACK_PATH;
+    else {
+      server = createServer((request, response3) => {
+        const url = new URL(request.url ?? "/", "http://127.0.0.1");
+        if (url.pathname !== OAUTH_CALLBACK_PATH) {
+          response3.writeHead(404);
+          response3.end();
+          return;
+        }
+        void this.handleCallback({
+          state: url.searchParams.get("state") ?? "",
+          code: url.searchParams.get("code") ?? void 0,
+          error: url.searchParams.get("error") ?? void 0
+        }).then(() => {
+          response3.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+          response3.end("\u6388\u6743\u5B8C\u6210\uFF0C\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u3002");
+        }, () => {
+          response3.writeHead(400);
+          response3.end("\u6388\u6743\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FD4\u56DE\u5E94\u7528\u91CD\u8BD5\u3002");
+        });
+      });
+      await new Promise((resolve9, reject) => {
+        server.once("error", reject);
+        server.listen(0, "127.0.0.1", () => resolve9());
+      });
+      server.unref();
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
+      redirectUri = "http://127.0.0.1:" + address.port + OAUTH_CALLBACK_PATH;
+    }
+    const expiresAt = this.now() + 5 * 6e4;
+    const timer = setTimeout(() => this.removePending(id), 5 * 6e4);
+    timer.unref();
+    this.pending.set(id, {
+      id,
+      state,
+      verifier,
+      account,
+      declaration,
+      clientId: clientId2,
+      ...parsed2.clientSecret ? { clientSecret: parsed2.clientSecret } : {},
+      redirectUri,
+      expiresAt,
+      timer,
+      server
+    });
+    const authorization = new URL(oauth.authorizeUrl);
+    for (const [key, value] of Object.entries(oauth.extraAuthParams ?? {})) authorization.searchParams.set(key, value);
+    authorization.searchParams.set("response_type", "code");
+    authorization.searchParams.set("client_id", clientId2);
+    authorization.searchParams.set("redirect_uri", redirectUri);
+    authorization.searchParams.set("scope", oauth.scopes.join(" "));
+    authorization.searchParams.set("state", state);
+    authorization.searchParams.set("code_challenge_method", "S256");
+    authorization.searchParams.set("code_challenge", createHash4("sha256").update(verifier).digest("base64url"));
+    return { pendingId: id, authorizationUrl: authorization.href, redirectUri, expiresAt };
+  }
+  removePending(id) {
+    const pending2 = this.pending.get(id);
+    if (!pending2) return void 0;
+    this.pending.delete(id);
+    clearTimeout(pending2.timer);
+    pending2.server?.close();
+    return pending2;
+  }
+  async handleCallback(input) {
+    const pending2 = [...this.pending.values()].find((pending3) => pending3.state === input.state);
+    if (!pending2) throw new Error("OAuth state \u65E0\u6548\u6216\u5DF2\u4F7F\u7528");
+    if (input.error) {
+      this.removePending(pending2.id);
+      throw new Error("OAuth \u6388\u6743\u88AB\u62D2\u7EDD\uFF1A" + input.error);
+    }
+    return this.completeOAuth({ pendingId: pending2.id, code: input.code ?? "" });
+  }
+  async completeOAuth(input) {
+    const pending2 = this.removePending(input.pendingId);
+    if (!pending2 || pending2.expiresAt <= this.now()) throw new Error("OAuth \u8BF7\u6C42\u5DF2\u8FC7\u671F\u6216\u5DF2\u5B8C\u6210");
+    if (!input.code.trim()) throw new Error("\u7F3A\u5C11 OAuth \u6388\u6743\u7801");
+    const current = this.declaration(pending2.account.packId, pending2.account.connectionKey);
+    if (JSON.stringify(current) !== JSON.stringify(pending2.declaration)) throw new Error("\u6388\u6743\u671F\u95F4\u8FDE\u63A5\u58F0\u660E\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u5F00\u59CB");
+    const form2 = new URLSearchParams({
+      grant_type: "authorization_code",
+      code: input.code.trim(),
+      client_id: pending2.clientId,
+      redirect_uri: pending2.redirectUri,
+      code_verifier: pending2.verifier
+    });
+    if (pending2.clientSecret) form2.set("client_secret", pending2.clientSecret);
+    const token = await this.exchange(current, form2, AbortSignal.any([this.controller.signal, AbortSignal.timeout(3e4)]));
+    const payload = {
+      connectionType: "oauth2-pkce",
+      accessToken: token.access_token,
+      ...token.refresh_token ? { refreshToken: token.refresh_token } : {},
+      tokenType: token.token_type ?? "Bearer",
+      ...token.expires_in === void 0 ? {} : { expiresAt: this.now() + token.expires_in * 1e3 },
+      clientId: pending2.clientId,
+      ...pending2.clientSecret ? { clientSecret: pending2.clientSecret } : {}
+    };
+    await this.commitGrant(pending2.account, payload);
+    await this.deps.accounts.put(pending2.account.id, pending2.account);
+    this.deps.onChanged?.();
+    return pending2.account;
+  }
+  async commitGrant(account, payload) {
+    this.controller.signal.throwIfAborted();
+    const record = { kind: "grant", payload }, key = account.credentialKey;
+    const authorization = this.deps.authorization?.();
+    if (!authorization) {
+      await this.credentials().modifyRecord(key, async () => record);
+      return;
+    }
+    const unregister = authorization.registerFlow({
+      key,
+      label: account.label,
+      methods: [{ id: "oauth2-pkce", label: "OAuth2 PKCE" }],
+      run: async (session) => {
+        session.signal.throwIfAborted();
+        await session.commit(record);
+      }
+    });
+    try {
+      const outcome = await authorization.begin({ key, method: "oauth2-pkce", signal: this.controller.signal, interaction: {
+        notify() {
+        },
+        prompt: async () => {
+          throw new Error("\u6B64 OAuth \u6388\u6743\u5DF2\u7531\u8FDE\u63A5\u754C\u9762\u5B8C\u6210");
+        }
+      } });
+      if (outcome.status !== "authorized") throw new Error("OAuth \u51ED\u636E\u63D0\u4EA4\u5DF2\u53D6\u6D88");
+    } finally {
+      unregister();
+    }
+  }
+  async exchange(declaration, form2, signal) {
+    const endpoint = new URL(declaration.oauth2.tokenUrl);
+    const result = await this.transport({ url: endpoint.href, method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form2.toString() }, [endpoint.hostname], signal);
+    if (result.status < 200 || result.status >= 300) throw new Error("OAuth \u4EE4\u724C\u4EA4\u6362\u5931\u8D25\uFF08HTTP " + result.status + "\uFF09");
+    return tokenSchema.parse(result.data);
+  }
+  refresh(account, declaration, stale, signal) {
+    const ongoing = this.refreshes.get(account.id);
+    if (ongoing) return ongoing;
+    const work = this.credentials().modifyRecord(account.credentialKey, async (current) => {
+      const secret = readSecret(current);
+      if (secret.accessToken !== stale.accessToken) return void 0;
+      if (!secret.refreshToken || !secret.clientId) throw new Error("OAuth \u8FDE\u63A5\u9700\u8981\u91CD\u65B0\u6388\u6743");
+      const form2 = new URLSearchParams({ grant_type: "refresh_token", refresh_token: secret.refreshToken, client_id: secret.clientId });
+      if (secret.clientSecret) form2.set("client_secret", secret.clientSecret);
+      const token = await this.exchange(declaration, form2, signal);
+      const payload = {
+        ...secret,
+        accessToken: token.access_token,
+        refreshToken: token.refresh_token ?? secret.refreshToken,
+        tokenType: token.token_type ?? secret.tokenType ?? "Bearer"
+      };
+      if (token.expires_in === void 0) delete payload.expiresAt;
+      else payload.expiresAt = this.now() + token.expires_in * 1e3;
+      return { kind: "grant", payload };
+    }).then(readSecret).catch(async (error) => {
+      const current = this.deps.accounts.get(account.id);
+      if (!signal.aborted && current?.status === "active") {
+        await this.deps.accounts.put(account.id, { ...current, status: "reauth_required", lastError: "OAuth \u51ED\u636E\u5237\u65B0\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u6388\u6743", updatedAt: this.now() });
+        this.deps.onChanged?.();
+      }
+      throw error;
+    }).finally(() => {
+      this.refreshes.delete(account.id);
+    });
+    this.refreshes.set(account.id, work);
+    return work;
+  }
+  async fetch(packId2, connectionKey, input, signal) {
+    signal = AbortSignal.any([signal, this.controller.signal]);
+    signal.throwIfAborted();
+    const declaration = this.declaration(packId2, connectionKey);
+    const candidates = this.list({ packId: packId2, connectionKey }).filter((account2) => account2.status === "active");
+    const account = input.accountId ? candidates.find((account2) => account2.id === input.accountId) : candidates.length === 1 ? candidates[0] : void 0;
+    if (!account) throw new Error("\u8BF7\u9009\u62E9\u5DF2\u6388\u6743\u7684\u8FDE\u63A5\u8D26\u53F7");
+    const raw = input.pathOrUrl ?? input.path ?? input.url;
+    if (!raw) throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u7F3A\u5C11\u8DEF\u5F84");
+    let secret = readSecret(await this.credentials().readRecord(account.credentialKey));
+    if (secret.connectionType !== declaration.type) throw new Error("\u8FDE\u63A5\u7C7B\u578B\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6388\u6743");
+    let refreshed = false;
+    for (let retry = 0; retry < 4; retry++) {
+      if (this.deps.accounts.get(account.id)?.status !== "active") throw new Error("\u8FDE\u63A5\u8D26\u53F7\u5DF2\u64A4\u9500\u6216\u9700\u8981\u91CD\u65B0\u6388\u6743");
+      const result = await this.authenticatedRequest(account, declaration, secret, raw, input, signal);
+      if (result.status === 401 && declaration.type === "oauth2-pkce" && !refreshed) {
+        secret = await this.refresh(account, declaration, secret, signal);
+        refreshed = true;
+        retry--;
+        continue;
+      }
+      if (result.status === 429 && retry < 3) {
+        const header = result.headers["retry-after"];
+        const seconds = header && Number(header);
+        const milliseconds = seconds && Number.isFinite(seconds) ? seconds * 1e3 : header && Number.isFinite(Date.parse(header)) ? Date.parse(header) - this.now() : 500 * 2 ** retry;
+        const wait = Math.max(100, Math.min(3e4, milliseconds));
+        if (this.deps.wait) await this.deps.wait(wait, signal);
+        else await delay(wait, void 0, { signal });
+        continue;
+      }
+      if (result.status === 401) {
+        const current = this.deps.accounts.get(account.id);
+        if (current?.status === "active") {
+          await this.deps.accounts.put(account.id, { ...current, status: "reauth_required", lastError: "\u670D\u52A1\u62D2\u7EDD\u4E86\u51ED\u636E\uFF0C\u8BF7\u91CD\u65B0\u6388\u6743", updatedAt: this.now() });
+          this.deps.onChanged?.();
+        }
+      }
+      if (result.status >= 400 && !input.allowStatuses?.includes(result.status)) throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u5931\u8D25\uFF08HTTP " + result.status + "\uFF09");
+      return { ...result, taint: "untrusted" };
+    }
+    throw new Error("\u8FDE\u63A5\u8BF7\u6C42\u91CD\u8BD5\u6B21\u6570\u8FC7\u591A");
+  }
+  async authenticatedRequest(account, declaration, secret, raw, input, signal) {
+    let url = allowedUrl(raw, declaration, account), method = input.method ?? (input.json === void 0 ? "GET" : "POST");
+    let body = input.json === void 0 ? input.body : JSON.stringify(input.json);
+    let headers = withoutHeaders(input.headers ?? {}, ["authorization", "cookie", "proxy-authorization", "host", ...declaration.apiKey?.in === "header" ? [declaration.apiKey.name] : []]);
+    if (input.json !== void 0) headers["content-type"] = "application/json";
+    let queryKey;
+    if (declaration.type === "api-key") {
+      const api = declaration.apiKey;
+      const value = (api.prefix ?? "") + secret.apiKey;
+      if (api.in === "header") headers[api.name] = value;
+      else {
+        queryKey = api.name;
+        url.searchParams.set(api.name, value);
+      }
+    } else if (declaration.type === "basic") headers.authorization = "Basic " + Buffer.from(secret.username + ":" + secret.password).toString("base64");
+    else headers.authorization = (secret.tokenType ?? "Bearer") + " " + secret.accessToken;
+    for (let redirect = 0; redirect <= 5; redirect++) {
+      signal.throwIfAborted();
+      if (this.deps.accounts.get(account.id)?.status !== "active") throw new Error("\u8FDE\u63A5\u8D26\u53F7\u5DF2\u64A4\u9500\u6216\u9700\u8981\u91CD\u65B0\u6388\u6743");
+      const result = await this.transport({ url: url.href, method, body, headers }, hosts(declaration, account), signal);
+      if (result.status >= 300 && result.status < 400 && result.headers.location) {
+        const next = allowedUrl(result.headers.location, declaration, account, url.href);
+        if (next.origin !== url.origin) {
+          headers = withoutHeaders(headers, ["authorization", "cookie", "proxy-authorization", ...declaration.apiKey?.in === "header" ? [declaration.apiKey.name] : []]);
+          if (queryKey) next.searchParams.delete(queryKey);
+          next.searchParams.delete("access_token");
+          next.searchParams.delete("token");
+        }
+        if (result.status === 303 || [301, 302].includes(result.status) && method.toUpperCase() === "POST") {
+          method = "GET";
+          body = void 0;
+          headers = withoutHeaders(headers, ["content-type", "content-length"]);
+        }
+        url = next;
+        continue;
+      }
+      return result;
+    }
+    throw new Error("\u8FDE\u63A5\u91CD\u5B9A\u5411\u6B21\u6570\u8FC7\u591A");
+  }
+  dispose() {
+    this.disposed = true;
+    this.controller.abort(new Error("\u8FDE\u63A5\u670D\u52A1\u5DF2\u5173\u95ED"));
+    for (const id of [...this.pending.keys()]) this.removePending(id);
+  }
+};
+
 // packages/flowspace/src/host/storage.ts
-var variableRecordSchema = z20.object({
-  taint: z20.literal("untrusted").optional(),
-  id: z20.string(),
-  key: z20.string(),
-  name: z20.string(),
-  scope: z20.enum(VARIABLE_SCOPES),
-  type: z20.enum(VARIABLE_TYPES),
-  runId: z20.string().optional(),
-  lane: z20.string().optional(),
-  version: z20.number().int().nonnegative(),
-  value: z20.json(),
-  history: z20.array(
-    z20.object({
-      taint: z20.literal("untrusted").optional(),
-      fromTaint: z20.literal("untrusted").optional(),
-      toTaint: z20.literal("untrusted").optional(),
-      id: z20.string(),
-      writer: z20.string(),
-      at: z20.number(),
-      version: z20.number().int().positive(),
-      from: z20.json(),
-      to: z20.json(),
-      runId: z20.string().optional(),
-      stepId: z20.string().optional()
+var variableRecordSchema = z21.object({
+  taint: z21.literal("untrusted").optional(),
+  id: z21.string(),
+  key: z21.string(),
+  name: z21.string(),
+  scope: z21.enum(VARIABLE_SCOPES),
+  type: z21.enum(VARIABLE_TYPES),
+  runId: z21.string().optional(),
+  lane: z21.string().optional(),
+  version: z21.number().int().nonnegative(),
+  value: z21.json(),
+  history: z21.array(
+    z21.object({
+      taint: z21.literal("untrusted").optional(),
+      fromTaint: z21.literal("untrusted").optional(),
+      toTaint: z21.literal("untrusted").optional(),
+      id: z21.string(),
+      writer: z21.string(),
+      at: z21.number(),
+      version: z21.number().int().positive(),
+      from: z21.json(),
+      to: z21.json(),
+      runId: z21.string().optional(),
+      stepId: z21.string().optional()
     })
   )
 });
-var assetId = z20.string().trim().min(1);
-var teamModelSchema = z20.object({
+var assetId = z21.string().trim().min(1);
+var teamModelSchema = z21.object({
   provider: assetId,
   model: assetId,
   reasoningEffort: assetId.optional()
 });
-var saveRoleSchema = z20.object({
+var saveRoleSchema = z21.object({
   id: assetId,
   title: assetId,
-  description: z20.string(),
-  persona: z20.string(),
+  description: z21.string(),
+  persona: z21.string(),
   model: teamModelSchema,
-  revision: z20.number().int().nonnegative()
+  revision: z21.number().int().nonnegative()
 });
 var maxTeamSlots = 8;
-var saveTeamSchema = z20.object({
+var saveTeamSchema = z21.object({
   id: assetId,
   title: assetId,
-  lead: z20.object({ persona: z20.string(), model: teamModelSchema }),
-  slots: z20.array(z20.object({
-    slotId: z20.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
+  lead: z21.object({ persona: z21.string(), model: teamModelSchema }),
+  slots: z21.array(z21.object({
+    slotId: z21.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
     roleId: assetId,
     label: assetId,
     model: teamModelSchema.optional(),
-    maxInstances: z20.number().int().positive().optional(),
+    maxInstances: z21.number().int().positive().optional(),
     nodeId: assetId.optional()
   })).min(1).max(maxTeamSlots),
-  norms: z20.string(),
-  revision: z20.number().int().nonnegative()
+  norms: z21.string(),
+  revision: z21.number().int().nonnegative()
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
   path: ["slots"],
   message: "Slot names must be unique"
 });
 var revisionFields = {
-  revision: z20.number().int().positive(),
-  archived: z20.boolean().optional()
+  revision: z21.number().int().positive(),
+  archived: z21.boolean().optional()
 };
 var roleDefinitionSchema = saveRoleSchema.extend(revisionFields);
 var teamBlueprintSchema = saveTeamSchema.safeExtend(revisionFields);
-var archiveTeamAssetSchema = z20.object({
+var archiveTeamAssetSchema = z21.object({
   id: assetId,
   revision: revisionFields.revision
 });
-var teamReferenceSchema = z20.object({
+var teamReferenceSchema = z21.object({
   teamId: assetId,
   revision: revisionFields.revision.optional()
 });
-var teamDependenciesSchema = z20.object({
-  teams: z20.array(teamBlueprintSchema),
-  roles: z20.array(roleDefinitionSchema)
+var teamDependenciesSchema = z21.object({
+  teams: z21.array(teamBlueprintSchema),
+  roles: z21.array(roleDefinitionSchema)
 }).refine(
   ({ teams, roles }) => new Set(teams.map((team) => team.id)).size === teams.length && new Set(roles.map((role) => role.id)).size === roles.length,
   "Team dependency IDs must be unique"
 );
-var teamModelReplacementSchema = z20.array(z20.object({ from: teamModelSchema, to: teamModelSchema }));
-var teamSessionSchema = z20.object({
+var teamModelReplacementSchema = z21.array(z21.object({ from: teamModelSchema, to: teamModelSchema }));
+var teamSessionSchema = z21.object({
   leadSessionId: assetId,
   nodeId: assetId,
-  roster: z20.object({
+  roster: z21.object({
     team: teamBlueprintSchema,
-    roles: z20.array(roleDefinitionSchema)
+    roles: z21.array(roleDefinitionSchema)
   }),
-  delegations: z20.array(z20.object({
+  delegations: z21.array(z21.object({
     sessionId: assetId,
     slotId: assetId,
     roleId: assetId,
@@ -12700,91 +13269,91 @@ var teamSessionSchema = z20.object({
     nodeId: assetId.optional()
   })),
   /** Subagents the session already had when it became a team; they stay plain subagents. */
-  priorChildren: z20.array(assetId).optional(),
+  priorChildren: z21.array(assetId).optional(),
   /** The node lost its roles: the session is a plain agent again, its member record kept. */
-  released: z20.boolean().optional()
+  released: z21.boolean().optional()
 });
-var groupPort = z20.object({
-  id: z20.string(),
-  portId: z20.string().optional(),
-  kind: z20.enum(["reference", "continuation", "event"]),
-  direction: z20.enum(["in", "out"]),
-  name: z20.string(),
-  nodes: z20.array(z20.string()),
-  hidden: z20.boolean()
+var groupPort = z21.object({
+  id: z21.string(),
+  portId: z21.string().optional(),
+  kind: z21.enum(["reference", "continuation", "event"]),
+  direction: z21.enum(["in", "out"]),
+  name: z21.string(),
+  nodes: z21.array(z21.string()),
+  hidden: z21.boolean()
 });
-var budget = z20.object({
-  tokens: z20.number().int().positive().optional(),
-  seconds: z20.number().positive().optional(),
-  rounds: z20.number().int().positive().optional()
+var budget = z21.object({
+  tokens: z21.number().int().positive().optional(),
+  seconds: z21.number().positive().optional(),
+  rounds: z21.number().int().positive().optional()
 });
-var boardChecklistItem = z20.object({
-  id: z20.string(),
-  text: z20.string().max(BOARD_LIMITS.checklistText),
-  done: z20.boolean()
+var boardChecklistItem = z21.object({
+  id: z21.string(),
+  text: z21.string().max(BOARD_LIMITS.checklistText),
+  done: z21.boolean()
 });
-var boardCard = z20.object({
-  taint: z20.literal("untrusted").optional(),
-  id: z20.string(),
-  text: z20.string(),
-  description: z20.string().max(BOARD_LIMITS.description).optional(),
-  done: z20.boolean().optional(),
-  priority: z20.enum(BOARD_PRIORITIES).optional(),
-  tags: z20.array(z20.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
-  dueDate: z20.iso.date().optional(),
-  checklist: z20.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
-  comments: z20.array(z20.object({ id: z20.string(), by: z20.string(), text: z20.string(), createdAt: z20.number() })).optional(),
-  author: z20.string().optional(),
-  previousColumnId: z20.string().optional(),
-  createdAt: z20.number().int().nonnegative().optional(),
-  updatedAt: z20.number().int().nonnegative().optional()
+var boardCard = z21.object({
+  taint: z21.literal("untrusted").optional(),
+  id: z21.string(),
+  text: z21.string(),
+  description: z21.string().max(BOARD_LIMITS.description).optional(),
+  done: z21.boolean().optional(),
+  priority: z21.enum(BOARD_PRIORITIES).optional(),
+  tags: z21.array(z21.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
+  dueDate: z21.iso.date().optional(),
+  checklist: z21.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
+  comments: z21.array(z21.object({ id: z21.string(), by: z21.string(), text: z21.string(), createdAt: z21.number() })).optional(),
+  author: z21.string().optional(),
+  previousColumnId: z21.string().optional(),
+  createdAt: z21.number().int().nonnegative().optional(),
+  updatedAt: z21.number().int().nonnegative().optional()
 });
-var boardColumn2 = z20.object({
-  id: z20.string(),
-  name: z20.string(),
-  cards: z20.array(boardCard),
-  role: z20.enum(BOARD_ROLES).optional(),
-  color: z20.enum(BOARD_COLORS).optional(),
-  wipLimit: z20.number().int().positive().max(BOARD_LIMITS.wip).optional(),
-  collapsed: z20.boolean().optional()
+var boardColumn2 = z21.object({
+  id: z21.string(),
+  name: z21.string(),
+  cards: z21.array(boardCard),
+  role: z21.enum(BOARD_ROLES).optional(),
+  color: z21.enum(BOARD_COLORS).optional(),
+  wipLimit: z21.number().int().positive().max(BOARD_LIMITS.wip).optional(),
+  collapsed: z21.boolean().optional()
 });
-var boardSettings = z20.object({
-  view: z20.enum(["board", "list"]).optional(),
-  autoMoveDone: z20.boolean().optional(),
-  showCompleted: z20.boolean().optional(),
-  refScope: z20.enum(BOARD_REF_SCOPES).optional()
+var boardSettings = z21.object({
+  view: z21.enum(["board", "list"]).optional(),
+  autoMoveDone: z21.boolean().optional(),
+  showCompleted: z21.boolean().optional(),
+  refScope: z21.enum(BOARD_REF_SCOPES).optional()
 });
-var windowState = z20.object({
-  x: z20.number().finite(),
-  y: z20.number().finite(),
-  w: z20.number().positive(),
-  h: z20.number().positive(),
-  snap: z20.enum(["left", "right", "max"]).nullable().optional(),
-  z: z20.number().optional()
+var windowState = z21.object({
+  x: z21.number().finite(),
+  y: z21.number().finite(),
+  w: z21.number().positive(),
+  h: z21.number().positive(),
+  snap: z21.enum(["left", "right", "max"]).nullable().optional(),
+  z: z21.number().optional()
 });
-var fanoutPairIds = z20.object({ fanId: assetId, mergeId: assetId });
-var generationRevision = z20.number().int().nonnegative().optional();
-var canvasScope = z20.object({
-  kind: z20.enum(["canvas", "groups", "nodes"]),
-  ids: z20.array(assetId).optional(),
+var fanoutPairIds = z21.object({ fanId: assetId, mergeId: assetId });
+var generationRevision = z21.number().int().nonnegative().optional();
+var canvasScope = z21.object({
+  kind: z21.enum(["canvas", "groups", "nodes"]),
+  ids: z21.array(assetId).optional(),
   canvasId: assetId.optional()
 });
-var canvasLimits = z20.object({
-  maxSpawnDepth: z20.number().int().nonnegative().optional(),
-  maxStartsPerStep: z20.number().int().positive().optional(),
-  maxStartsPerTurn: z20.number().int().positive().optional(),
-  maxTreeRuns: z20.number().int().positive().optional(),
-  maxAutoRetries: z20.number().int().nonnegative().optional(),
-  maxLoopExtensions: z20.number().int().nonnegative().optional(),
-  maxWakeupsPerStep: z20.number().int().positive().optional(),
-  maxWatchRegistrationsPerStep: z20.number().int().positive().optional(),
-  maxWatchDurationSec: z20.number().positive().optional()
+var canvasLimits = z21.object({
+  maxSpawnDepth: z21.number().int().nonnegative().optional(),
+  maxStartsPerStep: z21.number().int().positive().optional(),
+  maxStartsPerTurn: z21.number().int().positive().optional(),
+  maxTreeRuns: z21.number().int().positive().optional(),
+  maxAutoRetries: z21.number().int().nonnegative().optional(),
+  maxLoopExtensions: z21.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z21.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z21.number().int().positive().optional(),
+  maxWatchDurationSec: z21.number().positive().optional()
 });
-var canvasPolicy = z20.object({
+var canvasPolicy = z21.object({
   scope: canvasScope.optional(),
-  humanHandling: z20.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z20.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z20.array(z20.enum([
+  humanHandling: z21.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z21.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z21.array(z21.enum([
     "inspect",
     "read_doc",
     "validate",
@@ -12800,58 +13369,58 @@ var canvasPolicy = z20.object({
   ])).optional(),
   limits: canvasLimits.optional()
 });
-var agentControlSettings = z20.object({
-  defaultHumanPolicy: z20.enum(["allow", "confirm", "human-only"]).optional(),
-  defaultReleasePolicy: z20.enum(["allow", "confirm", "human-only"]).optional(),
-  proposalDelaySec: z20.number().nonnegative().optional(),
-  autoWakeWatchesOnRestart: z20.boolean().optional(),
+var agentControlSettings = z21.object({
+  defaultHumanPolicy: z21.enum(["allow", "confirm", "human-only"]).optional(),
+  defaultReleasePolicy: z21.enum(["allow", "confirm", "human-only"]).optional(),
+  proposalDelaySec: z21.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z21.boolean().optional(),
   limits: canvasLimits.optional()
 });
-var customDataType = z20.templateLiteral([z20.string(), "/", z20.string()]).refine(
+var customDataType = z21.templateLiteral([z21.string(), "/", z21.string()]).refine(
   (value) => /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/.test(value),
   "\u65E0\u6548\u7684\u81EA\u5B9A\u4E49\u6570\u636E\u7C7B\u578B"
 );
-var valueDataType = z20.union([z20.enum(["text", "list", "record", "signal", "file"]), customDataType]);
-var resolvedPortSchema = z20.object({
-  id: z20.string().min(1),
-  role: z20.enum(["continuation", "reference", "event"]),
-  direction: z20.enum(["in", "out"]),
-  dataType: z20.union([valueDataType, z20.literal("any")]),
-  purpose: z20.enum(["tool", "check"]).optional(),
-  typeGroup: z20.templateLiteral(["$", z20.string().min(1)]).optional(),
-  allowedTypes: z20.array(valueDataType).optional(),
-  labelKey: z20.string().optional(),
-  label: z20.union([z20.string(), z20.object({ zh: z20.string(), en: z20.string() }).catchall(z20.string())]).optional(),
-  fixed: z20.literal("error").optional()
+var valueDataType = z21.union([z21.enum(["text", "list", "record", "signal", "file"]), customDataType]);
+var resolvedPortSchema = z21.object({
+  id: z21.string().min(1),
+  role: z21.enum(["continuation", "reference", "event"]),
+  direction: z21.enum(["in", "out"]),
+  dataType: z21.union([valueDataType, z21.literal("any")]),
+  purpose: z21.enum(["tool", "check"]).optional(),
+  typeGroup: z21.templateLiteral(["$", z21.string().min(1)]).optional(),
+  allowedTypes: z21.array(valueDataType).optional(),
+  labelKey: z21.string().optional(),
+  label: z21.union([z21.string(), z21.object({ zh: z21.string(), en: z21.string() }).catchall(z21.string())]).optional(),
+  fixed: z21.literal("error").optional()
 });
-var nodeTriggerPolicySchema = z20.object({
-  enabled: z20.boolean(),
-  intervalSec: z20.number().int().min(5).max(86400).optional(),
-  cooldownSec: z20.number().nonnegative().optional(),
-  dailyLimit: z20.number().int().positive().optional(),
-  busy: z20.enum(["queue", "skip", "interrupt"]).optional()
+var nodeTriggerPolicySchema = z21.object({
+  enabled: z21.boolean(),
+  intervalSec: z21.number().int().min(5).max(86400).optional(),
+  cooldownSec: z21.number().nonnegative().optional(),
+  dailyLimit: z21.number().int().positive().optional(),
+  busy: z21.enum(["queue", "skip", "interrupt"]).optional()
 });
-var node = z20.object({
-  canvasRole: z20.enum(["director", "operator"]).optional(),
-  trustTier: z20.enum(["observe", "collaborate", "autonomous"]).optional(),
+var node = z21.object({
+  canvasRole: z21.enum(["director", "operator"]).optional(),
+  trustTier: z21.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: canvasPolicy.optional(),
-  agentAuthored: z20.boolean().optional(),
-  agentAuthoredApproved: z20.string().optional(),
-  taint: z20.literal("untrusted").optional(),
-  authoredByDirectorNodeId: z20.string().optional(),
-  directorRevision: z20.number().int().nonnegative().optional(),
-  breakpoint: z20.boolean().optional(),
+  agentAuthored: z21.boolean().optional(),
+  agentAuthoredApproved: z21.string().optional(),
+  taint: z21.literal("untrusted").optional(),
+  authoredByDirectorNodeId: z21.string().optional(),
+  directorRevision: z21.number().int().nonnegative().optional(),
+  breakpoint: z21.boolean().optional(),
   budget: budget.optional(),
-  laneBindings: z20.object({
-    provider: z20.string().optional(),
-    model: z20.string().optional(),
-    persona: z20.string().optional(),
-    cwd: z20.string().optional()
+  laneBindings: z21.object({
+    provider: z21.string().optional(),
+    model: z21.string().optional(),
+    persona: z21.string().optional(),
+    cwd: z21.string().optional()
   }).optional(),
-  lanePersona: z20.string().optional(),
-  canvasToolsOnly: z20.boolean().optional(),
-  id: z20.string(),
-  kind: z20.enum([
+  lanePersona: z21.string().optional(),
+  canvasToolsOnly: z21.boolean().optional(),
+  id: z21.string(),
+  kind: z21.enum([
     "agent",
     "note",
     "file",
@@ -12865,114 +13434,114 @@ var node = z20.object({
     "role",
     "flow"
   ]),
-  flowType: z20.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
-  config: z20.record(z20.string(), z20.json()).optional(),
-  configVersion: z20.number().int().nonnegative().optional(),
-  resolvedPorts: z20.array(resolvedPortSchema).optional(),
+  flowType: z21.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
+  config: z21.record(z21.string(), z21.json()).optional(),
+  configVersion: z21.number().int().nonnegative().optional(),
+  resolvedPorts: z21.array(resolvedPortSchema).optional(),
   trigger: nodeTriggerPolicySchema.optional(),
-  identityMode: z20.enum(["append", "persona", "exclusive"]).optional(),
-  maxCheckRounds: z20.number().int().min(1).max(5).optional(),
-  title: z20.string(),
-  x: z20.number().finite(),
-  y: z20.number().finite(),
-  width: z20.number().positive(),
-  height: z20.number().positive(),
-  expanded: z20.boolean(),
-  parentId: z20.string().optional(),
+  identityMode: z21.enum(["append", "persona", "exclusive"]).optional(),
+  maxCheckRounds: z21.number().int().min(1).max(5).optional(),
+  title: z21.string(),
+  x: z21.number().finite(),
+  y: z21.number().finite(),
+  width: z21.number().positive(),
+  height: z21.number().positive(),
+  expanded: z21.boolean(),
+  parentId: z21.string().optional(),
   fanout: fanoutPairIds.optional(),
   masterOf: assetId.optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
-  itemTitle: z20.string().optional(),
+  itemTitle: z21.string().optional(),
   masterNodeId: assetId.optional(),
-  laneIndex: z20.number().int().nonnegative().optional(),
-  overridden: z20.boolean().optional(),
-  removed: z20.boolean().optional(),
+  laneIndex: z21.number().int().nonnegative().optional(),
+  overridden: z21.boolean().optional(),
+  removed: z21.boolean().optional(),
   generatedRevision: generationRevision,
-  sessionId: z20.string().optional(),
-  workspaceId: z20.string().optional(),
-  cwd: z20.string().optional(),
-  branch: z20.string().optional(),
-  worktreePath: z20.string().optional(),
-  agentPreset: z20.string().optional(),
+  sessionId: z21.string().optional(),
+  workspaceId: z21.string().optional(),
+  cwd: z21.string().optional(),
+  branch: z21.string().optional(),
+  worktreePath: z21.string().optional(),
+  agentPreset: z21.string().optional(),
   teamRef: teamReferenceSchema.optional(),
-  teamConfig: z20.object({
-    persona: z20.string(),
-    norms: z20.string(),
+  teamConfig: z21.object({
+    persona: z21.string(),
+    norms: z21.string(),
     model: teamModelSchema.optional()
   }).optional(),
-  teamLayout: z20.enum(["row", "orbit", "tree"]).optional(),
+  teamLayout: z21.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z20.number().int().positive().max(8).optional(),
-  staffOf: z20.string().optional(),
-  slotId: z20.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
-  planMode: z20.boolean().optional(),
-  customTitle: z20.boolean().optional(),
-  subAgentsExpanded: z20.boolean().optional(),
-  task: z20.string(),
-  draft: z20.string(),
-  continuationPrompt: z20.string().optional(),
-  continuationCollapsed: z20.boolean().optional(),
-  nativeTrigger: z20.enum(["inherit", "enabled", "disabled"]),
-  participation: z20.enum(["global", "manual", "paused", "bypassed"]),
-  text: z20.string(),
-  sourceNodeId: z20.string().optional(),
-  sourceSeq: z20.number().optional(),
-  fixed: z20.boolean(),
-  collapsed: z20.boolean(),
-  lastSubmittedTask: z20.string().optional(),
-  tab: z20.enum(["task", "conversation", "execution", "crew"]).optional(),
-  pinned: z20.boolean().optional(),
-  roleLabel: z20.string().optional(),
-  rerun: z20.enum(["change", "update", "always"]).optional(),
-  color: z20.enum(["violet", "teal", "blue", "amber"]).optional(),
-  ports: z20.array(groupPort).optional(),
-  templateId: z20.string().optional(),
-  templateRevision: z20.number().int().positive().optional(),
-  templateSlotId: z20.string().optional(),
-  titleKey: z20.string().optional(),
+  maxInstances: z21.number().int().positive().max(8).optional(),
+  staffOf: z21.string().optional(),
+  slotId: z21.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
+  planMode: z21.boolean().optional(),
+  customTitle: z21.boolean().optional(),
+  subAgentsExpanded: z21.boolean().optional(),
+  task: z21.string(),
+  draft: z21.string(),
+  continuationPrompt: z21.string().optional(),
+  continuationCollapsed: z21.boolean().optional(),
+  nativeTrigger: z21.enum(["inherit", "enabled", "disabled"]),
+  participation: z21.enum(["global", "manual", "paused", "bypassed"]),
+  text: z21.string(),
+  sourceNodeId: z21.string().optional(),
+  sourceSeq: z21.number().optional(),
+  fixed: z21.boolean(),
+  collapsed: z21.boolean(),
+  lastSubmittedTask: z21.string().optional(),
+  tab: z21.enum(["task", "conversation", "execution", "crew"]).optional(),
+  pinned: z21.boolean().optional(),
+  roleLabel: z21.string().optional(),
+  rerun: z21.enum(["change", "update", "always"]).optional(),
+  color: z21.enum(["violet", "teal", "blue", "amber"]).optional(),
+  ports: z21.array(groupPort).optional(),
+  templateId: z21.string().optional(),
+  templateRevision: z21.number().int().positive().optional(),
+  templateSlotId: z21.string().optional(),
+  titleKey: z21.string().optional(),
   window: windowState.nullable().optional(),
-  columns: z20.array(boardColumn2).optional(),
+  columns: z21.array(boardColumn2).optional(),
   boardSettings: boardSettings.optional(),
-  items: z20.array(z20.string()).optional(),
-  selectedItems: z20.array(z20.string()).optional(),
-  nudge: z20.object({
-    by: z20.string(),
-    origX: z20.number().finite().optional(),
-    origY: z20.number().finite().optional(),
-    origW: z20.number().positive().optional(),
-    origH: z20.number().positive().optional()
+  items: z21.array(z21.string()).optional(),
+  selectedItems: z21.array(z21.string()).optional(),
+  nudge: z21.object({
+    by: z21.string(),
+    origX: z21.number().finite().optional(),
+    origY: z21.number().finite().optional(),
+    origW: z21.number().positive().optional(),
+    origH: z21.number().positive().optional()
   }).optional(),
-  gitTab: z20.enum(["changes", "history", "branches"]).optional(),
-  gitCommitOid: z20.string().optional(),
-  changesSessionId: z20.string().optional(),
-  changesSeq: z20.number().optional(),
-  changesTurn: z20.number().optional(),
-  terminalSessionId: z20.string().optional(),
-  terminalId: z20.string().optional()
+  gitTab: z21.enum(["changes", "history", "branches"]).optional(),
+  gitCommitOid: z21.string().optional(),
+  changesSessionId: z21.string().optional(),
+  changesSeq: z21.number().optional(),
+  changesTurn: z21.number().optional(),
+  terminalSessionId: z21.string().optional(),
+  terminalId: z21.string().optional()
 });
-var waypoint = z20.object({
-  x: z20.number().finite(),
-  y: z20.number().finite()
+var waypoint = z21.object({
+  x: z21.number().finite(),
+  y: z21.number().finite()
 });
-var spill = z20.object({
-  locator: z20.string().min(1),
-  preview: z20.string(),
-  bytes: z20.number().int().nonnegative()
+var spill = z21.object({
+  locator: z21.string().min(1),
+  preview: z21.string(),
+  bytes: z21.number().int().nonnegative()
 });
-var contentItem = z20.object({
-  taint: z20.literal("untrusted").optional(),
-  key: z20.string().min(1),
-  value: z20.json().optional(),
+var contentItem = z21.object({
+  taint: z21.literal("untrusted").optional(),
+  key: z21.string().min(1),
+  value: z21.json().optional(),
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
-var flowContentSchema = z20.object({
-  taint: z20.literal("untrusted").optional(),
+var flowContentSchema = z21.object({
+  taint: z21.literal("untrusted").optional(),
   dataType: valueDataType,
-  value: z20.json().optional(),
-  items: z20.array(contentItem).optional(),
-  originalCount: z20.number().int().nonnegative().optional(),
+  value: z21.json().optional(),
+  items: z21.array(contentItem).optional(),
+  originalCount: z21.number().int().nonnegative().optional(),
   spill: spill.optional()
 }).superRefine((content, ctx) => {
   if (content.dataType === "list") {
@@ -12990,252 +13559,253 @@ var flowContentSchema = z20.object({
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
-var edge = z20.object({
-  loadoutSentVersions: z20.record(z20.string(), z20.string()).optional(),
-  id: z20.string(),
-  source: z20.string(),
-  target: z20.string(),
-  slot: z20.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z20.number().finite().optional(),
-  slotLabel: z20.string().optional(),
-  slotPin: z20.enum(["live", "turn"]).optional(),
+var edge = z21.object({
+  loadoutSentVersions: z21.record(z21.string(), z21.string()).optional(),
+  id: z21.string(),
+  source: z21.string(),
+  target: z21.string(),
+  slot: z21.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z21.number().finite().optional(),
+  slotLabel: z21.string().optional(),
+  slotPin: z21.enum(["live", "turn"]).optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
-  sourcePort: z20.string().optional(),
-  targetPort: z20.string().optional(),
-  emitMode: z20.enum(["stream", "end"]).optional(),
-  permission: z20.enum(["read", "advance", "edit"]).optional(),
-  ask: z20.boolean().optional(),
-  delivery: z20.object({ mode: z20.enum(["lines", "paragraph", "list"]), columnId: z20.string().optional() }).optional(),
-  logic: z20.object({
-    negate: z20.boolean().optional(),
-    fromRound: z20.number().int().nonnegative().optional(),
-    maxTimes: z20.number().int().nonnegative().optional(),
-    delayMs: z20.number().int().nonnegative().optional()
+  sourcePort: z21.string().optional(),
+  targetPort: z21.string().optional(),
+  emitMode: z21.enum(["stream", "end"]).optional(),
+  permission: z21.enum(["read", "advance", "edit"]).optional(),
+  ask: z21.boolean().optional(),
+  delivery: z21.object({ mode: z21.enum(["lines", "paragraph", "list"]), columnId: z21.string().optional() }).optional(),
+  logic: z21.object({
+    negate: z21.boolean().optional(),
+    fromRound: z21.number().int().nonnegative().optional(),
+    maxTimes: z21.number().int().nonnegative().optional(),
+    delayMs: z21.number().int().nonnegative().optional()
   }).optional(),
-  kind: z20.enum(["reference", "continuation", "event"]),
-  event: z20.object({
-    mode: z20.enum(["end", "change", "continuous"]),
-    kinds: z20.array(z20.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-    reasons: z20.array(z20.string()).optional(),
-    cooldownMs: z20.number().int().nonnegative().optional(),
-    maxTimes: z20.number().int().positive().optional(),
-    full: z20.boolean().optional()
+  kind: z21.enum(["reference", "continuation", "event"]),
+  event: z21.object({
+    mode: z21.enum(["end", "change", "continuous"]),
+    kinds: z21.array(z21.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+    reasons: z21.array(z21.string()).optional(),
+    cooldownMs: z21.number().int().nonnegative().optional(),
+    maxTimes: z21.number().int().positive().optional(),
+    full: z21.boolean().optional()
   }).optional(),
-  mode: z20.enum(["conclusion", "session", "fork"]),
-  trigger: z20.enum(["off", "auto", "confirm"]),
-  maxRounds: z20.number().int().positive(),
-  always: z20.boolean(),
-  sentVersion: z20.string().optional(),
-  currentVersion: z20.string().optional(),
-  sourceItemKey: z20.string().optional(),
-  snapshotTitle: z20.string().optional(),
-  snapshotText: z20.string().optional(),
+  mode: z21.enum(["conclusion", "session", "fork"]),
+  trigger: z21.enum(["off", "auto", "confirm"]),
+  maxRounds: z21.number().int().positive(),
+  always: z21.boolean(),
+  sentVersion: z21.string().optional(),
+  currentVersion: z21.string().optional(),
+  sourceItemKey: z21.string().optional(),
+  snapshotTitle: z21.string().optional(),
+  snapshotText: z21.string().optional(),
   snapshotContent: flowContentSchema.optional(),
-  originMode: z20.enum(["conclusion", "session", "fork"]).optional(),
-  waypoints: z20.array(waypoint).optional(),
-  placedCapsules: z20.array(z20.string()).optional(),
-  agentReleasePolicy: z20.object({
-    mode: z20.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z20.array(z20.string()).optional()
+  originMode: z21.enum(["conclusion", "session", "fork"]).optional(),
+  waypoints: z21.array(waypoint).optional(),
+  placedCapsules: z21.array(z21.string()).optional(),
+  agentReleasePolicy: z21.object({
+    mode: z21.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z21.array(z21.string()).optional()
   }).optional(),
-  authoredByDirectorNodeId: z20.string().optional(),
-  directorRevision: z20.number().int().nonnegative().optional()
+  authoredByDirectorNodeId: z21.string().optional(),
+  directorRevision: z21.number().int().nonnegative().optional()
 });
-var messageEndpoint2 = z20.object({ nodeId: z20.string().min(1), portId: z20.literal("message") });
-var messageDelivery2 = z20.object({ whenBusy: z20.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z20.enum(["hold", "wake"]).default("hold") });
-var messageLinkSchema = z20.object({
-  id: z20.string().min(1),
+var messageEndpoint2 = z21.object({ nodeId: z21.string().min(1), portId: z21.literal("message") });
+var messageDelivery2 = z21.object({ whenBusy: z21.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z21.enum(["hold", "wake"]).default("hold") });
+var messageLinkSchema = z21.object({
+  id: z21.string().min(1),
   a: messageEndpoint2,
   b: messageEndpoint2,
-  direction: z20.enum(["both", "a-to-b", "b-to-a"]).default("both"),
-  enabled: z20.boolean().default(false),
-  delivery: z20.object({ a: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }), b: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }) }).default({ a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } }),
-  limits: z20.object({ maxHops: z20.number().int().positive().default(8), perMinute: z20.number().int().positive().default(20) }).default({ maxHops: 8, perMinute: 20 }),
-  title: z20.string().optional(),
-  waypoints: z20.array(z20.object({ x: z20.number().finite(), y: z20.number().finite() })).optional(),
-  authoredByDirectorNodeId: z20.string().optional(),
-  directorRevision: z20.number().int().nonnegative().optional()
+  direction: z21.enum(["both", "a-to-b", "b-to-a"]).default("both"),
+  enabled: z21.boolean().default(false),
+  delivery: z21.object({ a: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }), b: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }) }).default({ a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } }),
+  limits: z21.object({ maxHops: z21.number().int().positive().default(8), perMinute: z21.number().int().positive().default(20) }).default({ maxHops: 8, perMinute: 20 }),
+  title: z21.string().optional(),
+  waypoints: z21.array(z21.object({ x: z21.number().finite(), y: z21.number().finite() })).optional(),
+  authoredByDirectorNodeId: z21.string().optional(),
+  directorRevision: z21.number().int().nonnegative().optional()
 });
-var workflowTemplateSchema = z20.object({
-  id: z20.string(),
+var workflowTemplateSchema = z21.object({
+  id: z21.string(),
   fanout: fanoutPairIds.optional(),
-  title: z20.string(),
-  description: z20.string(),
-  revision: z20.number().int().positive(),
-  builtin: z20.boolean().optional(),
-  color: z20.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z20.number().positive(),
-  h: z20.number().positive(),
-  nodes: z20.array(node),
-  edges: z20.array(edge),
-  messageLinks: z20.array(messageLinkSchema).optional(),
-  ports: z20.array(groupPort)
+  title: z21.string(),
+  description: z21.string(),
+  revision: z21.number().int().positive(),
+  builtin: z21.boolean().optional(),
+  color: z21.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z21.number().positive(),
+  h: z21.number().positive(),
+  nodes: z21.array(node),
+  edges: z21.array(edge),
+  messageLinks: z21.array(messageLinkSchema).optional(),
+  ports: z21.array(groupPort)
 });
-var canvasSnapshotSchema = z20.object({
-  id: z20.string(),
-  title: z20.string(),
-  createdAt: z20.number(),
-  nodes: z20.array(node),
-  edges: z20.array(edge),
-  messageLinks: z20.array(messageLinkSchema).optional(),
-  viewport: z20.object({
-    x: z20.number(),
-    y: z20.number(),
-    zoom: z20.number().positive()
+var canvasSnapshotSchema = z21.object({
+  id: z21.string(),
+  title: z21.string(),
+  createdAt: z21.number(),
+  nodes: z21.array(node),
+  edges: z21.array(edge),
+  messageLinks: z21.array(messageLinkSchema).optional(),
+  viewport: z21.object({
+    x: z21.number(),
+    y: z21.number(),
+    zoom: z21.number().positive()
   }),
-  summary: z20.object({
-    drafts: z20.number(),
-    stopping: z20.number(),
-    awaiting: z20.number(),
-    queued: z20.number(),
-    recentOutputs: z20.array(
-      z20.object({
-        title: z20.string(),
-        snippet: z20.string()
+  summary: z21.object({
+    drafts: z21.number(),
+    stopping: z21.number(),
+    awaiting: z21.number(),
+    queued: z21.number(),
+    recentOutputs: z21.array(
+      z21.object({
+        title: z21.string(),
+        snippet: z21.string()
       })
     )
   }).optional()
 });
-var documentSchema = z20.object({
-  containerRevision: z20.number().int().nonnegative().optional(),
-  version: z20.literal(1),
-  docRevision: z20.number().int().nonnegative().optional(),
-  directorRevision: z20.number().int().nonnegative().optional(),
+var documentSchema = z21.object({
+  containerRevision: z21.number().int().nonnegative().optional(),
+  version: z21.literal(1),
+  docRevision: z21.number().int().nonnegative().optional(),
+  directorRevision: z21.number().int().nonnegative().optional(),
   generationRevision,
-  id: z20.literal("main"),
-  title: z20.string(),
-  nodes: z20.array(node),
-  edges: z20.array(edge),
-  messageLinks: z20.array(messageLinkSchema).optional(),
-  viewport: z20.object({
-    x: z20.number(),
-    y: z20.number(),
-    zoom: z20.number().positive()
+  id: z21.literal("main"),
+  title: z21.string(),
+  nodes: z21.array(node),
+  edges: z21.array(edge),
+  messageLinks: z21.array(messageLinkSchema).optional(),
+  viewport: z21.object({
+    x: z21.number(),
+    y: z21.number(),
+    zoom: z21.number().positive()
   }),
-  settings: z20.object({
-    nativeChatTriggers: z20.boolean(),
-    reducedMotion: z20.boolean(),
-    automaticTriggers: z20.boolean().optional(),
-    strictWebToolTaint: z20.boolean().optional(),
-    messagesPaused: z20.boolean().optional(),
+  settings: z21.object({
+    nativeChatTriggers: z21.boolean(),
+    reducedMotion: z21.boolean(),
+    automaticTriggers: z21.boolean().optional(),
+    strictWebToolTaint: z21.boolean().optional(),
+    messagesPaused: z21.boolean().optional(),
     budget: budget.optional(),
-    triggerGuards: z20.object({
-      cooldownSec: z20.number().nonnegative().optional(),
-      dailyLimit: z20.number().int().positive().optional(),
-      busy: z20.enum(["skip", "queue", "interrupt"]).optional()
+    triggerGuards: z21.object({
+      cooldownSec: z21.number().nonnegative().optional(),
+      dailyLimit: z21.number().int().positive().optional(),
+      busy: z21.enum(["skip", "queue", "interrupt"]).optional()
     }).optional(),
-    listLimit: z20.number().int().positive().optional(),
+    listLimit: z21.number().int().positive().optional(),
     agentControl: agentControlSettings.optional()
   }),
-  prefs: z20.object({
-    theme: z20.enum(["dark", "light", "auto"]).optional(),
-    wheel: z20.enum(["zoom", "pan"]).optional(),
-    wireRouting: z20.enum(["avoid", "overlap"]).optional(),
-    snap: z20.boolean().optional(),
-    filter: z20.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-    hiddenWorkspaces: z20.array(z20.string()).optional(),
-    showBranches: z20.boolean().optional(),
-    showWorktrees: z20.boolean().optional()
+  prefs: z21.object({
+    theme: z21.enum(["dark", "light", "auto"]).optional(),
+    wheel: z21.enum(["zoom", "pan"]).optional(),
+    wireRouting: z21.enum(["avoid", "overlap"]).optional(),
+    snap: z21.boolean().optional(),
+    filter: z21.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+    hiddenWorkspaces: z21.array(z21.string()).optional(),
+    showBranches: z21.boolean().optional(),
+    showWorktrees: z21.boolean().optional()
   }).optional(),
-  templates: z20.array(workflowTemplateSchema).optional(),
-  snapshots: z20.array(canvasSnapshotSchema).optional()
+  templates: z21.array(workflowTemplateSchema).optional(),
+  snapshots: z21.array(canvasSnapshotSchema).optional()
 });
-var directorElementStatus = z20.enum(["applied", "reverted", "superseded", "user_modified"]);
-var directorBatchSummary = z20.object({
-  id: z20.string(),
-  at: z20.number(),
-  actorNodeId: z20.string(),
-  actorSessionId: z20.string(),
-  runId: z20.string().optional(),
-  stepId: z20.string().optional(),
-  kind: z20.enum(["apply", "revert"]),
-  revertOf: z20.string().optional(),
-  turnKey: z20.string(),
-  baseDocRevision: z20.number().int().nonnegative(),
-  resultDirectorRevision: z20.number().int().nonnegative(),
-  summary: z20.string(),
-  reason: z20.string().optional(),
-  opsCount: z20.number().int().nonnegative(),
-  createdNodeIds: z20.array(z20.string()),
-  updatedNodeIds: z20.array(z20.string()),
-  deletedNodeIds: z20.array(z20.string()),
-  createdEdgeIds: z20.array(z20.string()),
-  updatedEdgeIds: z20.array(z20.string()),
-  deletedEdgeIds: z20.array(z20.string()),
-  createdMessageLinkIds: z20.array(z20.string()).optional(),
-  updatedMessageLinkIds: z20.array(z20.string()).optional(),
-  deletedMessageLinkIds: z20.array(z20.string()).optional(),
-  elementStatuses: z20.record(z20.string(), directorElementStatus),
-  revertedAt: z20.number().optional(),
-  revertedBy: z20.string().optional()
+var directorElementStatus = z21.enum(["applied", "reverted", "superseded", "user_modified"]);
+var directorBatchSummary = z21.object({
+  id: z21.string(),
+  at: z21.number(),
+  actorNodeId: z21.string(),
+  actorSessionId: z21.string(),
+  runId: z21.string().optional(),
+  stepId: z21.string().optional(),
+  kind: z21.enum(["apply", "revert"]),
+  revertOf: z21.string().optional(),
+  turnKey: z21.string(),
+  baseDocRevision: z21.number().int().nonnegative(),
+  resultDirectorRevision: z21.number().int().nonnegative(),
+  summary: z21.string(),
+  reason: z21.string().optional(),
+  opsCount: z21.number().int().nonnegative(),
+  createdNodeIds: z21.array(z21.string()),
+  updatedNodeIds: z21.array(z21.string()),
+  deletedNodeIds: z21.array(z21.string()),
+  createdEdgeIds: z21.array(z21.string()),
+  updatedEdgeIds: z21.array(z21.string()),
+  deletedEdgeIds: z21.array(z21.string()),
+  createdMessageLinkIds: z21.array(z21.string()).optional(),
+  updatedMessageLinkIds: z21.array(z21.string()).optional(),
+  deletedMessageLinkIds: z21.array(z21.string()).optional(),
+  elementStatuses: z21.record(z21.string(), directorElementStatus),
+  revertedAt: z21.number().optional(),
+  revertedBy: z21.string().optional()
 });
 var directorBatchSchema = directorBatchSummary.extend({
-  beforeNodes: z20.array(node),
-  beforeEdges: z20.array(edge),
-  afterNodes: z20.array(node),
-  afterEdges: z20.array(edge),
-  beforeMessageLinks: z20.array(messageLinkSchema).optional(),
-  afterMessageLinks: z20.array(messageLinkSchema).optional()
+  beforeNodes: z21.array(node),
+  beforeEdges: z21.array(edge),
+  afterNodes: z21.array(node),
+  afterEdges: z21.array(edge),
+  beforeMessageLinks: z21.array(messageLinkSchema).optional(),
+  afterMessageLinks: z21.array(messageLinkSchema).optional()
 });
-var controlAuditSchema = z20.object({
-  id: z20.string(),
-  at: z20.number(),
-  actorNodeId: z20.string(),
-  actorSessionId: z20.string(),
-  actorRole: z20.enum(["director", "operator"]),
-  runId: z20.string().optional(),
-  stepId: z20.string().optional(),
-  turn: z20.number().int().nonnegative().optional(),
-  tool: z20.string(),
-  targetIds: z20.array(z20.string()),
-  summary: z20.string(),
-  approved: z20.boolean().optional(),
-  ok: z20.boolean(),
-  error: z20.string().optional()
+var controlAuditSchema = z21.object({
+  id: z21.string(),
+  at: z21.number(),
+  actorNodeId: z21.string(),
+  actorSessionId: z21.string(),
+  actorRole: z21.enum(["director", "operator"]),
+  runId: z21.string().optional(),
+  stepId: z21.string().optional(),
+  turn: z21.number().int().nonnegative().optional(),
+  tool: z21.string(),
+  targetIds: z21.array(z21.string()),
+  summary: z21.string(),
+  approved: z21.boolean().optional(),
+  ok: z21.boolean(),
+  error: z21.string().optional()
 });
-var watchRecordSchema = z20.object({
-  id: z20.string(),
-  watcherRunId: z20.string(),
-  watcherStepId: z20.string(),
-  watcherNodeId: z20.string(),
-  watcherSessionId: z20.string(),
-  targetRunIds: z20.array(z20.string()),
-  mode: z20.enum(["any", "all"]),
-  terminalEvents: z20.array(z20.string()),
-  edgeEvents: z20.array(z20.enum(["human_waiting", "security_waiting", "paused"])),
-  cursors: z20.record(z20.string(), z20.object({
-    stateSeq: z20.number().int().nonnegative(),
-    seenPendingKeys: z20.array(z20.string())
+var watchRecordSchema = z21.object({
+  id: z21.string(),
+  watcherRunId: z21.string(),
+  watcherStepId: z21.string(),
+  watcherNodeId: z21.string(),
+  watcherSessionId: z21.string(),
+  targetRunIds: z21.array(z21.string()),
+  mode: z21.enum(["any", "all"]),
+  terminalEvents: z21.array(z21.string()),
+  edgeEvents: z21.array(z21.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z21.record(z21.string(), z21.object({
+    stateSeq: z21.number().int().nonnegative(),
+    seenPendingKeys: z21.array(z21.string())
   })),
-  state: z20.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
-  createdAt: z20.number(),
-  deadlineAt: z20.number(),
-  triggeredAt: z20.number().optional(),
-  triggerPayload: z20.string().optional(),
-  deliveryAttempt: z20.number().int().nonnegative(),
-  wakeupRequestId: z20.string().optional(),
-  idempotencyScopeKey: z20.string().optional()
+  state: z21.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z21.number(),
+  deadlineAt: z21.number(),
+  triggeredAt: z21.number().optional(),
+  triggerPayload: z21.string().optional(),
+  deliveryAttempt: z21.number().int().nonnegative(),
+  wakeupRequestId: z21.string().optional(),
+  idempotencyScopeKey: z21.string().optional()
 });
-var containerEntrySchema = z20.discriminatedUnion("kind", [
-  z20.object({ kind: z20.literal("board"), columnId: z20.string(), beforeId: z20.string().optional(), card: boardCard, taint: z20.literal("untrusted").optional() }),
-  z20.object({ kind: z20.literal("note"), text: z20.string(), taint: z20.literal("untrusted").optional() }),
-  z20.object({ kind: z20.literal("file"), text: z20.string(), path: z20.string(), cwd: z20.string(), taint: z20.literal("untrusted").optional() })
+var containerEntrySchema = z21.discriminatedUnion("kind", [
+  z21.object({ kind: z21.literal("board"), columnId: z21.string(), beforeId: z21.string().optional(), card: boardCard, taint: z21.literal("untrusted").optional() }),
+  z21.object({ kind: z21.literal("note"), text: z21.string(), taint: z21.literal("untrusted").optional() }),
+  z21.object({ kind: z21.literal("file"), text: z21.string(), path: z21.string(), cwd: z21.string(), taint: z21.literal("untrusted").optional() })
 ]).nullable();
 var flowspaceDomain = defineDomain({
   name: "flowspace",
   version: 1,
   tables: {
+    connection_accounts: domainTable(connectionAccountSchema),
     canvas_session_family: domainTable(sessionFamilySchema),
     tainted_sessions: domainTable(taintedSessionSchema),
     family_message_owners: domainTable(familyMessageOwnersSchema),
     trusted_packs: domainTable(trustedPackSchema),
-    pack_states: domainTable(z20.json()),
+    pack_states: domainTable(z21.json()),
     documents: domainTable(documentSchema),
     runs: domainTable(
-      z20.custom(
+      z21.custom(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v
       ).transform((run) => {
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
@@ -13248,40 +13818,40 @@ var flowspaceDomain = defineDomain({
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
     variables: domainTable(variableRecordSchema),
-    play_counters: domainTable(z20.object({ next: z20.number().int().nonnegative(), lastStep: z20.string(), index: z20.number().int().nonnegative() })),
-    arena_results: domainTable(z20.object({ id: z20.string(), runId: z20.string(), tag: z20.string(), model: teamModelSchema, won: z20.boolean() })),
-    triggers: domainTable(z20.object({
-      id: z20.string(),
-      nextAt: z20.number().optional(),
-      lastAt: z20.number().optional(),
-      hits: z20.number(),
-      missed: z20.number(),
-      day: z20.string().optional(),
-      configKey: z20.string().optional(),
-      queued: z20.array(z20.custom()).optional(),
-      observed: z20.record(z20.string(), z20.string()).optional()
+    play_counters: domainTable(z21.object({ next: z21.number().int().nonnegative(), lastStep: z21.string(), index: z21.number().int().nonnegative() })),
+    arena_results: domainTable(z21.object({ id: z21.string(), runId: z21.string(), tag: z21.string(), model: teamModelSchema, won: z21.boolean() })),
+    triggers: domainTable(z21.object({
+      id: z21.string(),
+      nextAt: z21.number().optional(),
+      lastAt: z21.number().optional(),
+      hits: z21.number(),
+      missed: z21.number(),
+      day: z21.string().optional(),
+      configKey: z21.string().optional(),
+      queued: z21.array(z21.custom()).optional(),
+      observed: z21.record(z21.string(), z21.string()).optional()
     })),
     content_spills: domainTable(spill.extend({
-      encoding: z20.enum(["text", "json"]),
-      retrievalHint: z20.string()
+      encoding: z21.enum(["text", "json"]),
+      retrievalHint: z21.string()
     })),
-    container_changes: domainTable(z20.object({
-      id: z20.string(),
-      nodeId: z20.string(),
-      itemId: z20.string().optional(),
-      edgeId: z20.string().optional(),
-      sessionId: z20.string().optional(),
-      runId: z20.string().optional(),
-      stepId: z20.string().optional(),
-      by: z20.string(),
-      at: z20.number(),
-      revision: z20.number().int().positive(),
+    container_changes: domainTable(z21.object({
+      id: z21.string(),
+      nodeId: z21.string(),
+      itemId: z21.string().optional(),
+      edgeId: z21.string().optional(),
+      sessionId: z21.string().optional(),
+      runId: z21.string().optional(),
+      stepId: z21.string().optional(),
+      by: z21.string(),
+      at: z21.number(),
+      revision: z21.number().int().positive(),
       before: containerEntrySchema,
       after: containerEntrySchema,
-      beforeVersion: z20.string(),
-      afterVersion: z20.string(),
-      pending: z20.boolean().optional(),
-      revertedBy: z20.string().optional()
+      beforeVersion: z21.string(),
+      afterVersion: z21.string(),
+      pending: z21.boolean().optional(),
+      revertedBy: z21.string().optional()
     })),
     director_batches: domainTable(directorBatchSchema),
     control_audit: domainTable(controlAuditSchema),
@@ -13352,7 +13922,7 @@ function checkGraph(graph, options = {}) {
     const parsed2 = descriptor.configSchema.safeParse(config);
     if (!parsed2.success) {
       invalidNodes.add(n.id);
-      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z20.prettifyError(parsed2.error)}\uFF09` }, n);
+      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z21.prettifyError(parsed2.error)}\uFF09` }, n);
       continue;
     }
     try {
@@ -13435,7 +14005,7 @@ function assertGraphRunnable(graph, participantIds) {
 function checkDocument(doc, options = {}) {
   const diagnostics = checkGraph(doc, options);
   for (const template3 of doc.templates ?? []) checkGraph(template3, { ...options, previous: options.previous?.templates?.find((item) => item.id === template3.id) });
-  for (const snapshot3 of doc.snapshots ?? []) checkGraph(snapshot3, { ...options, previous: options.previous?.snapshots?.find((item) => item.id === snapshot3.id) });
+  for (const snapshot4 of doc.snapshots ?? []) checkGraph(snapshot4, { ...options, previous: options.previous?.snapshots?.find((item) => item.id === snapshot4.id) });
   const sessions = doc.nodes.flatMap((n) => n.sessionId ? [n.sessionId] : []);
   if (sessions.length !== new Set(sessions).size)
     throw new Error("\u4E00\u4E2A\u4F1A\u8BDD\u53EA\u80FD\u5BF9\u5E94\u4E00\u4E2A Agent \u8282\u70B9");
@@ -14191,7 +14761,7 @@ var DocumentService = class {
 };
 
 // packages/flowspace/src/host/directorService.ts
-import { z as z21 } from "zod";
+import { z as z22 } from "zod";
 
 // packages/flowspace/src/core/layout.ts
 var GAP = 48;
@@ -14330,9 +14900,9 @@ function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {})
   const right = beforeDoc.nodes.reduce((value, node2) => Math.max(value, node2.x + node2.width), 0) + GAP;
   origins.push({ x: right, y: original.y });
   origins.push({ x: right, y: 0 });
-  const tryOrigin = (origin) => {
-    const dx = origin.x - original.x;
-    const dy = origin.y - original.y;
+  const tryOrigin = (origin2) => {
+    const dx = origin2.x - original.x;
+    const dy = origin2.y - original.y;
     const candidate = { x: original.x + dx, y: original.y + dy, w: original.w, h: original.h };
     return candidateFree(candidate, occupied) ? { dx, dy } : void 0;
   };
@@ -14359,31 +14929,31 @@ function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {})
 }
 
 // packages/flowspace/src/host/directorService.ts
-var readArgs = z21.object({
-  section: z21.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
-  groupId: z21.string().optional(),
-  nodeIds: z21.array(z21.string()).optional(),
-  flowTypes: z21.array(z21.string()).optional()
+var readArgs = z22.object({
+  section: z22.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
+  groupId: z22.string().optional(),
+  nodeIds: z22.array(z22.string()).optional(),
+  flowTypes: z22.array(z22.string()).optional()
 });
-var validateArgs = z21.object({ ops: z21.array(z21.unknown()).optional() });
-var presentArgs = z21.object({
-  batchId: z21.string().optional(),
-  nodeIds: z21.array(z21.string()).optional(),
-  groupIds: z21.array(z21.string()).optional(),
-  title: z21.string().min(1),
-  summary: z21.string(),
-  usageHint: z21.string().optional(),
-  steps: z21.array(z21.object({ title: z21.string(), detail: z21.string(), nodeIds: z21.array(z21.string()) })).optional(),
-  canTryRun: z21.boolean().optional(),
-  expandGroups: z21.boolean().optional()
+var validateArgs = z22.object({ ops: z22.array(z22.unknown()).optional() });
+var presentArgs = z22.object({
+  batchId: z22.string().optional(),
+  nodeIds: z22.array(z22.string()).optional(),
+  groupIds: z22.array(z22.string()).optional(),
+  title: z22.string().min(1),
+  summary: z22.string(),
+  usageHint: z22.string().optional(),
+  steps: z22.array(z22.object({ title: z22.string(), detail: z22.string(), nodeIds: z22.array(z22.string()) })).optional(),
+  canTryRun: z22.boolean().optional(),
+  expandGroups: z22.boolean().optional()
 });
-var applyArgs = z21.object({
-  expectedRevision: z21.number().int().nonnegative(),
-  summary: z21.string().min(1),
-  reason: z21.string().optional(),
-  turnKey: z21.string().optional(),
-  layout: z21.object({ mode: z21.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z21.string().optional(), anchorNodeIds: z21.array(z21.string()).optional() }).optional(),
-  ops: z21.array(z21.unknown()).max(60)
+var applyArgs = z22.object({
+  expectedRevision: z22.number().int().nonnegative(),
+  summary: z22.string().min(1),
+  reason: z22.string().optional(),
+  turnKey: z22.string().optional(),
+  layout: z22.object({ mode: z22.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z22.string().optional(), anchorNodeIds: z22.array(z22.string()).optional() }).optional(),
+  ops: z22.array(z22.unknown()).max(60)
 });
 var controlToolParameters = {
   type: "object",
@@ -14397,7 +14967,7 @@ var controlToolParameters = {
 };
 function jsonSchema(schema5) {
   try {
-    return z21.toJSONSchema(schema5);
+    return z22.toJSONSchema(schema5);
   } catch {
     return void 0;
   }
@@ -15202,7 +15772,7 @@ import { statSync } from "node:fs";
 import { isAbsolute, relative, resolve as resolve2 } from "node:path";
 
 // packages/flowspace/src/host/content.ts
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 var MAX_INLINE_CONTEXT_BYTES = 64 * 1024;
 var ContentSpills = class {
   constructor(ctx, records) {
@@ -15215,7 +15785,7 @@ var ContentSpills = class {
     const raw = typeof value === "string" ? value : JSON.stringify(value);
     if (Buffer.byteLength(raw, "utf8") <= threshold) return void 0;
     const encoding = typeof value === "string" ? "text" : "json";
-    const key = createHash4("sha256").update(JSON.stringify([owner, encoding])).update(raw).digest("hex");
+    const key = createHash5("sha256").update(JSON.stringify([owner, encoding])).update(raw).digest("hex");
     let record = this.records.get(key);
     if (!record) {
       const backend = getSpillStore(this.ctx);
@@ -15259,7 +15829,7 @@ var ContentSpills = class {
     const value = await this.read(ref);
     return typeof value === "string" ? value : JSON.stringify(value);
   }
-  async freeze(source, limit2, ownerSessionId) {
+  async freeze(source, limit2, ownerSessionId, threshold = MAX_INLINE_CONTEXT_BYTES) {
     const owner = ownerSessionId ?? source.sourceSessionId ?? `flowspace:${source.sourceNodeId}`;
     let content = source.content;
     let text = source.text;
@@ -15273,20 +15843,20 @@ var ContentSpills = class {
       const items = [];
       for (const item of content.items) {
         if (item.spill) this.saved(item.spill);
-        const spill2 = item.value === void 0 ? void 0 : await this.store(item.value, source, owner);
+        const spill2 = item.value === void 0 ? void 0 : await this.store(item.value, source, owner, threshold);
         items.push(spill2 ? { key: item.key, spill: spill2, ...item.taint ? { taint: item.taint } : {} } : item);
       }
       content = { ...content, items };
     } else if (content?.spill) {
       this.saved(content.spill);
     } else if (content?.value !== void 0) {
-      const spill2 = await this.store(content.value, source, owner);
+      const spill2 = await this.store(content.value, source, owner, threshold);
       if (spill2) {
         const { value: _value, ...fields2 } = content;
         content = { ...fields2, spill: spill2 };
       }
     }
-    textSpill ??= await this.store(text, source, owner);
+    textSpill ??= await this.store(text, source, owner, threshold);
     if (textSpill) {
       const saved = this.saved(textSpill);
       text = `${saved.preview}
@@ -15321,7 +15891,7 @@ ${saved.retrievalHint}`;
   async saveInlineContext(body, source, sessionId) {
     const backend = getSpillStore(this.ctx);
     if (!backend) throw new Error("\u957F\u5F15\u7528\u9700\u8981 DSH spill \u5B58\u50A8");
-    const key = createHash4("sha256").update(JSON.stringify([sessionId, "context-md"])).update(body).digest("hex");
+    const key = createHash5("sha256").update(JSON.stringify([sessionId, "context-md"])).update(body).digest("hex");
     let record = this.records.get(key);
     if (!record) {
       const saved = await backend.saveText({
@@ -15489,8 +16059,8 @@ ${preview.content.slice(0, 4e3)}${preview.truncated || preview.content.length > 
 }
 
 // packages/flowspace/src/host/flowEmit.ts
-import { z as z22 } from "zod";
-var emission = z22.strictObject({ items: z22.array(z22.json()) });
+import { z as z23 } from "zod";
+var emission = z23.strictObject({ items: z23.array(z23.json()) });
 function registerFlowEmit(ctx, scheduler) {
   return ctx.tools.register({
     name: "flow_emit",
@@ -15527,7 +16097,7 @@ function registerFlowEmit(ctx, scheduler) {
 
 // packages/flowspace/src/host/git.ts
 import { execFile as execFileCb } from "node:child_process";
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import {
   basename,
@@ -15796,7 +16366,7 @@ var HostGitService = class {
         subject: subjectParts.join("	")
       };
     }) : [];
-    const revision = createHash5("sha1").update(
+    const revision = createHash6("sha1").update(
       JSON.stringify({
         topLevel,
         branch,
@@ -16075,11 +16645,11 @@ function parsePorcelainWorktrees(stdout) {
 }
 
 // packages/flowspace/src/host/nodes/judge/ai.ts
-import { z as z23 } from "zod";
-var response = z23.object({
-  branch: z23.string(),
-  reason: z23.string(),
-  confidence: z23.number().min(0).max(1)
+import { z as z24 } from "zod";
+var response = z24.object({
+  branch: z24.string(),
+  reason: z24.string(),
+  confidence: z24.number().min(0).max(1)
 });
 async function aiJudge(llm, config, input, signal) {
   const { provider, model, branches } = config;
@@ -16233,12 +16803,12 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
-import { z as z25 } from "zod";
+import { z as z26 } from "zod";
 
 // packages/flowspace/src/host/packTools.ts
-import { createHash as createHash6 } from "node:crypto";
-import { z as z24 } from "zod";
-var toolResultSchema = z24.object({ content: z24.string(), structured: z24.json().optional() });
+import { createHash as createHash7 } from "node:crypto";
+import { z as z25 } from "zod";
+var toolResultSchema = z25.object({ content: z25.string(), structured: z25.json().optional() });
 var toolOutput = {
   schema: { type: "object", properties: { content: { type: "string" }, structured: {} }, required: ["content"], additionalProperties: false },
   render: (_args, value) => [{ type: "text", text: value.content }]
@@ -16248,7 +16818,7 @@ function packToolNeedsApproval(node2, edge2, tainted) {
 }
 function packToolName(source, edgeId, manifest) {
   const base = (manifest.toolSchema?.name ?? source.flowType ?? "tool").replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 48);
-  const suffix = createHash6("sha256").update(edgeId).digest("hex").slice(0, 10);
+  const suffix = createHash7("sha256").update(edgeId).digest("hex").slice(0, 10);
   return "fs_" + base + "_" + suffix;
 }
 var PackToolService = class {
@@ -16284,7 +16854,7 @@ var PackToolService = class {
     if (exec.agent !== state.agent || this.sessions.get(state.agent.id) !== state) throw new Error("\u5DE5\u5177\u4E0D\u5C5E\u4E8E\u5F53\u524D Agent \u4F1A\u8BDD");
     const current = this.reference(state, registration.edgeId);
     if (!current || current.signature !== registration.signature) throw new Error("\u5DE5\u5177\u5F15\u7528\u3001\u8282\u70B9\u914D\u7F6E\u6216\u5305\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u5DE5\u5177\u5217\u8868");
-    const parsed2 = z24.fromJSONSchema(current.manifest.toolSchema.parameters).parse(args);
+    const parsed2 = z25.fromJSONSchema(current.manifest.toolSchema.parameters).parse(args);
     const tainted = this.deps.isTainted?.(state.agent.id) === true;
     const ask = packToolNeedsApproval(current.source, current.edge, tainted);
     if (ask) await requestToolApproval(
@@ -16364,8 +16934,8 @@ var PackToolService = class {
 };
 
 // packages/flowspace/src/host/nodes/operations.ts
-var stringValues = z25.record(z25.string(), z25.string());
-var operationRequest = z25.strictObject({ nodeId: z25.string(), values: stringValues.default({}) });
+var stringValues = z26.record(z26.string(), z26.string());
+var operationRequest = z26.strictObject({ nodeId: z26.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -16444,7 +17014,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z25.object({ value: z25.string().min(1) }).parse(JSON.parse(text)).value;
+      return z26.object({ value: z26.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -16727,70 +17297,70 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
 };
 
 // packages/flowspace/src/host/operatorService.ts
-import { z as z26 } from "zod";
-var inspectArgs = z26.object({
-  view: z26.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
-  ids: z26.array(z26.string()).optional(),
-  runId: z26.string().optional(),
-  includeOutputs: z26.boolean().optional(),
-  limit: z26.number().int().positive().max(200).optional()
+import { z as z27 } from "zod";
+var inspectArgs = z27.object({
+  view: z27.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  ids: z27.array(z27.string()).optional(),
+  runId: z27.string().optional(),
+  includeOutputs: z27.boolean().optional(),
+  limit: z27.number().int().positive().max(200).optional()
 });
-var pendingArgs = z26.object({
-  runId: z26.string().optional(),
-  kind: z26.enum(["all", "human", "release", "security"]).optional()
+var pendingArgs = z27.object({
+  runId: z27.string().optional(),
+  kind: z27.enum(["all", "human", "release", "security"]).optional()
 });
-var startArgs = z26.object({
-  kind: z26.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
-  nodeIds: z26.array(z26.string()).optional(),
-  excludeRootIds: z26.array(z26.string()).optional(),
-  triggerNodeId: z26.string().optional(),
-  values: z26.record(z26.string(), z26.unknown()).optional(),
-  triggerValues: z26.record(z26.string(), z26.unknown()).optional(),
-  inputText: z26.string().optional(),
-  idempotencyKey: z26.string().optional(),
-  dryRun: z26.boolean().optional()
+var startArgs = z27.object({
+  kind: z27.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z27.array(z27.string()).optional(),
+  excludeRootIds: z27.array(z27.string()).optional(),
+  triggerNodeId: z27.string().optional(),
+  values: z27.record(z27.string(), z27.unknown()).optional(),
+  triggerValues: z27.record(z27.string(), z27.unknown()).optional(),
+  inputText: z27.string().optional(),
+  idempotencyKey: z27.string().optional(),
+  dryRun: z27.boolean().optional()
 });
-var controlArgs = z26.object({
-  runId: z26.string(),
-  action: z26.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
-  edgeId: z26.string().optional(),
-  nodeId: z26.string().optional(),
-  extraRounds: z26.number().int().positive().optional()
+var controlArgs = z27.object({
+  runId: z27.string(),
+  action: z27.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z27.string().optional(),
+  nodeId: z27.string().optional(),
+  extraRounds: z27.number().int().positive().optional()
 });
-var watchArgs = z26.object({
-  runIds: z26.array(z26.string()).min(1),
-  mode: z26.enum(["any", "all"]).optional(),
-  terminalEvents: z26.array(z26.string()).optional(),
-  edgeEvents: z26.array(z26.enum(["human_waiting", "security_waiting", "paused"])).optional(),
-  timeoutSec: z26.number().positive().optional(),
-  reason: z26.string().optional(),
-  idempotencyKey: z26.string().optional()
+var watchArgs = z27.object({
+  runIds: z27.array(z27.string()).min(1),
+  mode: z27.enum(["any", "all"]).optional(),
+  terminalEvents: z27.array(z27.string()).optional(),
+  edgeEvents: z27.array(z27.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z27.number().positive().optional(),
+  reason: z27.string().optional(),
+  idempotencyKey: z27.string().optional()
 });
-var watchCancelArgs = z26.object({
-  watchId: z26.string().optional(),
-  all: z26.boolean().optional()
+var watchCancelArgs = z27.object({
+  watchId: z27.string().optional(),
+  all: z27.boolean().optional()
 });
-var answerArgs = z26.strictObject({
-  runId: z26.string(),
-  stepId: z26.string(),
-  option: z26.string(),
-  values: z26.record(z26.string(), z26.json()).optional(),
-  rationale: z26.string()
+var answerArgs = z27.strictObject({
+  runId: z27.string(),
+  stepId: z27.string(),
+  option: z27.string(),
+  values: z27.record(z27.string(), z27.json()).optional(),
+  rationale: z27.string()
 });
-var releaseArgs = z26.strictObject({
-  runId: z26.string(),
-  tokenId: z26.string(),
-  accept: z26.boolean(),
-  rationale: z26.string()
+var releaseArgs = z27.strictObject({
+  runId: z27.string(),
+  tokenId: z27.string(),
+  accept: z27.boolean(),
+  rationale: z27.string()
 });
-var boardActionArgs = z26.strictObject({
-  nodeId: z26.string(),
-  action: z26.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z26.string().optional(),
-  expectedVersion: z26.string().optional(),
-  text: z26.string().optional(),
-  columnId: z26.string().optional(),
-  checklistId: z26.string().optional()
+var boardActionArgs = z27.strictObject({
+  nodeId: z27.string(),
+  action: z27.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z27.string().optional(),
+  expectedVersion: z27.string().optional(),
+  text: z27.string().optional(),
+  columnId: z27.string().optional(),
+  checklistId: z27.string().optional()
 });
 function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
@@ -18112,10 +18682,10 @@ var WatchService = class {
   schedule(watch2) {
     const previous = this.timers.get(watch2.id);
     if (previous) clearTimeout(previous);
-    const delay = Math.max(1, watch2.deadlineAt - Date.now());
+    const delay2 = Math.max(1, watch2.deadlineAt - Date.now());
     const timer = setTimeout(() => {
       void this.timeout(watch2.id);
-    }, delay);
+    }, delay2);
     timer.unref?.();
     this.timers.set(watch2.id, timer);
   }
@@ -18575,10 +19145,10 @@ async function readStaticSlot(doc, source, edge2, target, runtime, signal = new 
 }
 async function checkBuiltinSlot(node2, output, signal) {
   signal.throwIfAborted();
-  const snapshot3 = typeof output === "string" ? snapshotWithContent(node2, { dataType: "text", value: output }) : output;
+  const snapshot4 = typeof output === "string" ? snapshotWithContent(node2, { dataType: "text", value: output }) : output;
   if (node2.flowType === condition.flowType) {
     const config = condition.configSchema.parse(node2.config ?? condition.defaultConfig);
-    const branch = conditionRoute(config, snapshot3.text);
+    const branch = conditionRoute(config, snapshot4.text);
     return branch === config.branches[0].id ? { ok: true } : {
       ok: false,
       feedback: node2.title + "\uFF1A" + (config.branches.find((candidate) => candidate.id === branch)?.label ?? "\u672A\u901A\u8FC7\u6761\u4EF6\u68C0\u67E5")
@@ -18586,7 +19156,7 @@ async function checkBuiltinSlot(node2, output, signal) {
   }
   if (node2.flowType === code.flowType) {
     const config = code.configSchema.parse(node2.config ?? code.defaultConfig);
-    const result = await runCode(config.source, snapshot3, config.timeoutMs, signal);
+    const result = await runCode(config.source, snapshot4, config.timeoutMs, signal);
     if (result === true || result === config.branches[0].id) return { ok: true };
     if (result !== false && result !== "else" && !config.branches.some((branch) => branch.id === result))
       throw new Error("\u68C0\u67E5\u4EE3\u7801\u8FD4\u56DE\u4E86\u672A\u77E5\u5206\u652F\uFF1A" + result);
@@ -18605,10 +19175,10 @@ import { foldSurface } from "@deepseek-ai/dsh-session";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
 
 // packages/flowspace/src/host/executionGate.ts
-import { createHash as createHash7 } from "node:crypto";
+import { createHash as createHash8 } from "node:crypto";
 function executionHash(node2, codeSha256) {
   if (isOperation(node2.flowType)) return configHash(node2.config ?? {});
-  return createHash7("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, codeSha256: codeSha256 ?? "native" })).digest("hex");
+  return createHash8("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, codeSha256: codeSha256 ?? "native" })).digest("hex");
 }
 function executionGate(node2, step, live, context = {}) {
   if (!hasSideEffects(node2)) return;
@@ -18665,11 +19235,14 @@ var DshRuntime = class {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
   spills;
-  freezeContent(snapshot3, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT, ownerSessionId) {
-    return this.spills.freeze(snapshot3, limit2, ownerSessionId);
+  freezeContent(snapshot4, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT, ownerSessionId) {
+    return this.spills.freeze(snapshot4, limit2, ownerSessionId);
   }
-  hydrateContent(snapshot3) {
-    return this.spills.hydrate(snapshot3);
+  freezeTriggerContent(snapshot4) {
+    return this.spills.freeze(snapshot4, this.getListLimit() ?? DEFAULT_LIST_LIMIT, void 0, 4096);
+  }
+  hydrateContent(snapshot4) {
+    return this.spills.hydrate(snapshot4);
   }
   persistMessageParts(parts, owner) {
     return this.spills.persistValue(parts, owner, 4096);
@@ -20075,75 +20648,482 @@ var SessionIngestor = class {
   }
 };
 
-// packages/flowspace/src/host/messages/messageStore.ts
-import { createHash as createHash8 } from "node:crypto";
+// packages/flowspace/src/host/triggerRuntime.ts
+import { createHash as createHash9, randomBytes as randomBytes2, randomUUID as randomUUID2, timingSafeEqual } from "node:crypto";
 import { defineDomain as defineDomain2, domainTable as domainTable2 } from "@deepseek-ai/dsh-storage-domain";
-import { z as z27 } from "zod";
-var messageEndpointSchema = z27.object({ nodeId: z27.string().min(1), portId: z27.literal("message") });
-var messagePartsSchema = z27.array(z27.strictObject({ type: z27.literal("text"), text: z27.string() })).min(1);
-var messageEnvelopeSchema = z27.object({
-  id: z27.string(),
-  linkId: z27.string(),
-  seq: z27.number().int().positive(),
+import { z as z28 } from "zod";
+var snapshot3 = z28.object({
+  id: z28.string(),
+  kind: z28.enum(["conclusion", "session", "fork", "text", "file"]),
+  sourceNodeId: z28.string(),
+  sourceSessionId: z28.string().optional(),
+  seq: z28.number().optional(),
+  title: z28.string(),
+  text: z28.string(),
+  capturedAt: z28.number(),
+  version: z28.string().optional(),
+  taint: z28.literal("untrusted").optional(),
+  content: flowContentSchema.optional(),
+  textSpill: z28.object({ locator: z28.string(), preview: z28.string(), bytes: z28.number() }).optional()
+});
+var triggerRecordSchema = z28.object({
+  id: z28.string(),
+  flowType: z28.string(),
+  configHash: z28.string(),
+  cursor: z28.json().optional(),
+  gap: z28.boolean().optional(),
+  checkpointSeq: z28.number().int().nonnegative(),
+  day: z28.string().optional(),
+  hits: z28.number().int().nonnegative(),
+  missed: z28.number().int().nonnegative(),
+  lastAt: z28.number().optional(),
+  nextAt: z28.number().optional(),
+  inbox: z28.array(z28.object({ eventId: z28.string(), runId: z28.string(), at: z28.number(), summary: z28.string(), source: snapshot3, portOutputs: z28.record(z28.string(), snapshot3).optional() })),
+  dispatched: z28.array(z28.object({ eventId: z28.string(), runId: z28.string(), dispatchedAt: z28.number() })),
+  samplePreview: snapshot3.optional(),
+  updatedAt: z28.number(),
+  deletedAt: z28.number().optional(),
+  error: z28.string().optional(),
+  pausedReason: z28.string().optional()
+});
+var flowspaceTriggersDomain = defineDomain2({ name: "flowspace_triggers", version: 1, layout: "per-record", invalidRecords: "backup-and-skip", tables: {
+  trigger_records: domainTable2(triggerRecordSchema),
+  trigger_bootstrapped: domainTable2(z28.object({ id: z28.string(), bootstrappedAt: z28.number() })),
+  webhook_endpoints: domainTable2(z28.object({ id: z28.string(), token: z28.string().regex(/^[a-f0-9]{64}$/), createdAt: z28.number() }))
+} });
+var eventSchema = z28.object({ id: z28.string().min(1), summary: z28.string(), outputs: z28.record(z28.string(), z28.json()) });
+var pollSchema = z28.object({ events: z28.array(eventSchema), cursor: z28.json().optional(), gap: z28.boolean().optional() });
+var webhookSchema = pollSchema.omit({ cursor: true, gap: true }).extend({ status: z28.number().int().min(100).max(599).optional(), responseBody: z28.string().optional() });
+var DAY = 864e5;
+var SOFT_LIMIT = 200;
+var HARD_LIMIT = 300;
+var BODY_LIMIT = 1024 * 1024;
+var triggerRecordKey = (id) => "trigger-" + createHash9("sha256").update(id).digest("hex");
+var configHash2 = (node2) => createHash9("sha256").update(JSON.stringify([node2.flowType, node2.config ?? {}])).digest("hex");
+var external = (node2) => isCustomFlowNode(node2) && nodeFaces(node2).some((face) => face === "poll" || face === "webhook");
+var TriggerRuntime = class {
+  constructor(deps) {
+    this.deps = deps;
+    this.now = deps.now ?? Date.now;
+  }
+  serial = new KeyedSerialQueue();
+  controller = new AbortController();
+  now;
+  timer;
+  ticking;
+  activeOperations = /* @__PURE__ */ new Set();
+  disposed = false;
+  queued(id, action) {
+    if (this.disposed) return Promise.reject(new Error("Trigger runtime disposed"));
+    const work = this.serial.run(id, action);
+    this.activeOperations.add(work);
+    void work.finally(() => this.activeOperations.delete(work)).catch(() => {
+    });
+    return work;
+  }
+  node(id) {
+    return this.deps.document().nodes.find((node2) => node2.id === id && external(node2));
+  }
+  record(id) {
+    const record = this.deps.tables.records.get(triggerRecordKey(id));
+    return record && structuredClone(record);
+  }
+  async save(record) {
+    const key = triggerRecordKey(record.id);
+    record.updatedAt = this.now();
+    if (this.deps.tables.records.get(key)) await this.deps.tables.records.update(key, () => structuredClone(record));
+    else await this.deps.tables.records.put(key, structuredClone(record));
+    this.deps.changed();
+  }
+  async ensure(node2) {
+    let record = this.record(node2.id);
+    const hash2 = configHash2(node2);
+    if (!record) {
+      record = {
+        id: node2.id,
+        flowType: node2.flowType,
+        configHash: hash2,
+        checkpointSeq: 0,
+        hits: 0,
+        missed: 0,
+        inbox: [],
+        dispatched: [],
+        updatedAt: this.now(),
+        ...this.deps.tables.bootstrapped.get(triggerRecordKey(node2.id)) ? { gap: true } : {}
+      };
+      await this.save(record);
+    }
+    if (record.deletedAt !== void 0) {
+      delete record.deletedAt;
+      await this.save(record);
+    }
+    if (record.cursor !== void 0) await this.bootstrap(record);
+    if (record.configHash !== hash2) {
+      record.configHash = hash2;
+      record.flowType = node2.flowType;
+      delete record.cursor;
+      record.nextAt = this.now();
+      await this.save(record);
+    }
+    return record;
+  }
+  async bootstrap(record) {
+    const key = triggerRecordKey(record.id);
+    if (!this.deps.tables.bootstrapped.get(key))
+      await this.deps.tables.bootstrapped.put(key, { id: record.id, bootstrappedAt: this.now() });
+  }
+  list() {
+    return this.deps.document().nodes.filter(external).map((node2) => {
+      const r = this.record(node2.id);
+      return {
+        id: node2.id,
+        hits: r?.hits ?? 0,
+        missed: 0,
+        queuedCount: r?.inbox.length ?? 0,
+        ...r?.nextAt !== void 0 ? { nextAt: r.nextAt } : {},
+        ...r?.lastAt !== void 0 ? { lastAt: r.lastAt } : {},
+        ...r?.day ? { day: r.day } : {},
+        ...r?.gap ? { gap: true } : {},
+        ...r?.samplePreview ? { samplePreview: r.samplePreview } : {},
+        ...r?.error ? { error: r.error } : {},
+        ...r?.pausedReason ? { pausedReason: r.pausedReason } : {}
+      };
+    });
+  }
+  async sync() {
+    const present = new Set(this.deps.document().nodes.map((node2) => node2.id));
+    const snapshots = new Set((this.deps.document().snapshots ?? []).flatMap((snapshot4) => snapshot4.nodes.map((node2) => node2.id)));
+    for (const node2 of this.deps.document().nodes.filter(external)) await this.serial.run(node2.id, async () => {
+      await this.ensure(node2);
+    });
+    for (const [, stored] of this.deps.tables.records.entries()) if (!present.has(stored.id)) await this.serial.run(stored.id, async () => {
+      const record = this.record(stored.id);
+      if (!record) return;
+      record.deletedAt ??= this.now();
+      if (this.now() - record.deletedAt >= 7 * DAY && !snapshots.has(record.id)) {
+        const key = triggerRecordKey(record.id);
+        await this.deps.tables.records.delete(key);
+        await this.deps.tables.bootstrapped.delete(key);
+        await this.deps.tables.endpoints.delete(key);
+        this.deps.changed();
+      } else if (stored.deletedAt === void 0) await this.save(record);
+    });
+  }
+  async start() {
+    await this.sync();
+    await this.tick();
+    this.timer = setInterval(() => {
+      void this.tick().catch((error) => this.deps.log?.(error));
+    }, 1e3);
+    this.timer.unref();
+  }
+  tick() {
+    if (this.disposed) return Promise.resolve();
+    if (this.ticking) return this.ticking;
+    this.ticking = this.runTick().finally(() => {
+      this.ticking = void 0;
+    });
+    return this.ticking;
+  }
+  async runTick() {
+    await this.sync();
+    await Promise.all(this.deps.document().nodes.filter(external).map((node2) => this.serial.run(node2.id, async () => {
+      let record = await this.ensure(node2);
+      if (nodeFaces(node2).includes("poll") && node2.trigger?.enabled && node2.participation !== "paused" && node2.participation !== "bypassed" && record.inbox.length < SOFT_LIMIT && (record.nextAt ?? 0) <= this.now()) record = await this.pollLocked(node2, record);
+      await this.dispatchLocked(node2, record, false);
+    })));
+  }
+  async prepare(node2, event) {
+    const packed = await this.deps.packEvent(node2, event), taint = { taint: "untrusted" };
+    const source = await this.deps.freeze(inheritTaint(packed.source, taint), node2.id);
+    const outputs = packed.portOutputs && Object.fromEntries(await Promise.all(Object.entries(packed.portOutputs).map(async ([id, value]) => [id, await this.deps.freeze(inheritTaint(value, taint), node2.id)])));
+    return { eventId: event.id, runId: randomUUID2(), at: this.now(), summary: event.summary, source, ...outputs ? { portOutputs: outputs } : {} };
+  }
+  async appendPage(node2, record, events, cursor, gap) {
+    const known = /* @__PURE__ */ new Set([...record.inbox.map((item) => item.eventId), ...record.dispatched.map((item) => item.eventId)]);
+    const unique3 = events.filter((event) => {
+      if (known.has(event.id)) return false;
+      known.add(event.id);
+      return true;
+    });
+    if (record.inbox.length + unique3.length > HARD_LIMIT) throw new Error("\u89E6\u53D1\u5668\u5355\u9875\u8D85\u8FC7300\u6761\u6536\u4EF6\u7BB1\u786C\u4E0A\u9650\uFF0C\u6E38\u6807\u672A\u63A8\u8FDB");
+    const items = await Promise.all(unique3.map((event) => this.prepare(node2, event)));
+    this.controller.signal.throwIfAborted();
+    record.inbox.push(...items);
+    if (cursor !== void 0) record.cursor = cursor;
+    if (gap) record.gap = true;
+    record.checkpointSeq++;
+    delete record.error;
+    await this.save(record);
+    if (cursor !== void 0) await this.bootstrap(record);
+    return record;
+  }
+  async pollLocked(node2, record) {
+    const startHash = record.configHash;
+    const before = structuredClone(record);
+    try {
+      const result = pollSchema.parse(await this.deps.invoke(structuredClone(node2), "poll", { callId: randomUUID2(), config: node2.config ?? {}, ...record.cursor !== void 0 ? { cursor: record.cursor } : {} }, this.controller.signal));
+      const live = this.node(node2.id);
+      if (!live || configHash2(live) !== startHash) return record;
+      record.nextAt = this.now() + (node2.trigger?.intervalSec ?? 60) * 1e3;
+      return await this.appendPage(node2, record, result.events, result.cursor, result.gap);
+    } catch (error) {
+      const failed = this.record(node2.id) ?? before;
+      failed.error = error instanceof Error ? error.message : String(error);
+      failed.nextAt = this.now() + (node2.trigger?.intervalSec ?? 60) * 1e3;
+      await this.save(failed);
+      return failed;
+    }
+  }
+  async poll(nodeId) {
+    await this.serial.run(nodeId, async () => {
+      const node2 = this.node(nodeId);
+      if (!node2 || !nodeFaces(node2).includes("poll")) throw new Error("\u8282\u70B9\u4E0D\u652F\u6301\u8F6E\u8BE2");
+      const record = await this.ensure(node2);
+      if (record.inbox.length >= SOFT_LIMIT) return;
+      await this.pollLocked(node2, record);
+    });
+  }
+  async sample(nodeId) {
+    return this.serial.run(nodeId, async () => {
+      const node2 = this.deps.document().nodes.find((node3) => node3.id === nodeId && isCustomFlowNode(node3));
+      if (!node2 || !nodeFaces(node2).includes("sample")) throw new Error("\u8282\u70B9\u4E0D\u652F\u6301\u8BD5\u62C9");
+      const raw = await this.deps.invoke(structuredClone(node2), "sample", { callId: randomUUID2(), config: node2.config ?? {} }, this.controller.signal);
+      if (raw === null) return null;
+      const event = eventSchema.parse(raw);
+      const item = await this.prepare(node2, event);
+      const record = await this.ensure(node2);
+      record.samplePreview = item.source;
+      await this.save(record);
+      return structuredClone(item.source);
+    });
+  }
+  active(nodeId) {
+    return this.deps.runs().findLast((run) => run.triggerId === nodeId && ["running", "waiting", "paused"].includes(run.state));
+  }
+  async dispatchLocked(node2, record, force) {
+    if (!record.inbox.length) return;
+    while (record.inbox.length) {
+      const item = record.inbox[0];
+      const existing = this.deps.runs().find((run) => run.id === item.runId);
+      if (!existing) {
+        const live = this.node(node2.id);
+        if (!live) return;
+        node2 = live;
+        const defaults = this.deps.document().settings.triggerGuards;
+        const day = new Date(this.now()).toISOString().slice(0, 10);
+        if (record.day !== day) {
+          record.day = day;
+          record.hits = 0;
+        }
+        let reason;
+        if (!force) {
+          if (!node2.trigger?.enabled || this.deps.document().settings.automaticTriggers !== true) reason = "\u81EA\u52A8\u89E6\u53D1\u603B\u95F8\u6216\u8282\u70B9\u5DF2\u5173\u95ED\uFF0C\u4E8B\u4EF6\u4FDD\u7559\u5728\u6536\u4EF6\u7BB1";
+          else if (node2.participation === "paused" || node2.participation === "bypassed") reason = "\u8282\u70B9\u5DF2\u6682\u505C\u6216\u65C1\u8DEF";
+          else if (this.now() - (record.lastAt ?? 0) < (node2.trigger?.cooldownSec ?? defaults?.cooldownSec ?? 0) * 1e3) reason = "\u7B49\u5F85\u51B7\u5374\u65F6\u95F4";
+          else if (record.hits >= (node2.trigger?.dailyLimit ?? defaults?.dailyLimit ?? Infinity)) reason = "\u5DF2\u8FBE\u6BCF\u65E5\u8FD0\u884C\u4E0A\u9650";
+        }
+        const active2 = this.active(node2.id), busy = node2.trigger?.busy ?? defaults?.busy ?? "queue";
+        if (!reason && active2 && busy === "interrupt" && this.deps.cancelRun) await this.deps.cancelRun(active2.id);
+        else if (!reason && active2) reason = "\u4E0B\u6E38\u8FD0\u884C\u5FD9\uFF0C\u4E8B\u4EF6\u4FDD\u7559\u5728\u6536\u4EF6\u7BB1";
+        if (reason) {
+          if (record.pausedReason !== reason) {
+            record.pausedReason = reason;
+            await this.save(record);
+          }
+          return;
+        }
+        try {
+          await this.deps.dispatch(node2.id, structuredClone(item));
+        } catch (error) {
+          record.error = error instanceof Error ? error.message : String(error);
+          await this.save(record);
+          return;
+        }
+      }
+      if (existing) {
+        try {
+          await this.deps.dispatch(node2.id, structuredClone(item));
+        } catch (error) {
+          record.error = error instanceof Error ? error.message : String(error);
+          await this.save(record);
+          return;
+        }
+      }
+      record.inbox.shift();
+      record.dispatched.push({ eventId: item.eventId, runId: item.runId, dispatchedAt: this.now() });
+      record.dispatched = record.dispatched.filter((item2) => this.now() - item2.dispatchedAt < 7 * DAY).slice(-500);
+      record.hits++;
+      record.lastAt = this.now();
+      delete record.pausedReason;
+      delete record.error;
+      await this.save(record);
+      if (!force) break;
+    }
+  }
+  async drain(nodeId) {
+    await this.serial.run(nodeId, async () => {
+      const node2 = this.node(nodeId);
+      if (!node2) throw new Error("\u89E6\u53D1\u5668\u5DF2\u79FB\u9664");
+      await this.dispatchLocked(node2, await this.ensure(node2), true);
+    });
+  }
+  async skip(nodeId) {
+    await this.serial.run(nodeId, async () => {
+      const node2 = this.node(nodeId);
+      if (!node2) throw new Error("\u89E6\u53D1\u5668\u5DF2\u79FB\u9664");
+      const record = await this.ensure(node2);
+      record.dispatched.push(...record.inbox.map((item) => ({ eventId: item.eventId, runId: item.runId, dispatchedAt: this.now() })));
+      record.dispatched = record.dispatched.slice(-500);
+      record.inbox = [];
+      delete record.pausedReason;
+      await this.save(record);
+    });
+  }
+  async ensureWebhook(nodeId, origin2, rotate = false) {
+    return this.serial.run(nodeId, async () => {
+      const node2 = this.node(nodeId);
+      if (!node2 || !nodeFaces(node2).includes("webhook")) throw new Error("\u8282\u70B9\u4E0D\u652F\u6301Webhook");
+      const key = triggerRecordKey(nodeId);
+      let endpoint = this.deps.tables.endpoints.get(key);
+      if (!endpoint || rotate) {
+        endpoint = { id: nodeId, token: randomBytes2(32).toString("hex"), createdAt: this.now() };
+        await this.deps.tables.endpoints.put(key, endpoint);
+      }
+      return { url: new URL("/api/flowspace/webhooks/" + endpoint.token, origin2).href, token: endpoint.token };
+    });
+  }
+  async webhook(token, request) {
+    if (Buffer.byteLength(request.rawBodyBase64, "base64") > BODY_LIMIT) return { status: 413, body: "Webhook body too large" };
+    const endpoint = [...this.deps.tables.endpoints.entries()].map(([, entry]) => entry).find((entry) => entry.token.length === token.length && timingSafeEqual(Buffer.from(entry.token), Buffer.from(token)));
+    if (!endpoint) return { status: 404, body: "Webhook not found" };
+    return this.serial.run(endpoint.id, async () => {
+      const node2 = this.node(endpoint.id);
+      if (!node2?.trigger?.enabled || !nodeFaces(node2).includes("webhook")) return { status: 404, body: "Webhook not found" };
+      const record = await this.ensure(node2);
+      if (record.inbox.length >= SOFT_LIMIT) return { status: 503, headers: { "Retry-After": "30" }, body: "Trigger inbox full" };
+      try {
+        const raw = await this.deps.invoke(structuredClone(node2), "webhook", { callId: randomUUID2(), config: node2.config ?? {}, request }, this.controller.signal);
+        const result = webhookSchema.parse(raw);
+        if (result.status && result.status >= 400) return { status: result.status, body: result.responseBody ?? "Webhook rejected" };
+        const live = this.node(node2.id);
+        if (!live || !live.trigger?.enabled || configHash2(live) !== record.configHash) return { status: 409, body: "Trigger configuration changed" };
+        await this.appendPage(node2, record, result.events);
+        return { status: 202, body: result.responseBody ?? "Accepted" };
+      } catch (error) {
+        return { status: 503, headers: { "Retry-After": "30" }, body: error instanceof Error ? error.message : String(error) };
+      }
+    });
+  }
+  mountWebhookRoute(server) {
+    return server.register({ kind: "prefix", path: "/api/flowspace/webhooks", handler: async (req, res) => {
+      const url = new URL(req.url ?? "/", server.getOrigin()), token = url.pathname.split("/").at(-1) ?? "";
+      if (!/^[a-f0-9]{64}$/.test(token)) {
+        res.statusCode = 404;
+        res.end("Webhook not found");
+        return;
+      }
+      if (Number(req.headers["content-length"] ?? 0) > BODY_LIMIT) {
+        res.statusCode = 413;
+        res.end("Webhook body too large");
+        return;
+      }
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        bytes += buffer.length;
+        if (bytes > BODY_LIMIT) {
+          res.statusCode = 413;
+          res.end("Webhook body too large");
+          return;
+        }
+        chunks.push(buffer);
+      }
+      const headers = Object.fromEntries(Object.entries(req.headers).flatMap(([name, value]) => value === void 0 ? [] : [[name, Array.isArray(value) ? value.join(",") : value]]));
+      const result = await this.webhook(token, { method: req.method ?? "POST", headers, query: Object.fromEntries(url.searchParams), rawBodyBase64: Buffer.concat(chunks).toString("base64") });
+      res.statusCode = result.status;
+      for (const [name, value] of Object.entries(result.headers ?? {})) res.setHeader(name, value);
+      res.end(result.body);
+    } });
+  }
+  async dispose() {
+    this.disposed = true;
+    clearInterval(this.timer);
+    this.controller.abort(new Error("Trigger runtime disposed"));
+    await Promise.allSettled([this.ticking, ...this.activeOperations]);
+  }
+};
+
+// packages/flowspace/src/host/messages/messageStore.ts
+import { createHash as createHash10 } from "node:crypto";
+import { defineDomain as defineDomain3, domainTable as domainTable3 } from "@deepseek-ai/dsh-storage-domain";
+import { z as z29 } from "zod";
+var messageEndpointSchema = z29.object({ nodeId: z29.string().min(1), portId: z29.literal("message") });
+var messagePartsSchema = z29.array(z29.strictObject({ type: z29.literal("text"), text: z29.string() })).min(1);
+var messageEnvelopeSchema = z29.object({
+  id: z29.string(),
+  linkId: z29.string(),
+  seq: z29.number().int().positive(),
   from: messageEndpointSchema,
   to: messageEndpointSchema,
-  parts: z27.array(z27.strictObject({ type: z27.literal("text"), text: z27.string() })),
-  replyTo: z27.string().optional(),
-  hop: z27.number().int().nonnegative(),
-  taint: z27.literal("untrusted").optional(),
-  state: z27.enum(["pending", "held", "accepted", "delivered", "failed", "expired", "cancelled"]),
-  reason: z27.string().optional(),
-  attempts: z27.number().int().nonnegative(),
-  createdAt: z27.number(),
-  updatedAt: z27.number()
+  parts: z29.array(z29.strictObject({ type: z29.literal("text"), text: z29.string() })),
+  replyTo: z29.string().optional(),
+  hop: z29.number().int().nonnegative(),
+  taint: z29.literal("untrusted").optional(),
+  state: z29.enum(["pending", "held", "accepted", "delivered", "failed", "expired", "cancelled"]),
+  reason: z29.string().optional(),
+  attempts: z29.number().int().nonnegative(),
+  createdAt: z29.number(),
+  updatedAt: z29.number()
 });
-var spillSchema = z27.object({ locator: z27.string(), preview: z27.string(), bytes: z27.number().nonnegative() });
-var storedMessageSchema = z27.object({
+var spillSchema = z29.object({ locator: z29.string(), preview: z29.string(), bytes: z29.number().nonnegative() });
+var storedMessageSchema = z29.object({
   envelope: messageEnvelopeSchema,
-  preview: z27.string(),
+  preview: z29.string(),
   partsSpill: spillSchema.optional(),
-  receipt: z27.json().optional(),
-  adapterKind: z27.string().optional(),
-  recipientSessionId: z27.string().optional(),
-  nextAttemptAt: z27.number().optional(),
-  releaseFingerprint: z27.string().optional(),
-  dispatchAt: z27.number().optional()
+  receipt: z29.json().optional(),
+  adapterKind: z29.string().optional(),
+  recipientSessionId: z29.string().optional(),
+  nextAttemptAt: z29.number().optional(),
+  releaseFingerprint: z29.string().optional(),
+  dispatchAt: z29.number().optional()
 });
-var messageGrantSchema = z27.object({
-  id: z27.string(),
-  linkId: z27.string(),
-  nodeId: z27.string(),
-  fingerprint: z27.string(),
-  trusted: z27.boolean(),
-  allowWake: z27.boolean(),
-  updatedAt: z27.number()
+var messageGrantSchema = z29.object({
+  id: z29.string(),
+  linkId: z29.string(),
+  nodeId: z29.string(),
+  fingerprint: z29.string(),
+  trusted: z29.boolean(),
+  allowWake: z29.boolean(),
+  updatedAt: z29.number()
 });
-var messageEndpointStateSchema = z27.object({
-  id: z27.string(),
-  nodeId: z27.string().optional(),
-  taint: z27.literal("untrusted").optional(),
-  sequence: z27.number().int().nonnegative().optional(),
-  deliveries: z27.array(z27.number()).optional(),
-  updatedAt: z27.number()
+var messageEndpointStateSchema = z29.object({
+  id: z29.string(),
+  nodeId: z29.string().optional(),
+  taint: z29.literal("untrusted").optional(),
+  sequence: z29.number().int().nonnegative().optional(),
+  deliveries: z29.array(z29.number()).optional(),
+  updatedAt: z29.number()
 });
-var flowspaceMessagesDomain = defineDomain2({
+var flowspaceMessagesDomain = defineDomain3({
   // Published rc.3 domain identifiers accept underscores, not hyphens.
   name: "flowspace_messages",
   version: 1,
   layout: "per-record",
   invalidRecords: "backup-and-skip",
   tables: {
-    message_records: domainTable2(storedMessageSchema),
-    message_link_grants: domainTable2(messageGrantSchema),
-    message_endpoint_state: domainTable2(messageEndpointStateSchema)
+    message_records: domainTable3(storedMessageSchema),
+    message_link_grants: domainTable3(messageGrantSchema),
+    message_endpoint_state: domainTable3(messageEndpointStateSchema)
   }
 });
 var MESSAGE_STATES = ["pending", "held", "accepted", "delivered", "failed", "expired", "cancelled"];
 function messageIdentity(linkId, from, clientMessageId) {
-  return createHash8("sha256").update(JSON.stringify([linkId, from.nodeId, from.portId, clientMessageId])).digest("hex");
+  return createHash10("sha256").update(JSON.stringify([linkId, from.nodeId, from.portId, clientMessageId])).digest("hex");
 }
 function messageStateKey(kind, id) {
-  return kind + "-" + createHash8("sha256").update(id).digest("hex");
+  return kind + "-" + createHash10("sha256").update(id).digest("hex");
 }
 var MessageStore = class {
   constructor(tables, spills) {
@@ -20286,15 +21266,15 @@ var MessageStore = class {
 };
 
 // packages/flowspace/src/host/messages/messageService.ts
-import { createHash as createHash9, randomUUID as randomUUID2 } from "node:crypto";
-import { z as z28 } from "zod";
-var sendSchema = z28.strictObject({
-  to: z28.string().min(1),
+import { createHash as createHash11, randomUUID as randomUUID3 } from "node:crypto";
+import { z as z30 } from "zod";
+var sendSchema = z30.strictObject({
+  to: z30.string().min(1),
   parts: messagePartsSchema,
-  replyTo: z28.string().optional(),
-  clientMessageId: z28.string().min(1).max(256).optional()
+  replyTo: z30.string().optional(),
+  clientMessageId: z30.string().min(1).max(256).optional()
 });
-var DAY = 864e5;
+var DAY2 = 864e5;
 var escape = (text) => text.replace(/[&<>"']/g, (value) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[value]);
 function sameEndpoint(a, b) {
   return a.nodeId === b.nodeId && a.portId === b.portId;
@@ -20371,7 +21351,7 @@ var MessageService = class {
     if (!link?.enabled) throw new Error("\u6CA1\u6709\u5DF2\u542F\u7528\u7684\u6D88\u606F\u7EBF\u8FDE\u63A5\u76EE\u6807\u7AEF\u70B9");
     const allowed = canLinkMessage(this.deps.document(), link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
     if (!allowed.ok) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u65AD\u5F00\uFF1A" + allowed.reason);
-    const id = messageIdentity(link.id, from, request.clientMessageId ?? randomUUID2());
+    const id = messageIdentity(link.id, from, request.clientMessageId ?? randomUUID3());
     const result = await this.sends.run(link.id, async () => {
       const existing = this.deps.store.get(id);
       if (existing) return { id, state: existing.envelope.state };
@@ -20453,7 +21433,7 @@ var MessageService = class {
     const link = this.links().find((link2) => link2.id === linkId), node2 = this.node(nodeId);
     if (!link || !node2 || link.a.nodeId !== nodeId && link.b.nodeId !== nodeId) throw new Error("\u6D88\u606F\u7EBF\u7AEF\u70B9\u5DF2\u53D8\u5316");
     const fingerprint = this.linkFingerprint(link, node2), previous = this.grant(link, node2);
-    const id = createHash9("sha256").update(fingerprint).digest("hex");
+    const id = createHash11("sha256").update(fingerprint).digest("hex");
     await this.deps.store.putGrant({
       id,
       linkId,
@@ -20573,7 +21553,7 @@ var MessageService = class {
   }
   async pump() {
     const now = this.now();
-    for (const record of this.deps.store.records()) if (!isTerminalMessageState(record.envelope.state) && now - record.envelope.createdAt >= 7 * DAY) {
+    for (const record of this.deps.store.records()) if (!isTerminalMessageState(record.envelope.state) && now - record.envelope.createdAt >= 7 * DAY2) {
       record.envelope.state = "expired";
       record.envelope.updatedAt = now;
       await this.save(record);
@@ -20835,11 +21815,11 @@ var DshAgentAdapter = class {
 };
 
 // packages/flowspace/src/host/messages/packAdapter.ts
-import { z as z29 } from "zod";
-var response2 = z29.discriminatedUnion("status", [
-  z29.object({ status: z29.literal("accepted") }),
-  z29.object({ status: z29.literal("deferred"), reason: z29.string(), retryAfterMs: z29.number().optional() }),
-  z29.object({ status: z29.literal("rejected"), reason: z29.string() })
+import { z as z31 } from "zod";
+var response2 = z31.discriminatedUnion("status", [
+  z31.object({ status: z31.literal("accepted") }),
+  z31.object({ status: z31.literal("deferred"), reason: z31.string(), retryAfterMs: z31.number().optional() }),
+  z31.object({ status: z31.literal("rejected"), reason: z31.string() })
 ]);
 var PackMessageAdapter = class {
   constructor(packs, received, finished) {
@@ -20871,7 +21851,7 @@ var PackMessageAdapter = class {
 };
 
 // packages/flowspace/src/host/messages/tools.ts
-import { z as z30 } from "zod";
+import { z as z32 } from "zod";
 function registerMessageTools(ctx, deps) {
   const endpoint = (sessionId) => deps.document().nodes.find((node2) => node2.kind === "agent" && node2.sessionId === sessionId);
   const when = ({ agent }) => {
@@ -20881,7 +21861,7 @@ function registerMessageTools(ctx, deps) {
   ctx.tools.register({
     name: "message_peers",
     description: "List the connected message endpoints on this canvas.",
-    parameters: zodToolSchema(z30.strictObject({})),
+    parameters: zodToolSchema(z32.strictObject({})),
     output: jsonToolOutput,
     execute: async (_args, exec) => {
       const node2 = exec.agent && endpoint(exec.agent.id);
@@ -20889,7 +21869,7 @@ function registerMessageTools(ctx, deps) {
       return await deps.service.peers(node2.id);
     }
   }, { when });
-  const schema5 = z30.strictObject({ to: z30.string().min(1), text: z30.string().min(1), replyTo: z30.string().optional() });
+  const schema5 = z32.strictObject({ to: z32.string().min(1), text: z32.string().min(1), replyTo: z32.string().optional() });
   ctx.tools.register({
     name: "message_send",
     description: "Send a text message to a linked endpoint; returns delivery state immediately without waiting for a reply.",
@@ -20909,97 +21889,20 @@ function registerMessageTools(ctx, deps) {
   }, { when });
 }
 
-// packages/flowspace/src/host/packs/http.ts
-import { lookup as lookup2 } from "node:dns/promises";
-import { request as requestHttp } from "node:http";
-import { request as requestHttps } from "node:https";
-import { isIP } from "node:net";
-function isPublicAddress(address) {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
-  if (isIP(ip) === 4) {
-    const [a, b, c] = ip.split(".").map(Number);
-    return a > 0 && a < 224 && a !== 10 && a !== 127 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127) && !(a === 198 && (b === 18 || b === 19)) && !(a === 192 && b === 0) && !(a === 198 && b === 51 && c === 100) && !(a === 203 && b === 0 && c === 113);
-  }
-  if (isIP(ip) !== 6) return false;
-  if (ip.includes(".")) return false;
-  const head = parseInt(ip.split(":")[0] || "0", 16);
-  return head >= 8192 && head <= 16383 && !ip.startsWith("2001:db8:") && !ip.startsWith("2001:0:") && !ip.startsWith("2002:");
-}
-async function checkedHttpUrl(raw, hosts, resolveAddresses = (host) => lookup2(host, { all: true })) {
-  const url = new URL(raw);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("\u4EC5\u5141\u8BB8\u65E0\u5185\u5D4C\u51ED\u636E\u7684 HTTP(S) \u5730\u5740");
-  const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (!hosts.some((host) => host.toLowerCase() === hostname)) throw new Error("\u57DF\u540D\u672A\u5728\u8282\u70B9\u5305\u5141\u8BB8\u5217\u8868\u4E2D\uFF1A" + hostname);
-  const addresses = isIP(hostname) ? [{ address: hostname, family: isIP(hostname) }] : await resolveAddresses(hostname);
-  if (!addresses.length || addresses.some((item) => !isPublicAddress(item.address))) throw new Error("\u7981\u6B62\u8BBF\u95EE\u79C1\u7F51\u3001\u56DE\u73AF\u6216\u4FDD\u7559\u5730\u5740");
-  return { url, ...addresses[0] };
-}
-async function httpFetch(options, hosts, signal) {
-  let current = options.url, method = options.method ?? (options.json === void 0 ? "GET" : "POST"), body = options.json === void 0 ? options.body : JSON.stringify(options.json);
-  let headers = { ...options.headers, ...options.json === void 0 ? {} : { "content-type": "application/json" } };
-  for (let redirects = 0; redirects <= 5; redirects++) {
-    signal.throwIfAborted();
-    const { url, address, family } = await checkedHttpUrl(current, hosts);
-    const response3 = await new Promise((resolve9, reject) => {
-      const transport = url.protocol === "https:" ? requestHttps : requestHttp;
-      const req = transport(url, { method, headers, signal, lookup: (_host, options2, callback) => {
-        if (options2.all) callback(null, [{ address, family }]);
-        else callback(null, address, family);
-      } }, (res) => {
-        const chunks = [];
-        let size = 0;
-        res.on("data", (chunk) => {
-          size += chunk.length;
-          if (size > 8 * 1024 * 1024) {
-            req.destroy(new Error("HTTP \u54CD\u5E94\u8D85\u8FC7 8 MiB"));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        res.on("end", () => resolve9({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
-        res.on("error", reject);
-      });
-      req.on("error", reject);
-      if (body !== void 0) req.write(body);
-      req.end();
-    });
-    if (response3.status >= 300 && response3.status < 400 && response3.headers.location) {
-      const next = new URL(response3.headers.location, url);
-      if (next.origin !== url.origin) {
-        headers = Object.fromEntries(Object.entries(headers).filter(([key]) => !["authorization", "cookie", "proxy-authorization"].includes(key.toLowerCase())));
-        next.search = "";
-      }
-      if (response3.status === 303 || [301, 302].includes(response3.status) && method === "POST") {
-        method = "GET";
-        body = void 0;
-      }
-      current = next.href;
-      continue;
-    }
-    let data = response3.body;
-    try {
-      data = JSON.parse(response3.body);
-    } catch {
-    }
-    return { status: response3.status, headers: response3.headers, data };
-  }
-  throw new Error("HTTP \u91CD\u5B9A\u5411\u6B21\u6570\u8FC7\u591A");
-}
-
 // packages/flowspace/src/index.ts
-import { z as z35 } from "zod";
+import { z as z37 } from "zod";
 
 // packages/flowspace/src/host/packs/packService.ts
-import { createHash as createHash11 } from "node:crypto";
+import { createHash as createHash13 } from "node:crypto";
 
 // packages/flowspace/src/host/packs/values.ts
 import { isAbsolute as isAbsolute3, resolve as resolve5 } from "node:path";
-import { z as z31 } from "zod";
-var runResultSchema = z31.object({
-  route: z31.string().min(1).optional(),
-  routes: z31.array(z31.string().min(1)).optional(),
-  outputs: z31.record(z31.string(), z31.union([z31.json(), z31.undefined()])),
-  summary: z31.string().optional()
+import { z as z33 } from "zod";
+var runResultSchema = z33.object({
+  route: z33.string().min(1).optional(),
+  routes: z33.array(z33.string().min(1)).optional(),
+  outputs: z33.record(z33.string(), z33.union([z33.json(), z33.undefined()])),
+  summary: z33.string().optional()
 });
 function validate(value, type, portId, boundary, node2) {
   const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
@@ -21007,7 +21910,7 @@ function validate(value, type, portId, boundary, node2) {
     if (value !== true && value !== null && value !== void 0) throw error();
     return true;
   }
-  const json = z31.json().parse(value);
+  const json = z33.json().parse(value);
   if (type === "text") {
     if (typeof json !== "string") throw error();
   } else if (type === "list") {
@@ -21019,7 +21922,7 @@ function validate(value, type, portId, boundary, node2) {
   } else {
     const declaration = customTypeOf(type);
     if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
-    if (declaration.schema) z31.fromJSONSchema(declaration.schema).parse(json);
+    if (declaration.schema) z33.fromJSONSchema(declaration.schema).parse(json);
     if (declaration.representation === "handle") {
       if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
       boundary.validateHandle(json, node2);
@@ -21104,6 +22007,10 @@ async function packNodeOutputs(node2, result, boundary, limit2 = DEFAULT_LIST_LI
   const source = portOutputs[routes[0]] ?? await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
   return { routes: [...new Set(routes)], portOutputs, source, output: result.summary ?? source.text };
 }
+async function packTriggerOutputs(node2, event, boundary, limit2 = DEFAULT_LIST_LIMIT) {
+  const result = await packNodeOutputs(node2, { outputs: event.outputs, summary: event.summary }, boundary, limit2);
+  return { source: result.source, portOutputs: result.portOutputs };
+}
 
 // packages/flowspace/src/host/packs/executor.ts
 function createPackExecutor(handler, boundary) {
@@ -21127,7 +22034,7 @@ function createPackExecutor(handler, boundary) {
 }
 
 // packages/flowspace/src/host/packs/packScanner.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash12 } from "node:crypto";
 import { watch } from "node:fs";
 import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { dirname as dirname2, extname, isAbsolute as isAbsolute4, join as join4, relative as relative3, resolve as resolve7, sep } from "node:path";
@@ -21154,7 +22061,7 @@ var inside = (root, path) => {
 };
 var utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 function permissionsHash(manifest) {
-  return createHash10("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
+  return createHash12("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
 }
 async function controlledFiles(packDir) {
   const root = await realpath(packDir);
@@ -21183,7 +22090,7 @@ async function controlledFiles(packDir) {
   return files;
 }
 function hashFiles(bytes) {
-  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash10("sha256");
+  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash12("sha256");
   for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
   return { codeSha256: hash2.digest("hex"), files };
 }
@@ -21367,7 +22274,7 @@ var PackScanner = class {
 };
 
 // packages/flowspace/src/host/packs/sandboxRunner.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 import { Worker as Worker2 } from "node:worker_threads";
 var FAST_FACES = /* @__PURE__ */ new Set(["options", "sample", "poll", "webhook", "actions"]);
 var packageRoot = import.meta.resolve("dsh-flowspace/package.json");
@@ -21390,7 +22297,7 @@ var SandboxRunner = class {
     const frozen = JSON.parse(JSON.stringify(call));
     return new Promise((resolve9, reject) => {
       const job = {
-        id: randomUUID3(),
+        id: randomUUID4(),
         call: frozen,
         bridge,
         signal,
@@ -21664,7 +22571,7 @@ var PackService = class {
   }
   fingerprint(node2) {
     const pack = this.packs.get(node2.flowType?.split("/")[0] ?? "");
-    return createHash11("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
+    return createHash13("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
   }
   read(node2, signal) {
     const id = node2.flowType?.split("/")[0] ?? "", pack = this.requirePack(id);
@@ -21737,21 +22644,21 @@ var PackService = class {
 };
 
 // packages/flowspace/src/host/packs/capabilityBridge.ts
-import { z as z32 } from "zod";
-var scopeSchema = z32.enum(["node", "run", "canvas"]);
-var keySchema = z32.string().min(1);
+import { z as z34 } from "zod";
+var scopeSchema = z34.enum(["node", "run", "canvas"]);
+var keySchema = z34.string().min(1);
 function createCapabilityBridge(call, deps) {
   return async (method, params, signal) => {
     signal.throwIfAborted();
     const permissions = call.pack.permissions;
     if (method.startsWith("ctx.state.")) {
-      const { scope, key } = z32.object({ scope: scopeSchema, key: keySchema }).parse(params);
+      const { scope, key } = z34.object({ scope: scopeSchema, key: keySchema }).parse(params);
       const owner = scope === "canvas" ? call.canvasId : scope === "node" ? call.nodeId : call.runId;
       if (!owner) throw new Error("\u8FD0\u884C\u72B6\u6001\u9700\u8981\u6709\u6548\u7684\u8FD0\u884C");
       const id = JSON.stringify([call.pack.id, scope, owner, key]);
       if (method === "ctx.state.get") return deps.state.get(id) ?? null;
       if (method === "ctx.state.put") {
-        await deps.state.put(id, z32.json().parse(params.value));
+        await deps.state.put(id, z34.json().parse(params.value));
         return null;
       }
       if (method === "ctx.state.delete") {
@@ -21760,35 +22667,35 @@ function createCapabilityBridge(call, deps) {
       }
     }
     if (method === "ctx.log") {
-      const { level, message } = z32.object({ level: z32.enum(["debug", "info", "warn", "error"]).default("info"), message: z32.string() }).parse(params);
+      const { level, message } = z34.object({ level: z34.enum(["debug", "info", "warn", "error"]).default("info"), message: z34.string() }).parse(params);
       deps.log(level, message);
       return null;
     }
     if (method === "ctx.progress") {
-      const { ratio, detail } = z32.object({ ratio: z32.number().min(0).max(1).optional(), detail: z32.string().optional() }).parse(params);
+      const { ratio, detail } = z34.object({ ratio: z34.number().min(0).max(1).optional(), detail: z34.string().optional() }).parse(params);
       deps.progress?.(ratio, detail);
       return null;
     }
     if (method === "ctx.vars.get" || method === "ctx.vars.set") {
       if (!permissions.vars || permissions.vars === "none" || method === "ctx.vars.set" && permissions.vars !== "write")
         throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u53D8\u91CF\u6743\u9650");
-      const { name } = z32.object({ name: keySchema }).parse(params);
+      const { name } = z34.object({ name: keySchema }).parse(params);
       if (method === "ctx.vars.get") {
         if (!deps.readVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
         return deps.readVariable(name);
       }
       if (!deps.writeVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
-      const { operation, value } = z32.object({ operation: z32.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z32.json() }).parse(params);
+      const { operation, value } = z34.object({ operation: z34.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z34.json() }).parse(params);
       return deps.writeVariable(name, operation, value);
     }
     if (method === "ctx.llm.complete") {
       if (!permissions.llm) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6A21\u578B\u6743\u9650");
       if (!deps.complete) throw new Error("\u6A21\u578B\u670D\u52A1\u4E0D\u53EF\u7528");
-      const request = z32.object({ system: z32.string().optional(), userText: z32.string(), provider: z32.string().optional(), model: z32.string().optional() }).parse(params);
+      const request = z34.object({ system: z34.string().optional(), userText: z34.string(), provider: z34.string().optional(), model: z34.string().optional() }).parse(params);
       return deps.complete(request, signal);
     }
     if (method === "ctx.files.read" || method === "ctx.files.write") {
-      const { locatorOrPath } = z32.object({ locatorOrPath: keySchema }).parse(params);
+      const { locatorOrPath } = z34.object({ locatorOrPath: keySchema }).parse(params);
       const spill2 = deps.isAuthorizedSpill?.(locatorOrPath) === true;
       if (!permissions.files || permissions.files === "none" || permissions.files === "spill-only" && !spill2 || method === "ctx.files.write" && permissions.files !== "workspace-write") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u6587\u4EF6\u8BBF\u95EE\u6743\u9650");
       if (method === "ctx.files.read") {
@@ -21796,7 +22703,7 @@ function createCapabilityBridge(call, deps) {
         return deps.readFile(locatorOrPath, signal);
       }
       if (!deps.writeFile) throw new Error("\u6587\u4EF6\u5199\u5165\u4E0D\u53EF\u7528");
-      return deps.writeFile(locatorOrPath, z32.string().parse(params.content), signal);
+      return deps.writeFile(locatorOrPath, z34.string().parse(params.content), signal);
     }
     if (method === "ctx.messages.peers") {
       if (!deps.messagePeers) throw new Error("\u6D88\u606F\u7AEF\u70B9\u4E0D\u53EF\u7528");
@@ -21804,21 +22711,25 @@ function createCapabilityBridge(call, deps) {
     }
     if (method === "ctx.messages.send") {
       if (!deps.sendMessage) throw new Error("\u6D88\u606F\u7AEF\u70B9\u4E0D\u53EF\u7528");
-      const request = z32.object({ to: z32.string(), parts: z32.array(z32.object({ type: z32.literal("text"), text: z32.string() })).min(1), replyTo: z32.string().optional(), clientMessageId: z32.string().optional() }).parse(params);
+      const request = z34.object({ to: z34.string(), parts: z34.array(z34.object({ type: z34.literal("text"), text: z34.string() })).min(1), replyTo: z34.string().optional(), clientMessageId: z34.string().optional() }).parse(params);
       return deps.sendMessage(request);
     }
     if (method === "ctx.http.fetch") {
       if (!permissions.hosts?.length || !deps.fetchHttp) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u7F51\u7EDC\u6743\u9650");
-      const request = z32.object({
-        url: z32.string(),
-        method: z32.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]).optional(),
-        headers: z32.record(z32.string(), z32.string()).optional(),
-        body: z32.string().optional(),
-        json: z32.json().optional()
+      const request = z34.object({
+        url: z34.string(),
+        method: z34.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]).optional(),
+        headers: z34.record(z34.string(), z34.string()).optional(),
+        body: z34.string().optional(),
+        json: z34.json().optional()
       }).parse(params);
       return deps.fetchHttp(request, signal);
     }
-    if (method === "ctx.connection.fetch") throw new Error("\u8D26\u53F7\u8FDE\u63A5\u80FD\u529B\u5C1A\u672A\u542F\u7528");
+    if (method === "ctx.connection.fetch") {
+      const request = z34.object({ connectionKey: z34.string(), accountId: z34.string().optional(), pathOrUrl: z34.string(), method: z34.string().optional(), headers: z34.record(z34.string(), z34.string()).optional(), body: z34.string().optional(), json: z34.json().optional(), allowStatuses: z34.array(z34.number().int()).optional() }).parse(params);
+      if (!permissions.connections?.includes(request.connectionKey) || !deps.fetchConnection) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u8D26\u53F7\u8FDE\u63A5\u6743\u9650");
+      return deps.fetchConnection({ ...request, signal });
+    }
     throw new Error("\u6B64\u8282\u70B9\u8C03\u7528\u4E0D\u652F\u6301\u80FD\u529B\uFF1A" + method);
   };
 }
@@ -21866,7 +22777,7 @@ async function nativePromptSections(agent, slots) {
 }
 
 // packages/flowspace/src/host/agentSlots.ts
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash14 } from "node:crypto";
 var SECTION_LIMIT = 16 * 1024;
 var TOTAL_LIMIT = 64 * 1024;
 var INITIAL_WAIT_MS = 2e3;
@@ -21898,7 +22809,7 @@ function truncateUtf8(value, bytes) {
   return buffer.subarray(0, end).toString("utf8");
 }
 function hash(value) {
-  return createHash12("sha256").update(value).digest("hex");
+  return createHash14("sha256").update(value).digest("hex");
 }
 function nameOf(nodeId, entry) {
   return "flowspace:context:" + nodeId + ":" + entry.edge.id;
@@ -22671,9 +23582,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z33 } from "zod";
+import { z as z35 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z33.object({ slot: z33.string().min(1), task: z33.string().trim().min(1) });
+var inputSchema = z35.object({ slot: z35.string().min(1), task: z35.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -23423,13 +24334,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z34 } from "zod";
-var humanWrite = z34.strictObject({
-  id: z34.string(),
-  runId: z34.string().optional(),
-  lane: z34.string().optional(),
-  expectedVersion: z34.number().int().nonnegative(),
-  value: z34.json().optional()
+import { z as z36 } from "zod";
+var humanWrite = z36.strictObject({
+  id: z36.string(),
+  runId: z36.string().optional(),
+  lane: z36.string().optional(),
+  expectedVersion: z36.number().int().nonnegative(),
+  value: z36.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -23650,12 +24561,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z34.strictObject({ edgeId: z34.string().optional() });
-    const set = z34.strictObject({
-      edgeId: z34.string(),
-      expectedVersion: z34.number().int().nonnegative().optional(),
-      operation: z34.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z34.json()
+    const get = z36.strictObject({ edgeId: z36.string().optional() });
+    const set = z36.strictObject({
+      edgeId: z36.string(),
+      expectedVersion: z36.number().int().nonnegative().optional(),
+      operation: z36.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z36.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -23855,7 +24766,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -23885,6 +24796,9 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "messageAdapters", new MessageAdapterRegistry());
     __publicField(this, "messageTurns", /* @__PURE__ */ new Set());
     __publicField(this, "messageHops", /* @__PURE__ */ new Map());
+    __publicField(this, "connections");
+    __publicField(this, "externalTriggers");
+    __publicField(this, "triggerDomain");
     __publicField(this, "slotSyncQueued", false);
     __publicField(this, "director");
     __publicField(this, "operator");
@@ -23949,7 +24863,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -24052,7 +24966,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
     const readPackSlot = async (source, signal = AbortSignal.timeout(2e3)) => {
-      const read = z35.object({ type: z35.string(), value: z35.json(), version: z35.string().optional(), name: z35.string().optional(), description: z35.string().optional(), taint: z35.literal("untrusted").optional() }).parse(await this.packs.read(source, signal));
+      const read = z37.object({ type: z37.string(), value: z37.json(), version: z37.string().optional(), name: z37.string().optional(), description: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(await this.packs.read(source, signal));
       const content = read.type === "list" ? contentList(read.value) : { dataType: read.type, value: read.value };
       return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source, read) };
     };
@@ -24067,9 +24981,9 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       },
       readSkill: async (source, edge2, target, sessionId) => {
         if (nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/")) {
-          const { read, snapshot: snapshot3 } = await readPackSlot(source);
+          const { read, snapshot: snapshot4 } = await readPackSlot(source);
           if (!read.name || !read.description) throw new Error("\u6280\u80FD read \u9762\u5FC5\u987B\u63D0\u4F9B name \u4E0E description");
-          return { name: read.name, description: read.description, content: snapshot3.text, ...isUntrusted(snapshot3) ? { taint: "untrusted" } : {} };
+          return { name: read.name, description: read.description, content: snapshot4.text, ...isUntrusted(snapshot4) ? { taint: "untrusted" } : {} };
         }
         let text = source.text;
         if (source.kind === "file") {
@@ -24089,7 +25003,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
         if (source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source, output, signal);
         const owner = this.scheduler.activeSessionStep(sessionId), callId = crypto.randomUUID();
         const result = await this.packs.invokeFace(source, "check", { callId, output: output.content?.value ?? output.text, round, ...owner ? { runId: owner.run.id } : {} }, AbortSignal.any([signal, AbortSignal.timeout(3e4)]));
-        return z35.object({ ok: z35.boolean(), feedback: z35.string().optional(), taint: z35.literal("untrusted").optional() }).parse(result);
+        return z37.object({ ok: z37.boolean(), feedback: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(result);
       },
       markUntrusted: (sessionId) => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -24427,6 +25341,12 @@ ${resolvedTask}` : resolvedTask;
           },
           messagePeers: async () => await this.messages.peers(nodeId),
           sendMessage: async (request) => await this.messages.send({ nodeId, portId: "message" }, request, { hop: this.messageHops.get("call:" + callId) ?? 0, tainted: this.taintedPackCalls.has(callId) }),
+          fetchConnection: async (request) => {
+            const response3 = await this.connections.fetch(pack.manifest.id, request.connectionKey, request, request.signal);
+            this.taintedPackCalls.add(callId);
+            if (step) step.taint = "untrusted";
+            return response3;
+          },
           fetchHttp: async (request, signal) => {
             const response3 = await httpFetch(request, pack.manifest.permissions.hosts ?? [], signal);
             this.taintedPackCalls.add(callId);
@@ -24453,7 +25373,7 @@ ${resolvedTask}` : resolvedTask;
       invoke: async (node2, args, exec) => {
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : void 0;
         const result = await this.packs.invokeFace(node2, "tool", { callId: exec.callId, args, ...owner ? { runId: owner.run.id } : {} }, exec.signal);
-        const output = z35.object({ content: z35.string(), structured: z35.json().optional() }).parse(result);
+        const output = z37.object({ content: z37.string(), structured: z37.json().optional() }).parse(result);
         if (this.taintedPackCalls.delete(exec.callId) && exec.agent) {
           await this.taintGuard.mark(exec.agent.id, "pack-network");
           output.content = wrapUntrustedData(output.content, node2.title);
@@ -24461,7 +25381,43 @@ ${resolvedTask}` : resolvedTask;
         return output;
       }
     });
+    this.connections = new Connections({
+      accounts: this.domain.table("connection_accounts"),
+      credentials: () => getCredentials(this.ctx),
+      authorization: () => getAuthorization(this.ctx),
+      connection: (packId2, key) => listPackManifests().find((pack) => pack.id === packId2)?.connections?.[key],
+      callbackOrigin: () => getWebServer(this.ctx)?.getOrigin(),
+      onChanged: () => this.publish()
+    });
+    const web = getWebServer(this.ctx);
+    if (web) this.ctx.effect(() => web.register({ kind: "exact", path: OAUTH_CALLBACK_PATH, handler: async (req, res) => {
+      const url = new URL(req.url ?? OAUTH_CALLBACK_PATH, web.getOrigin());
+      try {
+        await this.connections.handleCallback({ state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? void 0, error: url.searchParams.get("error") ?? void 0 });
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end("\u6388\u6743\u5B8C\u6210\uFF0C\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u3002");
+      } catch {
+        res.statusCode = 400;
+        res.end("Authorization could not be completed.");
+      }
+    } }));
     await this.packs.start();
+    this.triggerDomain = await this.ctx.storageDomain.open(flowspaceTriggersDomain);
+    this.externalTriggers = new TriggerRuntime({
+      tables: { records: this.triggerDomain.table("trigger_records"), bootstrapped: this.triggerDomain.table("trigger_bootstrapped"), endpoints: this.triggerDomain.table("webhook_endpoints") },
+      document: () => this.state.doc,
+      runs: () => this.state.runs,
+      invoke: (node2, face, params, signal) => this.packs.invokeFace(node2, face, { ...params, callId: crypto.randomUUID() }, signal),
+      packEvent: (node2, event) => packTriggerOutputs(node2, event, this.packValueBoundary(), this.state.doc.settings.listLimit),
+      freeze: (source) => this.runtime.freezeTriggerContent(source),
+      dispatch: (nodeId, item) => this.scheduler.startTriggered(nodeId, item.source, void 0, item.portOutputs, { runId: item.runId }),
+      cancelRun: (id) => this.scheduler.command(id, "cancel"),
+      changed: () => this.publish(),
+      log: (error) => this.ctx.logger.warn("FlowSpace external trigger: %s", error)
+    });
+    if (web) this.ctx.effect(() => this.externalTriggers.mountWebhookRoute(web));
+    await this.externalTriggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
     this.messageAdapters.register(new DshAgentAdapter(this.ctx, (id) => this.state.doc.nodes.find((node2) => node2.id === id)));
     this.messageAdapters.register(new PackMessageAdapter(this.packs, (node2, envelope) => {
@@ -24634,6 +25590,9 @@ ${resolvedTask}` : resolvedTask;
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      await this.externalTriggers.dispose();
+      this.connections.dispose();
+      await this.triggerDomain.close();
       await this.messages.dispose();
       await this.messageAdapters.dispose();
       await this.messageDomain.close();
@@ -24667,6 +25626,7 @@ ${resolvedTask}` : resolvedTask;
         if (this.disposed) return;
         for (const node2 of this.state.doc.nodes) if (node2.sessionId) void this.taintGuard.bindRoot(node2.sessionId).catch((error) => this.ctx.logger.warn("FlowSpace family binding: %s", error));
         this.packTools?.refresh();
+        if (this.externalTriggers) void this.externalTriggers.sync().catch((error) => this.ctx.logger.warn("FlowSpace trigger sync: %s", error));
         if (this.messages) void this.messages.syncLinks().catch((error) => this.ctx.logger.warn("FlowSpace message links: %s", error));
         void this.agentSlots.refresh().catch((error) => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
@@ -24728,6 +25688,42 @@ ${resolvedTask}` : resolvedTask;
     await this.packs.reload();
     return this.nodeCatalog.snapshot();
   }
+  listConnectionAccounts(request) {
+    return this.connections.list(request);
+  }
+  saveConnectionAccount(request) {
+    return this.connections.save(request);
+  }
+  beginConnectionOAuth(request) {
+    return this.connections.beginOAuth(request);
+  }
+  completeConnectionOAuth(request) {
+    return this.connections.completeOAuth(request);
+  }
+  async revokeConnectionAccount(request) {
+    await this.connections.revoke(request.id);
+  }
+  async nodeOptions(request) {
+    const node2 = this.state.doc.nodes.find((node3) => node3.id === request.nodeId);
+    if (!node2) throw new Error("\u8282\u70B9\u5DF2\u79FB\u9664");
+    const result = await this.packs.invokeFace({ ...node2, config: request.config }, "options", { callId: crypto.randomUUID(), field: request.field }, AbortSignal.timeout(3e4));
+    return z37.array(z37.object({ label: z37.string(), value: z37.string() })).parse(result);
+  }
+  sampleTrigger(request) {
+    return this.externalTriggers.sample(request.nodeId);
+  }
+  async drainTrigger(request) {
+    await this.externalTriggers.drain(request.nodeId);
+  }
+  async skipTriggerInbox(request) {
+    await this.externalTriggers.skip(request.nodeId);
+  }
+  async triggerWebhook(request) {
+    const web = getWebServer(this.ctx);
+    if (!web) throw new Error("\u6B64\u914D\u7F6E\u672A\u63D0\u4F9BWeb\u670D\u52A1");
+    const result = await this.externalTriggers.ensureWebhook(request.nodeId, web.getOrigin(), request.rotate);
+    return { url: result.url };
+  }
   messageHistory(request) {
     return this.messages.history(request.linkId, request.cursor);
   }
@@ -24776,7 +25772,7 @@ ${resolvedTask}` : resolvedTask;
       teams: this.teams.snapshot(),
       containerChanges: this.containers.changes(),
       variables: this.variables.list(),
-      triggers: this.triggers.list(),
+      triggers: [...this.triggers.list(), ...this.externalTriggers?.list() ?? []],
       notices: this.state.notices,
       arena: this.arena.list(),
       presentation: structuredClone(this.state.presentation),
@@ -25051,6 +26047,16 @@ __decorateElement(_init, 1, "trustPack", _trustPack_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackEnabled", _setPackEnabled_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackDevMode", _setPackDevMode_dec, FlowspaceService);
 __decorateElement(_init, 1, "reloadPacks", _reloadPacks_dec, FlowspaceService);
+__decorateElement(_init, 1, "listConnectionAccounts", _listConnectionAccounts_dec, FlowspaceService);
+__decorateElement(_init, 1, "saveConnectionAccount", _saveConnectionAccount_dec, FlowspaceService);
+__decorateElement(_init, 1, "beginConnectionOAuth", _beginConnectionOAuth_dec, FlowspaceService);
+__decorateElement(_init, 1, "completeConnectionOAuth", _completeConnectionOAuth_dec, FlowspaceService);
+__decorateElement(_init, 1, "revokeConnectionAccount", _revokeConnectionAccount_dec, FlowspaceService);
+__decorateElement(_init, 1, "nodeOptions", _nodeOptions_dec, FlowspaceService);
+__decorateElement(_init, 1, "sampleTrigger", _sampleTrigger_dec, FlowspaceService);
+__decorateElement(_init, 1, "drainTrigger", _drainTrigger_dec, FlowspaceService);
+__decorateElement(_init, 1, "skipTriggerInbox", _skipTriggerInbox_dec, FlowspaceService);
+__decorateElement(_init, 1, "triggerWebhook", _triggerWebhook_dec, FlowspaceService);
 __decorateElement(_init, 1, "messageHistory", _messageHistory_dec, FlowspaceService);
 __decorateElement(_init, 1, "setMessageGrant", _setMessageGrant_dec, FlowspaceService);
 __decorateElement(_init, 1, "releaseMessage", _releaseMessage_dec, FlowspaceService);
