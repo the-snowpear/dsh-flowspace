@@ -1,3 +1,4 @@
+import { canStartFlowNode } from "./nodes/policy.ts";
 import type {
   FlowEdge,
   FlowNode,
@@ -209,10 +210,7 @@ function canStartNode(doc: FlowspaceDocument, node: FlowNode): boolean {
   if (node.generatedBy || isFanoutMaster(doc, node)) return false;
   if (node.kind === "agent") return true;
   if (node.kind !== "flow" || !isExecutable(node)) return false;
-  if (node.flowType === "flowspace/constant" || node.flowType === "flowspace/random" ||
-      node.flowType === "flowspace/assign" && node.config?.inputValue === false) return true;
-  if (node.flowType !== "flowspace/fanout" && descriptorOf(node.flowType)?.family !== "data") return false;
-  return doc.edges.some(edge => edge.kind === "reference" && edge.target === node.id);
+  return canStartFlowNode(node, doc.edges.some(edge => edge.kind === "reference" && edge.target === node.id));
 }
 
 export function launchPlan(

@@ -27,7 +27,7 @@ export async function verifyStructuredEmission({ ctx, workspace }) {
   const unregister = service.registerNodeKind({
     flowType, version: 1, family: "data", titleKey: "flow_node", descKey: "flow_node", icon: "braces",
     configSchema: z.object({}), defaultConfig: {}, size: { compact: [256, 96], full: [312, 200] },
-    capabilities: {}, quickCreate: { canvas: false }, experimental: true,
+    capabilities: { acceptsStream: true }, quickCreate: { canvas: false }, experimental: true,
     ports: () => [{ id: "in", role: "continuation", direction: "in", dataType: "list" }],
   }, async (node, step) => {
     const run = service.snapshot().runs.findLast(run => run.steps.some(owned => owned.id === step.id));

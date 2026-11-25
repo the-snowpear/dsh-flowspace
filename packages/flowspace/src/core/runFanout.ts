@@ -8,6 +8,7 @@ import { fanoutPair, laneTitle, reconcileFanout } from "./fanout.ts";
 import { stampGeneratedBatch } from "./generation.ts";
 import { ancestorsOf, isWithinHardBoundary } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
+import { stepRoutes } from "./schedulerTokens.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
 
 const active = (step: RunStep) => ["queued", "running", "settling", "awaiting"].includes(step.state);
@@ -156,7 +157,7 @@ export class FanoutExecution {
       (pending(token) || token.dismissed)));
     const steps = run.steps.filter(step => step.fanoutBatchId === batch.id && step.itemKey === lane.item.key);
     const failed = steps.some(step => ["aborted", "interrupted", "error"].includes(step.state) ||
-      (step.route === "error" && step.error));
+      (stepRoutes(step).includes("error") && step.error));
     if (!terminal.length || tokens.some(token => !token || (!token.ready && !token.dismissed))) {
       const edges = new Set(run.graph.edges.filter(edge => edge.generatedBy === batch.fanId && edge.itemKey === lane.item.key).map(edge => edge.id));
       if (steps.some(active) || run.tokens.some(token => pending(token) && token.fanoutBatchId === batch.id && edges.has(token.edgeId))) return;

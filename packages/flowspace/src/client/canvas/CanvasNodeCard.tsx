@@ -19,7 +19,7 @@ import type {
   WorkspaceStructureBrief,
 } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
-import { hasStatusPort } from "../../core/nodes/interactions.ts";
+import { hasStatusPort, isTriggerNode, triggerKind } from "../../core/nodes/policy.ts";
 import { descriptorOf, portsOf } from "../../core/nodes/registry.ts";
 import { isTeamNode } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
@@ -1047,17 +1047,17 @@ export function useNodeCardRenderer({
             full={renderFullBody}
             summary={renderCompactBody}
           />
-          {node.flowType === "flowspace/trigger" &&
-            node.config?.mode !== "launchpad" && (
+          {isTriggerNode(node) &&
+            triggerKind(node) !== "manual" && (
               <button
                 className="switch fs-trig-enable"
                 type="button"
                 role="switch"
                 aria-label={t("flow_trig_enabled")}
-                aria-checked={!!node.config?.enabled}
+                aria-checked={!!node.trigger?.enabled}
                 onClick={() =>
                   editNode(node.id, {
-                    config: { ...node.config, enabled: !node.config?.enabled },
+                    trigger: { ...node.trigger, enabled: !node.trigger?.enabled },
                   })
                 }
               />
@@ -1085,7 +1085,7 @@ export function useNodeCardRenderer({
                 {(node.kind === "agent" || node.kind === "display") &&
                   renderPort("reference", "in")}
                 {node.kind !== "flow" && renderPort("reference", "out")}
-                {hasStatusPort(node.kind, node.flowType, !!node.fanout) && (
+                {hasStatusPort(node) && (
                   <button
                     type="button"
                     className={`port fs-evt-port ${edgeIndex.outgoing.get(node.id)?.some((edge) => edge.kind === "event") ? "is-linked" : ""}`}

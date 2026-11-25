@@ -3,6 +3,7 @@ import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import { z } from "zod";
 import { containerPermission } from "../core/containers.ts";
 import { DEFAULT_LIST_LIMIT } from "../core/content.ts";
+import { isAgentToolNode } from "../core/nodes/policy.ts";
 import { primaryInput, snapshotWithContent } from "../core/nodes/input.ts";
 import {
   VARIABLE_OPERATIONS, assignmentConfig, variableContent,
@@ -135,7 +136,7 @@ export class VariableStore {
     };
     const resolvedTask = replace(task);
     const expanded = node.config ? visit(node.config) as JsonObject : undefined;
-    const config = node.flowType?.startsWith("flowspace/exec-") ? node.config : expanded;
+    const config = isAgentToolNode(node) ? node.config : expanded;
     if (node.breakpoint || run?.singleStep || run?.budget || node.budget) {
       for (const definition of this.definitions(run?.id)) {
         const record = this.resolve(definition, { runId: run?.id, lane: laneKey(step) }, false);

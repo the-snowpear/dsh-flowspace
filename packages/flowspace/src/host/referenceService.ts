@@ -1,3 +1,4 @@
+import { hasStaticReference, isAgentToolReference, isVariableNode } from "../core/nodes/policy.ts";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
 import type { ContextFormed, UserMessage } from "@deepseek-ai/dsh-llm";
@@ -116,11 +117,11 @@ export class ReferenceService {
     const { state, variables, resolveWorkspaceRoot } = this.deps;
     const out: Record<string, string> = {};
     for (const n of state.doc.nodes) {
-      if (n.flowType === variableNode.flowType) {
+      if (isVariableNode(n)) {
         out[n.id] = `${n.id}:${variables.read(n, {}).version}`;
         continue;
       }
-      if (n.flowType === "flowspace/constant") {
+      if (hasStaticReference(n)) {
         out[n.id] = `${n.id}:${shortHash(JSON.stringify(n.config))}`;
         continue;
       }
@@ -202,9 +203,9 @@ export class ReferenceService {
         e.target === node.id && (e.kind === "reference" || e.trigger === "off"),
     )) {
       const source = state.doc.nodes.find((n) => n.id === edge.source);
-      if (!source || (edge.kind === "reference" && isOperation(source.flowType))) continue;
+      if (!source || isAgentToolReference(source, edge)) continue;
       const captured =
-        source.flowType === variableNode.flowType
+        isVariableNode(source)
           ? variables.reference(source)
           : source.kind === "agent"
             ? await runtime.capture(source, edge.mode)

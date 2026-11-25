@@ -10,7 +10,7 @@ import { isContainer } from "./containers.ts";
 import { uid } from "./document.ts";
 import { fanoutPair } from "./fanout.ts";
 import { activeEdges, graphOrder, isFanoutMaster, isWithinHardBoundary, reachable } from "./graph.ts";
-import { triggerNode } from "./nodes/interactions.ts";
+import { emitsTriggers } from "./nodes/policy.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { isExecutable } from "./nodes/registry.ts";
 import {
@@ -19,6 +19,7 @@ import {
   emitDownstreamTokens,
   forwardThroughBypass,
   markTokenReady,
+  stepRoutes,
 } from "./schedulerTokens.ts";
 import {
   isActiveStep as activeStep,
@@ -49,18 +50,21 @@ export async function collectCompletedUpstreamSources(
   run: FlowspaceRun,
   targetId: string,
   history: readonly FlowspaceRun[] = [run],
+  sourcePorts?: string[],
 ): Promise<ContextSnapshot[]> {
   const out: ContextSnapshot[] = [];
   const links = activeEdges(run.graph.edges);
   const seen = new Set<string>([targetId]);
-  const walkBack = async (curId: string, fallbackMode: ContextMode) => {
+  const capturedPorts = new Set<string>();
+  const walkBack = async (curId: string, fallbackMode: ContextMode, targetPort?: string) => {
     for (const e of links) {
       if (e.target !== curId || run.roots.includes(e.source)) continue;
+      const destinationPort = targetPort ?? e.targetPort ?? "in";
       const src = run.graph.nodes.find((n) => n.id === e.source);
       if (!src || src.participation === "paused" || seen.has(src.id)) continue;
       if (src.participation === "bypassed") {
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode);
+        await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode, destinationPort);
         continue;
       }
       if (src.kind === "flow") {
@@ -68,19 +72,30 @@ export async function collectCompletedUpstreamSources(
           .filter((step) => step.nodeId === src.id && step.state === "completed")
           .sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
         if (completed) {
-          const selected = (completed.route ?? "out") === (e.sourcePort ?? "out");
+          const portId = e.sourcePort ?? "out";
+          const selected = stepRoutes(completed).includes(portId);
           if ((e.logic?.negate ? selected : !selected) ||
               completed.iteration < (e.logic?.fromRound ?? 0)) continue;
+          const captureKey = src.id + "\0" + portId + "\0" + destinationPort;
+          if (capturedPorts.has(captureKey)) continue;
+          const portOutput = completed.portOutputs?.[portId];
+          if (portOutput) {
+            capturedPorts.add(captureKey);
+            out.push(structuredClone(portOutput));
+            sourcePorts?.push(destinationPort);
+            continue;
+          }
           seen.add(src.id);
           if (completed.outputContent || completed.output !== undefined) {
             out.push(snapshotWithContent(src, completed.outputContent ?? {
               dataType: "text", value: completed.output!,
             }, completed.endedAt ?? completed.createdAt));
+            sourcePorts?.push(destinationPort);
             continue;
           }
         }
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode);
+        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode, destinationPort);
         continue;
       }
       seen.add(src.id);
@@ -88,7 +103,7 @@ export async function collectCompletedUpstreamSources(
         try {
           const mode: ContextMode = e.mode === "fork" ? fallbackMode : e.mode;
           const snap = await runtime.capture(src, mode);
-          if (snap.text.trim()) out.push(snap);
+          if (snap.text.trim()) { out.push(snap); sourcePorts?.push(destinationPort); }
         } catch {
           /* Upstream session has no completed output yet; proceed without it */
         }
@@ -160,7 +175,7 @@ export async function advanceGraph(
       target &&
       isWithinHardBoundary(run, edge.source) &&
       isWithinHardBoundary(run, edge.target) &&
-      (isExecutable(source) || source.flowType === triggerNode.flowType) &&
+      (isExecutable(source) || emitsTriggers(source)) &&
       isExecutable(target) &&
       !source.removed &&
       !target.removed &&

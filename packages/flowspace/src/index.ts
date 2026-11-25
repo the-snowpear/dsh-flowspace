@@ -45,7 +45,9 @@ import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
 import { HostCatalog } from "./host/catalog.ts";
-import type { CatalogResponse } from "./sdk/index.ts";
+import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
+import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
+import { packNodeOutputs, type PackValueBoundary } from "./host/packs/values.ts";
 import { TeamAssets } from "./host/teamAssets.ts";
 import { TeamRuntime } from "./host/teamRuntime.ts";
 import { HostToolBridge } from "./host/toolBridge.ts";
@@ -154,6 +156,8 @@ export class FlowspaceService extends TypertRemoteService {
   private documents!: DocumentService;
   private toolBridge!: HostToolBridge;
   private nodeExecutors = new Map<string, NodeExecutor>();
+  private packHashes = new Map<string, string>();
+  private manualFaces = new Map<string, (request: NodeManualRequest, signal: AbortSignal) => Promise<NodeTriggerEvent | null>>();
   private git = new HostGitService();
   private disposed = false;
 
@@ -182,6 +186,48 @@ export class FlowspaceService extends TypertRemoteService {
     });
   }
 
+  private packValueBoundary(): PackValueBoundary {
+    return {
+      hydrate: source => this.runtime.hydrateContent(source),
+      freeze: (source, limit) => this.runtime.freezeContent(source, limit),
+      resolveFile: async (path, node) => (await this.workspaceFs.workspaceFile({ path, cwd: node.worktreePath ?? node.cwd })).full,
+    };
+  }
+
+  /** Trusted Host integrations use this adapter; filesystem packs are admitted by the pack service. */
+  registerPackNode(descriptor: NodeDescriptor, handlers: {
+    run?: PackRunHandler;
+    manual?: (request: NodeManualRequest, signal: AbortSignal) => Promise<NodeTriggerEvent | null>;
+  }, codeSha256: string): () => void {
+    return this.ctx.effect(() => {
+      if (this.nodeExecutors.has(descriptor.flowType) || this.manualFaces.has(descriptor.flowType))
+        throw new Error("节点执行器已注册：" + descriptor.flowType);
+      const unregister = descriptorOf(descriptor.flowType) === descriptor ? undefined : registerDescriptor(descriptor);
+      const boundary = this.packValueBoundary();
+      const run = handlers.run && createPackExecutor(handlers.run, boundary);
+      this.nodeExecutors.set(descriptor.flowType, async (node, step, signal, options) => {
+        if (step.triggerValues !== undefined) {
+          if (!handlers.manual) throw new Error("节点手动触发面不可用");
+          const config = descriptor.configSchema.parse(node.config ?? descriptor.defaultConfig);
+          signal.throwIfAborted();
+          const event = await handlers.manual({ callId: step.id, flowType: node.flowType!, config, values: step.triggerValues }, signal);
+          signal.throwIfAborted();
+          return packNodeOutputs(node, event ?? { outputs: {}, routes: [] }, boundary, options?.listLimit);
+        }
+        if (!run) throw new Error("节点不提供执行面");
+        return run(node, step, signal, options);
+      });
+      if (handlers.manual) this.manualFaces.set(descriptor.flowType, handlers.manual);
+      this.packHashes.set(descriptor.flowType, codeSha256);
+      return () => {
+        this.nodeExecutors.delete(descriptor.flowType);
+        this.manualFaces.delete(descriptor.flowType);
+        this.packHashes.delete(descriptor.flowType);
+        unregister?.();
+      };
+    });
+  }
+
   protected async [Service.init](): Promise<void> {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
@@ -204,6 +250,8 @@ export class FlowspaceService extends TypertRemoteService {
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
+      { codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
+        prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options) },
     );
 
     const executors = judgeExecutors(
@@ -483,6 +531,7 @@ export class FlowspaceService extends TypertRemoteService {
             })),
           ),
         ].sort((a, b) => a.at - b.at),
+
     );
     this.watches = new WatchService({
       ctx: this.ctx,

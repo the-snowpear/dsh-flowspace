@@ -73,7 +73,8 @@ test("portable and fresh instances strip control identity and disable triggers",
   stripForPortableTemplate(node);
   assert.equal(node.canvasRole, undefined);
   assert.equal(node.agentAuthored, undefined);
-  assert.equal(node.config?.enabled, false);
+  assert.equal(node.trigger?.enabled, false);
+  assert.equal(node.config?.enabled, undefined);
   const fresh = structuredClone(node);
   fresh.canvasRole = "operator";
   fresh.agentAuthored = true;

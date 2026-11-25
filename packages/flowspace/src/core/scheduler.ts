@@ -48,9 +48,8 @@ import {
 } from "./graphAdvance.ts";
 import { HumanGateController } from "./humanGate.ts";
 import { forwardInput } from "./nodes/input.ts";
-import { triggerNode } from "./nodes/interactions.ts";
-import { isOperation } from "./nodes/operations.ts";
-import { descriptorOf, isExecutable } from "./nodes/registry.ts";
+import { emitsTriggers, isAgentToolReference, nodeFaces } from "./nodes/policy.ts";
+import { descriptorOf, isExecutable, portsOf } from "./nodes/registry.ts";
 import type { ExecResult } from "./nodes/types.ts";
 import { FanoutExecution, laneSessionTitle } from "./runFanout.ts";
 import {
@@ -437,6 +436,7 @@ export class Scheduler {
           (e) => e.target === id && e.mode === "fork",
         );
         let sources: ContextSnapshot[] = [];
+        const sourcePorts: string[] = [];
         let treatAsContinuation = false;
         if (incomingFork && !node.sessionId) {
           try {
@@ -460,15 +460,39 @@ export class Scheduler {
             run,
             id,
             this.runs,
+            sourcePorts,
           );
           if (seeded.length) {
             sources = seeded;
             treatAsContinuation = true;
           }
         }
-        await this.enqueue(run, id, sources, treatAsContinuation, undefined, {}, false, request.inputText);
+        await this.enqueue(run, id, sources, treatAsContinuation, undefined,
+          sourcePorts.length ? { sourcePorts } : {}, false, request.inputText);
       }
       if (run.fanouts?.length) await this.advance(run);
+      settleRun(run);
+      await this.store.changed();
+      return structuredClone(run);
+    });
+  }
+
+  /** A manual face is a real root step so validation and execution approvals precede pack code. */
+  startManualTrigger(nodeId: string, values: JsonObject = {}, invocation?: InvocationContext): Promise<FlowspaceRun> {
+    return this.transact(async () => {
+      const doc = this.store.document();
+      const access = this.agentAccess(invocation);
+      if (access && !access.visible.has(nodeId)) throw new Error("触发器超出操作员作用域");
+      this.validateSelfReachability([nodeId], invocation, access?.visible);
+      const node = doc.nodes.find((candidate) => candidate.id === nodeId && nodeFaces(candidate).includes("manual"));
+      if (!node || node.kind !== "flow") throw new Error("手动触发器已移除或不支持 manual 面");
+      if (node.participation === "paused" || node.participation === "bypassed") throw new Error("手动触发器已暂停或旁路");
+      const run = this.create([nodeId], access ? [...access.visible] : null, "trigger", node.title, invocation,
+        access ? [...access.visible] : undefined);
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
+      run.triggerId = nodeId;
+      await this.store.changed();
+      await this.enqueue(run, nodeId, [], false, undefined, { triggerValues: structuredClone(values) });
       settleRun(run);
       await this.store.changed();
       return structuredClone(run);
@@ -479,6 +503,7 @@ export class Scheduler {
     nodeId: string,
     input: ContextSnapshot,
     invocation?: InvocationContext,
+    portOutputs?: Record<string, ContextSnapshot>,
   ): Promise<FlowspaceRun> {
     return this.transact(async () => {
       const doc = this.store.document();
@@ -487,7 +512,7 @@ export class Scheduler {
       this.validateSelfReachability([nodeId], invocation, access?.visible);
       const node = doc
         .nodes.find(
-          (n) => n.id === nodeId && n.flowType === triggerNode.flowType,
+          (n) => n.id === nodeId && emitsTriggers(n),
         );
       if (!node) throw new Error("触发器已移除");
       const run = this.create(
@@ -500,6 +525,11 @@ export class Scheduler {
       );
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
+      input = (await this.runtime.freezeContent?.(input, run.listLimit)) ?? input;
+      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
+        async ([portId, source]) => [portId, (await this.runtime.freezeContent?.(source, run.listLimit)) ?? source],
+      )));
+      const routes = outputs && Object.keys(outputs).length ? Object.keys(outputs) : ["out"];
       const now = Date.now();
       const step: RunStep = {
         id: uid(),
@@ -507,7 +537,9 @@ export class Scheduler {
         nodeId,
         state: "completed",
         iteration: 1,
-        route: "out",
+        route: routes.length === 1 ? routes[0] : undefined,
+        routes,
+        ...(outputs ? { portOutputs: outputs } : {}),
         sources: [input],
         task: "",
         output: input.text,
@@ -515,7 +547,6 @@ export class Scheduler {
         endedAt: now,
       };
       run.steps.push(step);
-      input = (await this.runtime.freezeContent?.(input, run.listLimit)) ?? input;
       await emitDownstreamTokens(
         this.runtime,
         (r, t) => this.armDelay(r, t),
@@ -631,7 +662,8 @@ export class Scheduler {
         .filter((nodeId) =>
           this.store
             .document()
-            .nodes.some((n) => n.id === nodeId && isExecutable(n)),
+            .nodes.some((n) => n.id === nodeId && (isExecutable(n) ||
+              latestByNode.get(nodeId)?.triggerValues !== undefined && nodeFaces(n).includes("manual"))),
         );
       if (access && failedRoots.some((id) => !access.has(id))) {
         throw new Error("失败节点超出操作员作用域");
@@ -669,7 +701,8 @@ export class Scheduler {
           preservedSources,
           preservedSources.length > 0,
           undefined,
-          { sourcePorts: failedStep?.sourcePorts },
+          { sourcePorts: failedStep?.sourcePorts,
+            ...(failedStep?.triggerValues ? { triggerValues: structuredClone(failedStep.triggerValues) } : {}) },
           !!failedStep,
         );
       }
@@ -1397,14 +1430,20 @@ export class Scheduler {
   ): Promise<void> {
     const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
     step.state = skipped ? "skipped" : "completed";
-    step.route = result.route;
-    if (result.route === "error") step.error ??= result.output;
+    const routes = result.routes ?? (result.route !== undefined ? [result.route] :
+      Object.keys(result.portOutputs ?? {}).length ? Object.keys(result.portOutputs!) :
+      portsOf(node).some((port) => port.id === "out" && port.role === "continuation" && port.direction === "out") ? ["out"] : []);
+    step.routes = [...new Set(routes)];
+    step.route = result.route ?? (step.routes.length === 1 ? step.routes[0] : undefined);
+    if (result.portOutputs) step.portOutputs = result.portOutputs;
+    const errorRoute = step.routes.includes("error");
+    if (errorRoute) step.error ??= result.output;
     step.output = result.output;
     step.verdict = result.verdict;
     if (result.dataCalls) step.dataCalls = result.dataCalls;
     if (
       !skipped &&
-      result.route !== "error" &&
+      !errorRoute &&
       descriptorOf(node.flowType)?.family === "data"
     ) {
       step.outputContent = result.source.content;
@@ -1430,9 +1469,9 @@ export class Scheduler {
       await this.events.recordStatus(
         run,
         step,
-        result.route === "error" ? "error" : "done",
+        errorRoute ? "error" : "done",
         result.output,
-        result.route,
+        step.route,
       );
     }
     await emitDownstreamTokens(
@@ -1818,7 +1857,7 @@ export class Scheduler {
     reminder?: RunStep,
     origin: Pick<
       RunStep,
-      "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds"
+      "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds" | "triggerValues"
     > = {},
     reuseReferences = false,
     overrideTask?: string,
@@ -1886,7 +1925,7 @@ export class Scheduler {
           e.target === nodeId && (e.kind === "reference" || e.trigger === "off"),
       )) {
         const source = run.graph.nodes.find((n) => n.id === edge.source)!;
-        if (!source || (edge.kind === "reference" && isOperation(source.flowType))) continue;
+        if (!source || isAgentToolReference(source, edge)) continue;
         if (
           reuseReferences &&
           sources.some(

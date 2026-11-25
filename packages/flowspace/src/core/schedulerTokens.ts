@@ -35,6 +35,11 @@ export function addNoteOnce(run: FlowspaceRun, note: string): void {
   if (!run.notes.includes(note)) run.notes.push(note);
 }
 
+/** Active outlet IDs, retaining the implicit out route of legacy steps. */
+export function stepRoutes(step: Pick<RunStep, "route" | "routes">): readonly string[] {
+  return step.routes ?? [step.route ?? "out"];
+}
+
 export function edgeFires(
   run: FlowspaceRun,
   edge: FlowEdge,
@@ -174,7 +179,8 @@ export async function emitDownstreamTokens(
     ) {
       continue;
     }
-    const selected = (edge.sourcePort ?? "out") === (step.route ?? "out");
+    const portId = edge.sourcePort ?? "out";
+    const selected = stepRoutes(step).includes(portId);
     const fires =
       step.state !== "skipped" && edgeFires(run, edge, step, selected);
     try {
@@ -183,7 +189,7 @@ export async function emitDownstreamTokens(
           ? "conclusion"
           : edge.mode;
       const source = fires
-        ? (forwarded ??
+        ? (step.portOutputs?.[portId] ?? forwarded ??
           (await runtime.capture({ ...sourceNode, sessionId }, mode, seq, output)))
         : undefined;
       pushToken(run, edge, step, target, source, planGateActive, armDelay);
@@ -258,7 +264,7 @@ export function hasDurableWait(run: FlowspaceRun): boolean {
 
 export function settleRun(run: FlowspaceRun): void {
   for (const step of run.steps) {
-    if (step.state === "completed" && step.route === "error" && step.error) {
+    if (step.state === "completed" && stepRoutes(step).includes("error") && step.error) {
       step.state = "error";
     }
   }
@@ -296,7 +302,7 @@ export function settleRun(run: FlowspaceRun): void {
       ) {
         return false;
       }
-      if (step.state === "error" && step.route === "error") {
+      if (step.state === "error" && stepRoutes(step).includes("error")) {
         return !run.tokens.some(
           (token) => token.stepId === step.id && !token.skip,
         );

@@ -1,3 +1,4 @@
+import { hasSideEffects, isVariableNode, nodeCapabilities } from "../core/nodes/policy.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type { ToolRunContext } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
@@ -124,9 +125,7 @@ function truncate(value: string | undefined, max = 2000): string | undefined {
   return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}…` : value;
 }
 
-function isSideEffectNode(node: FlowNode): boolean {
-  return node.kind === "terminal" || node.kind === "git" || node.flowType?.startsWith("flowspace/exec-") === true;
-}
+const isSideEffectNode = hasSideEffects;
 
 function invocationFor(actor: FlowNode, turn?: number): Extract<InvocationContext, { kind: "agent" }> {
   return {
@@ -762,7 +761,7 @@ export class OperatorService {
           view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node) => node.kind === "group") } :
             view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } :
               view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node) => node.kind === "board") } :
-                view === "variables" ? { view, self: base.self, variables: nodes.filter((node) => node.flowType === "flowspace/variable").map((node) => ({ id: node.id, title: node.title })) } :
+                view === "variables" ? { view, self: base.self, variables: nodes.filter((node) => isVariableNode(node)).map((node) => ({ id: node.id, title: node.title })) } :
                   { view, self: base.self, watches: this.deps.state.watches
                     .filter((watch) => watch.targetRunIds.every((id) => {
                       const run = this.deps.state.runs.find((candidate) => candidate.id === id);
@@ -789,7 +788,7 @@ export class OperatorService {
         for (const step of run.steps) {
           if (!visible.has(step.nodeId)) continue;
           const node = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
-          if (step.state === "awaiting" && step.human && node?.flowType?.startsWith("flowspace/human-")) {
+          if (step.state === "awaiting" && step.human && node && nodeCapabilities(node).needsHuman) {
             if (kind !== "all" && kind !== "human") continue;
             const heldByUser = this.deps.state.humanHolds.has(this.key(run.id, step.id));
             const effectivePolicy = resolveHumanStepPolicy(
@@ -874,7 +873,7 @@ export class OperatorService {
     const node = step && run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
     if (!step || !node || step.state !== "awaiting" || !step.human) throw new Error("该步骤没有等待回答的问题");
     if (step.human.operation || step.debug) throw new Error("B 类安全审批不能通过 canvas_answer 绕过");
-    if (!node.flowType?.startsWith("flowspace/human-")) throw new Error("只有人工节点可以使用 canvas_answer");
+    if (!nodeCapabilities(node).needsHuman) throw new Error("只有人工节点可以使用 canvas_answer");
     if (step.human.interceptedByUser) throw new Error("用户已拦截该代答提案");
     if (this.deps.state.humanHolds.has(this.key(run.id, step.id))) throw new Error("用户正在填写");
     if (!step.human.options.includes(args.option)) throw new Error("无效的人工选项");

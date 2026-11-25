@@ -1,3 +1,5 @@
+import { isTriggerNode } from "../../core/nodes/policy.ts";
+import { TriggerPolicyFields } from "../nodes/InteractionViews.tsx";
 import { catalogVersion, flowTitle } from "../catalog.ts";
 import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
 import type {
@@ -189,6 +191,8 @@ export function InspectorNodeSection({
               ...(edge.target === selectedNode.id ? [{ id: edge.targetPort ?? "in", direction: "in" as const }] : []),
             ])}
             apply={config => onApplyConfig(selectedNode.id, config, descriptor.version)} />}
+          {isTriggerNode(selectedNode) && <TriggerPolicyFields node={selectedNode} defaults={doc.settings.triggerGuards}
+            change={trigger => onEditNode(selectedNode.id, { trigger })} />}
           {selectedNode.flowType?.startsWith("flowspace/human-") && <details className="fs-control-advanced">
             <summary>{t("ctrl_agent_policy")}</summary>
             <label className="field-label">{t("ctrl_policy_mode")}

@@ -114,7 +114,8 @@ export async function verifyTriggers({ ctx, workspace }: Host) {
 
     const watched = emptyDocument();
     const file = newFlowNode("flowspace/trigger", 0, 0);
-    file.config = { ...file.config, enabled: true, mode: "file", cwd: workspace, path: "trigger-fixture.txt", dailyLimit: 1 };
+    file.config = { ...file.config, mode: "file", cwd: workspace, path: "trigger-fixture.txt" };
+    file.trigger = { enabled: true, dailyLimit: 1 };
     watched.settings.automaticTriggers = true;
     watched.nodes.push(file);
     await writeFile(join(workspace, "trigger-fixture.txt"), "before");

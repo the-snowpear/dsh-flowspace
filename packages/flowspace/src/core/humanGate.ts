@@ -127,6 +127,25 @@ export class HumanGateController {
         step.operation.values[key] = values![key] as string;
       }
       step.operation.missing = [];
+    }
+    if (step.human.operation && step.executionApproval) {
+      if (option === "reject") {
+        const source = snapshotWithContent(run.graph.nodes.find(node => node.id === step.nodeId)!, { dataType: "text", value: "用户拒绝执行" });
+        await this.host.finishExecStep(run, step, { route: "error", source, output: source.text });
+        return;
+      }
+      if (option === "execute") {
+        step.executionApproval.approved = true;
+        if (step.operation) step.operation.approved = true;
+        delete step.human;
+        step.state = "running";
+        run.state = "running";
+        await this.host.store.changed();
+        this.host.execute(run, step, run.graph.nodes.find(node => node.id === step.nodeId)!);
+        return;
+      }
+    }
+    if (step.human.operation && option === "execute" && step.operation) {
       step.operation.approved = true;
       delete step.human;
       step.state = "running";

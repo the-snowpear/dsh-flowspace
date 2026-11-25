@@ -54,7 +54,7 @@ const inputPorts: PortTemplate[] = [
 export const variableNode: NodeDescriptor<VariableDefinition> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/variable", family: "data", icon: "braces",
   titleKey: "flow_variable", descKey: "flow_variable_desc", configSchema: definition, defaultConfig: definition.parse({}),
-  capabilities: { resourceOnly: true, sideEffects: true },
+  capabilities: { resourceOnly: true, sideEffects: true, acceptsStream: true, writableContainer: true, emitsStatusEvents: true, acceptsEvents: true },
   quickCreate: { canvas: true, afterContinuationOut: true },
   portTemplates: [inputPorts[0], { kind: "fixed", id: "out", direction: "out", role: "reference",
     typeCases: [{ when: { field: "type", eq: "list" }, dataType: "list" }, { when: { field: "type", eq: "record" }, dataType: "record" }],
@@ -63,7 +63,7 @@ export const variableNode: NodeDescriptor<VariableDefinition> = withPortTemplate
 export const assignmentNode: NodeDescriptor<AssignmentConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/assign", family: "data", icon: "braces",
   titleKey: "flow_assign", descKey: "flow_assign_desc",
-  configSchema: assignmentConfig, defaultConfig: assignmentConfig.parse({}), capabilities: { sideEffects: true },
+  configSchema: assignmentConfig, defaultConfig: assignmentConfig.parse({}), capabilities: { sideEffects: true, acceptsStream: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [...inputPorts,
     { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },

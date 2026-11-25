@@ -566,6 +566,9 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  flow_trig_policy: ["\u89E6\u53D1\u7B56\u7565", "Trigger policy"],
+  flow_trig_poll_interval: ["\u8F6E\u8BE2\u95F4\u9694\uFF08\u79D2\uFF09", "Polling interval in seconds"],
+  flow_trig_inherit: ["\u9ED8\u8BA4\uFF1A{value}", "Default: {value}"],
   flow_graph_reconnect_source: ["\u66F4\u6362\u6765\u6E90\u7AEF\u53E3", "Reconnect source"],
   flow_graph_reconnect_target: ["\u66F4\u6362\u76EE\u6807\u7AEF\u53E3", "Reconnect target"],
   flow_graph_choose_port: ["\u9009\u62E9\u53EF\u7528\u7AEF\u53E3", "Choose an available port"],
@@ -2248,7 +2251,7 @@ var ai = withPortTemplates({
   titleKey: "flow_ai",
   descKey: "flow_ai_desc",
   configSchema: schema,
-  capabilities: { callsModel: true },
+  capabilities: { callsModel: true, acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { provider: "", model: "", instruction: "", branches: [
     { id: "pass", label: "A", description: "PASS" },
     { id: "review", label: "B", description: "REVIEW" }
@@ -2271,7 +2274,7 @@ var code = withPortTemplates({
   titleKey: "flow_code",
   descKey: "flow_code_desc",
   configSchema: schema2,
-  capabilities: { runsCode: true },
+  capabilities: { runsCode: true, acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { source: "(input) => Boolean(input.text)", timeoutMs: 1e3, branches: [{ id: "pass", label: "A" }] },
   portTemplates: judgePortTemplates("branches", "else")
 });
@@ -2361,7 +2364,7 @@ var condition = withPortTemplates({
   titleKey: "flow_condition",
   descKey: "flow_condition_desc",
   configSchema: schema3,
-  capabilities: {},
+  capabilities: { acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { branches: [{ id: "pass", label: "A", match: "all", rules: [{ field: "text", op: "contains", value: "PASS" }] }] },
   portTemplates: judgePortTemplates("branches", "else")
 });
@@ -2390,7 +2393,7 @@ var human = withPortTemplates({
   titleKey: "flow_human",
   descKey: "flow_human_desc",
   configSchema: schema4,
-  capabilities: { needsHuman: true },
+  capabilities: { needsHuman: true, acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { question: tFor("zh", "flow_human_desc"), options: [{ id: "pass", label: "A" }, { id: "review", label: "B" }], timeoutAction: "wait" },
   portTemplates: judgePortTemplates("options", "timeout", { field: "timeoutAction", eq: "timeout-port" })
 });
@@ -2445,7 +2448,7 @@ var fanout = withPortTemplates({
   icon: "fanout",
   configSchema: fanSchema,
   defaultConfig: { concurrency: 4, followMaster: true },
-  capabilities: {},
+  capabilities: { acceptsStream: true, emitsStatusEvents: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" },
@@ -2465,7 +2468,7 @@ var mergeSort = withPortTemplates({
   icon: "merge-in",
   configSchema: mergeSchema,
   defaultConfig: mergeSchema.parse({}),
-  capabilities: {},
+  capabilities: { acceptsStream: true, emitsStatusEvents: true },
   quickCreate: { canvas: false },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
@@ -2724,7 +2727,7 @@ var variableNode = withPortTemplates({
   descKey: "flow_variable_desc",
   configSchema: definition,
   defaultConfig: definition.parse({}),
-  capabilities: { resourceOnly: true, sideEffects: true },
+  capabilities: { resourceOnly: true, sideEffects: true, acceptsStream: true, writableContainer: true, emitsStatusEvents: true, acceptsEvents: true },
   quickCreate: { canvas: true, afterContinuationOut: true },
   portTemplates: [inputPorts[0], {
     kind: "fixed",
@@ -2745,7 +2748,7 @@ var assignmentNode = withPortTemplates({
   descKey: "flow_assign_desc",
   configSchema: assignmentConfig,
   defaultConfig: assignmentConfig.parse({}),
-  capabilities: { sideEffects: true },
+  capabilities: { sideEffects: true, acceptsStream: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [
     ...inputPorts,
@@ -2872,7 +2875,7 @@ function describe(name, icon, configSchema, inputType, output) {
     descKey: `flow_data_${name}_desc`,
     configSchema,
     defaultConfig: configSchema.parse({}),
-    capabilities: {},
+    capabilities: { acceptsStream: true, ...name === "parse" ? { acceptsEvents: true } : {} },
     quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
     portTemplates: [
       ...inputs,
@@ -2969,7 +2972,8 @@ var terminalExec = withPortTemplates({
   descKey: "flow_exec_terminal_desc",
   configSchema: terminalOperation,
   defaultConfig: terminalOperation.parse({}),
-  capabilities: { sideEffects: true },
+  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
+  faces: ["run", "tool"],
   portTemplates: operationPorts(true)
 });
 var gitExec = withPortTemplates({
@@ -2981,7 +2985,8 @@ var gitExec = withPortTemplates({
   descKey: "flow_exec_git_desc",
   configSchema: gitOperation,
   defaultConfig: gitOperation.parse({}),
-  capabilities: { sideEffects: true },
+  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
+  faces: ["run", "tool"],
   portTemplates: operationPorts()
 });
 var isOperation = (flowType) => flowType === terminalExec.flowType || flowType === gitExec.flowType;
@@ -3042,13 +3047,12 @@ var humanNodes = ["form", "score", "review"].map((kind) => withPortTemplates({
   descKey: `flow_human_${kind}_desc`,
   configSchema: form,
   defaultConfig: form.parse({}),
-  capabilities: { needsHuman: true },
+  capabilities: { needsHuman: true, emitsStatusEvents: true },
   portTemplates: portsFor(kind),
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true }
 }));
 var triggerConfig = z10.object({
   mode: z10.enum(["launchpad", "interval", "cron", "rrule", "file", "git", "terminal", "container"]).default("launchpad"),
-  enabled: z10.boolean().default(false),
   intervalSec: z10.number().int().min(1).max(604800).default(60),
   timeZone: z10.string().default("Asia/Shanghai"),
   schedule: z10.string().default(""),
@@ -3056,9 +3060,6 @@ var triggerConfig = z10.object({
   path: z10.string().default(""),
   sourceNodeId: z10.string().default(""),
   match: z10.string().default(""),
-  cooldownSec: z10.number().min(0).optional(),
-  dailyLimit: z10.number().int().min(1).optional(),
-  busy: z10.enum(["skip", "queue", "interrupt"]).optional(),
   fields: z10.array(humanFieldSchema).default([])
 });
 var triggerNode = withPortTemplates({
@@ -3070,7 +3071,8 @@ var triggerNode = withPortTemplates({
   descKey: "flow_trig_desc",
   configSchema: triggerConfig,
   defaultConfig: triggerConfig.parse({}),
-  capabilities: { resourceOnly: true },
+  capabilities: { resourceOnly: true, emitsTriggerTokens: true },
+  faces: ["manual"],
   portTemplates: [{
     kind: "fixed",
     id: "out",
@@ -3099,15 +3101,12 @@ var noticeNode = withPortTemplates({
   descKey: "flow_notice_desc",
   configSchema: noticeConfig,
   defaultConfig: noticeConfig.parse({}),
-  capabilities: {},
+  capabilities: { acceptsEvents: true },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
     { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }
   ]
 });
-function hasStatusPort(kind, flowType, fanout2 = false) {
-  return kind === "agent" || kind === "terminal" || kind === "git" || kind === "group" && fanout2 || kind === "flow" && !!flowType && /(?:exec-|human-|judge$|^flowspace\/(?:condition|code|fanout|merge-sort|variable)$)/.test(flowType);
-}
 
 // packages/flowspace/src/core/nodes/play.ts
 import { z as z11 } from "zod";
@@ -3850,6 +3849,9 @@ var manifestSchema = z12.strictObject({
 });
 var manifests = /* @__PURE__ */ new Map();
 var customTypes = /* @__PURE__ */ new Map();
+function manifestNodeOf(flowType) {
+  return descriptorOf(flowType)?.manifest;
+}
 function customTypeOf(id) {
   return customTypes.get(id);
 }
@@ -3905,7 +3907,7 @@ function builtinCatalogNodes() {
       icon: descriptor.icon,
       title: { zh: tFor("zh", descriptor.titleKey), en: tFor("en", descriptor.titleKey) },
       description: { zh: tFor("zh", descriptor.descKey), en: tFor("en", descriptor.descKey) },
-      faces: descriptor.flowType === "flowspace/trigger" ? ["manual", "poll"] : [...descriptor.capabilities.resourceOnly ? [] : ["run"], ...operation ? ["tool"] : []],
+      faces: descriptor.faces ?? [...descriptor.capabilities.resourceOnly ? [] : ["run"], ...operation ? ["tool"] : []],
       configSchema,
       ui: builtinUi(descriptor, configSchema),
       ports: structuredClone(descriptor.portTemplates),
@@ -3995,11 +3997,92 @@ function reconcileResolvedPorts(doc) {
   }
 }
 
+// packages/flowspace/src/core/nodes/policy.ts
+var isCustomFlowNode = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+function nodeCapabilities(node2) {
+  if (node2.kind === "agent") return { callsModel: true, acceptsEvents: true, emitsStatusEvents: true };
+  if (node2.kind === "terminal" || node2.kind === "git") return { emitsStatusEvents: true };
+  if (node2.kind === "group") return { emitsStatusEvents: !!node2.fanout };
+  if (["note", "board", "file"].includes(node2.kind)) return { writableContainer: true, acceptsEvents: true };
+  if (node2.kind !== "flow") return {};
+  const capabilities2 = descriptorOf(node2.flowType)?.capabilities ?? {};
+  return { ...capabilities2, ...dataMode(node2) === "ai" ? { callsModel: true } : {} };
+}
+function nodeFaces(node2) {
+  if (node2.kind !== "flow") return [];
+  if (node2.flowType === triggerNode.flowType) return (node2.config?.mode ?? "launchpad") === "launchpad" ? ["manual"] : [];
+  const descriptor = descriptorOf(node2.flowType);
+  return descriptor?.faces ?? descriptor?.manifest?.faces ?? (descriptor && !descriptor.capabilities.resourceOnly ? ["run"] : []);
+}
+function packOfNode(node2) {
+  return listPackManifests().find((pack) => pack.contributes.nodes?.some((declaration) => declaration.flowType === node2.flowType));
+}
+function hasSideEffects(node2) {
+  if (nodeCapabilities(node2).sideEffects) return true;
+  const pack = packOfNode(node2);
+  return !!pack && (pack.runtime === "node" || pack.runtime === "python" || !!pack.permissions.hosts?.length || !!pack.permissions.connections?.length || pack.permissions.files === "workspace-write");
+}
+function isTriggerNode(node2) {
+  return !!nodeCapabilities(node2).emitsTriggerTokens || nodeFaces(node2).some((face) => ["poll", "webhook", "manual"].includes(face));
+}
+var emitsTriggers = isTriggerNode;
+function triggerKind(node2) {
+  if (!isTriggerNode(node2)) return void 0;
+  if (node2.flowType === triggerNode.flowType) {
+    const mode2 = node2.config?.mode ?? "launchpad";
+    return mode2 === "launchpad" ? "manual" : ["interval", "cron", "rrule"].includes(String(mode2)) ? "clock" : "external";
+  }
+  return nodeFaces(node2).some((face) => face === "poll" || face === "webhook") ? "external" : "manual";
+}
+var isVariableNode = (node2) => node2?.flowType === variableNode.flowType;
+var isBuiltinTrigger = (node2) => node2.flowType === triggerNode.flowType;
+var hasStatusPort = (node2) => !!nodeCapabilities(node2).emitsStatusEvents;
+var isAgentToolNode = (node2) => !!nodeCapabilities(node2).exposesAgentTool || nodeFaces(node2).includes("tool");
+function isAgentToolReference(node2, edge2) {
+  return edge2.kind === "reference" && (edge2.slot === "tool" || portsOf(node2).some((port) => port.role === "reference" && port.direction === "out" && port.id === (edge2.sourcePort ?? "out") && port.purpose === "tool"));
+}
+function hasStaticReference(node2) {
+  return isVariableNode(node2) || nodeFaces(node2).includes("read") || node2.kind === "flow" && dataMode(node2) === "rule" && portsOf(node2).some((port) => port.role === "reference" && port.direction === "out" && !port.purpose);
+}
+function canStartFlowNode(node2, hasReferences) {
+  if (node2.flowType === "flowspace/constant" || node2.flowType === "flowspace/random" || node2.flowType === "flowspace/assign" && node2.config?.inputValue === false) return true;
+  if (isCustomFlowNode(node2)) return nodeFaces(node2).includes("run") && (hasReferences || !portsOf(node2).some((port) => port.direction === "in" && port.role === "continuation"));
+  return hasReferences && (node2.flowType === "flowspace/fanout" || descriptorOf(node2.flowType)?.family === "data");
+}
+function migrateLegacyTriggerPolicy(node2) {
+  if (!isBuiltinTrigger(node2)) return;
+  const config = { ...node2.config };
+  node2.trigger = {
+    enabled: typeof config.enabled === "boolean" ? config.enabled : false,
+    ...typeof config.cooldownSec === "number" ? { cooldownSec: config.cooldownSec } : {},
+    ...typeof config.dailyLimit === "number" ? { dailyLimit: config.dailyLimit } : {},
+    ...["queue", "skip", "interrupt"].includes(String(config.busy)) ? { busy: config.busy } : {},
+    ...node2.trigger
+  };
+  for (const key of ["enabled", "cooldownSec", "dailyLimit", "busy"]) delete config[key];
+  node2.config = config;
+}
+function disableTrigger(node2) {
+  migrateLegacyTriggerPolicy(node2);
+  if (node2.trigger || isTriggerNode(node2)) node2.trigger = { ...node2.trigger, enabled: false };
+}
+function clearOperationApproval(node2) {
+  delete node2.agentAuthoredApproved;
+  if (isOperation(node2.flowType)) node2.config = { ...node2.config, approved: [] };
+}
+function stripConnectionAccounts(node2) {
+  const ui = manifestNodeOf(node2.flowType)?.ui;
+  if (!node2.config || !ui) return;
+  const config = { ...node2.config };
+  for (const [field, meta] of Object.entries(ui)) if (meta.widget === "connection") config[field] = "";
+  node2.config = config;
+}
+
 // packages/flowspace/src/core/connect.ts
 function connectionPort(node2, role, direction2, portId) {
   const id = portId ?? direction2;
   if (role === "event") {
-    if (direction2 === "out") return hasStatusPort(node2.kind, node2.flowType, !!node2.fanout) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
+    if (direction2 === "out") return hasStatusPort(node2) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
     return connectionPort(node2, "continuation", "in", portId);
   }
   if (node2.kind === "flow")
@@ -4017,7 +4100,7 @@ function structuredInput(target, portId) {
 }
 function canStreamTo(target, portId) {
   if (!structuredInput(target, portId)) return false;
-  return descriptorOf(target.flowType)?.family === "data" || target.flowType === "flowspace/fanout" || target.flowType === "flowspace/merge-sort";
+  return nodeCapabilities(target).acceptsStream === true;
 }
 function mergeResultPort(config, portId) {
   if (portId && portId !== "out" && portId !== "pass") return portId;
@@ -4028,7 +4111,7 @@ function connectionOutput(source, target, edge2) {
   const port = connectionPort(source, edge2.kind, "out", edge2.sourcePort);
   if (!port) return void 0;
   if (edge2.kind === "reference" && edge2.snapshotContent) return { ...port, dataType: edge2.snapshotContent.dataType };
-  if (edge2.kind === "reference" && source.kind === "file" && (target.flowType === "flowspace/fanout" || descriptorOf(target.flowType)?.family === "data") && connectionPort(target, "reference", "in", edge2.targetPort)?.dataType === "list")
+  if (edge2.kind === "reference" && source.kind === "file" && nodeCapabilities(target).acceptsStream && connectionPort(target, "reference", "in", edge2.targetPort)?.dataType === "list")
     return { ...port, dataType: "list" };
   if (edge2.kind === "reference" && source.kind === "board" && edge2.sourceItemKey !== void 0)
     return { ...port, dataType: "record" };
@@ -4054,7 +4137,7 @@ function matchPortTypes(output, input, options) {
     }
     return output.dataType === input.dataType ? { ok: true } : mismatch;
   }
-  const customTarget = options.targetKind === "flow" && !options.targetFlowType?.startsWith("flowspace/");
+  const customTarget = isCustomFlowNode({ kind: options.targetKind, flowType: options.targetFlowType });
   if (!customTarget) {
     if (output.dataType !== input.dataType) {
       if (options.kind === "reference") return { ok: true, convert: "text" };
@@ -4074,9 +4157,9 @@ function canConnect(connection) {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
   if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
   if (kind === "event") {
-    if (!connectionPort(source, "event", "out", connection.sourcePort) || !connectionPort(target, "event", "in", targetPort) || target.kind !== "agent" && !isContainer(target) && !["flowspace/notice", "flowspace/parse", "flowspace/condition", "flowspace/code", "flowspace/ai-judge", "flowspace/human-choice"].includes(target.flowType ?? ""))
+    if (!connectionPort(source, "event", "out", connection.sourcePort) || !connectionPort(target, "event", "in", targetPort) || !nodeCapabilities(target).acceptsEvents)
       return { ok: false, reason: "flow_evt_target" };
-    if (connection.event?.mode === "continuous" && (target.kind === "agent" || target.flowType === "flowspace/ai-judge" || descriptorOf(target.flowType)?.capabilities.callsModel || target.config?.mode === "ai"))
+    if (connection.event?.mode === "continuous" && nodeCapabilities(target).callsModel)
       return { ok: false, reason: "flow_evt_model" };
     return { ok: true };
   }
@@ -4294,9 +4377,7 @@ function canStartNode(doc, node2) {
   if (node2.generatedBy || isFanoutMaster(doc, node2)) return false;
   if (node2.kind === "agent") return true;
   if (node2.kind !== "flow" || !isExecutable(node2)) return false;
-  if (node2.flowType === "flowspace/constant" || node2.flowType === "flowspace/random" || node2.flowType === "flowspace/assign" && node2.config?.inputValue === false) return true;
-  if (node2.flowType !== "flowspace/fanout" && descriptorOf(node2.flowType)?.family !== "data") return false;
-  return doc.edges.some((edge2) => edge2.kind === "reference" && edge2.target === node2.id);
+  return canStartFlowNode(node2, doc.edges.some((edge2) => edge2.kind === "reference" && edge2.target === node2.id));
 }
 function launchPlan(doc, request, busy, waiting) {
   const expandIds = (rawIds) => rawIds.flatMap(
@@ -4409,6 +4490,9 @@ function markTokenReady(run, token, at = Date.now()) {
 function addNoteOnce(run, note) {
   if (!run.notes.includes(note)) run.notes.push(note);
 }
+function stepRoutes(step) {
+  return step.routes ?? [step.route ?? "out"];
+}
 function edgeFires(run, edge2, step, selected) {
   const logic = edge2.logic;
   const routed = logic?.negate ? !selected : selected;
@@ -4498,11 +4582,12 @@ async function emitDownstreamTokens(runtime, armDelay, run, step, sourceNode, se
     if (!target || target.participation === "paused" || !isExecutable(target) && !isContainer(target)) {
       continue;
     }
-    const selected = (edge2.sourcePort ?? "out") === (step.route ?? "out");
+    const portId = edge2.sourcePort ?? "out";
+    const selected = stepRoutes(step).includes(portId);
     const fires = step.state !== "skipped" && edgeFires(run, edge2, step, selected);
     try {
       const mode2 = target.participation === "bypassed" && edge2.mode === "fork" ? "conclusion" : edge2.mode;
-      const source = fires ? forwarded ?? await runtime.capture({ ...sourceNode, sessionId }, mode2, seq, output) : void 0;
+      const source = fires ? step.portOutputs?.[portId] ?? forwarded ?? await runtime.capture({ ...sourceNode, sessionId }, mode2, seq, output) : void 0;
       pushToken(run, edge2, step, target, source, planGateActive, armDelay);
     } catch (error) {
       run.notes.push(`${sourceNode.title} \u2192 ${target.title}: ${String(error)}`);
@@ -4548,7 +4633,7 @@ function hasDurableWait(run) {
 }
 function settleRun(run) {
   for (const step of run.steps) {
-    if (step.state === "completed" && step.route === "error" && step.error) {
+    if (step.state === "completed" && stepRoutes(step).includes("error") && step.error) {
       step.state = "error";
     }
   }
@@ -4574,7 +4659,7 @@ function settleRun(run) {
     )) {
       return false;
     }
-    if (step.state === "error" && step.route === "error") {
+    if (step.state === "error" && stepRoutes(step).includes("error")) {
       return !run.tokens.some(
         (token) => token.stepId === step.id && !token.skip
       );
@@ -5218,7 +5303,8 @@ var PORTABLE_STRIP_NODE_FIELDS = [
   "changesSeq",
   "changesTurn",
   "terminalSessionId",
-  "terminalId"
+  "terminalId",
+  "taint"
 ];
 var PRESERVED_BOUND_NODE_FIELDS = [
   "sessionId",
@@ -5289,12 +5375,10 @@ function stripForFreshInstance(node2) {
   stripFields(node2, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node2, EPHEMERAL_UI_NODE_FIELDS);
   stripFields(node2, DIRECTOR_IDENTITY_NODE_FIELDS);
-  if (node2.flowType === "flowspace/trigger") {
-    node2.config = { ...node2.config, enabled: false };
-  }
-  if (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") {
-    node2.config = { ...node2.config, approved: [] };
-  }
+  delete node2.taint;
+  disableTrigger(node2);
+  clearOperationApproval(node2);
+  stripConnectionAccounts(node2);
   return node2;
 }
 function copyBoundNodeFields(target, prior) {
@@ -5943,36 +6027,49 @@ function resolveVisibleNodeIds(doc, policy, _actorNodeId) {
 }
 
 // packages/flowspace/src/core/graphAdvance.ts
-async function collectCompletedUpstreamSources(runtime, run, targetId, history = [run]) {
+async function collectCompletedUpstreamSources(runtime, run, targetId, history = [run], sourcePorts) {
   const out = [];
   const links = activeEdges(run.graph.edges);
   const seen = /* @__PURE__ */ new Set([targetId]);
-  const walkBack = async (curId, fallbackMode) => {
+  const capturedPorts = /* @__PURE__ */ new Set();
+  const walkBack = async (curId, fallbackMode, targetPort) => {
     for (const e of links) {
       if (e.target !== curId || run.roots.includes(e.source)) continue;
+      const destinationPort = targetPort ?? e.targetPort ?? "in";
       const src = run.graph.nodes.find((n) => n.id === e.source);
       if (!src || src.participation === "paused" || seen.has(src.id)) continue;
       if (src.participation === "bypassed") {
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode);
+        await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode, destinationPort);
         continue;
       }
       if (src.kind === "flow") {
         const completed = history.flatMap((entry) => entry.steps).filter((step) => step.nodeId === src.id && step.state === "completed").sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
         if (completed) {
-          const selected = (completed.route ?? "out") === (e.sourcePort ?? "out");
+          const portId = e.sourcePort ?? "out";
+          const selected = stepRoutes(completed).includes(portId);
           if ((e.logic?.negate ? selected : !selected) || completed.iteration < (e.logic?.fromRound ?? 0)) continue;
+          const captureKey = src.id + "\0" + portId + "\0" + destinationPort;
+          if (capturedPorts.has(captureKey)) continue;
+          const portOutput = completed.portOutputs?.[portId];
+          if (portOutput) {
+            capturedPorts.add(captureKey);
+            out.push(structuredClone(portOutput));
+            sourcePorts?.push(destinationPort);
+            continue;
+          }
           seen.add(src.id);
           if (completed.outputContent || completed.output !== void 0) {
             out.push(snapshotWithContent(src, completed.outputContent ?? {
               dataType: "text",
               value: completed.output
             }, completed.endedAt ?? completed.createdAt));
+            sourcePorts?.push(destinationPort);
             continue;
           }
         }
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode);
+        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode, destinationPort);
         continue;
       }
       seen.add(src.id);
@@ -5980,7 +6077,10 @@ async function collectCompletedUpstreamSources(runtime, run, targetId, history =
         try {
           const mode2 = e.mode === "fork" ? fallbackMode : e.mode;
           const snap = await runtime.capture(src, mode2);
-          if (snap.text.trim()) out.push(snap);
+          if (snap.text.trim()) {
+            out.push(snap);
+            sourcePorts?.push(destinationPort);
+          }
         } catch {
         }
       }
@@ -6028,7 +6128,7 @@ async function advanceGraph(host, run) {
   }
   const links = activeEdges(run.graph.edges).filter((edge2) => {
     const source = nodes.get(edge2.source), target = nodes.get(edge2.target);
-    return source && target && isWithinHardBoundary(run, edge2.source) && isWithinHardBoundary(run, edge2.target) && (isExecutable(source) || source.flowType === triggerNode.flowType) && isExecutable(target) && !source.removed && !target.removed && !isFanoutMaster(run.graph, source) && !isFanoutMaster(run.graph, target) && !(edge2.generatedBy && target.flowType === "flowspace/merge-sort") && source.participation !== "paused" && target.participation !== "paused";
+    return source && target && isWithinHardBoundary(run, edge2.source) && isWithinHardBoundary(run, edge2.target) && (isExecutable(source) || emitsTriggers(source)) && isExecutable(target) && !source.removed && !target.removed && !isFanoutMaster(run.graph, source) && !isFanoutMaster(run.graph, target) && !(edge2.generatedBy && target.flowType === "flowspace/merge-sort") && source.participation !== "paused" && target.participation !== "paused";
   });
   const edges = new Map(links.map((edge2) => [edge2.id, edge2]));
   const { component, rank, cyclic } = graphOrder(
@@ -6339,6 +6439,25 @@ var HumanGateController = class {
         step.operation.values[key] = values[key];
       }
       step.operation.missing = [];
+    }
+    if (step.human.operation && step.executionApproval) {
+      if (option === "reject") {
+        const source = snapshotWithContent(run.graph.nodes.find((node2) => node2.id === step.nodeId), { dataType: "text", value: "\u7528\u6237\u62D2\u7EDD\u6267\u884C" });
+        await this.host.finishExecStep(run, step, { route: "error", source, output: source.text });
+        return;
+      }
+      if (option === "execute") {
+        step.executionApproval.approved = true;
+        if (step.operation) step.operation.approved = true;
+        delete step.human;
+        step.state = "running";
+        run.state = "running";
+        await this.host.store.changed();
+        this.host.execute(run, step, run.graph.nodes.find((node2) => node2.id === step.nodeId));
+        return;
+      }
+    }
+    if (step.human.operation && option === "execute" && step.operation) {
       step.operation.approved = true;
       delete step.human;
       step.state = "running";
@@ -6574,7 +6693,7 @@ var FanoutExecution = class {
     const terminal = run.graph.edges.filter((edge2) => edge2.generatedBy === batch.fanId && edge2.itemKey === lane.item.key && edge2.target === batch.mergeId && edge2.kind === "continuation" && edge2.trigger !== "off");
     const tokens = terminal.map((edge2) => run.tokens.find((token) => token.fanoutBatchId === batch.id && token.edgeId === edge2.id && (pending(token) || token.dismissed)));
     const steps = run.steps.filter((step) => step.fanoutBatchId === batch.id && step.itemKey === lane.item.key);
-    const failed = steps.some((step) => ["aborted", "interrupted", "error"].includes(step.state) || step.route === "error" && step.error);
+    const failed = steps.some((step) => ["aborted", "interrupted", "error"].includes(step.state) || stepRoutes(step).includes("error") && step.error);
     if (!terminal.length || tokens.some((token) => !token || !token.ready && !token.dismissed)) {
       const edges = new Set(run.graph.edges.filter((edge2) => edge2.generatedBy === batch.fanId && edge2.itemKey === lane.item.key).map((edge2) => edge2.id));
       if (steps.some(active) || run.tokens.some((token) => pending(token) && token.fanoutBatchId === batch.id && edges.has(token.edgeId))) return;
@@ -7043,6 +7162,7 @@ var Scheduler = class {
           (e) => e.target === id && e.mode === "fork"
         );
         let sources = [];
+        const sourcePorts = [];
         let treatAsContinuation = false;
         if (incomingFork && !node2.sessionId) {
           try {
@@ -7062,14 +7182,24 @@ var Scheduler = class {
             this.runtime,
             run,
             id,
-            this.runs
+            this.runs,
+            sourcePorts
           );
           if (seeded.length) {
             sources = seeded;
             treatAsContinuation = true;
           }
         }
-        await this.enqueue(run, id, sources, treatAsContinuation, void 0, {}, false, request.inputText);
+        await this.enqueue(
+          run,
+          id,
+          sources,
+          treatAsContinuation,
+          void 0,
+          sourcePorts.length ? { sourcePorts } : {},
+          false,
+          request.inputText
+        );
       }
       if (run.fanouts?.length) await this.advance(run);
       settleRun(run);
@@ -7077,14 +7207,41 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  startTriggered(nodeId, input, invocation) {
+  /** A manual face is a real root step so validation and execution approvals precede pack code. */
+  startManualTrigger(nodeId, values = {}, invocation) {
+    return this.transact(async () => {
+      const doc = this.store.document();
+      const access = this.agentAccess(invocation);
+      if (access && !access.visible.has(nodeId)) throw new Error("\u89E6\u53D1\u5668\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      this.validateSelfReachability([nodeId], invocation, access?.visible);
+      const node2 = doc.nodes.find((candidate) => candidate.id === nodeId && nodeFaces(candidate).includes("manual"));
+      if (!node2 || node2.kind !== "flow") throw new Error("\u624B\u52A8\u89E6\u53D1\u5668\u5DF2\u79FB\u9664\u6216\u4E0D\u652F\u6301 manual \u9762");
+      if (node2.participation === "paused" || node2.participation === "bypassed") throw new Error("\u624B\u52A8\u89E6\u53D1\u5668\u5DF2\u6682\u505C\u6216\u65C1\u8DEF");
+      const run = this.create(
+        [nodeId],
+        access ? [...access.visible] : null,
+        "trigger",
+        node2.title,
+        invocation,
+        access ? [...access.visible] : void 0
+      );
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
+      run.triggerId = nodeId;
+      await this.store.changed();
+      await this.enqueue(run, nodeId, [], false, void 0, { triggerValues: structuredClone(values) });
+      settleRun(run);
+      await this.store.changed();
+      return structuredClone(run);
+    });
+  }
+  startTriggered(nodeId, input, invocation, portOutputs) {
     return this.transact(async () => {
       const doc = this.store.document();
       const access = this.agentAccess(invocation);
       if (access && !access.visible.has(nodeId)) throw new Error("\u89E6\u53D1\u5668\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
       this.validateSelfReachability([nodeId], invocation, access?.visible);
       const node2 = doc.nodes.find(
-        (n) => n.id === nodeId && n.flowType === triggerNode.flowType
+        (n) => n.id === nodeId && emitsTriggers(n)
       );
       if (!node2) throw new Error("\u89E6\u53D1\u5668\u5DF2\u79FB\u9664");
       const run = this.create(
@@ -7097,6 +7254,11 @@ var Scheduler = class {
       );
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
+      input = await this.runtime.freezeContent?.(input, run.listLimit) ?? input;
+      const outputs = portOutputs && Object.fromEntries(await Promise.all(Object.entries(portOutputs).map(
+        async ([portId, source]) => [portId, await this.runtime.freezeContent?.(source, run.listLimit) ?? source]
+      )));
+      const routes = outputs && Object.keys(outputs).length ? Object.keys(outputs) : ["out"];
       const now = Date.now();
       const step = {
         id: uid(),
@@ -7104,7 +7266,9 @@ var Scheduler = class {
         nodeId,
         state: "completed",
         iteration: 1,
-        route: "out",
+        route: routes.length === 1 ? routes[0] : void 0,
+        routes,
+        ...outputs ? { portOutputs: outputs } : {},
         sources: [input],
         task: "",
         output: input.text,
@@ -7112,7 +7276,6 @@ var Scheduler = class {
         endedAt: now
       };
       run.steps.push(step);
-      input = await this.runtime.freezeContent?.(input, run.listLimit) ?? input;
       await emitDownstreamTokens(
         this.runtime,
         (r, t) => this.armDelay(r, t),
@@ -7198,7 +7361,7 @@ var Scheduler = class {
       const failedRoots = [...latestByNode.entries()].filter(
         ([, step]) => ["error", "aborted", "interrupted"].includes(step.state)
       ).map(([nodeId]) => nodeId).filter(
-        (nodeId) => this.store.document().nodes.some((n) => n.id === nodeId && isExecutable(n))
+        (nodeId) => this.store.document().nodes.some((n) => n.id === nodeId && (isExecutable(n) || latestByNode.get(nodeId)?.triggerValues !== void 0 && nodeFaces(n).includes("manual")))
       );
       if (access && failedRoots.some((id) => !access.has(id))) {
         throw new Error("\u5931\u8D25\u8282\u70B9\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
@@ -7230,7 +7393,10 @@ var Scheduler = class {
           preservedSources,
           preservedSources.length > 0,
           void 0,
-          { sourcePorts: failedStep?.sourcePorts },
+          {
+            sourcePorts: failedStep?.sourcePorts,
+            ...failedStep?.triggerValues ? { triggerValues: structuredClone(failedStep.triggerValues) } : {}
+          },
           !!failedStep
         );
       }
@@ -7778,12 +7944,16 @@ var Scheduler = class {
   async finishExecStep(run, step, result, skipped = false) {
     const node2 = run.graph.nodes.find((n) => n.id === step.nodeId);
     step.state = skipped ? "skipped" : "completed";
-    step.route = result.route;
-    if (result.route === "error") step.error ??= result.output;
+    const routes = result.routes ?? (result.route !== void 0 ? [result.route] : Object.keys(result.portOutputs ?? {}).length ? Object.keys(result.portOutputs) : portsOf(node2).some((port) => port.id === "out" && port.role === "continuation" && port.direction === "out") ? ["out"] : []);
+    step.routes = [...new Set(routes)];
+    step.route = result.route ?? (step.routes.length === 1 ? step.routes[0] : void 0);
+    if (result.portOutputs) step.portOutputs = result.portOutputs;
+    const errorRoute = step.routes.includes("error");
+    if (errorRoute) step.error ??= result.output;
     step.output = result.output;
     step.verdict = result.verdict;
     if (result.dataCalls) step.dataCalls = result.dataCalls;
-    if (!skipped && result.route !== "error" && descriptorOf(node2.flowType)?.family === "data") {
+    if (!skipped && !errorRoute && descriptorOf(node2.flowType)?.family === "data") {
       step.outputContent = result.source.content;
       if (node2.flowType === "flowspace/accumulate" && result.source.content) {
         await this.store.recordAccumulator?.(run, step, node2, result.source);
@@ -7807,9 +7977,9 @@ var Scheduler = class {
       await this.events.recordStatus(
         run,
         step,
-        result.route === "error" ? "error" : "done",
+        errorRoute ? "error" : "done",
         result.output,
-        result.route
+        step.route
       );
     }
     await emitDownstreamTokens(
@@ -8159,7 +8329,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
         (e) => e.target === nodeId && (e.kind === "reference" || e.trigger === "off")
       )) {
         const source = run.graph.nodes.find((n) => n.id === edge2.source);
-        if (!source || edge2.kind === "reference" && isOperation(source.flowType)) continue;
+        if (!source || isAgentToolReference(source, edge2)) continue;
         if (reuseReferences && sources.some(
           (saved, index) => saved.sourceNodeId === edge2.source && (!origin.sourcePorts || origin.sourcePorts[index] === (edge2.targetPort ?? "in"))
         )) {
@@ -9256,7 +9426,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
   let timer;
   let abort;
   try {
-    return await new Promise((resolve5, reject) => {
+    return await new Promise((resolve6, reject) => {
       timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD Worker \u521D\u59CB\u5316\u8D85\u65F6")), startupMs);
       abort = () => reject(signal.reason);
       signal.addEventListener("abort", abort, { once: true });
@@ -9267,7 +9437,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
           clearTimeout(timer);
           timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD\u6267\u884C\u8D85\u65F6")), timeoutMs);
         } else if (reply.kind === "result") {
-          resolve5(reply.value);
+          resolve6(reply.value);
         } else {
           reject(new Error(reply.message));
         }
@@ -9641,7 +9811,14 @@ var patchField = strict({
   canvasRole: z16.enum(["director", "operator"]).optional(),
   trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: controlPolicy.optional(),
-  columns: z16.array(boardColumn).optional()
+  columns: z16.array(boardColumn).optional(),
+  trigger: strict({
+    enabled: z16.boolean(),
+    intervalSec: z16.number().int().min(5).max(86400).optional(),
+    cooldownSec: z16.number().nonnegative().optional(),
+    dailyLimit: z16.number().int().positive().optional(),
+    busy: z16.enum(["queue", "skip", "interrupt"]).optional()
+  }).optional()
 });
 var edgePatch = strict({
   sourcePort: z16.string().optional(),
@@ -9656,14 +9833,15 @@ var edgePatch = strict({
   delivery: strict({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(),
   logic: strict({ negate: z16.boolean().optional(), fromRound: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().nonnegative().optional(), delayMs: z16.number().int().nonnegative().optional() }).optional(),
   event: strict({ mode: z16.enum(["end", "change", "continuous"]), kinds: z16.array(z16.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z16.array(z16.string()).optional(), cooldownMs: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().positive().optional(), full: z16.boolean().optional() }).optional(),
-  agentReleasePolicy: strict({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional()
+  agentReleasePolicy: strict({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional(),
+  slot: z16.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional()
 });
 var clientId = z16.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
 var documentPatchSchema = z16.discriminatedUnion("op", [
   strict({ op: z16.literal("add_node"), clientId, kind: z16.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z16.string().optional(), title: z16.string(), x: z16.number().finite().optional(), y: z16.number().finite().optional(), width: z16.number().positive().optional(), height: z16.number().positive().optional(), parentId: z16.string().optional(), task: z16.string().optional(), continuationPrompt: z16.string().optional(), text: z16.string().optional(), config: jsonObject2.optional(), columns: z16.array(boardColumn).optional(), color: z16.enum(["violet", "teal", "blue", "amber"]).optional(), participation: z16.enum(["global", "manual", "paused", "bypassed"]).optional(), planMode: z16.boolean().optional(), rerun: z16.enum(["change", "update", "always"]).optional(), roleLabel: z16.string().optional(), canvasRole: z16.enum(["director", "operator"]).optional(), trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z16.string().optional(), slotId: z16.string().optional(), roleRef: z16.string().optional(), teamModel: z16.object({ provider: z16.string(), model: z16.string(), reasoningEffort: z16.string().optional() }).optional() }),
   strict({ op: z16.literal("update_node"), nodeId: z16.string().min(1), patch: patchField }),
   strict({ op: z16.literal("remove_node"), nodeId: z16.string().min(1), cascadeChildren: z16.boolean().optional() }),
-  strict({ op: z16.literal("add_edge"), clientId, source: z16.string().min(1), target: z16.string().min(1), kind: z16.enum(["reference", "continuation", "event"]), sourcePort: z16.string().optional(), targetPort: z16.string().optional(), mode: z16.enum(["conclusion", "session", "fork"]).optional(), trigger: z16.enum(["off", "auto", "confirm"]).optional(), maxRounds: z16.number().int().positive().optional(), always: z16.boolean().optional(), emitMode: z16.enum(["stream", "end"]).optional(), permission: z16.enum(["read", "advance", "edit"]).optional(), ask: z16.boolean().optional(), delivery: z16.object({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(), logic: z16.object({ negate: z16.boolean().optional(), fromRound: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().nonnegative().optional(), delayMs: z16.number().int().nonnegative().optional() }).optional(), event: z16.object({ mode: z16.enum(["end", "change", "continuous"]), kinds: z16.array(z16.string()), reasons: z16.array(z16.string()).optional(), cooldownMs: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().positive().optional(), full: z16.boolean().optional() }).optional(), agentReleasePolicy: z16.object({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional() }),
+  strict({ op: z16.literal("add_edge"), clientId, source: z16.string().min(1), target: z16.string().min(1), kind: z16.enum(["reference", "continuation", "event"]), slot: z16.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), sourcePort: z16.string().optional(), targetPort: z16.string().optional(), mode: z16.enum(["conclusion", "session", "fork"]).optional(), trigger: z16.enum(["off", "auto", "confirm"]).optional(), maxRounds: z16.number().int().positive().optional(), always: z16.boolean().optional(), emitMode: z16.enum(["stream", "end"]).optional(), permission: z16.enum(["read", "advance", "edit"]).optional(), ask: z16.boolean().optional(), delivery: z16.object({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(), logic: z16.object({ negate: z16.boolean().optional(), fromRound: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().nonnegative().optional(), delayMs: z16.number().int().nonnegative().optional() }).optional(), event: z16.object({ mode: z16.enum(["end", "change", "continuous"]), kinds: z16.array(z16.string()), reasons: z16.array(z16.string()).optional(), cooldownMs: z16.number().int().nonnegative().optional(), maxTimes: z16.number().int().positive().optional(), full: z16.boolean().optional() }).optional(), agentReleasePolicy: z16.object({ mode: z16.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z16.array(z16.string()).optional() }).optional() }),
   strict({ op: z16.literal("update_edge"), edgeId: z16.string().min(1), patch: edgePatch }),
   strict({ op: z16.literal("remove_edge"), edgeId: z16.string().min(1) }),
   strict({ op: z16.literal("instantiate_template"), templateId: z16.string().min(1), groupClientId: clientId.optional(), x: z16.number().finite().optional(), y: z16.number().finite().optional(), title: z16.string().optional() }),
@@ -9690,10 +9868,10 @@ function issue(severity, code2, message, path) {
 function markDirectorNode(node2, options, authored = true) {
   if (authored && options.actorNodeId) node2.authoredByDirectorNodeId = options.actorNodeId;
   if (options.directorRevision !== void 0) node2.directorRevision = options.directorRevision;
-  if (node2.kind === "flow" && (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git")) {
+  if (hasSideEffects(node2) || isTriggerNode(node2)) {
     node2.agentAuthored = true;
-    delete node2.agentAuthoredApproved;
-    if (node2.config && typeof node2.config === "object") node2.config = { ...node2.config, approved: [] };
+    clearOperationApproval(node2);
+    if (isTriggerNode(node2)) disableTrigger(node2);
   }
 }
 function markDirectorEdge(edge2, options, authored = true) {
@@ -9709,7 +9887,7 @@ function sanitizeTemplateNodes(doc, nodeIds, options) {
     delete node2.agentAuthoredApproved;
     delete node2.authoredByDirectorNodeId;
     delete node2.directorRevision;
-    if (node2.flowType === "flowspace/trigger" && node2.config) node2.config = { ...node2.config, enabled: false };
+    disableTrigger(node2);
     const descriptor = descriptorOf(node2.flowType);
     if (descriptor) {
       const parsed2 = descriptor.configSchema.safeParse(node2.config ?? descriptor.defaultConfig);
@@ -9744,7 +9922,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     if (op.op === "instantiate_template") reserve(op.groupClientId);
     if (op.op === "group_nodes") reserve(op.groupClientId);
   }
-  const resolve5 = (value) => {
+  const resolve6 = (value) => {
     const resolved = idMap.get(value) ?? value;
     if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved)) {
       throw new Error(`\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`);
@@ -9757,7 +9935,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       node2.id = idMap.get(op.clientId);
       Object.assign(node2, {
         title: op.title,
-        ...op.parentId !== void 0 ? { parentId: resolve5(op.parentId) } : {},
+        ...op.parentId !== void 0 ? { parentId: resolve6(op.parentId) } : {},
         ...op.width !== void 0 ? { width: op.width } : {},
         ...op.height !== void 0 ? { height: op.height } : {},
         ...op.task !== void 0 ? { task: op.task, draft: op.task } : {},
@@ -9773,7 +9951,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve5(op.staffOf) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve6(op.staffOf) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -9790,19 +9968,19 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve5(op.nodeId);
+      const id = resolve6(op.nodeId);
       const node2 = document.nodes.find((item) => item.id === id);
       if (!node2) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`);
       if ("columns" in op.patch) throw new Error("\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217");
       const patch = structuredClone(op.patch);
-      if (patch.parentId !== void 0) patch.parentId = resolve5(String(patch.parentId));
-      if (patch.staffOf !== void 0) patch.staffOf = resolve5(String(patch.staffOf));
+      if (patch.parentId !== void 0) patch.parentId = resolve6(String(patch.parentId));
+      if (patch.staffOf !== void 0) patch.staffOf = resolve6(String(patch.staffOf));
       Object.assign(node2, patch);
       markDirectorNode(node2, options, false);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve5(op.nodeId);
+      const id = resolve6(op.nodeId);
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
         let changed = true;
@@ -9819,11 +9997,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve5(op.groupId);
+      const groupId = resolve6(op.groupId);
       const group = document.nodes.find((node2) => node2.id === groupId);
       if (!group || group.kind !== "group") throw new Error(`\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve5(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve6(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -9835,11 +10013,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       group.id = idMap.get(op.groupClientId);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
-      if (op.parentId !== void 0) group.parentId = resolve5(op.parentId);
+      if (op.parentId !== void 0) group.parentId = resolve6(op.parentId);
       document.nodes.push(group);
       markDirectorNode(group, options);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve5(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve6(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -9847,7 +10025,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const board = document.nodes.find((node2) => node2.id === resolve5(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve6(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       if (before.nodes.some((node2) => node2.id === board.id && node2.kind === "board")) {
         throw new Error("\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column");
@@ -9858,11 +10036,12 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_edge") {
-      const edge2 = newEdge(resolve5(op.source), resolve5(op.target), op.kind);
+      const edge2 = newEdge(resolve6(op.source), resolve6(op.target), op.kind);
       edge2.id = op.clientId ? idMap.get(op.clientId) : edge2.id;
       Object.assign(edge2, {
         ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
         ...op.targetPort !== void 0 ? { targetPort: op.targetPort } : {},
+        ...op.slot !== void 0 ? { slot: op.slot } : {},
         ...op.mode !== void 0 ? { mode: op.mode } : {},
         ...op.trigger !== void 0 ? { trigger: op.trigger } : {},
         ...op.maxRounds !== void 0 ? { maxRounds: op.maxRounds } : {},
@@ -9880,14 +10059,14 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_edge") {
-      const edge2 = document.edges.find((item) => item.id === resolve5(op.edgeId));
+      const edge2 = document.edges.find((item) => item.id === resolve6(op.edgeId));
       if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
       Object.assign(edge2, structuredClone(op.patch));
       markDirectorEdge(edge2, options, false);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve5(op.edgeId);
+      const id = resolve6(op.edgeId);
       document.edges = document.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
@@ -9912,7 +10091,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const board = document.nodes.find((node2) => node2.id === resolve5(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve6(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       board.columns ??= [];
       if (op.op === "add_board_column") {
@@ -9955,7 +10134,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
 }
 function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ new Set()) {
   const idMap = /* @__PURE__ */ new Map();
-  const resolve5 = (value, path) => {
+  const resolve6 = (value, path) => {
     if (value === void 0) return void 0;
     const resolved = idMap.get(value) ?? value;
     if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved)) {
@@ -9980,7 +10159,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const id = uid();
       idMap.set(op.clientId, id);
-      const parentId = op.parentId === void 0 ? void 0 : resolve5(op.parentId, `${path}.parentId`);
+      const parentId = op.parentId === void 0 ? void 0 : resolve6(op.parentId, `${path}.parentId`);
       const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
       Object.assign(node2, {
         id,
@@ -10001,7 +10180,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve5(op.staffOf, `${path}.staffOf`) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve6(op.staffOf, `${path}.staffOf`) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -10010,7 +10189,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const id = resolve6(op.nodeId, `${path}.nodeId`);
       const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
       if (!node2) continue;
       if ("columns" in op.patch) {
@@ -10018,13 +10197,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const patch = { ...op.patch };
       delete patch.columns;
-      if (patch.parentId !== void 0) patch.parentId = resolve5(String(patch.parentId), `${path}.patch.parentId`);
-      if (patch.staffOf !== void 0) patch.staffOf = resolve5(String(patch.staffOf), `${path}.patch.staffOf`);
+      if (patch.parentId !== void 0) patch.parentId = resolve6(String(patch.parentId), `${path}.patch.parentId`);
+      if (patch.staffOf !== void 0) patch.staffOf = resolve6(String(patch.staffOf), `${path}.patch.staffOf`);
       Object.assign(node2, patch);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const id = resolve6(op.nodeId, `${path}.nodeId`);
       if (!id) continue;
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
@@ -10042,14 +10221,14 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve5(op.groupId, `${path}.groupId`);
+      const groupId = resolve6(op.groupId, `${path}.groupId`);
       const group = groupId ? doc.nodes.find((node2) => node2.id === groupId) : void 0;
       if (!group || group.kind !== "group") {
         errors.push(issue("error", "invalid_parent", `\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`, `${path}.groupId`));
         continue;
       }
       for (const nodeRef of op.nodeIds) {
-        const id = resolve5(nodeRef, `${path}.nodeIds`);
+        const id = resolve6(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10064,12 +10243,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
       group.id = uid();
       idMap.set(op.groupClientId, group.id);
-      if (op.parentId !== void 0) group.parentId = resolve5(op.parentId, `${path}.parentId`);
+      if (op.parentId !== void 0) group.parentId = resolve6(op.parentId, `${path}.parentId`);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
       doc.nodes.push(group);
       for (const nodeRef of op.nodeIds) {
-        const id = resolve5(nodeRef, `${path}.nodeIds`);
+        const id = resolve6(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10077,7 +10256,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const id = resolve6(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") {
         errors.push(issue("error", "unknown_ref", `\u76EE\u6807\u770B\u677F\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`, `${path}.nodeId`));
@@ -10092,8 +10271,8 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_edge") {
-      const source = resolve5(op.source, `${path}.source`);
-      const target = resolve5(op.target, `${path}.target`);
+      const source = resolve6(op.source, `${path}.source`);
+      const target = resolve6(op.target, `${path}.target`);
       if (!source || !target) continue;
       const id = op.clientId ? idMap.get(op.clientId) ?? uid() : uid();
       if (op.clientId) {
@@ -10108,6 +10287,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         id,
         ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
         ...op.targetPort !== void 0 ? { targetPort: op.targetPort } : {},
+        ...op.slot !== void 0 ? { slot: op.slot } : {},
         ...op.mode !== void 0 ? { mode: op.mode } : {},
         ...op.trigger !== void 0 ? { trigger: op.trigger } : {},
         ...op.maxRounds !== void 0 ? { maxRounds: op.maxRounds } : {},
@@ -10124,13 +10304,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_edge") {
-      const id = resolve5(op.edgeId, `${path}.edgeId`);
+      const id = resolve6(op.edgeId, `${path}.edgeId`);
       const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
       if (edge2) Object.assign(edge2, op.patch);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve5(op.edgeId, `${path}.edgeId`);
+      const id = resolve6(op.edgeId, `${path}.edgeId`);
       if (id) doc.edges = doc.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
@@ -10149,7 +10329,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const id = resolve6(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") continue;
       board.columns ??= [];
@@ -10319,13 +10499,13 @@ function validateDocument(input, options = {}) {
     if (edge2.emitMode === "stream" && target && !canStreamTo(target, edge2.targetPort)) errors.push(issue("error", "invalid_stream_mode", "\u968F\u51FA\u968F\u53D1\u9700\u8981\u6247\u51FA\u3001\u5408\u5E76\u5206\u62E3\u6216\u6570\u636E\u8282\u70B9", `edges.${edge2.id}.emitMode`));
   }
   for (const node2 of doc.nodes) {
-    if (node2.flowType !== triggerNode.flowType) continue;
+    if (!isBuiltinTrigger(node2)) continue;
     const parsed2 = triggerConfig.safeParse(node2.config ?? {});
     if (!parsed2.success) {
       errors.push(issue("error", "invalid_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u914D\u7F6E\u65E0\u6548`, `nodes.${node2.id}.config`));
       continue;
     }
-    if (parsed2.data.enabled && ["cron", "rrule"].includes(parsed2.data.mode) && !parsed2.data.schedule.trim()) {
+    if (node2.trigger?.enabled && ["cron", "rrule"].includes(parsed2.data.mode) && !parsed2.data.schedule.trim()) {
       errors.push(issue("error", "invalid_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u7F3A\u5C11\u8BA1\u5212\u8868\u8FBE\u5F0F`, `nodes.${node2.id}.config.schedule`));
     }
     if (parsed2.data.match && parsed2.data.mode === "terminal") {
@@ -10349,10 +10529,10 @@ function validateDocument(input, options = {}) {
   for (const node2 of doc.nodes) {
     const taskEmpty = node2.kind === "agent" && !node2.task.trim() && !node2.draft.trim() && !node2.continuationPrompt?.trim();
     if (taskEmpty && node2.canvasRole !== "director") warnings.push(issue("warning", "empty_agent_task", `Agent\u300C${node2.title}\u300D\u6CA1\u6709\u4EFB\u52A1\u5185\u5BB9`, `nodes.${node2.id}`));
-    if (isExecutable(node2) && node2.canvasRole !== "director" && node2.flowType !== triggerNode.flowType && (incoming.get(node2.id) ?? 0) === 0 && (outgoing.get(node2.id) ?? 0) === 0) warnings.push(issue("warning", "orphan_node", `\u53EF\u6267\u884C\u8282\u70B9\u300C${node2.title}\u300D\u6CA1\u6709\u4EFB\u4F55\u8FDE\u7EBF`, `nodes.${node2.id}`));
-    if ((node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") && node2.agentAuthored) warnings.push(issue("warning", "agent_authored_operation", `\u64CD\u4F5C\u8282\u70B9\u300C${node2.title}\u300D\u9996\u6B21\u6267\u884C\u9700\u8981\u786E\u8BA4`, `nodes.${node2.id}`));
-    if (node2.flowType === triggerNode.flowType && node2.config?.enabled === false) warnings.push(issue("warning", "disabled_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u5F53\u524D\u5DF2\u505C\u7528`, `nodes.${node2.id}`));
-    if (["flowspace/condition", "flowspace/code", "flowspace/ai-judge", "flowspace/human-choice"].includes(node2.flowType ?? "")) {
+    if (isExecutable(node2) && node2.canvasRole !== "director" && !isTriggerNode(node2) && (incoming.get(node2.id) ?? 0) === 0 && (outgoing.get(node2.id) ?? 0) === 0) warnings.push(issue("warning", "orphan_node", `\u53EF\u6267\u884C\u8282\u70B9\u300C${node2.title}\u300D\u6CA1\u6709\u4EFB\u4F55\u8FDE\u7EBF`, `nodes.${node2.id}`));
+    if (hasSideEffects(node2) && node2.agentAuthored) warnings.push(issue("warning", "agent_authored_operation", `\u64CD\u4F5C\u8282\u70B9\u300C${node2.title}\u300D\u9996\u6B21\u6267\u884C\u9700\u8981\u786E\u8BA4`, `nodes.${node2.id}`));
+    if (isTriggerNode(node2) && node2.trigger?.enabled === false) warnings.push(issue("warning", "disabled_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u5F53\u524D\u5DF2\u505C\u7528`, `nodes.${node2.id}`));
+    if (descriptorOf(node2.flowType)?.family === "logic" && nodeCapabilities(node2).emitsStatusEvents) {
       for (const port of portsOf(node2).filter((item) => item.direction === "out" && item.role === "continuation")) {
         if (!doc.edges.some((edge2) => edge2.source === node2.id && edge2.sourcePort === port.id)) warnings.push(issue("warning", "dead_branch", `\u5206\u652F\u51FA\u53E3\u300C${port.id}\u300D\u6CA1\u6709\u8FDE\u7EBF`, `nodes.${node2.id}.ports.${port.id}`));
       }
@@ -10371,7 +10551,7 @@ function validateDocument(input, options = {}) {
   if (options.previous) {
     const priorNodes = new Map(options.previous.nodes.map((node2) => [node2.id, node2]));
     const priorEdges = new Map(options.previous.edges.map((edge2) => [edge2.id, edge2]));
-    const custom = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+    const custom = isCustomFlowNode;
     const unchangedNode = (id) => deepEqual(nodesById.get(id), priorNodes.get(id));
     const nodeProblems = /* @__PURE__ */ new Set(["invalid_flow_type", "invalid_flow_config", "invalid_config_version"]);
     const edgeProblems = /* @__PURE__ */ new Set([
@@ -10496,10 +10676,10 @@ function controlPolicyWithinActor(actorPolicy, effective, targetDoc) {
   return true;
 }
 function isContainerNode(node2) {
-  return node2?.kind === "board" || node2?.kind === "file" || node2?.kind === "changes" || node2?.kind === "note" || node2?.flowType === "flowspace/variable";
+  return !!node2 && (nodeCapabilities(node2).writableContainer === true || node2.kind === "changes");
 }
 function isExecNode(node2) {
-  return node2?.kind === "flow" && node2.flowType?.startsWith("flowspace/exec-") === true;
+  return !!node2 && hasSideEffects(node2);
 }
 function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /* @__PURE__ */ new Set(), phaseLimit = "add_only") {
   const hardErrors = [];
@@ -10622,12 +10802,12 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
       const effective = resolveEffectivePolicy(node2, afterDoc.settings.agentControl);
       if (!controlPolicyWithinActor(actorPolicy, effective, afterDoc)) hard("control_role_escalation", `\u8282\u70B9\u300C${node2.title}\u300D\u7684\u63A7\u5236\u6743\u9650\u8D85\u51FA\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650`, `nodes.${id}.canvasPolicy`);
     }
-    if (node2.flowType === "flowspace/trigger" && node2.config?.enabled === true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.config.enabled`);
+    if (node2.trigger?.enabled === true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.trigger.enabled`);
   }
   for (const id of updatedNodeIds) {
     const before = beforeNodes.get(id);
     const after = afterNodes.get(id);
-    if (before.flowType === "flowspace/trigger" && after.config?.enabled === true && before.config?.enabled !== true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${after.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.config.enabled`);
+    if (after.trigger?.enabled === true && before.trigger?.enabled !== true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${after.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.trigger.enabled`);
   }
   if (beforeDoc.settings.automaticTriggers !== true && afterDoc.settings.automaticTriggers === true) approve("enable_automatic_triggers", "\u5F00\u542F\u81EA\u52A8\u89E6\u53D1\u9700\u8981\u786E\u8BA4", "settings.automaticTriggers");
   for (const id of createdEdgeIds) {
@@ -10640,6 +10820,7 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
     const target = afterNodes.get(edge2.target);
     if (edge2.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (edge2.permission === "edit" || edge2.permission === "advance" || edge2.ask === false)) approve("container_reference", `\u5F15\u7528\u5BB9\u5668\u300C${source?.title ?? target?.title ?? edge2.target}\u300D\u7684\u5199\u5165\u6743\u9650\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", `\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
+    if (source && isAgentToolReference(source, edge2)) approve("tool_reference", "\u5F15\u7528\u8282\u70B9\u5DE5\u5177\u9700\u8981\u786E\u8BA4", `edges.${id}`);
   }
   for (const id of updatedEdgeIds) {
     const before = beforeEdges.get(id);
@@ -10653,12 +10834,13 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
     )) approve("weaken_release_policy", "\u5F31\u5316\u8FDE\u7EBF\u653E\u884C\u7B56\u7565\u9700\u8981\u786E\u8BA4", `edges.${id}.agentReleasePolicy`);
     if (after.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (after.permission === "edit" || after.permission === "advance" || after.ask === false)) approve("container_reference", `\u5F15\u7528\u5BB9\u5668\u7684\u5199\u5165\u6743\u9650\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", "\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4", `edges.${id}`);
+    if (source && isAgentToolReference(source, after)) approve("tool_reference", "\u4FEE\u6539\u8282\u70B9\u5DE5\u5177\u5F15\u7528\u9700\u8981\u786E\u8BA4", `edges.${id}`);
   }
   if ((phaseLimit === "collaborate" || phaseLimit === "full") && (createdEdgeIds.length || updatedEdgeIds.length)) {
     const gated = /* @__PURE__ */ new Set();
     const gateSources = /* @__PURE__ */ new Set();
     for (const node2 of beforeDoc.nodes) {
-      if (node2.participation === "manual" || node2.flowType?.startsWith("flowspace/human-") || isExecNode(node2)) gateSources.add(node2.id);
+      if (node2.participation === "manual" || nodeCapabilities(node2).needsHuman || isExecNode(node2)) gateSources.add(node2.id);
     }
     for (const edge2 of beforeDoc.edges) if (edge2.trigger === "confirm") gateSources.add(edge2.target);
     const queue = [...gateSources];
@@ -10705,7 +10887,7 @@ function transientFree(value) {
   if (!value || typeof value !== "object") return value;
   if (Array.isArray(value)) return value;
   const copy = {};
-  const omitted = /* @__PURE__ */ new Set(["viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded", "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask", "directorRevision", "generatedRevision"]);
+  const omitted = /* @__PURE__ */ new Set(["viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded", "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask", "directorRevision", "generatedRevision", "taint", "agentAuthoredApproved"]);
   for (const [key, item] of Object.entries(value)) if (!omitted.has(key)) copy[key] = item;
   return copy;
 }
@@ -10918,9 +11100,9 @@ function triggerNext(config, after) {
 }
 function validateTriggers(document) {
   for (const node2 of document.nodes) {
-    if (node2.flowType !== triggerNode.flowType) continue;
+    if (!isBuiltinTrigger(node2)) continue;
     const config = triggerConfig.parse(node2.config);
-    if (config.enabled) triggerNext(config, Date.now());
+    if (node2.trigger?.enabled) triggerNext(config, Date.now());
     if (config.match && config.mode === "terminal") new RegExp(config.match, "u");
   }
 }
@@ -10961,8 +11143,15 @@ var TriggerService = class {
   }
   launch(id, values, invocation) {
     return this.queue(async () => {
-      const node2 = this.document().nodes.find((node3) => node3.id === id && node3.flowType === triggerNode.flowType);
+      const node2 = this.document().nodes.find((node3) => node3.id === id && isTriggerNode(node3));
       if (!node2) throw new Error("\u542F\u52A8\u53F0\u5DF2\u79FB\u9664");
+      if (!nodeFaces(node2).includes("manual")) throw new Error("\u6B64\u89E6\u53D1\u5668\u4E0D\u63D0\u4F9B\u624B\u52A8\u542F\u52A8");
+      if (!isBuiltinTrigger(node2)) {
+        const status2 = this.table.get(id) ?? { id, hits: 0, missed: 0 };
+        const run2 = await this.scheduler.startManualTrigger(id, values, invocation);
+        await this.save({ ...status2, lastAt: Date.now(), hits: status2.hits + 1 });
+        return run2;
+      }
       const config = triggerConfig.parse(node2.config);
       if (config.mode !== "launchpad") throw new Error("\u6B64\u89E6\u53D1\u5668\u4E0D\u662F\u542F\u52A8\u53F0");
       const answer = checkAnswers(config.fields, values);
@@ -10984,13 +11173,13 @@ var TriggerService = class {
     const defaults = this.document().settings.triggerGuards;
     const day = new Intl.DateTimeFormat("sv-SE", { timeZone: config.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     if (day !== state.day) Object.assign(state, { day, hits: 0 });
-    if (now - (state.lastAt ?? 0) < (config.cooldownSec ?? defaults?.cooldownSec ?? 0) * 1e3 || state.hits >= (config.dailyLimit ?? defaults?.dailyLimit ?? Infinity)) {
+    if (now - (state.lastAt ?? 0) < (node2.trigger?.cooldownSec ?? defaults?.cooldownSec ?? 0) * 1e3 || state.hits >= (node2.trigger?.dailyLimit ?? defaults?.dailyLimit ?? Infinity)) {
       state.missed++;
       return;
     }
     const active2 = this.active(node2.id);
     if (active2) {
-      const strategy = config.busy ?? defaults?.busy ?? "skip";
+      const strategy = node2.trigger?.busy ?? defaults?.busy ?? (triggerKind(node2) === "clock" ? "skip" : "queue");
       if (strategy === "skip") {
         state.missed++;
         return;
@@ -11043,10 +11232,10 @@ var TriggerService = class {
   }
   async tick(now) {
     const doc = this.document();
-    const nodes = doc.nodes.filter((node2) => node2.flowType === triggerNode.flowType);
+    const nodes = doc.nodes.filter(isBuiltinTrigger);
     for (const node2 of nodes) {
       const config = triggerConfig.parse(node2.config);
-      if (!config.enabled || config.mode === "launchpad") continue;
+      if (!node2.trigger?.enabled || config.mode === "launchpad") continue;
       const old = this.table.get(node2.id);
       const configKey = JSON.stringify([config.mode, config.schedule, config.timeZone, config.intervalSec, config.path, config.cwd, config.sourceNodeId, config.match]);
       const state = old?.configKey === configKey ? structuredClone(old) : { id: node2.id, hits: old?.hits ?? 0, lastAt: old?.lastAt, missed: old?.missed ?? 0, configKey, nextAt: triggerNext(config, now) };
@@ -11475,6 +11664,7 @@ var node = z17.object({
   canvasPolicy: canvasPolicy.optional(),
   agentAuthored: z17.boolean().optional(),
   agentAuthoredApproved: z17.string().optional(),
+  taint: z17.literal("untrusted").optional(),
   authoredByDirectorNodeId: z17.string().optional(),
   directorRevision: z17.number().int().nonnegative().optional(),
   breakpoint: z17.boolean().optional(),
@@ -11890,7 +12080,7 @@ var flowspaceDomain = defineDomain({
     watches: domainTable(watchRecordSchema)
   }
 });
-var isCustomNode = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+var isCustomNode = isCustomFlowNode;
 var isLegacyToolEdge = (edge2, source, target) => edge2.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent";
 function checkGraph(graph, options = {}) {
   const nodes = new Map(graph.nodes.map((node2) => [node2.id, node2]));
@@ -11910,6 +12100,7 @@ function checkGraph(graph, options = {}) {
     diagnostics.push(problem);
   };
   for (const n of graph.nodes) {
+    migrateLegacyTriggerPolicy(n);
     if (n.kind !== "agent" && (n.canvasRole !== void 0 || n.trustTier !== void 0 || n.canvasPolicy !== void 0)) {
       throw new Error("\u753B\u5E03\u63A7\u5236\u89D2\u8272\u3001\u4FE1\u4EFB\u6863\u4F4D\u4E0E\u7B56\u7565\u53EA\u80FD\u7528\u4E8E Agent \u8282\u70B9");
     }
@@ -11971,6 +12162,8 @@ function checkGraph(graph, options = {}) {
       report({ edgeId: edge2.id, code: "flow_endpoint_needs_repair", message: "\u8FDE\u7EBF\u7AEF\u70B9\u9700\u8981\u4FEE\u590D\u8282\u70B9\u5305\u6216\u914D\u7F6E" }, void 0, edge2);
       continue;
     }
+    if (edge2.kind === "reference" && target.kind === "agent" && edge2.slot === void 0 && isAgentToolReference(source, edge2))
+      edge2.slot = "tool";
     const result = isLegacyToolEdge(edge2, source, target) ? { ok: false, reason: "flow_tool_agent_only" } : canConnect({
       ...edge2,
       source,
@@ -12069,7 +12262,9 @@ var STRUCTURE_TRANSIENT_FIELDS = /* @__PURE__ */ new Set([
   "y",
   "width",
   "height",
-  "draft"
+  "draft",
+  "taint",
+  "agentAuthoredApproved"
 ]);
 function structureFingerprint(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return JSON.stringify(value);
@@ -12556,21 +12751,16 @@ var DocumentService = class {
         if (request.document) delete next.settings.agentControl;
       }
       for (const node2 of nodes) {
-        delete node2.agentAuthoredApproved;
+        clearOperationApproval(node2);
         delete node2.authoredByDirectorNodeId;
         delete node2.directorRevision;
-        if (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") node2.config = { ...node2.config, approved: [] };
       }
       for (const edge2 of [...next.edges, ...template3?.edges ?? [], ...(next.templates ?? []).flatMap((item) => item.edges)]) {
         delete edge2.authoredByDirectorNodeId;
         delete edge2.directorRevision;
       }
       if (!request.enableTriggers) {
-        for (const node2 of nodes) {
-          if (node2.flowType === triggerNode.flowType) {
-            node2.config = { ...node2.config, enabled: false };
-          }
-        }
+        for (const node2 of nodes) disableTrigger(node2);
       }
       const refs = new Set(
         nodes.flatMap((node2) => node2.teamRef ? [node2.teamRef.teamId] : [])
@@ -13027,7 +13217,7 @@ function compactCatalog(flowTypes) {
       });
     })(),
     coreFields: Object.keys(descriptor.defaultConfig),
-    keyPitfalls: descriptor.flowType === "flowspace/trigger" ? ["\u6CA1\u6709\u5165\u7AEF\u53E3\uFF0C\u4F7F\u7528\u6709\u754C continuation \u56DE\u8FB9\uFF0C\u4E0D\u8981\u628A event \u8FB9\u63A5\u5230 trigger\u3002"] : descriptor.flowType === "flowspace/fanout" ? ["\u5FC5\u987B\u4E0E merge-sort \u6210\u5957\u653E\u5728\u5E26 fanout:{fanId,mergeId} \u7684 group \u5185\u3002"] : descriptor.flowType === "flowspace/condition" || descriptor.flowType === "flowspace/ai-judge" || descriptor.flowType === "flowspace/human-choice" ? ["\u6BCF\u4E2A\u56FA\u5B9A\u5206\u652F\u51FA\u53E3\u53EA\u80FD\u8FDE\u63A5\u4E00\u6761 continuation \u7EBF\uFF0C\u907F\u514D\u91CD\u590D\u5360\u7528\u3002"] : descriptor.flowType === "flowspace/merge-sort" ? ["output \u7AEF\u53E3\u8F93\u51FA list\uFF0Cpass \u7AEF\u53E3\u7EE7\u7EED\u4F20\u9012\u901A\u8FC7\u9879\u3002"] : [],
+    keyPitfalls: descriptor.capabilities.emitsTriggerTokens ? ["\u6CA1\u6709\u5165\u7AEF\u53E3\uFF0C\u4F7F\u7528\u6709\u754C continuation \u56DE\u8FB9\uFF0C\u4E0D\u8981\u628A event \u8FB9\u63A5\u5230 trigger\u3002"] : descriptor.flowType === "flowspace/fanout" ? ["\u5FC5\u987B\u4E0E merge-sort \u6210\u5957\u653E\u5728\u5E26 fanout:{fanId,mergeId} \u7684 group \u5185\u3002"] : descriptor.family === "logic" && descriptor.capabilities.emitsStatusEvents ? ["\u6BCF\u4E2A\u56FA\u5B9A\u5206\u652F\u51FA\u53E3\u53EA\u80FD\u8FDE\u63A5\u4E00\u6761 continuation \u7EBF\uFF0C\u907F\u514D\u91CD\u590D\u5360\u7528\u3002"] : descriptor.flowType === "flowspace/merge-sort" ? ["output \u7AEF\u53E3\u8F93\u51FA list\uFF0Cpass \u7AEF\u53E3\u7EE7\u7EED\u4F20\u9012\u901A\u8FC7\u9879\u3002"] : [],
     capabilities: descriptor.capabilities,
     ...flowTypes?.includes(descriptor.flowType) ? {
       configSchema: jsonSchema(descriptor.configSchema),
@@ -13884,6 +14074,9 @@ async function inspectEdgePayload(deps, request) {
   const runToken = run?.tokens.findLast(
     (token) => token.edgeId === edge2.id && (request.runId !== void 0 || !token.skip && token.source.content !== void 0)
   );
+  const completedFlow = source.kind === "flow" && edge2.kind === "continuation" ? (request.runId ? run?.steps ?? [] : state.runs.flatMap((entry) => entry.steps)).filter((step) => step.nodeId === source.id && step.state === "completed").sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0] : void 0;
+  const outputPort = edge2.sourcePort ?? "out";
+  const portOutput = completedFlow && stepRoutes(completedFlow).includes(outputPort) ? completedFlow.portOutputs?.[outputPort] : void 0;
   let content = "";
   let structured = runToken?.source.content ?? edge2.snapshotContent;
   let sessionId;
@@ -13893,6 +14086,11 @@ async function inspectEdgePayload(deps, request) {
     content = runToken.source.text;
     sessionId = runToken.source.sourceSessionId;
     seq = runToken.source.seq;
+  } else if (portOutput) {
+    content = portOutput.text;
+    structured = portOutput.content;
+    sessionId = portOutput.sourceSessionId;
+    seq = portOutput.seq;
   } else if (source.kind === "agent") {
     sessionId = source.sessionId;
     if (source.sessionId) {
@@ -14869,6 +15067,9 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
     if (config.approved.includes(operation.preview)) return false;
     return config.parameters.some((parameter) => parameter.source === "model" || parameter.source === "upstream");
   }
+  async prepareGate(node2, step, signal, options) {
+    return this.prepare(node2, configOf(node2), step, this.runs().find((run) => run.id === options?.runId), signal, void 0, {}, options?.recordCall);
+  }
   execute = async (node2, step, signal, options) => {
     const config = configOf(node2);
     const run = this.runs().find((run2) => run2.id === options?.runId);
@@ -15167,9 +15368,7 @@ function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
   return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}\u2026` : value;
 }
-function isSideEffectNode(node2) {
-  return node2.kind === "terminal" || node2.kind === "git" || node2.flowType?.startsWith("flowspace/exec-") === true;
-}
+var isSideEffectNode = hasSideEffects;
 function invocationFor(actor, turn) {
   return {
     kind: "agent",
@@ -15336,14 +15535,14 @@ var OperatorService = class _OperatorService {
   }
   reservePendingStart(scope) {
     if (!scope) return;
-    let resolve5;
+    let resolve6;
     let reject;
     const promise = new Promise((resolveValue, rejectValue) => {
-      resolve5 = resolveValue;
+      resolve6 = resolveValue;
       reject = rejectValue;
     });
     void promise.catch(() => void 0);
-    this.pendingStarts.set(scope, { promise, resolve: resolve5, reject });
+    this.pendingStarts.set(scope, { promise, resolve: resolve6, reject });
     while (this.pendingStarts.size > _OperatorService.MAX_CACHE_ENTRIES) this.pendingStarts.delete(this.pendingStarts.keys().next().value);
   }
   async releaseStartReservation(invocation, idempotencyScope) {
@@ -15734,7 +15933,7 @@ var OperatorService = class _OperatorService {
         waitingTokens,
         nodeDetails
       };
-      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } : view === "nodes" ? { view, self: base.self, nodeDetails } : view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node2) => node2.kind === "group") } : view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } : view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node2) => node2.kind === "board") } : view === "variables" ? { view, self: base.self, variables: nodes.filter((node2) => node2.flowType === "flowspace/variable").map((node2) => ({ id: node2.id, title: node2.title })) } : { view, self: base.self, watches: this.deps.state.watches.filter((watch) => watch.targetRunIds.every((id) => {
+      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } : view === "nodes" ? { view, self: base.self, nodeDetails } : view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node2) => node2.kind === "group") } : view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } : view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node2) => node2.kind === "board") } : view === "variables" ? { view, self: base.self, variables: nodes.filter((node2) => isVariableNode(node2)).map((node2) => ({ id: node2.id, title: node2.title })) } : { view, self: base.self, watches: this.deps.state.watches.filter((watch) => watch.targetRunIds.every((id) => {
         const run = this.deps.state.runs.find((candidate) => candidate.id === id);
         return run && run.roots.some((root) => visible.has(root));
       }) && (!args.runId || watch.watcherRunId === args.runId)).slice(-limit2) };
@@ -15757,7 +15956,7 @@ var OperatorService = class _OperatorService {
         for (const step of run.steps) {
           if (!visible.has(step.nodeId)) continue;
           const node2 = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
-          if (step.state === "awaiting" && step.human && node2?.flowType?.startsWith("flowspace/human-")) {
+          if (step.state === "awaiting" && step.human && node2 && nodeCapabilities(node2).needsHuman) {
             if (kind !== "all" && kind !== "human") continue;
             const heldByUser = this.deps.state.humanHolds.has(this.key(run.id, step.id));
             const effectivePolicy = resolveHumanStepPolicy(
@@ -15832,7 +16031,7 @@ var OperatorService = class _OperatorService {
     const node2 = step && run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
     if (!step || !node2 || step.state !== "awaiting" || !step.human) throw new Error("\u8BE5\u6B65\u9AA4\u6CA1\u6709\u7B49\u5F85\u56DE\u7B54\u7684\u95EE\u9898");
     if (step.human.operation || step.debug) throw new Error("B \u7C7B\u5B89\u5168\u5BA1\u6279\u4E0D\u80FD\u901A\u8FC7 canvas_answer \u7ED5\u8FC7");
-    if (!node2.flowType?.startsWith("flowspace/human-")) throw new Error("\u53EA\u6709\u4EBA\u5DE5\u8282\u70B9\u53EF\u4EE5\u4F7F\u7528 canvas_answer");
+    if (!nodeCapabilities(node2).needsHuman) throw new Error("\u53EA\u6709\u4EBA\u5DE5\u8282\u70B9\u53EF\u4EE5\u4F7F\u7528 canvas_answer");
     if (step.human.interceptedByUser) throw new Error("\u7528\u6237\u5DF2\u62E6\u622A\u8BE5\u4EE3\u7B54\u63D0\u6848");
     if (this.deps.state.humanHolds.has(this.key(run.id, step.id))) throw new Error("\u7528\u6237\u6B63\u5728\u586B\u5199");
     if (!step.human.options.includes(args.option)) throw new Error("\u65E0\u6548\u7684\u4EBA\u5DE5\u9009\u9879");
@@ -16929,6 +17128,36 @@ import { statSync as statSync2 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 import { foldSurface } from "@deepseek-ai/dsh-session";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
+
+// packages/flowspace/src/host/executionGate.ts
+import { createHash as createHash5 } from "node:crypto";
+function executionHash(node2, codeSha256) {
+  if (isOperation(node2.flowType)) return configHash(node2.config ?? {});
+  return createHash5("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, codeSha256: codeSha256 ?? "native" })).digest("hex");
+}
+function executionGate(node2, step, live, context = {}) {
+  if (!hasSideEffects(node2)) return;
+  const hash = executionHash(node2, context.codeSha256);
+  const reason = context.tainted ? "tainted" : live.agentAuthored && live.agentAuthoredApproved !== hash ? "agent-authored" : void 0;
+  if (!reason) return;
+  if (step.executionApproval?.approved && step.executionApproval.hash === hash && step.executionApproval.reason === reason) return;
+  step.executionApproval = { hash, approved: false, reason };
+  const sources = step.sources.map((source) => source.title).filter(Boolean).join("\u3001");
+  const preview = context.preview ?? JSON.stringify(node2.config ?? {}, null, 2);
+  return { ...step.operation ? { operation: step.operation } : {}, awaiting: {
+    operation: true,
+    options: ["execute", "reject"],
+    ...step.operation?.missing.length ? { fields: step.operation.missing.map((name) => ({ name, label: name, type: "text", required: true })) } : {},
+    question: [
+      reason === "tainted" ? "\u4E0D\u53EF\u4FE1\u8F93\u5165\u5C06\u8FDB\u5165\u6709\u526F\u4F5C\u7528\u7684\u8282\u70B9\uFF0C\u8BF7\u786E\u8BA4\u672C\u6B21\u6267\u884C\u3002" : "\u6B64\u8282\u70B9\u7531 Agent \u521B\u5EFA\uFF0C\u8BF7\u786E\u8BA4\u9996\u6B21\u6267\u884C\u3002",
+      node2.title,
+      preview,
+      sources ? "\u6570\u636E\u6765\u6E90\uFF1A" + sources : ""
+    ].filter(Boolean).join("\n\n")
+  } };
+}
+
+// packages/flowspace/src/host/runtime.ts
 var escapeXmlAttr = (value) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 var plainText = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n");
 function computeFileNodeFingerprint(node2, baseCwd) {
@@ -16950,13 +17179,14 @@ function computeFileNodeFingerprint(node2, baseCwd) {
   return shortHash(parts.join("|"));
 }
 var DshRuntime = class {
-  constructor(ctx, findNode, teams, nodeExecutors, spillRecords, getListLimit = () => void 0, readDataFile) {
+  constructor(ctx, findNode, teams, nodeExecutors, spillRecords, getListLimit = () => void 0, readDataFile, gateOptions) {
     this.ctx = ctx;
     this.findNode = findNode;
     this.teams = teams;
     this.nodeExecutors = nodeExecutors;
     this.getListLimit = getListLimit;
     this.readDataFile = readDataFile;
+    this.gateOptions = gateOptions;
     this.spills = new ContentSpills(ctx, spillRecords);
   }
   spills;
@@ -16967,6 +17197,21 @@ var DshRuntime = class {
     return this.spills.hydrate(snapshot3);
   }
   execute = async (node2, step, signal, options) => {
+    const live = this.findNode(node2.id) ?? node2;
+    const codeSha256 = this.gateOptions?.codeSha256?.(node2);
+    const gateStep = { ...step };
+    if (isOperation(node2.flowType) && live.agentAuthored && live.agentAuthoredApproved !== executionHash(node2, codeSha256) && !gateStep.operation)
+      gateStep.operation = await this.gateOptions?.prepareOperation?.(node2, step, signal, options);
+    const gate = executionGate(node2, gateStep, live, { codeSha256, preview: gateStep.operation?.preview });
+    if (gate) {
+      step.executionApproval = gateStep.executionApproval;
+      return gate;
+    }
+    if (gateStep.executionApproval?.approved && gateStep.executionApproval.reason === "agent-authored") {
+      live.agentAuthoredApproved = gateStep.executionApproval.hash;
+      node2.agentAuthoredApproved = gateStep.executionApproval.hash;
+      await this.gateOptions?.persist?.();
+    }
     const execute = this.nodeExecutors.get(node2.flowType ?? "");
     if (!execute) throw new Error(`\u8282\u70B9\u6267\u884C\u5668\u4E0D\u53EF\u7528\uFF1A${node2.flowType}`);
     const sources = await Promise.all(step.sources.map((source2) => this.hydrateContent(source2)));
@@ -16976,7 +17221,8 @@ var DshRuntime = class {
     if ("awaiting" in result) return result;
     const forwarded = sources.indexOf(result.source);
     const source = forwarded >= 0 ? step.sources[forwarded] : await this.freezeContent(result.source, options?.listLimit);
-    return { ...result, source, output: result.output === result.source.text ? source.text : result.output };
+    const portOutputs = result.portOutputs && Object.fromEntries(await Promise.all(Object.entries(result.portOutputs).map(async ([port, value]) => [port, await this.freezeContent(value, options?.listLimit)])));
+    return { ...result, source, ...portOutputs ? { portOutputs } : {}, output: result.output === result.source.text ? source.text : result.output };
   };
   teamReference(sessionId) {
     return this.teams.reference(sessionId);
@@ -17617,11 +17863,11 @@ var ReferenceService = class {
     const { state, variables, resolveWorkspaceRoot } = this.deps;
     const out = {};
     for (const n of state.doc.nodes) {
-      if (n.flowType === variableNode.flowType) {
+      if (isVariableNode(n)) {
         out[n.id] = `${n.id}:${variables.read(n, {}).version}`;
         continue;
       }
-      if (n.flowType === "flowspace/constant") {
+      if (hasStaticReference(n)) {
         out[n.id] = `${n.id}:${shortHash(JSON.stringify(n.config))}`;
         continue;
       }
@@ -17681,8 +17927,8 @@ var ReferenceService = class {
       (e) => e.target === node2.id && (e.kind === "reference" || e.trigger === "off")
     )) {
       const source = state.doc.nodes.find((n) => n.id === edge2.source);
-      if (!source || edge2.kind === "reference" && isOperation(source.flowType)) continue;
-      const captured = source.flowType === variableNode.flowType ? variables.reference(source) : source.kind === "agent" ? await runtime.capture(source, edge2.mode) : await runtime.reference(source, edge2);
+      if (!source || isAgentToolReference(source, edge2)) continue;
+      const captured = isVariableNode(source) ? variables.reference(source) : source.kind === "agent" ? await runtime.capture(source, edge2.mode) : await runtime.reference(source, edge2);
       if (captured.referenceKind === "board-card" && captured.missing) continue;
       const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
       edge2.currentVersion = version;
@@ -18387,6 +18633,140 @@ var HostCatalog = class {
   }
 };
 
+// packages/flowspace/src/host/packs/values.ts
+import { isAbsolute as isAbsolute3, resolve as resolve4 } from "node:path";
+import { z as z23 } from "zod";
+var runResultSchema = z23.object({
+  route: z23.string().min(1).optional(),
+  routes: z23.array(z23.string().min(1)).optional(),
+  outputs: z23.record(z23.string(), z23.union([z23.json(), z23.undefined()])),
+  summary: z23.string().optional()
+});
+function validate(value, type, portId, boundary, node2) {
+  const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
+  if (type === "signal") {
+    if (value !== true && value !== null && value !== void 0) throw error();
+    return true;
+  }
+  const json = z23.json().parse(value);
+  if (type === "text") {
+    if (typeof json !== "string") throw error();
+  } else if (type === "list") {
+    if (!Array.isArray(json)) throw error();
+  } else if (type === "record") {
+    if (!json || typeof json !== "object" || Array.isArray(json)) throw error();
+  } else if (type === "file") {
+    if (typeof json !== "string" && (!Array.isArray(json) || !json.every((path) => typeof path === "string"))) throw error();
+  } else {
+    const declaration = customTypeOf(type);
+    if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
+    if (declaration.schema) z23.fromJSONSchema(declaration.schema).parse(json);
+    if (declaration.representation === "handle") {
+      if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
+      boundary.validateHandle(json, node2);
+    }
+  }
+  return json;
+}
+function inferredType(value) {
+  if (typeof value === "string") return "text";
+  if (Array.isArray(value)) return "list";
+  if (value && typeof value === "object") return "record";
+  if (value === true || value === null || value === void 0) return "signal";
+  throw new Error("\u672A\u6536\u655B\u7AEF\u53E3\u65E0\u6CD5\u63A8\u5BFC\u6570\u5B57\u6216\u5E03\u5C14\u503C\u7684\u7C7B\u578B");
+}
+async function filePaths(value, node2, boundary) {
+  const paths2 = typeof value === "string" ? [value] : value;
+  const resolved = await Promise.all(paths2.map((path) => boundary.resolveFile ? boundary.resolveFile(path, node2) : isAbsolute3(path) ? path : resolve4(node2.worktreePath ?? node2.cwd ?? process.cwd(), path)));
+  return [...new Set(resolved)];
+}
+async function unpackNodeInputs(node2, step, boundary) {
+  const inputs = portsOf(node2).filter((port) => port.direction === "in");
+  const fallback = inputs.find((port) => port.role === "continuation") ?? inputs[0];
+  const grouped = /* @__PURE__ */ new Map();
+  for (let index = 0; index < step.sources.length; index++) {
+    const id = step.sourcePorts?.[index] ?? fallback?.id;
+    const port = inputs.find((port2) => port2.id === id);
+    if (!port) throw new Error("\u8282\u70B9\u8F93\u5165\u7AEF\u53E3\u4E0D\u5B58\u5728\uFF1A" + id);
+    const source = await boundary.hydrate(step.sources[index]);
+    const type = port.dataType === "any" ? source.content?.dataType ?? "text" : port.dataType;
+    let value;
+    if (type === "signal") value = true;
+    else if (type === "text") value = source.content ? textOfContent(source.content) : source.text;
+    else if (type === "list") value = source.content?.items?.map((item) => item.value ?? null) ?? source.content?.value;
+    else if (type === "file") value = source.content?.items?.map((item) => item.value) ?? source.content?.value ?? (source.kind === "file" ? source.text.split(/\r?\n/).filter(Boolean) : void 0);
+    else value = source.content?.value;
+    let parsed2 = validate(value, type, port.id, boundary, node2);
+    if (type === "file") parsed2 = await filePaths(parsed2, node2, boundary);
+    const arrivals = grouped.get(port.id) ?? [];
+    arrivals.push({ value: parsed2, type });
+    grouped.set(port.id, arrivals);
+  }
+  const result = {};
+  for (const [id, arrivals] of grouped) {
+    const type = arrivals[0].type;
+    if (arrivals.some((arrival) => arrival.type !== type)) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u4E0D\u540C\u7C7B\u578B\u7684\u6570\u636E");
+    if (type === "signal") result[id] = true;
+    else if (type === "text") result[id] = arrivals.map((arrival) => arrival.value).join("\n");
+    else if (type === "list") result[id] = arrivals.flatMap((arrival) => arrival.value);
+    else if (type === "file") result[id] = [...new Set(arrivals.flatMap((arrival) => arrival.value))];
+    else {
+      if (arrivals.length !== 1) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u591A\u4EFD\u6570\u636E\uFF0C\u8BF7\u4F7F\u7528 grow \u7AEF\u53E3");
+      result[id] = arrivals[0].value;
+    }
+  }
+  return result;
+}
+async function packNodeOutputs(node2, result, boundary, limit2 = DEFAULT_LIST_LIMIT) {
+  result = runResultSchema.parse(result);
+  const ports = portsOf(node2).filter((port) => port.direction === "out" && port.role === "continuation");
+  const portOutputs = {};
+  for (const [id, raw] of Object.entries(result.outputs ?? {})) {
+    if (raw === void 0) continue;
+    const port = ports.find((port2) => port2.id === id);
+    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + id);
+    const type = port.dataType === "any" ? inferredType(raw) : port.dataType;
+    let value = validate(raw, type, id, boundary, node2);
+    if (type === "file") value = await filePaths(value, node2, boundary);
+    const content = type === "list" ? contentList(value, limit2) : { dataType: type, value };
+    portOutputs[id] = await boundary.freeze(snapshotWithContent(node2, content), limit2);
+  }
+  const routes = result.routes ?? (result.route ? [result.route] : Object.keys(portOutputs));
+  if (!routes.length && !result.routes && !result.route && ports.some((port) => port.id === "out")) routes.push("out");
+  for (const route of routes) {
+    const port = ports.find((port2) => port2.id === route);
+    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + route);
+    if (!portOutputs[route]) {
+      if (port.dataType === "signal") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "signal", value: true }), limit2);
+      else if (port.dataType === "text") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
+      else throw new Error("\u8282\u70B9\u672A\u8FD4\u56DE\u5DF2\u6FC0\u6D3B\u51FA\u53E3\u7684\u6570\u636E\uFF1A" + route);
+    }
+  }
+  const source = portOutputs[routes[0]] ?? await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
+  return { routes: [...new Set(routes)], portOutputs, source, output: result.summary ?? source.text };
+}
+
+// packages/flowspace/src/host/packs/executor.ts
+function createPackExecutor(handler, boundary) {
+  return async (node2, step, signal, options) => {
+    signal.throwIfAborted();
+    const descriptor = descriptorOf(node2.flowType);
+    const config = descriptor.configSchema.parse(node2.config ?? descriptor.defaultConfig);
+    const inputs = await unpackNodeInputs(node2, step, boundary);
+    signal.throwIfAborted();
+    const result = await handler({
+      callId: step.id,
+      flowType: node2.flowType,
+      config,
+      inputs,
+      runId: options?.runId ?? "",
+      stepId: step.id
+    }, signal);
+    signal.throwIfAborted();
+    return packNodeOutputs(node2, result, boundary, options?.listLimit);
+  };
+}
+
 // packages/flowspace/src/host/teamAssets.ts
 var modelKey = (model) => JSON.stringify([model.provider, model.model, model.reasoningEffort ?? ""]);
 function nextRevision(expected, current) {
@@ -18608,9 +18988,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z23 } from "zod";
+import { z as z24 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z23.object({ slot: z23.string().min(1), task: z23.string().trim().min(1) });
+var inputSchema = z24.object({ slot: z24.string().min(1), task: z24.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -19360,13 +19740,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z24 } from "zod";
-var humanWrite = z24.strictObject({
-  id: z24.string(),
-  runId: z24.string().optional(),
-  lane: z24.string().optional(),
-  expectedVersion: z24.number().int().nonnegative(),
-  value: z24.json().optional()
+import { z as z25 } from "zod";
+var humanWrite = z25.strictObject({
+  id: z25.string(),
+  runId: z25.string().optional(),
+  lane: z25.string().optional(),
+  expectedVersion: z25.number().int().nonnegative(),
+  value: z25.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -19494,7 +19874,7 @@ var VariableStore = class {
     };
     const resolvedTask = replace(task);
     const expanded = node2.config ? visit(node2.config) : void 0;
-    const config = node2.flowType?.startsWith("flowspace/exec-") ? node2.config : expanded;
+    const config = isAgentToolNode(node2) ? node2.config : expanded;
     if (node2.breakpoint || run?.singleStep || run?.budget || node2.budget) {
       for (const definition2 of this.definitions(run?.id)) {
         const record = this.resolve(definition2, { runId: run?.id, lane: laneKey(step) }, false);
@@ -19552,12 +19932,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z24.strictObject({ edgeId: z24.string().optional() });
-    const set = z24.strictObject({
-      edgeId: z24.string(),
-      expectedVersion: z24.number().int().nonnegative().optional(),
-      operation: z24.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z24.json()
+    const get = z25.strictObject({ edgeId: z25.string().optional() });
+    const set = z25.strictObject({
+      edgeId: z25.string(),
+      expectedVersion: z25.number().int().nonnegative().optional(),
+      operation: z25.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z25.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -19612,7 +19992,7 @@ var VariableStore = class {
 
 // packages/flowspace/src/host/workspaceFs.ts
 import { open, readdir, readFile as readFile2, realpath, stat } from "node:fs/promises";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute3, relative as relative3, resolve as resolve4 } from "node:path";
+import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute4, relative as relative3, resolve as resolve5 } from "node:path";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -19629,7 +20009,7 @@ var WorkspaceFs = class {
   }
   knownWorktrees = /* @__PURE__ */ new Set();
   trackWorktree(path) {
-    if (path) this.knownWorktrees.add(resolve4(path));
+    if (path) this.knownWorktrees.add(resolve5(path));
   }
   /**
    * Confine `cwd` strictly to registered DSH workspaces, `<repo>-worktrees/*` managed directories,
@@ -19638,30 +20018,30 @@ var WorkspaceFs = class {
   resolveWorkspaceRoot(cwd) {
     const list = this.ctx.workspaceRegistry.list();
     if (cwd) {
-      const candidate = resolve4(cwd);
+      const candidate = resolve5(cwd);
       const inRegisteredWorkspace = list.some((w) => isSubPath(w.path, candidate));
       const inManagedWorktreesDir = list.some(
         (w) => isSubPath(
-          resolve4(w.path, "..", `${basename2(w.path)}-worktrees`),
+          resolve5(w.path, "..", `${basename2(w.path)}-worktrees`),
           candidate
         )
       );
       const inVerifiedWorktree = [...this.knownWorktrees].some(
         (wt) => isSubPath(wt, candidate)
       );
-      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve4(process.cwd()), candidate)) {
+      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve5(process.cwd()), candidate)) {
         return candidate;
       }
     }
-    return resolve4(list[0]?.path ?? process.cwd());
+    return resolve5(list[0]?.path ?? process.cwd());
   }
   workspacePath(request) {
     const base = this.resolveWorkspaceRoot(request.cwd);
     const raw = request.path.trim();
     if (!raw) throw new Error("\u672A\u6307\u5B9A\u6587\u4EF6\u8DEF\u5F84");
-    const full = resolve4(base, raw);
+    const full = resolve5(base, raw);
     const rel = relative3(base, full);
-    if (rel.startsWith("..") || isAbsolute3(rel)) {
+    if (rel.startsWith("..") || isAbsolute4(rel)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { base, raw, full, rel };
@@ -19744,7 +20124,7 @@ var WorkspaceFs = class {
       for (const entry of entries) {
         if (out.length >= 80) break;
         if (SKIP_DIRS.has(entry.name)) continue;
-        const full = resolve4(dir, entry.name);
+        const full = resolve5(dir, entry.name);
         if (entry.isDirectory()) await walk(full, depth + 1);
         else if (entry.isFile()) {
           out.push(relative3(base, full).replaceAll("\\", "/"));
@@ -19784,6 +20164,8 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "documents");
     __publicField(this, "toolBridge");
     __publicField(this, "nodeExecutors", /* @__PURE__ */ new Map());
+    __publicField(this, "packHashes", /* @__PURE__ */ new Map());
+    __publicField(this, "manualFaces", /* @__PURE__ */ new Map());
     __publicField(this, "git", new HostGitService());
     __publicField(this, "disposed", false);
     this.ctx.effect(() => () => this.nodeCatalog.dispose());
@@ -19797,6 +20179,43 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       this.nodeExecutors.set(descriptor.flowType, executor);
       return () => {
         this.nodeExecutors.delete(descriptor.flowType);
+        unregister?.();
+      };
+    });
+  }
+  packValueBoundary() {
+    return {
+      hydrate: (source) => this.runtime.hydrateContent(source),
+      freeze: (source, limit2) => this.runtime.freezeContent(source, limit2),
+      resolveFile: async (path, node2) => (await this.workspaceFs.workspaceFile({ path, cwd: node2.worktreePath ?? node2.cwd })).full
+    };
+  }
+  /** Trusted Host integrations use this adapter; filesystem packs are admitted by the pack service. */
+  registerPackNode(descriptor, handlers, codeSha256) {
+    return this.ctx.effect(() => {
+      if (this.nodeExecutors.has(descriptor.flowType) || this.manualFaces.has(descriptor.flowType))
+        throw new Error("\u8282\u70B9\u6267\u884C\u5668\u5DF2\u6CE8\u518C\uFF1A" + descriptor.flowType);
+      const unregister = descriptorOf(descriptor.flowType) === descriptor ? void 0 : registerDescriptor(descriptor);
+      const boundary = this.packValueBoundary();
+      const run = handlers.run && createPackExecutor(handlers.run, boundary);
+      this.nodeExecutors.set(descriptor.flowType, async (node2, step, signal, options) => {
+        if (step.triggerValues !== void 0) {
+          if (!handlers.manual) throw new Error("\u8282\u70B9\u624B\u52A8\u89E6\u53D1\u9762\u4E0D\u53EF\u7528");
+          const config = descriptor.configSchema.parse(node2.config ?? descriptor.defaultConfig);
+          signal.throwIfAborted();
+          const event = await handlers.manual({ callId: step.id, flowType: node2.flowType, config, values: step.triggerValues }, signal);
+          signal.throwIfAborted();
+          return packNodeOutputs(node2, event ?? { outputs: {}, routes: [] }, boundary, options?.listLimit);
+        }
+        if (!run) throw new Error("\u8282\u70B9\u4E0D\u63D0\u4F9B\u6267\u884C\u9762");
+        return run(node2, step, signal, options);
+      });
+      if (handlers.manual) this.manualFaces.set(descriptor.flowType, handlers.manual);
+      this.packHashes.set(descriptor.flowType, codeSha256);
+      return () => {
+        this.nodeExecutors.delete(descriptor.flowType);
+        this.manualFaces.delete(descriptor.flowType);
+        this.packHashes.delete(descriptor.flowType);
         unregister?.();
       };
     });
@@ -19821,7 +20240,12 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       this.nodeExecutors,
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
-      (path, cwd) => this.workspaceFs.readFullText(path, cwd)
+      (path, cwd) => this.workspaceFs.readFullText(path, cwd),
+      {
+        codeSha256: (node2) => this.packHashes.get(node2.flowType ?? ""),
+        persist: () => this.documents.persist(),
+        prepareOperation: (node2, step, signal, options) => this.operations.prepareGate(node2, step, signal, options)
+      }
     );
     const executors = judgeExecutors(
       this.ctx,
@@ -20528,8 +20952,8 @@ ${resolvedTask}` : resolvedTask;
     try {
       while (!signal.aborted && !this.disposed) {
         if (!changed) {
-          await new Promise((resolve5) => {
-            wake = resolve5;
+          await new Promise((resolve6) => {
+            wake = resolve6;
           });
         }
         if (signal.aborted || this.disposed) break;

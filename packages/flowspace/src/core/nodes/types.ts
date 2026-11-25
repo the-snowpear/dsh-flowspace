@@ -6,7 +6,9 @@ export type PortRole = "continuation" | "reference" | "event";
 export type DataType = FlowDataType;
 
 export type ExecResult = (
-  | { route: string; output: string; source: ContextSnapshot; verdict?: RunStep["verdict"]; telemetry?: StepTelemetry; dataCalls?: DataCallTrace[] }
+  | { route?: string; routes?: string[]; output: string; source: ContextSnapshot;
+      portOutputs?: Record<string, ContextSnapshot>;
+      verdict?: RunStep["verdict"]; telemetry?: StepTelemetry; dataCalls?: DataCallTrace[] }
   | { awaiting: NonNullable<RunStep["human"]> }) & Pick<RunStep, "operation" | "operationResult">;
 
 export interface ExecutionOptions {
@@ -32,6 +34,7 @@ export interface NodeDescriptor<C extends JsonObject = JsonObject> {
   ports(config: C): PortSpec[];
   size: { compact: [number, number]; full: [number, number] };
   capabilities: NodeCapabilities;
+  faces?: import("../../sdk/index.ts").NodeFace[];
   portTemplates?: PortTemplate[];
   manifest?: ManifestNodeDecl;
   quickCreate: { canvas: boolean; afterContinuationOut?: boolean; afterReferenceOut?: boolean };

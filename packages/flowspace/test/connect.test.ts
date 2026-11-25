@@ -28,7 +28,7 @@ test("legacy continuation, reference, staffing, fork and board-card rules", () =
 test("registry port identity, direction, role and data type apply in both directions", (t) => {
   t.after(registerDescriptor({
     flowType: "test/typed", version: 1, family: "data", titleKey: "flow_node", descKey: "flow_node",
-    icon: "braces", configSchema: z.object({}), defaultConfig: {}, capabilities: {},
+    icon: "braces", configSchema: z.object({}), defaultConfig: {}, capabilities: { acceptsStream: true },
     size: { compact: [256, 96], full: [312, 200] }, experimental: true, quickCreate: { canvas: true },
     ports: () => [
       { id: "in", role: "continuation", direction: "in", dataType: "list" },

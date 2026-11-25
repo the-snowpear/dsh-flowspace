@@ -75,5 +75,5 @@ test("template expansion strips control identity and disables triggers", () => {
   const result = applyDocumentPatch(doc, [{ op: "instantiate_template", templateId: "tpl", groupClientId: "$group" }], { actorNodeId: director.id, directorRevision: 1 });
   const created = result.document.nodes.filter((node) => result.createdNodeIds.includes(node.id));
   assert.equal(created.some((node) => node.canvasRole), false);
-  assert.equal(created.find((node) => node.flowType === "flowspace/trigger")?.config?.enabled, false);
+  assert.equal(created.find((node) => node.flowType === "flowspace/trigger")?.trigger?.enabled, false);
 });

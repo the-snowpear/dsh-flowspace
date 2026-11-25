@@ -4,6 +4,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import { referenceTitle } from "../core/document.ts";
 import { extractFileNodePaths } from "../core/utils.ts";
+import { stepRoutes } from "../core/schedulerTokens.ts";
 import type { EdgePayloadPreview, InspectEdgeRequest } from "../types.ts";
 import { MAX_INLINE_CONTEXT_BYTES } from "./content.ts";
 import type { ReferenceService } from "./referenceService.ts";
@@ -68,6 +69,14 @@ export async function inspectEdgePayload(
         (!token.skip && token.source.content !== undefined)),
   );
 
+  const completedFlow = source.kind === "flow" && edge.kind === "continuation"
+    ? (request.runId ? run?.steps ?? [] : state.runs.flatMap((entry) => entry.steps))
+      .filter((step) => step.nodeId === source.id && step.state === "completed")
+      .sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0]
+    : undefined;
+  const outputPort = edge.sourcePort ?? "out";
+  const portOutput = completedFlow && stepRoutes(completedFlow).includes(outputPort)
+    ? completedFlow.portOutputs?.[outputPort] : undefined;
   let content = "";
   let structured = runToken?.source.content ?? edge.snapshotContent;
   let sessionId: string | undefined;
@@ -78,6 +87,11 @@ export async function inspectEdgePayload(
     content = runToken.source.text;
     sessionId = runToken.source.sourceSessionId;
     seq = runToken.source.seq;
+  } else if (portOutput) {
+    content = portOutput.text;
+    structured = portOutput.content;
+    sessionId = portOutput.sourceSessionId;
+    seq = portOutput.seq;
   } else if (source.kind === "agent") {
     sessionId = source.sessionId;
     if (source.sessionId) {

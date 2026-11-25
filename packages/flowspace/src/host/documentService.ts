@@ -18,6 +18,7 @@ import { mergePendingDirectorBatches } from "../core/documentPatch.ts";
 import { copyBoundNodeFields } from "../core/nodeFields.ts";
 import { triggerNode } from "../core/nodes/interactions.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
+import { clearOperationApproval, disableTrigger } from "../core/nodes/policy.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import { isTeamNode, staffedIds } from "../core/team.ts";
 import type {
@@ -57,7 +58,7 @@ import type { WorkspaceFs } from "./workspaceFs.ts";
 const STRUCTURE_TRANSIENT_FIELDS = new Set([
   "viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded",
   "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask",
-  "directorRevision", "generatedRevision", "x", "y", "width", "height", "draft",
+  "directorRevision", "generatedRevision", "x", "y", "width", "height", "draft", "taint", "agentAuthoredApproved",
 ]);
 function structureFingerprint(value: unknown): string {
   if (!value || typeof value !== "object" || Array.isArray(value)) return JSON.stringify(value);
@@ -634,21 +635,16 @@ export class DocumentService {
         if (request.document) delete next.settings.agentControl;
       }
       for (const node of nodes) {
-        delete node.agentAuthoredApproved;
+        clearOperationApproval(node);
         delete node.authoredByDirectorNodeId;
         delete node.directorRevision;
-        if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") node.config = { ...node.config, approved: [] };
       }
       for (const edge of [...next.edges, ...(template?.edges ?? []), ...(next.templates ?? []).flatMap((item) => item.edges)]) {
         delete edge.authoredByDirectorNodeId;
         delete edge.directorRevision;
       }
       if (!request.enableTriggers) {
-        for (const node of nodes) {
-          if (node.flowType === triggerNode.flowType) {
-            node.config = { ...node.config, enabled: false };
-          }
-        }
+        for (const node of nodes) disableTrigger(node);
       }
       const refs = new Set(
         nodes.flatMap((node) => (node.teamRef ? [node.teamRef.teamId] : [])),

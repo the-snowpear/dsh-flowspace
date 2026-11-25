@@ -1,4 +1,5 @@
 import type { FlowEdge, FlowNode, JsonObject } from "../types.ts";
+import { clearOperationApproval, disableTrigger, stripConnectionAccounts } from "./nodes/policy.ts";
 
 /** Ephemeral UI-only fields stripped on template capture, instantiation, snapshot and clipboard copy. */
 export const EPHEMERAL_UI_NODE_FIELDS = ["window", "nudge"] as const satisfies readonly (keyof FlowNode)[];
@@ -41,6 +42,7 @@ export const PORTABLE_STRIP_NODE_FIELDS = [
   "changesTurn",
   "terminalSessionId",
   "terminalId",
+  "taint",
 ] as const satisfies readonly (keyof FlowNode)[];
 
 /** Host-owned binding fields preserved when an already-bound node is saved, restored, or reconciled in a fanout lane. */
@@ -76,6 +78,7 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
   "flowType",
   "config",
   "configVersion",
+  "trigger",
   "breakpoint",
   "budget",
   "canvasToolsOnly",
@@ -170,12 +173,9 @@ export function stripFields<T extends object>(target: T, fields: readonly (keyof
 
 export function stripForPortableTemplate(node: FlowNode): FlowNode {
   stripFields(node, PORTABLE_STRIP_NODE_FIELDS);
-  if (node.flowType === "flowspace/trigger") {
-    node.config = { ...node.config, enabled: false };
-  }
-  if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") {
-    node.config = { ...node.config, approved: [] };
-  }
+  disableTrigger(node);
+  clearOperationApproval(node);
+  stripConnectionAccounts(node);
   return node;
 }
 
@@ -183,12 +183,10 @@ export function stripForFreshInstance(node: FlowNode): FlowNode {
   stripFields(node, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node, EPHEMERAL_UI_NODE_FIELDS);
   stripFields(node, DIRECTOR_IDENTITY_NODE_FIELDS);
-  if (node.flowType === "flowspace/trigger") {
-    node.config = { ...node.config, enabled: false };
-  }
-  if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") {
-    node.config = { ...node.config, approved: [] };
-  }
+  delete node.taint;
+  disableTrigger(node);
+  clearOperationApproval(node);
+  stripConnectionAccounts(node);
   return node;
 }
 

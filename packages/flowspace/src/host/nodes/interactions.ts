@@ -4,6 +4,7 @@ import { Cron, RRule } from "@deepseek-ai/dsh-util-time";
 import { checkAnswers, humanConfig, noticeConfig, triggerConfig, triggerNode } from "../../core/nodes/interactions.ts";
 import { contentList } from "../../core/content.ts";
 import { primaryInput, snapshotWithContent } from "../../core/nodes/input.ts";
+import { isBuiltinTrigger, isTriggerNode, nodeFaces, triggerKind } from "../../core/nodes/policy.ts";
 import type { NodeExecutor } from "../../core/nodes/types.ts";
 import type { ContextSnapshot, FlowNode, FlowNotice, FlowspaceDocument, FlowspaceRun, HumanField, InvocationContext, JsonObject, TriggerStatus } from "../../types.ts";
 import type { Scheduler } from "../../core/scheduler.ts";
@@ -69,9 +70,9 @@ export function triggerNext(config: TriggerConfig, after: number): number | unde
 
 export function validateTriggers(document: FlowspaceDocument) {
   for (const node of document.nodes) {
-    if (node.flowType !== triggerNode.flowType) continue;
+    if (!isBuiltinTrigger(node)) continue;
     const config = triggerConfig.parse(node.config);
-    if (config.enabled) triggerNext(config, Date.now());
+    if (node.trigger?.enabled) triggerNext(config, Date.now());
     if (config.match && config.mode === "terminal") new RegExp(config.match, "u");
   }
 }
@@ -114,8 +115,15 @@ export class TriggerService {
 
   launch(id: string, values: JsonObject, invocation?: InvocationContext) {
     return this.queue(async () => {
-      const node = this.document().nodes.find(node => node.id === id && node.flowType === triggerNode.flowType);
+      const node = this.document().nodes.find(node => node.id === id && isTriggerNode(node));
       if (!node) throw new Error("启动台已移除");
+      if (!nodeFaces(node).includes("manual")) throw new Error("此触发器不提供手动启动");
+      if (!isBuiltinTrigger(node)) {
+        const status = this.table.get(id) ?? { id, hits: 0, missed: 0 };
+        const run = await this.scheduler.startManualTrigger(id, values, invocation);
+        await this.save({ ...status, lastAt: Date.now(), hits: status.hits + 1 });
+        return run;
+      }
       const config = triggerConfig.parse(node.config);
       if (config.mode !== "launchpad") throw new Error("此触发器不是启动台");
       const answer = checkAnswers(config.fields, values);
@@ -141,14 +149,14 @@ export class TriggerService {
     const defaults = this.document().settings.triggerGuards;
     const day = new Intl.DateTimeFormat("sv-SE", { timeZone: config.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     if (day !== state.day) Object.assign(state, { day, hits: 0 });
-    if (now - (state.lastAt ?? 0) < (config.cooldownSec ?? defaults?.cooldownSec ?? 0) * 1000 ||
-        state.hits >= (config.dailyLimit ?? defaults?.dailyLimit ?? Infinity)) {
+    if (now - (state.lastAt ?? 0) < (node.trigger?.cooldownSec ?? defaults?.cooldownSec ?? 0) * 1000 ||
+        state.hits >= (node.trigger?.dailyLimit ?? defaults?.dailyLimit ?? Infinity)) {
       state.missed++;
       return;
     }
     const active = this.active(node.id);
     if (active) {
-      const strategy = config.busy ?? defaults?.busy ?? "skip";
+      const strategy = node.trigger?.busy ?? defaults?.busy ?? (triggerKind(node) === "clock" ? "skip" : "queue");
       if (strategy === "skip") { state.missed++; return; }
       if (strategy === "queue") { (state.queued ??= []).push(source); return; }
       await this.scheduler.command(active.id, "cancel");
@@ -201,10 +209,10 @@ export class TriggerService {
 
   async tick(now: number) {
     const doc = this.document();
-    const nodes = doc.nodes.filter(node => node.flowType === triggerNode.flowType);
+    const nodes = doc.nodes.filter(isBuiltinTrigger);
     for (const node of nodes) {
       const config = triggerConfig.parse(node.config);
-      if (!config.enabled || config.mode === "launchpad") continue;
+      if (!node.trigger?.enabled || config.mode === "launchpad") continue;
       const old = this.table.get(node.id);
       const configKey = JSON.stringify([config.mode, config.schedule, config.timeZone, config.intervalSec, config.path, config.cwd, config.sourceNodeId, config.match]);
       const state: TriggerStatus = old?.configKey === configKey ? structuredClone(old) :

@@ -163,6 +163,10 @@ export class OperationService {
     return config.parameters.some(parameter => parameter.source === "model" || parameter.source === "upstream");
   }
 
+  async prepareGate(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]) {
+    return this.prepare(node, configOf(node), step, this.runs().find(run => run.id === options?.runId), signal, undefined, {}, options?.recordCall);
+  }
+
   execute: NodeExecutor = async (node, step, signal, options) => {
     const config = configOf(node);
     const run = this.runs().find(run => run.id === options?.runId);

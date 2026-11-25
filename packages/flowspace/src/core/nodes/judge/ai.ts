@@ -16,7 +16,7 @@ export type AiConfig = z.infer<typeof schema>;
 
 export const ai: NodeDescriptor<AiConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/ai-judge", titleKey: "flow_ai", descKey: "flow_ai_desc",
-  configSchema: schema, capabilities: { callsModel: true },
+  configSchema: schema, capabilities: { callsModel: true, acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { provider: "", model: "", instruction: "", branches: [
     { id: "pass", label: "A", description: "PASS" }, { id: "review", label: "B", description: "REVIEW" },
   ] },

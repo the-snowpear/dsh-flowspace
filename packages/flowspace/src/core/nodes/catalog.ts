@@ -202,7 +202,7 @@ function installDeclarations(nodes: ManifestNodeDecl[], types: CustomTypeDecl[])
     titleKey: localizedText(node.title), descKey: node.description ? localizedText(node.description) : "",
     configSchema: z.fromJSONSchema(node.configSchema) as z.ZodType<JsonObject>, defaultConfig: configDefaults(node.configSchema),
     ports: (config) => evalPortTemplates(node.ports, config), portTemplates: node.ports, manifest: node,
-    size: node.size ?? DEFAULT_FLOW_SIZE, capabilities: { resourceOnly: !node.faces.includes("run"), ...node.capabilities },
+    size: node.size ?? DEFAULT_FLOW_SIZE, faces: node.faces, capabilities: { resourceOnly: !node.faces.includes("run"), ...node.capabilities },
     quickCreate: node.quickCreate ?? { canvas: true }, experimental: true,
   }));
   for (const type of types) customTypes.set(type.id, type);
@@ -278,7 +278,7 @@ export function builtinCatalogNodes(): ManifestNodeDecl[] {
       flowType: descriptor.flowType as ManifestNodeDecl["flowType"], version: descriptor.version, family: descriptor.family, icon: descriptor.icon,
       title: { zh: tFor("zh", descriptor.titleKey), en: tFor("en", descriptor.titleKey) },
       description: { zh: tFor("zh", descriptor.descKey), en: tFor("en", descriptor.descKey) },
-      faces: descriptor.flowType === "flowspace/trigger" ? ["manual", "poll"] :
+      faces: descriptor.faces ??
         [...(descriptor.capabilities.resourceOnly ? [] : ["run" as const]), ...(operation ? ["tool" as const] : [])],
       configSchema, ui: builtinUi(descriptor, configSchema), ports: structuredClone(descriptor.portTemplates!),
       capabilities: { ...descriptor.capabilities }, size: descriptor.size, quickCreate: descriptor.quickCreate,

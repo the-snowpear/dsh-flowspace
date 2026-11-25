@@ -1,5 +1,7 @@
+import type { NodeTriggerPolicy } from "../../sdk/index.ts";
+import { nodeFaces, triggerKind } from "../../core/nodes/policy.ts";
 import { useState } from "react";
-import type { EventPolicy, FlowspaceRun, FlowEdge, FlowEventKind, HumanField, JsonObject, JsonValue, RunStep } from "../../types.ts";
+import type { EventPolicy, FlowspaceRun, FlowEdge, FlowEventKind, FlowNode, FlowspaceDocument, HumanField, JsonObject, JsonValue, RunStep } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { CanvasDialog } from "../CanvasDialog.tsx";
 import { Icon } from "../icons.tsx";
@@ -72,8 +74,8 @@ export function NoticeFull(props: NodeViewProps) {
 export function TriggerCompact({ node, snapshot }: NodeViewProps) {
   const state = snapshot?.triggers?.find(state => state.id === node.id);
   return <span className="compact-overview-detail">{node.config?.mode === "launchpad" ? t("flow_trig_launchpad") :
-    state?.nextAt ? t("flow_trig_next", { time: new Date(state.nextAt).toLocaleTimeString() }) :
-      t(node.config?.enabled ? "flow_trig_enabled" : "flow_trig_disabled")}</span>;
+    node.trigger?.enabled && state?.nextAt ? t("flow_trig_next", { time: new Date(state.nextAt).toLocaleTimeString() }) :
+      t(node.trigger?.enabled ? "flow_trig_enabled" : "flow_trig_disabled")}</span>;
 }
 export function TriggerFull(props: NodeViewProps) {
   const { node, snapshot, bridge } = props;
@@ -84,12 +86,12 @@ export function TriggerFull(props: NodeViewProps) {
   const manual = node.config?.mode === "launchpad";
   const fields = (node.config?.fields ?? []) as unknown as HumanField[];
   const meta = [
-    state?.nextAt && <span key="next">{t("flow_trig_next", { time: new Date(state.nextAt).toLocaleTimeString() })}</span>,
+    node.trigger?.enabled && state?.nextAt && <span key="next">{t("flow_trig_next", { time: new Date(state.nextAt).toLocaleTimeString() })}</span>,
     state?.lastAt && <span key="last">{t("flow_trig_last", { time: new Date(state.lastAt).toLocaleString() })}</span>,
     !!state?.missed && <span key="missed" className="fs-trig-missed">{t("flow_trig_missed", { count: state.missed })}</span>,
   ].filter(Boolean);
-  return <FlowShell {...props} lead={manual ? undefined : meta.length
-    ? <span className="fs-trig-meta">{meta}</span> : <span>{t(node.config?.enabled ? "flow_trig_enabled" : "flow_trig_disabled")}</span>}>
+  return <FlowShell {...props} lead={manual ? undefined : node.trigger?.enabled && meta.length
+    ? <span className="fs-trig-meta">{meta}</span> : <span>{t(node.trigger?.enabled ? "flow_trig_enabled" : "flow_trig_disabled")}</span>}>
     {manual ? <div className="fs-trig-launch">
       {fields.length > 0 && <div className="fs-human-fields"><AnswerFields fields={fields} values={values}
         change={(name, value) => setValues(current => ({ ...current, [name]: value }))} /></div>}
@@ -104,6 +106,54 @@ export function TriggerFull(props: NodeViewProps) {
       {error && <small role="alert" className="fs-human-error">{error}</small>}
     </div> : <small className="fs-flow-note">{t("flow_trig_no_backfill")}</small>}
   </FlowShell>;
+}
+
+/** Scheduling controls belong to the Host policy, independently of a pack's configuration. */
+export function TriggerPolicyFields({ node, defaults, change }: {
+  node: FlowNode;
+  defaults?: FlowspaceDocument["settings"]["triggerGuards"];
+  change: (policy: NodeTriggerPolicy) => void;
+}) {
+  const policy = node.trigger ?? { enabled: false };
+  const kind = triggerKind(node);
+  const patch = (changes: Partial<NodeTriggerPolicy>) => change({ ...policy, ...changes });
+  const defaultBusy = defaults?.busy ?? (kind === "external" ? "queue" : "skip");
+  return <section className="fs-trigger-policy">
+    <h3 className="field-label">{t("flow_trig_policy")}</h3>
+    {kind !== "manual" && <label className="switch-row">
+      <span>{t("flow_trig_enabled")}</span>
+      <button type="button" role="switch" className="switch" aria-label={t("flow_trig_enabled")}
+        aria-checked={policy.enabled} onClick={() => patch({ enabled: !policy.enabled })} />
+    </label>}
+    {nodeFaces(node).includes("poll") && <label className="fs-field">
+      <span className="field-label">{t("flow_trig_poll_interval")}</span>
+      <input className="text-field" type="number" min={5} max={86400} step={1} value={policy.intervalSec ?? 60}
+        onChange={(event) => {
+          if (!event.target.value) { const next = { ...policy }; delete next.intervalSec; change(next); }
+          else if (event.target.validity.valid) patch({ intervalSec: event.target.valueAsNumber });
+        }} />
+    </label>}
+    {(["cooldownSec", "dailyLimit"] as const).map((key) => <label className="fs-field" key={key}>
+      <span className="field-label">{t("flow_form_" + key)}</span>
+      <input className="text-field" type="number" min={key === "dailyLimit" ? 1 : 0} step={key === "dailyLimit" ? 1 : "any"}
+        placeholder={defaults?.[key] !== undefined ? String(defaults[key]) : t("flow_form_unset_hint")} value={policy[key] ?? ""}
+        onChange={(event) => {
+          if (!event.target.value) { const next = { ...policy }; delete next[key]; change(next); }
+          else if (event.target.validity.valid) patch({ [key]: event.target.valueAsNumber });
+        }} />
+    </label>)}
+    <label className="fs-field"><span className="field-label">{t("flow_form_busy")}</span>
+      <select className="text-field select-field" value={policy.busy ?? ""} onChange={(event) => {
+        if (event.target.value) patch({ busy: event.target.value as NodeTriggerPolicy["busy"] });
+        else { const next = { ...policy }; delete next.busy; change(next); }
+      }}>
+        <option value="">{t("flow_trig_inherit", { value: t(defaultBusy === "skip" ? "flow_exec_skip" : "flow_form_" + defaultBusy) })}</option>
+        {(["skip", "queue", "interrupt"] as const).map((mode) => <option key={mode} value={mode}>
+          {t(mode === "skip" ? "flow_exec_skip" : "flow_form_" + mode)}
+        </option>)}
+      </select>
+    </label>
+  </section>;
 }
 
 const kinds: Record<EventPolicy["mode"], FlowEventKind[]> = {

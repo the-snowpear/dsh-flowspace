@@ -46,11 +46,11 @@ export const terminalExec: NodeDescriptor<TerminalOperation> = withPortTemplates
   ...judgeBase, flowType: "flowspace/exec-terminal", family: "exec", icon: "term",
   titleKey: "flow_exec_terminal", descKey: "flow_exec_terminal_desc",
   configSchema: terminalOperation, defaultConfig: terminalOperation.parse({}),
-  capabilities: { sideEffects: true }, portTemplates: operationPorts(true),
+  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true }, faces: ["run", "tool"], portTemplates: operationPorts(true),
 });
 export const gitExec: NodeDescriptor<GitOperation> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/exec-git", family: "exec", icon: "git",
   titleKey: "flow_exec_git", descKey: "flow_exec_git_desc", configSchema: gitOperation,
-  defaultConfig: gitOperation.parse({}), capabilities: { sideEffects: true }, portTemplates: operationPorts(),
+  defaultConfig: gitOperation.parse({}), capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true }, faces: ["run", "tool"], portTemplates: operationPorts(),
 });
 export const isOperation = (flowType?: string) => flowType === terminalExec.flowType || flowType === gitExec.flowType;

@@ -39,7 +39,7 @@ export type MergeConfig = z.infer<typeof mergeSchema>;
 
 export const fanout: NodeDescriptor<FanConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/fanout", titleKey: "flow_fanout", descKey: "flow_fanout_desc", icon: "fanout",
-  configSchema: fanSchema, defaultConfig: { concurrency: 4, followMaster: true }, capabilities: {},
+  configSchema: fanSchema, defaultConfig: { concurrency: 4, followMaster: true }, capabilities: { acceptsStream: true, emitsStatusEvents: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" },
@@ -54,7 +54,7 @@ const mergeOutput: Pick<Extract<PortTemplate, { kind: "fixed" }>, "typeCases" | 
 export const mergeSort: NodeDescriptor<MergeConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/merge-sort", titleKey: "flow_merge_sort", descKey: "flow_merge_sort_desc", icon: "merge-in",
   configSchema: mergeSchema, defaultConfig: mergeSchema.parse({}),
-  capabilities: {}, quickCreate: { canvas: false },
+  capabilities: { acceptsStream: true, emitsStatusEvents: true }, quickCreate: { canvas: false },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
     { kind: "fixed", id: "list", role: "continuation", direction: "in", dataType: "list", labelKey: "flow_merge_list" },

@@ -479,6 +479,7 @@ export interface FlowNode {
   canvasPolicy?: CanvasControlPolicy;
   agentAuthored?: boolean;
   agentAuthoredApproved?: string;
+  taint?: "untrusted";
   authoredByDirectorNodeId?: string;
   directorRevision?: number;
   breakpoint?: boolean;
@@ -893,6 +894,10 @@ export interface RunStep {
   sources: ContextSnapshot[];
   /** Target port for each source of a registered node, in the same order. */
   sourcePorts?: string[];
+  routes?: string[];
+  portOutputs?: Record<string, ContextSnapshot>;
+  executionApproval?: { hash: string; approved: boolean; reason: "agent-authored" | "tainted" };
+  triggerValues?: JsonObject;
   createdAt: number;
   endedAt?: number;
   endSeq?: number;

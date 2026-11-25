@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { HumanField, JsonObject, NodeKind } from "../../types.ts";
+import type { HumanField, JsonObject } from "../../types.ts";
 import { judgeBase } from "./judge/common.ts";
 import type { NodeDescriptor } from "./types.ts";
 import type { PortTemplate } from "../../sdk/index.ts";
@@ -56,13 +56,12 @@ const portsFor = (kind: string): PortTemplate[] => [
 export const humanNodes: NodeDescriptor[] = (["form", "score", "review"] as const).map(kind => withPortTemplates({
   ...judgeBase, flowType: `flowspace/human-${kind}`, family: "human", icon: kind === "score" ? "star" : "person",
   titleKey: `flow_human_${kind}`, descKey: `flow_human_${kind}_desc`, configSchema: form, defaultConfig: form.parse({}),
-  capabilities: { needsHuman: true }, portTemplates: portsFor(kind),
+  capabilities: { needsHuman: true, emitsStatusEvents: true }, portTemplates: portsFor(kind),
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
 }));
 
 export const triggerConfig = z.object({
   mode: z.enum(["launchpad", "interval", "cron", "rrule", "file", "git", "terminal", "container"]).default("launchpad"),
-  enabled: z.boolean().default(false),
   intervalSec: z.number().int().min(1).max(604800).default(60),
   timeZone: z.string().default("Asia/Shanghai"),
   schedule: z.string().default(""),
@@ -70,15 +69,12 @@ export const triggerConfig = z.object({
   path: z.string().default(""),
   sourceNodeId: z.string().default(""),
   match: z.string().default(""),
-  cooldownSec: z.number().min(0).optional(),
-  dailyLimit: z.number().int().min(1).optional(),
-  busy: z.enum(["skip", "queue", "interrupt"]).optional(),
   fields: z.array(humanFieldSchema).default([]),
 });
 export const triggerNode: NodeDescriptor<z.infer<typeof triggerConfig>> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/trigger", family: "trigger", icon: "bolt",
   titleKey: "flow_trig_title", descKey: "flow_trig_desc", configSchema: triggerConfig, defaultConfig: triggerConfig.parse({}),
-  capabilities: { resourceOnly: true },
+  capabilities: { resourceOnly: true, emitsTriggerTokens: true }, faces: ["manual"],
   portTemplates: [{ kind: "fixed", id: "out", role: "continuation", direction: "out", labelKey: "flow_trig_out",
     typeCases: [{ when: { field: "mode", eq: "file" }, dataType: "list" },
       { when: { field: "fields", notEmpty: true }, dataType: "record" }], defaultDataType: "text" }],
@@ -87,12 +83,7 @@ export const noticeConfig = z.object({ title: z.string().default(""), message: z
   system: z.boolean().default(false), sound: z.boolean().default(false) });
 export const noticeNode: NodeDescriptor<z.infer<typeof noticeConfig>> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/notice", family: "trigger", icon: "bell", titleKey: "flow_notice", descKey: "flow_notice_desc",
-  configSchema: noticeConfig, defaultConfig: noticeConfig.parse({}), capabilities: {},
+  configSchema: noticeConfig, defaultConfig: noticeConfig.parse({}), capabilities: { acceptsEvents: true },
   portTemplates: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
     { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }],
 });
-
-export function hasStatusPort(kind: NodeKind, flowType?: string, fanout = false) {
-  return kind === "agent" || kind === "terminal" || kind === "git" || kind === "group" && fanout ||
-    kind === "flow" && !!flowType && /(?:exec-|human-|judge$|^flowspace\/(?:condition|code|fanout|merge-sort|variable)$)/.test(flowType);
-}

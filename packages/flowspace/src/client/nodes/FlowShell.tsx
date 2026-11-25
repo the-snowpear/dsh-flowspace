@@ -38,8 +38,10 @@ export function FlowShell(props: FlowShellProps) {
   const { node, run, lead, children, fixedHeight, choose } = props;
   const steps = run?.steps.filter(step => step.nodeId === node.id) ?? [];
   const hits = new Map<string, number>();
-  for (const step of steps) if (step.route) hits.set(step.route, (hits.get(step.route) ?? 0) + 1);
-  const latest = steps.findLast(step => step.route)?.route;
+  const routes = (step: RunStep) => step.routes ?? (step.route ? [step.route] : []);
+  for (const step of steps) for (const route of routes(step)) hits.set(route, (hits.get(route) ?? 0) + 1);
+  const latestStep = steps.findLast(step => routes(step).length > 0);
+  const latest = new Set(latestStep ? routes(latestStep) : []);
   const outlets = portsOf(node).filter(port => port.direction === "out");
   const extra = useRef<HTMLDivElement>(null);
   const resize = useContext(CanvasPreviewContext)?.size;
@@ -65,7 +67,7 @@ export function FlowShell(props: FlowShellProps) {
         const pickable = !!choose && !port.fixed && choose.options.includes(port.id);
         // Routes name continuation outlets; a reference outlet with the same id is never "taken".
         const routed = port.role === "continuation";
-        const className = ["fs-branch-row", routed && hits.has(port.id) && "is-hit", routed && latest === port.id && "is-latest",
+        const className = ["fs-branch-row", routed && hits.has(port.id) && "is-hit", routed && latest.has(port.id) && "is-latest",
           port.fixed === "error" && "is-error", pickable && "is-pickable"].filter(Boolean).join(" ");
         const body = <>
           <span className="fs-branch-label">{labelOf(port)}</span>

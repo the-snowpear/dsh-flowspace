@@ -5,6 +5,7 @@ import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import { isOperation } from "../core/nodes/operations.ts";
+import { isAgentToolReference, isCustomFlowNode, migrateLegacyTriggerPolicy } from "../core/nodes/policy.ts";
 import { deepEqual } from "../core/utils.ts";
 import { tFor } from "../core/i18n.ts";
 import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_ROLES, pruneBoardReferences } from "../core/board.ts";
@@ -267,6 +268,7 @@ const node = z.object({
   canvasPolicy: canvasPolicy.optional(),
   agentAuthored: z.boolean().optional(),
   agentAuthoredApproved: z.string().optional(),
+  taint: z.literal("untrusted").optional(),
   authoredByDirectorNodeId: z.string().optional(),
   directorRevision: z.number().int().nonnegative().optional(),
   breakpoint: z.boolean().optional(),
@@ -686,7 +688,7 @@ export interface GraphCheckOptions {
   previous?: GraphShape;
 }
 
-const isCustomNode = (node: FlowNode | undefined) => node?.kind === "flow" && !!node.flowType && !node.flowType.startsWith("flowspace/");
+const isCustomNode = isCustomFlowNode;
 const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: FlowNode | undefined) =>
   edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent";
 
@@ -712,6 +714,7 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
     diagnostics.push(problem);
   };
   for (const n of graph.nodes) {
+    migrateLegacyTriggerPolicy(n);
     if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
       throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
     }
@@ -774,6 +777,8 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
       report({ edgeId: edge.id, code: "flow_endpoint_needs_repair", message: "连线端点需要修复节点包或配置" }, undefined, edge);
       continue;
     }
+    if (edge.kind === "reference" && target.kind === "agent" && edge.slot === undefined && isAgentToolReference(source, edge))
+      edge.slot = "tool";
     const result = isLegacyToolEdge(edge, source, target) ? { ok: false as const, reason: "flow_tool_agent_only" } : canConnect({
       ...edge, source, target,
       edges: graph.edges, edgeId: edge.id,

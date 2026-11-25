@@ -31,6 +31,17 @@
 - 视觉证据：`output/playwright/catalog-node.png`、`catalog-inspector.png`、`catalog-missing.png`。
 - 日志：`artifacts/step2a-full.log`。
 
+## Step 2b — 已验收
+
+统一能力/副作用判断、触发策略单真源与四路径默认关闭；多出口执行、输入值适配、首次执行审批已进入真实调度边界。手动面也是受管步骤，先校验/审批再执行，重试保留输入。
+
+- `pnpm check`：434/434 通过；38项原生集成通过。
+- 样例1/2真实Scheduler、signal汇合、record单口多份拒绝、按端口历史输入/预览通过。
+- 门禁覆盖代码变更重审、拒绝error、缺参校验与写入、取消零执行、manual首批确认及重试。
+- 剩余业务节点特判扫描仅计划白名单内的fanout/merge结构。
+- 导演启用条款冲突已询问用户，当前保留计划的严格实现：导演编辑触发器关闭；界面真人启用可用。
+- 日志：`artifacts/step2b-gates-final.log`；最终manual重试变更已定向测试并重新构建。
+
 ## 后续阶段
 
-Step 2b、2c、3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 2c、3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。

@@ -26,6 +26,9 @@ import { boardContent, resolveBoardReference } from "../core/board.ts";
 import { DEFAULT_LIST_LIMIT, selectedFileContent, textOfContent } from "../core/content.ts";
 import { connectionPort } from "../core/connect.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
+import { isOperation } from "../core/nodes/operations.ts";
+import { executionGate, executionHash } from "./executionGate.ts";
+import type { PreparedOperation } from "../types.ts";
 import { transformData } from "../core/nodes/data/index.ts";
 import { snapshotWithContent } from "../core/nodes/input.ts";
 import {
@@ -98,6 +101,8 @@ export class DshRuntime implements RuntimeAdapter {
     spillRecords: ContentSpillTable,
     private getListLimit: () => number | undefined = () => undefined,
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
+    private gateOptions?: { codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
+      prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation> },
   ) {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
@@ -111,6 +116,18 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   execute: NodeExecutor = async (node, step, signal, options) => {
+    const live = this.findNode(node.id) ?? node;
+    const codeSha256 = this.gateOptions?.codeSha256?.(node);
+    const gateStep = { ...step };
+    if (isOperation(node.flowType) && live.agentAuthored && live.agentAuthoredApproved !== executionHash(node, codeSha256) && !gateStep.operation)
+      gateStep.operation = await this.gateOptions?.prepareOperation?.(node, step, signal, options);
+    const gate = executionGate(node, gateStep, live, { codeSha256, preview: gateStep.operation?.preview });
+    if (gate) { step.executionApproval = gateStep.executionApproval; return gate; }
+    if (gateStep.executionApproval?.approved && gateStep.executionApproval.reason === "agent-authored") {
+      live.agentAuthoredApproved = gateStep.executionApproval.hash;
+      node.agentAuthoredApproved = gateStep.executionApproval.hash;
+      await this.gateOptions?.persist?.();
+    }
     const execute = this.nodeExecutors.get(node.flowType ?? "");
     if (!execute) throw new Error(`节点执行器不可用：${node.flowType}`);
     const sources = await Promise.all(step.sources.map(source => this.hydrateContent(source)));
@@ -120,7 +137,9 @@ export class DshRuntime implements RuntimeAdapter {
     if ("awaiting" in result) return result;
     const forwarded = sources.indexOf(result.source);
     const source = forwarded >= 0 ? step.sources[forwarded] : await this.freezeContent(result.source, options?.listLimit);
-    return { ...result, source, output: result.output === result.source.text ? source.text : result.output };
+    const portOutputs = result.portOutputs && Object.fromEntries(await Promise.all(Object.entries(result.portOutputs)
+      .map(async ([port, value]) => [port, await this.freezeContent(value, options?.listLimit)])));
+    return { ...result, source, ...(portOutputs ? { portOutputs } : {}), output: result.output === result.source.text ? source.text : result.output };
   };
 
   teamReference(sessionId: string) {

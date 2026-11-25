@@ -150,11 +150,11 @@ function compactCatalog(flowTypes?: string[]) {
         });
       })(),
       coreFields: Object.keys(descriptor.defaultConfig),
-      keyPitfalls: descriptor.flowType === "flowspace/trigger"
+      keyPitfalls: descriptor.capabilities.emitsTriggerTokens
         ? ["没有入端口，使用有界 continuation 回边，不要把 event 边接到 trigger。"]
         : descriptor.flowType === "flowspace/fanout"
           ? ["必须与 merge-sort 成套放在带 fanout:{fanId,mergeId} 的 group 内。"]
-          : descriptor.flowType === "flowspace/condition" || descriptor.flowType === "flowspace/ai-judge" || descriptor.flowType === "flowspace/human-choice"
+          : descriptor.family === "logic" && descriptor.capabilities.emitsStatusEvents
             ? ["每个固定分支出口只能连接一条 continuation 线，避免重复占用。"]
             : descriptor.flowType === "flowspace/merge-sort"
               ? ["output 端口输出 list，pass 端口继续传递通过项。"]

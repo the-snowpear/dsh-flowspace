@@ -79,7 +79,7 @@ export function conditionRoute(config: ConditionConfig, text: string): string {
 
 export const condition: NodeDescriptor<ConditionConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/condition", titleKey: "flow_condition", descKey: "flow_condition_desc",
-  configSchema: schema, capabilities: {},
+  configSchema: schema, capabilities: { acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { branches: [{ id: "pass", label: "A", match: "all", rules: [{ field: "text", op: "contains", value: "PASS" }] }] },
   portTemplates: judgePortTemplates("branches", "else"),
 });

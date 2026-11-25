@@ -1,6 +1,9 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  flow_trig_policy: ["触发策略", "Trigger policy"],
+  flow_trig_poll_interval: ["轮询间隔（秒）", "Polling interval in seconds"],
+  flow_trig_inherit: ["默认：{value}", "Default: {value}"],
   flow_graph_reconnect_source: ["更换来源端口", "Reconnect source"],
   flow_graph_reconnect_target: ["更换目标端口", "Reconnect target"],
   flow_graph_choose_port: ["选择可用端口", "Choose an available port"],
