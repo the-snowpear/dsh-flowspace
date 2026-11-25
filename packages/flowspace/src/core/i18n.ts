@@ -1,6 +1,15 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  flow_taint_settings: ["外部内容确认","External content approval"],
+  flow_taint_strict_web: ["网页读取后严格确认","Require approval after web reads"],
+  flow_taint_strict_web_hint: ["默认仅记录原生网页搜索与读取。开启后，使用网页内容的会话执行有副作用操作时也需要确认。","Native web search and fetch are recorded by default. Enable this to require approval for side effects in sessions that use web content."],
+  flow_taint_badge: ["外部内容","External content"],
+  flow_taint_session_hint: ["此会话使用了不可信外部内容，有副作用的操作需要人工确认。","This session has used untrusted external content. Operations with side effects require approval."],
+  flow_taint_web_observed: ["此会话读取过网页；当前仅记录来源，不额外拦截操作。","This session has read web content. Its source is recorded without adding approval requirements."],
+  flow_tool_taint_override: ["此会话使用了不可信外部内容。“允许免询问”不能跳过本次人工确认。","This session has used untrusted external content. Allow without asking cannot bypass the required approval."],
+  flow_taint_inputs: ["输入包含不可信外部内容","Input includes untrusted external content"],
+  flow_taint_inputs_hint: ["以下来源会影响这次操作。可展开上游内容查看具体数据。","These sources inform this operation. Expand upstream content to inspect the data."],
   flow_tool_approval: ["工具调用确认", "Tool approval"],
   flow_tool_approval_default: ["使用默认", "Use default"],
   flow_tool_approval_allow: ["允许免询问", "Allow without asking"],

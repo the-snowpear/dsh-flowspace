@@ -3,6 +3,7 @@ import type {
 } from "../types.ts";
 import { findBoardCard, normalizeBoardColumns, pruneBoardReferences, referenceColumns, removeBoardCard } from "./board.ts";
 import { deepEqual as equal } from "./utils.ts";
+import { inheritTaint } from "./untrusted.ts";
 
 export const isContainer = (node: FlowNode | undefined) =>
   node?.kind === "board" || node?.kind === "note" || node?.kind === "file" || node?.flowType === "flowspace/variable";
@@ -23,19 +24,20 @@ export function boardIdsForReference(node: FlowNode, edge: FlowEdge): Set<string
 }
 
 export function canvasEntry(node: FlowNode, itemId?: string): ContainerEntry | null {
-  if (node.kind === "note") return { kind: "note", text: node.text };
+  if (node.kind === "note") return inheritTaint({ kind: "note" as const, text: node.text }, node);
   if (node.kind !== "board" || itemId === undefined) return null;
   const columns = normalizeBoardColumns(node.columns);
   const entry = findBoardCard(columns, itemId);
-  return entry ? {
-    kind: "board", columnId: entry.column.id, card: entry.card,
+  return entry ? inheritTaint({
+    kind: "board" as const, columnId: entry.column.id, card: entry.card,
     ...(entry.column.cards[entry.index + 1] ? { beforeId: entry.column.cards[entry.index + 1].id } : {}),
-  } : null;
+  }, node, entry.card) : null;
 }
 
 export function writeCanvasEntry(node: FlowNode, itemId: string | undefined, entry: ContainerEntry | null): boolean {
   if (node.kind === "note" && entry?.kind === "note") {
     node.text = entry.text;
+    if (entry.taint) node.taint = entry.taint; else delete node.taint;
     return true;
   }
   if (node.kind !== "board" || itemId === undefined || (entry && entry.kind !== "board")) return false;
@@ -50,7 +52,7 @@ export function writeCanvasEntry(node: FlowNode, itemId: string | undefined, ent
   const column = without[destination];
   const before = column.cards.findIndex(card => card.id === entry.beforeId);
   node.columns = without.with(destination, {
-    ...column, cards: column.cards.toSpliced(before < 0 ? column.cards.length : before, 0, entry.card),
+    ...column, cards: column.cards.toSpliced(before < 0 ? column.cards.length : before, 0, inheritTaint(entry.card, entry)),
   });
   return true;
 }

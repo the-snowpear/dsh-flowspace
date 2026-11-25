@@ -69,6 +69,8 @@ export function InspectorNodeSection({
       const controlActions: CanvasControlAction[] = ["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"];
       const limitKeys = ["maxSpawnDepth", "maxStartsPerTurn", "maxTreeRuns", "maxWakeupsPerStep", "maxWatchRegistrationsPerStep", "maxWatchDurationSec"] as const;
       const state = nodeStatusOf(snapshot, selectedNode.id);
+      const tainted = !!selectedNode.sessionId && runtimeIndex(snapshot).taintedSessions.has(selectedNode.sessionId);
+      const webFetched = !!selectedNode.sessionId && runtimeIndex(snapshot).webFetchedSessions.has(selectedNode.sessionId);
       const descriptor = selectedNode.kind === "flow" ? descriptorOf(selectedNode.flowType) : undefined;
       const canRunPartial = Boolean(
         onRunFromHere || onRunToHere || bridge,
@@ -88,6 +90,9 @@ export function InspectorNodeSection({
             </span>
           )}
 
+          {selectedNode.kind === "agent" && (tainted || webFetched) && <p className={tainted ? "fs-slot-warning" : "inspector-description"} role="status">
+            {t(tainted ? "flow_taint_session_hint" : "flow_taint_web_observed")}
+          </p>}
           {selectedNode.kind === "agent" && <section className="fs-agent-identity-settings">
             <label className="fs-field"><span className="field-label">{t("agent_identity_mode")}</span>
               <select className="text-field select-field" value={selectedNode.identityMode ?? "append"}

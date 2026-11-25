@@ -58,6 +58,15 @@ export function SettingsSurface({
         </section>
 
         <section className="settings-section">
+          <h2>{t("flow_taint_settings")}</h2>
+          <label className="setting-row"><div><b>{t("flow_taint_strict_web")}</b><p>{t("flow_taint_strict_web_hint")}</p></div>
+            <button type="button" role="switch" className="switch" aria-label={t("flow_taint_strict_web")}
+              aria-checked={!!doc.settings.strictWebToolTaint}
+              onClick={() => onUpdateSettings({ strictWebToolTaint: !doc.settings.strictWebToolTaint })} />
+          </label>
+        </section>
+
+        <section className="settings-section">
           <h2>{t("appearance")}</h2>
           <div className="setting-row">
             <b>{t("theme")}</b>

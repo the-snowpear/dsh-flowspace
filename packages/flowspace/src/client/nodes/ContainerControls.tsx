@@ -30,7 +30,7 @@ export function PermissionSettings({ edge, source, edit }: { edge: FlowEdge; sou
 }
 
 
-export function ToolPermissionSettings({ edge, edit }: { edge: FlowEdge; edit: Edit }) {
+export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: FlowEdge; edit: Edit; tainted?: boolean }) {
   const mode = edge.ask === undefined ? "default" : edge.ask ? "ask" : "allow";
   return <div className="fs-tool-permission">
     <label className="fs-field"><span className="field-label">{t("flow_tool_approval")}</span>
@@ -42,7 +42,9 @@ export function ToolPermissionSettings({ edge, edit }: { edge: FlowEdge; edit: E
         <option value="allow">{t("flow_tool_approval_allow")}</option>
       </select>
     </label>
-    <p className="inspector-description">{t("flow_tool_approval_hint")}</p>
+    <p className={tainted ? "fs-slot-warning" : "inspector-description"} role={tainted ? "status" : undefined}>
+      {t(tainted ? "flow_tool_taint_override" : "flow_tool_approval_hint")}
+    </p>
   </div>;
 }
 

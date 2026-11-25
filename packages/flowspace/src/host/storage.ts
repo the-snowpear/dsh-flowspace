@@ -12,6 +12,7 @@ import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_R
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
 import { SLOT_ID } from "../core/team.ts";
 import { trustedPackSchema } from "./packs/trustStore.ts";
+import { familyMessageOwnersSchema, sessionFamilySchema, taintedSessionSchema } from "./taintGuard.ts";
 import type {
   AgentHumanPolicy,
   CanvasAgentControlSettings,
@@ -37,6 +38,7 @@ import type {
 export { sanitizeDocumentForWire };
 
 export const variableRecordSchema: z.ZodType<VariableRecord> = z.object({
+  taint: z.literal("untrusted").optional(),
   id: z.string(),
   key: z.string(),
   name: z.string(),
@@ -48,6 +50,7 @@ export const variableRecordSchema: z.ZodType<VariableRecord> = z.object({
   value: z.json(),
   history: z.array(
     z.object({
+      taint: z.literal("untrusted").optional(), fromTaint: z.literal("untrusted").optional(), toTaint: z.literal("untrusted").optional(),
       id: z.string(),
       writer: z.string(),
       at: z.number(),
@@ -163,6 +166,7 @@ const boardChecklistItem = z.object({
 });
 
 const boardCard = z.object({
+  taint: z.literal("untrusted").optional(),
   id: z.string(),
   text: z.string(),
   description: z.string().max(BOARD_LIMITS.description).optional(),
@@ -392,10 +396,12 @@ const spill = z.object({
   locator: z.string().min(1), preview: z.string(), bytes: z.number().int().nonnegative(),
 });
 const contentItem = z.object({
+  taint: z.literal("untrusted").optional(),
   key: z.string().min(1), value: z.json().optional(), spill: spill.optional(),
 }).refine(item => (item.value !== undefined) !== !!item.spill, "条目必须包含一个值或 spill 引用");
 
 export const flowContentSchema: z.ZodType<FlowContent> = z.object({
+  taint: z.literal("untrusted").optional(),
   dataType: valueDataType,
   value: z.json().optional(),
   items: z.array(contentItem).optional(),
@@ -537,6 +543,7 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
     nativeChatTriggers: z.boolean(),
     reducedMotion: z.boolean(),
     automaticTriggers: z.boolean().optional(),
+    strictWebToolTaint: z.boolean().optional(),
     budget: budget.optional(),
     triggerGuards: z.object({
       cooldownSec: z.number().nonnegative().optional(), dailyLimit: z.number().int().positive().optional(),
@@ -634,15 +641,18 @@ const watchRecordSchema: z.ZodType<CanvasWatchRecord> = z.object({
 });
 
 const containerEntrySchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("board"), columnId: z.string(), beforeId: z.string().optional(), card: boardCard }),
-  z.object({ kind: z.literal("note"), text: z.string() }),
-  z.object({ kind: z.literal("file"), text: z.string(), path: z.string(), cwd: z.string() }),
+  z.object({ kind: z.literal("board"), columnId: z.string(), beforeId: z.string().optional(), card: boardCard, taint: z.literal("untrusted").optional() }),
+  z.object({ kind: z.literal("note"), text: z.string(), taint: z.literal("untrusted").optional() }),
+  z.object({ kind: z.literal("file"), text: z.string(), path: z.string(), cwd: z.string(), taint: z.literal("untrusted").optional() }),
 ]).nullable();
 
 export const flowspaceDomain = defineDomain({
   name: "flowspace",
   version: 1,
   tables: {
+    canvas_session_family: domainTable(sessionFamilySchema),
+    tainted_sessions: domainTable(taintedSessionSchema),
+    family_message_owners: domainTable(familyMessageOwnersSchema),
     trusted_packs: domainTable(trustedPackSchema),
     pack_states: domainTable(z.json()),
     documents: domainTable(documentSchema),

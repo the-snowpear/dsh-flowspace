@@ -83,7 +83,7 @@ export class ContentSpills {
       for (const item of content.items!) {
         if (item.spill) this.saved(item.spill);
         const spill = item.value === undefined ? undefined : await this.store(item.value, source, owner);
-        items.push(spill ? { key: item.key, spill } : item);
+        items.push(spill ? { key: item.key, spill, ...(item.taint ? { taint: item.taint } : {}) } : item);
       }
       content = { ...content, items };
     } else if (content?.spill) {
@@ -116,7 +116,7 @@ export class ContentSpills {
     } else if (content?.items) {
       const items: FlowItem[] = [];
       for (const item of content.items) {
-        items.push(item.spill ? { key: item.key, value: await this.read(item.spill) } : item);
+        items.push(item.spill ? { key: item.key, value: await this.read(item.spill), ...(item.taint ? { taint: item.taint } : {}) } : item);
       }
       out.content = { ...content, items };
     }

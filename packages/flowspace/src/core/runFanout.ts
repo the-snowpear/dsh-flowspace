@@ -9,6 +9,7 @@ import { stampGeneratedBatch } from "./generation.ts";
 import { ancestorsOf, isWithinHardBoundary } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { stepRoutes } from "./schedulerTokens.ts";
+import { inheritTaint } from "./untrusted.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
 
 const active = (step: RunStep) => ["queued", "running", "settling", "awaiting"].includes(step.state);
@@ -26,7 +27,8 @@ function incomingItems(snapshot: ContextSnapshot, limit: number): FlowItem[] {
   const content = contentOf(snapshot);
   if (content.dataType === "list") return content.items ?? [];
   if (content.dataType === "file" && Array.isArray(content.value)) {
-    return contentList(content.value, limit, content.value.map(file => typeof file === "string" ? file : undefined)).items!;
+    return contentList(content.value, limit, content.value.map(file => typeof file === "string" ? file : undefined)).items!
+      .map(item => inheritTaint(item, snapshot));
   }
   throw new Error("扇出需要列表输入");
 }
@@ -108,10 +110,10 @@ export class FanoutExecution {
           const hydrated = await this.hydrated(snapshotWithContent(fan, { dataType: "list", items: [item] }));
           value = hydrated.content!.items![0].value ?? null;
         }
-        const input = await this.frozen({
+        const input = await this.frozen(inheritTaint({
           ...snapshotWithContent({ id: source.sourceNodeId, title: source.title }, itemContent(value, limit), source.capturedAt),
           sourceSessionId: source.sourceSessionId, seq: source.seq,
-        }, run);
+        }, source, item), run);
         const retired = !!batch.mergeStepId && pair.merge.config?.cancelRest === true;
         added.push({ item: { ...item, key }, fanStepId: step.id, input, state: retired ? "cancelled" : "queued",
           ...(batch.mergeStepId ? { adopted: false } : {}), ...(retired ? { endedAt: Date.now() } : {}) });
@@ -189,8 +191,8 @@ export class FanoutExecution {
     else if (sources.length === 1) lane.result = sources[0];
     else if (sources.length) {
       const hydrated = await Promise.all(sources.map(source => this.hydrated(source)));
-      lane.result = await this.frozen(snapshotWithContent({ id: batch.mergeId, title: lane.item.key },
-        contentList(hydrated.map(source => sourceValue(contentOf(source))), run.listLimit)), run);
+      lane.result = await this.frozen(inheritTaint(snapshotWithContent({ id: batch.mergeId, title: lane.item.key },
+        contentList(hydrated.map(source => sourceValue(contentOf(source))), run.listLimit)), hydrated), run);
     }
   }
 
@@ -206,7 +208,8 @@ export class FanoutExecution {
     const content: FlowContent = node.config?.output === "text"
       ? { dataType: "text", value: texts.join("\n") }
       : contentList(values, run.listLimit, keys);
-    return this.frozen(snapshotWithContent(node, content), run);
+    return this.frozen(inheritTaint(snapshotWithContent(node, content),
+      batch.lanes.filter(lane => lane.adopted !== false).map(lane => lane.result)), run);
   }
 
   async collectCompleted(run: FlowspaceRun): Promise<void> {

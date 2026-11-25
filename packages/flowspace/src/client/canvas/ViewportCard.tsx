@@ -408,6 +408,8 @@ export const ViewportCard = memo(
     }
     const old = runtimeIndex(before.snapshot);
     const current = runtimeIndex(after.snapshot);
+    if (node.sessionId && (old.taintedSessions.has(node.sessionId) !== current.taintedSessions.has(node.sessionId) ||
+        old.webFetchedSessions.has(node.sessionId) !== current.webFetchedSessions.has(node.sessionId))) return false;
     if (
       node.generatedBy &&
       hasUnusedResult(before.snapshot?.runs, node) !==

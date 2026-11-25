@@ -1,5 +1,6 @@
 import type { ContextSnapshot, FlowContent, FlowItem, FlowNode, JsonObject, JsonValue } from "../../../types.ts";
 import { canonicalJson, contentList, contentOf, DEFAULT_LIST_LIMIT, textOfContent } from "../../content.ts";
+import { inheritTaint } from "../../untrusted.ts";
 import { conditionRoute, type ConditionConfig } from "../judge/condition.ts";
 import { constantValues, dataMode } from "./descriptors.ts";
 import { extractValues, parseValues, pathValues, splitValues } from "./text.ts";
@@ -51,7 +52,7 @@ function concatenate(parts: readonly FlowContent[], limit: number): FlowContent 
     seen.add(key);
     return { ...item, key };
   });
-  return { dataType: "list", items, ...(total > items.length ? { originalCount: total } : {}) };
+  return inheritTaint({ dataType: "list" as const, items, ...(total > items.length ? { originalCount: total } : {}) }, parts);
 }
 
 export function dataItems(inputs: readonly DataInput[], limit = DEFAULT_LIST_LIMIT): FlowContent {
@@ -67,7 +68,7 @@ export function dataItems(inputs: readonly DataInput[], limit = DEFAULT_LIST_LIM
     if (content.value === undefined && content.dataType === "signal") return { dataType: "list", items: [] };
     return contentList([sourceValue(source)], limit);
   });
-  return concatenate(parts, limit);
+  return inheritTaint(concatenate(parts, limit), inputs.map(input => input.source));
 }
 
 function formatTemplate(template: string, fields: Map<string, JsonValue>, item?: JsonValue): string {
@@ -135,7 +136,7 @@ function sorted(list: FlowContent, config: JsonObject): FlowContent {
 function normalizeText(text: string) { return text.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase(); }
 
 /** Rule implementations are used by both Host execution and the static canvas preview. */
-export function transformData(
+function transformDataValue(
   node: FlowNode, inputs: readonly DataInput[], limit = DEFAULT_LIST_LIMIT, previous?: FlowContent,
 ): FlowContent {
   const config = node.config ?? {};
@@ -187,4 +188,8 @@ export function transformData(
       return previous ? concatenate([previous, list], limit) : list;
     default: throw new Error(`未知的数据变换：${node.flowType}`);
   }
+}
+
+export function transformData(node: FlowNode, inputs: readonly DataInput[], limit = DEFAULT_LIST_LIMIT, previous?: FlowContent): FlowContent {
+  return inheritTaint(transformDataValue(node, inputs, limit, previous), node, previous, inputs.map(input => input.source));
 }

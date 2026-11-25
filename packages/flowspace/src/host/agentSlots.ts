@@ -3,6 +3,7 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
 import type { SlotManifestEntry } from "../sdk/index.ts";
 import { effectiveReferenceSlot } from "../core/agentSlots.ts";
+import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
 import { portsOf } from "../core/nodes/registry.ts";
 
 const SECTION_LIMIT = 16 * 1024;
@@ -39,6 +40,7 @@ export interface AgentSlotDependencies {
   spill(text: string, source: ContextSnapshot, sessionId: string): Promise<string>;
   expand?(text: string, target: FlowNode, sessionId?: string): string;
   now?(): number;
+  markUntrusted?(sessionId: string): Promise<void>;
 }
 
 interface PreparedSlot {
@@ -194,7 +196,12 @@ export class AgentSlotService {
     const reads = await Promise.all(entries.map(async (entry) => {
       try {
         const source = await this.deps.read(entry.source, entry.edge, target, sessionId);
-        const text = this.deps.expand?.(source.text, target, sessionId) ?? source.text;
+        let text = this.deps.expand?.(source.text, target, sessionId) ?? source.text;
+        if (isUntrusted(source)) {
+          if (entry.slot === "identity") return { entry, source, text: "", bytes: 0, warning: "不可信内容不能用于身份插槽。" };
+          text = wrapUntrustedData(text, source.title);
+          if (sessionId && !preview) await this.deps.markUntrusted?.(sessionId);
+        }
         return { entry, source, text, bytes: Buffer.byteLength(wrap(entry, text)) };
       } catch (error) { return { entry, error: error instanceof Error ? error.message : String(error) }; }
     }));
@@ -210,7 +217,7 @@ export class AgentSlotService {
       if (!("source" in item) || !item.source) return { entry: item.entry, error: item.error };
       const budget = allocations.get(item.entry)!;
       let body = item.text!;
-      let warning: string | undefined;
+      let warning: string | undefined = "warning" in item ? item.warning : undefined;
       if (item.bytes! > budget) {
         warning = "内容超过提示词预算，已保留摘要与完整内容取回说明。";
         if (!preview) {

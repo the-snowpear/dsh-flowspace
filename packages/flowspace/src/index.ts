@@ -44,6 +44,9 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { TaintGuard } from "./host/taintGuard.ts";
+import { inheritTaint, isUntrusted, wrapUntrustedData } from "./core/untrusted.ts";
+import { httpFetch } from "./host/packs/http.ts";
 import { z } from "zod";
 import { PackToolService } from "./host/packTools.ts";
 import { PackService } from "./host/packs/packService.ts";
@@ -167,6 +170,8 @@ export class FlowspaceService extends TypertRemoteService {
   private agentSlots!: AgentSlotService;
   private packs!: PackService;
   private packTools!: PackToolService;
+  private taintGuard!: TaintGuard;
+  private taintedPackCalls = new Set<string>();
   private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
@@ -261,6 +266,16 @@ export class FlowspaceService extends TypertRemoteService {
     this.workspaceFs = new WorkspaceFs(this.ctx);
     await loadInitialHostState(this.domain, this.workspaceFs, this.state);
 
+    this.taintGuard = new TaintGuard(this.ctx, {
+      families: this.domain.table("canvas_session_family"), tainted: this.domain.table("tainted_sessions"),
+      messageOwners: this.domain.table("family_message_owners"),
+      boundSessionIds: () => this.state.doc.nodes.flatMap(node => node.sessionId ? [node.sessionId] : []),
+      strictWebToolTaint: () => this.state.doc.settings.strictWebToolTaint === true,
+      isSideEffectTool: name => ["file_write", "note_write", "board_write", "var_set"].includes(name),
+      onChanged: () => this.publish(), log: error => this.ctx.logger.warn("FlowSpace taint: %s", error),
+    });
+    await this.taintGuard.start();
+
     this.runtime = new DshRuntime(
       this.ctx,
       (id) => this.state.doc.nodes.find((n) => n.id === id),
@@ -272,8 +287,15 @@ export class FlowspaceService extends TypertRemoteService {
       { codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
+          await this.taintGuard.bindRoot(sessionId);
           const agent = this.ctx.agents.get(sessionId as SessionId);
           if (agent) { await this.agentSlots.attach(node, agent); this.packTools?.attach(node, agent); }
+        },
+        isTainted: sessionId => this.taintGuard.isTainted(sessionId),
+        assertCanFork: sessionId => this.taintGuard.assertCanFork(sessionId),
+        beforeInput: async (sessionId, sources, tainted) => {
+          await this.taintGuard.beforeInput(sessionId, sources);
+          if (tainted) await this.taintGuard.mark(sessionId, "variable-input");
         } },
     );
 
@@ -319,6 +341,7 @@ export class FlowspaceService extends TypertRemoteService {
             this.ctx.logger.warn("FlowSpace 变量事件：%s", error),
           );
       },
+      sessionId => this.taintGuard.isTainted(sessionId),
     );
 
     this.operations = new OperationService(
@@ -345,8 +368,11 @@ export class FlowspaceService extends TypertRemoteService {
         const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
           : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
             : await this.runtime.reference(source, edge, target);
-        return this.runtime.hydrateContent(captured);
+        const hydrated = await this.runtime.hydrateContent(captured);
+        const expanded = this.variables.prepare(target, hydrated.text, owner?.run, owner?.step);
+        return inheritTaint(hydrated, expanded, source);
       },
+      markUntrusted: sessionId => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
       expand: (text, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
@@ -420,12 +446,13 @@ export class FlowspaceService extends TypertRemoteService {
         variableReference: (run, step, node) =>
           this.variables.reference(node, run, step),
         prepareStep: async (run, step, node) => {
-          const { resolvedTask, config, variables } = this.variables.prepare(
+          const { resolvedTask, config, variables, taint } = this.variables.prepare(
             node,
             step.task,
             run,
             step,
           );
+          if (taint) step.taint = taint;
           step.task = node.lanePersona
             ? `${node.lanePersona}\n\n${resolvedTask}`
             : resolvedTask;
@@ -540,6 +567,7 @@ export class FlowspaceService extends TypertRemoteService {
       (options) => this.documents.persist(options),
       () => this.publish(),
       (request) => this.workspaceFs.workspacePath(request),
+      sessionId => this.taintGuard.isTainted(sessionId),
     );
     await this.containers.recover();
 
@@ -606,7 +634,7 @@ export class FlowspaceService extends TypertRemoteService {
     registerFlowEmit(this.ctx, this.scheduler);
     registerContainerTools(this.ctx, this.containers, this.scheduler);
     this.variables.registerTools(this.ctx, this.scheduler);
-    this.operations.registerTools(this.scheduler);
+    this.operations.registerTools(this.scheduler, sessionId => this.taintGuard.isTainted(sessionId));
 
     this.ctx.on("llm/stream", (options, next) => {
       const source = next();
@@ -640,6 +668,7 @@ export class FlowspaceService extends TypertRemoteService {
       trust: new PackTrustStore(this.domain.table("trusted_packs")), catalog: this.nodeCatalog,
       workspaceRoots: () => this.ctx.workspaceRegistry.list().map(workspace => workspace.path),
       values: this.packValueBoundary(),
+      tainted: callId => this.taintedPackCalls.delete(callId),
       register: (flowType, executor, hash) => {
         if (this.nodeExecutors.has(flowType)) throw new Error("节点执行器已注册：" + flowType);
         this.nodeExecutors.set(flowType, executor); this.packHashes.set(flowType, hash);
@@ -655,8 +684,12 @@ export class FlowspaceService extends TypertRemoteService {
           state: this.domain.table("pack_states"),
           log: (level, message) => this.ctx.logger.info("Pack %s [%s]: %s", pack.manifest.id, level, message),
           progress: (ratio, detail) => { if (step) { step.output = detail ?? (ratio === undefined ? step.output : Math.round(ratio * 100) + "%"); this.publish(); } },
-          readVariable: async name => this.variables.packRead(name, runId, lane),
-          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation as "set" | "append" | "increment" | "decrement" | "merge", value, runId, lane, pack.manifest.id)),
+          readVariable: async name => {
+            const value = this.variables.packReadWithTaint(name, runId, lane);
+            if (value.taint) { this.taintedPackCalls.add(callId); if (step) step.taint = value.taint; }
+            return value.value;
+          },
+          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation as "set" | "append" | "increment" | "decrement" | "merge", value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) ? "untrusted" : undefined)),
           complete: async (request, signal) => {
             const provider = request.provider ?? (typeof node?.config?.provider === "string" ? node.config.provider : undefined);
             const model = request.model ?? (typeof node?.config?.model === "string" ? node.config.model : undefined);
@@ -665,10 +698,18 @@ export class FlowspaceService extends TypertRemoteService {
               trace: { operation: "pack:" + pack.manifest.id, record: options?.recordCall } });
             return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
           },
+          fetchHttp: async (request, signal) => {
+            const response = await httpFetch(request, pack.manifest.permissions.hosts ?? [], signal);
+            this.taintedPackCalls.add(callId);
+            if (step) step.taint = "untrusted";
+            return response as unknown as JsonObject;
+          },
           isAuthorizedSpill: path => spillLocators.has(path),
           readFile: (path, signal) => spillLocators.has(path) ? this.runtime.readAuthorizedSpill(path, step?.sources ?? [])
             : this.workspaceFs.readFullText(path, node?.worktreePath ?? node?.cwd, signal),
           writeFile: async (path, content, signal) => {
+            if ((this.taintedPackCalls.has(callId) || isUntrusted(step)) && !(step?.executionApproval?.reason === "tainted" && step.executionApproval.approved))
+              throw new Error("此调用已接收不可信数据，请重新运行并确认文件写入");
             const target = await this.workspaceFs.checkedWatchTarget(path, node?.worktreePath ?? node?.cwd, signal);
             await this.ctx.fs.writeText(target, content); return { locatorOrPath: target.displayPath, bytes: Buffer.byteLength(content, "utf8") };
           },
@@ -678,10 +719,16 @@ export class FlowspaceService extends TypertRemoteService {
     });
     this.packTools = new PackToolService({
       document: () => this.state.doc, fingerprint: node => this.packs.fingerprint(node),
+      isTainted: sessionId => this.taintGuard.isTainted(sessionId),
       invoke: async (node, args, exec) => {
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : undefined;
         const result = await this.packs.invokeFace(node, "tool", { callId: exec.callId, args, ...(owner ? { runId: owner.run.id } : {}) }, exec.signal);
-        return z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
+        const output = z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
+        if (this.taintedPackCalls.delete(exec.callId) && exec.agent) {
+          await this.taintGuard.mark(exec.agent.id, "pack-network");
+          output.content = wrapUntrustedData(output.content, node.title);
+        }
+        return output;
       },
     });
     await this.packs.start();
@@ -739,6 +786,7 @@ export class FlowspaceService extends TypertRemoteService {
         const node = this.state.doc.nodes.find(node => node.sessionId === payload.agent.id);
         if (node) {
           this.packTools.attach(node, payload.agent);
+          await this.taintGuard.bindRoot(payload.agent.id);
           const manifest = await this.agentSlots.beforeStep(node, payload.agent, payload);
           const active = this.scheduler.activeSessionStep(payload.agent.id);
           if (active) active.step.slotManifest = manifest;
@@ -823,6 +871,8 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      this.taintGuard.dispose();
+      await this.taintGuard.flush();
       this.packTools.dispose();
       await this.packs.dispose();
       this.agentSlots.dispose();
@@ -848,6 +898,7 @@ export class FlowspaceService extends TypertRemoteService {
       queueMicrotask(() => {
         this.slotSyncQueued = false;
         if (this.disposed) return;
+        for (const node of this.state.doc.nodes) if (node.sessionId) void this.taintGuard.bindRoot(node.sessionId).catch(error => this.ctx.logger.warn("FlowSpace family binding: %s", error));
         this.packTools?.refresh();
         void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
@@ -873,7 +924,7 @@ export class FlowspaceService extends TypertRemoteService {
           : await this.runtime.reference(source, edge, node);
       const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
       if (edge.kind === "reference" && !edge.always && edge.sentVersion === version) continue;
-      const text = await this.runtime.contextText([captured], node.sessionId);
+      const text = await this.runtime.contextText([captured], node.sessionId, true);
       sections.push({ id: "inject:" + edge.id, title: edge.slotLabel ?? source.title, text,
         slot: "inject", edgeId: edge.id, tokens: estimatedTokens(text) });
     }
@@ -923,6 +974,8 @@ export class FlowspaceService extends TypertRemoteService {
     }
     return {
       document: docCopy,
+      taintedSessionIds: this.taintGuard.listTainted(),
+      webFetchedSessionIds: this.taintGuard.listWebFetched(),
       catalogRevision: this.nodeCatalog.revision,
       diagnostics: this.nodeCatalog.diagnostics(docCopy),
       runs,

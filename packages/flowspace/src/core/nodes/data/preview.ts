@@ -2,6 +2,7 @@ import type { ContextSnapshot, FlowContent, FlowEdge, FlowNode, FlowspaceDocumen
 import { boardContent, resolveBoardReference } from "../../board.ts";
 import { contentOf, DEFAULT_LIST_LIMIT, hashContentText, selectedFileContent, textOfContent } from "../../content.ts";
 import { connectionPort } from "../../connect.ts";
+import { inheritTaint } from "../../untrusted.ts";
 import { dataDescriptors, dataMode, transformData, type DataInput } from "./index.ts";
 
 export type PreviewNeed =
@@ -25,8 +26,8 @@ const blockerRank: Record<Blocker["state"], number> = {
 };
 
 function snapshot(node: FlowNode, edge: FlowEdge, content: FlowContent, text = textOfContent(content)): ContextSnapshot {
-  return { id: edge.id, sourceNodeId: node.id, title: edge.snapshotTitle ?? node.title, capturedAt: 0,
-    kind: content.dataType === "file" ? "file" : "text", text, content };
+  return inheritTaint({ id: edge.id, sourceNodeId: node.id, title: edge.snapshotTitle ?? node.title, capturedAt: 0,
+    kind: content.dataType === "file" ? "file" : "text", text, content } as ContextSnapshot, node, content);
 }
 
 function fromSnapshot(edgeId: string, source: ContextSnapshot): EdgeInput {
@@ -107,7 +108,7 @@ export function createStaticResolver(
     let result: StaticResult;
     try {
       if (node.kind === "note" || ((node.kind === "display" || node.kind === "detail") && (node.fixed || node.pinned))) {
-        result = ready({ dataType: "text", value: node.text });
+        result = ready(inheritTaint({ dataType: "text" as const, value: node.text }, node));
       } else if (node.kind === "board") {
         result = ready(boardContent(node, undefined, limit) ?? { dataType: "text", value: node.text });
       } else if (node.kind === "file") result = ready(selectedFileContent(node, limit));
@@ -144,7 +145,7 @@ export function createStaticResolver(
     if (!node || signing.has(nodeId)) return nodeId;
     signing.add(nodeId);
     const semantics = [limit, node.id, node.kind, node.title, node.participation, node.flowType, node.config,
-      node.text, node.fixed, node.pinned, node.columns, node.selectedItems, node.boardSettings?.refScope,
+      node.text, node.taint, node.fixed, node.pinned, node.columns, node.selectedItems, node.boardSettings?.refScope,
       ...(node.kind === "file" ? [node.worktreePath ?? node.cwd, sourceVersions[nodeId]] : [])];
     const dependencies = (incoming.get(nodeId) ?? []).map(edge => {
       const source = nodes.get(edge.source);

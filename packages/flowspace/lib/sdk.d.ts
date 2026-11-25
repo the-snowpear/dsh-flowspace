@@ -16,8 +16,10 @@ export interface FlowItem {
     key: string;
     value?: JsonValue;
     spill?: FlowSpill;
+    taint?: "untrusted";
 }
 export interface FlowContent {
+    taint?: "untrusted";
     dataType: ValueDataType;
     value?: JsonValue;
     items?: FlowItem[];

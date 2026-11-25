@@ -10,6 +10,7 @@ import {
 import { boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry } from "../core/containers.ts";
 import { parseEmission } from "../core/emission.ts";
 import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
+import { inheritTaint } from "../core/untrusted.ts";
 import { canonicalJson, extractFileNodePaths } from "../core/utils.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import type { ContainerChange, ContainerEntry, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceRun, FlowToken } from "../types.ts";
@@ -48,6 +49,7 @@ export class ContainerStore {
     private readonly persist: (options?: { silent?: boolean }) => Promise<void>,
     private readonly publish: () => void,
     private readonly workspacePath: (request: { path: string; cwd?: string }) => { base: string; full: string; rel: string },
+    private readonly isTaintedSession: (sessionId: string) => boolean = () => false,
   ) {}
 
   changes(): ContainerChange[] {
@@ -93,7 +95,7 @@ export class ContainerStore {
     if (node.kind === "file") {
       const path = extractFileNodePaths(node)[0];
       const file = await this.file(path, node.worktreePath ?? node.cwd, signal);
-      return { entry: file.entry, version: file.version ?? "absent" };
+      return { entry: file.entry && inheritTaint(file.entry, node), version: file.version ?? "absent" };
     }
     const entry = canvasEntry(node);
     return { entry, version: versionOf(entry) };
@@ -138,7 +140,10 @@ export class ContainerStore {
   ): Promise<ContainerChange> {
     const previous = this.latest(id);
     if (previous && !previous.pending) return previous;
-    if (after?.kind === "board" && owner.sessionId) after.card = { ...after.card, author: owner.sessionId };
+    if (after) {
+      after = inheritTaint(after, before, owner.sessionId && this.isTaintedSession(owner.sessionId) ? { taint: "untrusted" } : undefined);
+      if (after.kind === "board") after.card = inheritTaint({ ...after.card, ...(owner.sessionId ? { author: owner.sessionId } : {}) }, after);
+    }
     const document = this.document();
     const revision = (document.containerRevision ?? 0) + 1;
     const change: ContainerChange = {
@@ -163,6 +168,8 @@ export class ContainerStore {
         await this.table.delete(id);
         throw error;
       }
+      if (after?.taint) edited.taint = after.taint; else delete edited.taint;
+      document.nodes = document.nodes.map(current => current.id === edited.id ? edited : current);
     } else {
       document.nodes = document.nodes.map(current => current.id === edited.id ? edited : current);
       if (edited.kind === "board") document.edges = pruneBoardReferences(edited, document.edges);
@@ -184,11 +191,12 @@ export class ContainerStore {
       const file = change.after?.kind === "file" ? change.after : change.before?.kind === "file" ? change.before : undefined;
       if (file) {
         const current = await this.file(file.path, file.cwd);
-        if (versionOf(current.entry) !== versionOf(change.after)) {
+        if (versionOf(current.entry && inheritTaint(current.entry, change.after)) !== versionOf(change.after)) {
           await this.table.delete(change.id);
           continue;
         }
         change.afterVersion = current.version ?? "absent";
+        if (node && change.after?.taint) node.taint = change.after.taint;
         doc.containerRevision = Math.max(doc.containerRevision ?? 0, change.revision);
       } else if (!node || (doc.containerRevision ?? 0) < change.revision) {
         await this.table.delete(change.id);
@@ -268,7 +276,7 @@ export class ContainerStore {
       const file = await this.file(path, node.worktreePath ?? node.cwd, signal);
       requireVersion(args.expectedVersion, file.version ?? "absent");
       const { base, rel } = this.workspacePath({ path, cwd: node.worktreePath ?? node.cwd });
-      return this.record(node, undefined, id, file.entry, {
+      return this.record(node, undefined, id, file.entry && inheritTaint(file.entry, node), {
         kind: "file", path: rel, cwd: base, text: args.text.replaceAll("\r\n", "\n"),
       }, owner, file, signal);
     }
@@ -319,20 +327,20 @@ export class ContainerStore {
         if (!title) continue;
         const itemId = `${id}:${index}`;
         const current = this.document().nodes.find(node => node.id === edge.target)!;
-        const card = { ...newBoardCard(title), id: itemId };
+        const card = inheritTaint({ ...newBoardCard(title), id: itemId }, source, source.content?.items?.[index]);
         await this.record(current, itemId, itemId, null, { kind: "board", columnId: dest.id, card }, owner);
       }
     } else if (node.kind === "note") {
-      await this.record(node, undefined, id, canvasEntry(node), { kind: "note", text }, owner);
+      await this.record(node, undefined, id, canvasEntry(node), inheritTaint({ kind: "note" as const, text }, source), owner);
     } else if (node.kind === "file") {
       const paths = extractFileNodePaths(node);
       if (paths.length !== 1) throw new Error("请选择一个投递文件");
       const cwd = node.worktreePath ?? node.cwd;
       const file = await this.file(paths[0], cwd);
       const path = this.workspacePath({ path: paths[0], cwd });
-      await this.record(node, undefined, id, file.entry, {
-        kind: "file", text: text.replaceAll("\r\n", "\n"), path: path.rel, cwd: path.base,
-      }, owner, file);
+      await this.record(node, undefined, id, file.entry && inheritTaint(file.entry, node), inheritTaint({
+        kind: "file" as const, text: text.replaceAll("\r\n", "\n"), path: path.rel, cwd: path.base,
+      }, source), owner, file);
     }
   }
 

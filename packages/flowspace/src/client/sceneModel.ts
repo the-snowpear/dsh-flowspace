@@ -176,7 +176,8 @@ function indexSnapshot(snapshot: FlowspaceSnapshot | null) {
       : history.steps.get(node.id)?.at(-1)?.state ?? (node.sessionId && hasHistory ? "completed" : "draft");
     statuses.set(node.id, status);
   }
-  return { ...history, live, statuses, nodeDiagnostics, edgeDiagnostics };
+  return { ...history, live, statuses, nodeDiagnostics, edgeDiagnostics,
+    taintedSessions: new Set(snapshot?.taintedSessionIds ?? []), webFetchedSessions: new Set(snapshot?.webFetchedSessionIds ?? []) };
 }
 
 const indexes = new WeakMap<FlowspaceSnapshot, ReturnType<typeof indexSnapshot>>();

@@ -8,6 +8,8 @@ import type {
 import { uid } from "./document.ts";
 import { forwardInput, snapshotWithContent } from "./nodes/input.ts";
 import { checkAnswers } from "./nodes/interactions.ts";
+import { nodeCapabilities } from "./nodes/policy.ts";
+import { clearSnapshotTaint, inheritTaint } from "./untrusted.ts";
 import type { ExecResult } from "./nodes/types.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
 
@@ -85,6 +87,7 @@ export class HumanGateController {
     step: RunStep,
     route: string,
     skip = false,
+    reviewed = false,
   ): Promise<void> {
     this.host.clearTimer(step.id);
     const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
@@ -99,7 +102,8 @@ export class HumanGateController {
     await this.host.finishExecStep(
       run,
       step,
-      { route, source, output: route, verdict: { branch: route } },
+      { route, source: reviewed && nodeCapabilities(node).needsHuman ? clearSnapshotTaint(source) : inheritTaint(source, step, step.sources),
+        output: route, verdict: { branch: route } },
       skip,
     );
   }
@@ -199,7 +203,7 @@ export class HumanGateController {
       this.host.clearTimer(step.id);
       const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
       const answer = checkAnswers(step.human.fields, values ?? {});
-      const source = this.humanSource(node, step, answer);
+      const source = clearSnapshotTaint(this.humanSource(node, step, answer));
       step.human.initial = answer;
       await this.host.finishExecStep(run, step, {
         route: "out",
@@ -208,6 +212,6 @@ export class HumanGateController {
       });
       return;
     }
-    await this.resolveHuman(run, step, option);
+    await this.resolveHuman(run, step, option, false, !step.human.operation);
   }
 }

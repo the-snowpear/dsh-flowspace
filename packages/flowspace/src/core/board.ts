@@ -13,6 +13,7 @@ import type {
   JsonObject,
 } from "../types.ts";
 import { contentList, DEFAULT_LIST_LIMIT } from "./content.ts";
+import { inheritTaint } from "./untrusted.ts";
 
 export const BOARD_PRIORITIES = ["none", "low", "medium", "high", "urgent"] as const;
 export const BOARD_ROLES = ["backlog", "todo", "doing", "done", "custom"] as const;
@@ -301,7 +302,7 @@ export function formatBoardMarkdown(
 }
 
 function cardRecord(card: BoardCard, column: BoardColumn): JsonObject {
-  const { checklist, comments, ...fields } = card;
+  const { checklist, comments, taint: _taint, ...fields } = card;
   return { ...fields, columnId: column.id, column: column.name, done: isBoardCardDone(card, column),
     ...(checklist ? { checklist: checklist.map(item => ({ ...item })) } : {}),
     ...(comments ? { comments: comments.map(comment => ({ ...comment })) } : {}) };
@@ -312,19 +313,22 @@ export function boardContent(node: FlowNode, sourceItemKey?: string, limit = DEF
   const columns = normalizeBoardColumns(node.columns);
   if (sourceItemKey !== undefined) {
     const found = findBoardCard(columns, sourceItemKey);
-    return found ? { dataType: "record", value: cardRecord(found.card, found.column) } : undefined;
+    return found ? inheritTaint({ dataType: "record" as const, value: cardRecord(found.card, found.column) }, node, found.card) : undefined;
   }
   const selected = referenceColumns(columns, node.selectedItems, node.boardSettings?.refScope);
   const values: JsonObject[] = [], keys: string[] = [];
+  const cards: BoardCard[] = [];
   let total = 0;
   for (const column of selected) {
     total += column.cards.length;
     for (const card of column.cards.slice(0, limit - values.length)) {
       values.push(cardRecord(card, column));
       keys.push(card.id);
+      cards.push(card);
     }
   }
-  const result = contentList(values, limit, keys);
+  const result = inheritTaint(contentList(values, limit, keys), node, cards);
+  result.items = result.items?.map((item, index) => inheritTaint(item, node, cards[index]));
   if (total > values.length) result.originalCount = total;
   return result;
 }
@@ -333,19 +337,20 @@ export function resolveBoardReference(node: FlowNode, sourceItemKey?: string, li
   title: string;
   text: string;
   missing?: boolean;
+  taint?: "untrusted";
 } {
   if (sourceItemKey !== undefined) {
     const found = findBoardCard(normalizeBoardColumns(node.columns), sourceItemKey);
     return found
-      ? { title: found.card.text, text: formatBoardCardMarkdown(found.card, found.column) }
+      ? inheritTaint({ title: found.card.text, text: formatBoardCardMarkdown(found.card, found.column) }, node, found.card)
       : { title: node.title, text: "引用的待办卡片已移除 / The referenced task was removed.", missing: true };
   }
-  return {
+  return inheritTaint({
     title: node.title,
     text: node.columns
       ? formatBoardMarkdown(normalizeBoardColumns(node.columns), node.selectedItems, node.boardSettings?.refScope, limit)
       : node.text,
-  };
+  }, node, boardContent(node, undefined, limit));
 }
 
 /** Clean up a board edit without affecting other boards that use the same local card IDs. */

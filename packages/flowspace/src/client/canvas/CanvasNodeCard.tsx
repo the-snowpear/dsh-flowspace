@@ -923,6 +923,8 @@ export function useNodeCardRenderer({
                 </small>
               )}
             </div>
+            {node.kind === "agent" && node.sessionId && runtime.taintedSessions.has(node.sessionId) &&
+              <span className="fs-taint-badge" title={t("flow_taint_session_hint")}>{t("flow_taint_badge")}</span>}
             {!!diagnostics?.length && <span className="fs-repair-badge" title={diagnostics.map(item => item.message).join("\n")}>
               {t("flow_graph_repair")}
             </span>}

@@ -31,6 +31,7 @@
     "src/sdk/**/*.ts",
     "src/core/messages.ts",
     "src/core/agentSlots.ts",
-    "src/sdk.ts"
+    "src/sdk.ts",
+    "src/core/untrusted.ts"
   ]
 }

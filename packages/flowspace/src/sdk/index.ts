@@ -4,8 +4,9 @@ export interface JsonObject { [key: string]: JsonValue; }
 export interface Waypoint { x: number; y: number; }
 
 export interface FlowSpill { locator: string; preview: string; bytes: number; }
-export interface FlowItem { key: string; value?: JsonValue; spill?: FlowSpill; }
+export interface FlowItem { key: string; value?: JsonValue; spill?: FlowSpill; taint?: "untrusted"; }
 export interface FlowContent {
+  taint?: "untrusted";
   dataType: ValueDataType;
   value?: JsonValue;
   items?: FlowItem[];

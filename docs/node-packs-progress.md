@@ -69,6 +69,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 工具引用检查器三态询问与合法连线回归通过。
 - 日志：`artifacts/step3b-check.log`、`step3b-native.log`。
 
+## Step 3c — 已验收（原生空历史分叉限制见下）
+
+持久会话家族/消息身份索引与不可逆污点、原生tool pre-execute保护、直接步骤门禁、容器/变量/数据/spill传播、身份禁入与背景边界标签、严格网页开关及固定DNS网络白名单已实现。
+
+- 全量533/533、38项原生integration、native never→APPROVAL_REJECTED零执行、direct terminal await及解绑/分叉smoke通过。
+- 外部内容不能决定程序名/Git动作；人工审阅仅净化输出，批准执行不净化；网络调用后的同调用写文件须重新确认。
+- 官方rc.3普通fork无来源/owner拦截钩子：FlowSpace拒污染来源fork，原生有继承消息身份的分叉继承污点；**原生空历史或仅system种子没有可靠来源，不能宣称其创建动作被禁止**。用户取舍问题待答复，未包装原生API。
+- 日志：`artifacts/step3c-verified.log`；最终DNS callback与容器tool名单已重新构建/定向验证。
+
 ## 后续阶段
 
-Step 3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 3d、3e、4、5、6 尚待实现与各自验收。

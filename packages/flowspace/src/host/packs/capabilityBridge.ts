@@ -18,6 +18,7 @@ export interface CapabilityDependencies {
   complete?(request: { system?: string; userText: string; provider?: string; model?: string }, signal: AbortSignal): Promise<JsonValue>;
   isAuthorizedSpill?(path: string): boolean;
   readFile?(path: string, signal: AbortSignal): Promise<string>;
+  fetchHttp?(request: { url: string; method?: string; headers?: Record<string,string>; body?: string; json?: JsonValue }, signal: AbortSignal): Promise<JsonValue>;
   writeFile?(path: string, content: string, signal: AbortSignal): Promise<JsonValue>;
 }
 const scopeSchema = z.enum(["node", "run", "canvas"]);
@@ -75,7 +76,13 @@ export function createCapabilityBridge(call: CapabilityCall, deps: CapabilityDep
       if (!deps.writeFile) throw new Error("文件写入不可用");
       return deps.writeFile(locatorOrPath, z.string().parse(params.content), signal);
     }
-    if (method === "ctx.http.fetch" || method === "ctx.connection.fetch") throw new Error("网络能力尚未启用");
+    if (method === "ctx.http.fetch") {
+      if (!permissions.hosts?.length || !deps.fetchHttp) throw new Error("节点包未获网络权限");
+      const request = z.object({ url: z.string(), method: z.enum(["GET","POST","PUT","PATCH","DELETE","HEAD","OPTIONS"]).optional(),
+        headers: z.record(z.string(),z.string()).optional(), body: z.string().optional(), json: z.json().optional() }).parse(params);
+      return deps.fetchHttp(request,signal);
+    }
+    if (method === "ctx.connection.fetch") throw new Error("账号连接能力尚未启用");
     throw new Error("此节点调用不支持能力：" + method);
   };
 }

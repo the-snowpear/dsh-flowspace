@@ -252,7 +252,8 @@ export function InspectorEdgeSection({
             <>
               {sourceNode && targetNode?.kind === "agent" && isContainer(sourceNode) &&
                 <PermissionSettings edge={selectedEdge} source={sourceNode} edit={onEditEdge} />}
-              {toolReference && <ToolPermissionSettings edge={selectedEdge} edit={onEditEdge} />}
+              {toolReference && <ToolPermissionSettings edge={selectedEdge} edit={onEditEdge}
+                tainted={!!targetNode?.sessionId && runtimeIndex(snapshot).taintedSessions.has(targetNode.sessionId)} />}
               {injectReference && <>
               <p className="inspector-description">
                 {t(selectedEdge.always ? "alwaysTip" : "pendingTip")}

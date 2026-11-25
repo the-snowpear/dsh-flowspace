@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { FlowNode } from "../../types.ts";
+import { inheritTaint } from "../../core/untrusted.ts";
 import { canonicalJson } from "../../core/utils.ts";
 import type { JsonObject, JsonValue, NodeFace, PackSummary } from "../../sdk/index.ts";
-import type { ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
+import type { ExecResult, ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import { registerPackManifest } from "../../core/nodes/catalog.ts";
 import { createPackExecutor } from "./executor.ts";
@@ -20,6 +21,7 @@ export interface PackServiceDependencies {
   values: PackValueBoundary;
   register(flowType: string, executor: NodeExecutor, codeSha256: string): () => void;
   capability(pack: ScannedPack, nodeId: string, runId: string | undefined, callId: string, options?: ExecutionOptions): SandboxCapabilityBridge;
+  tainted?(callId: string): boolean;
   log(error: unknown): void;
 }
 interface ActivePack { hash: string; controller: AbortController; dispose(): void; }
@@ -67,12 +69,17 @@ export class PackService {
 
                 executors.push(this.deps.register(node.flowType, async (flow, step, signal, options) => {
                   const config = descriptorOf(flow.flowType)!.configSchema.parse(flow.config ?? {});
+                  let result: ExecResult;
                   if (step.triggerValues !== undefined) {
-                    const result = await this.invokeFace(flow, "manual", { callId: step.id, nodeId: flow.id, runId: options?.runId ?? "", config,
+                    const event = await this.invokeFace(flow, "manual", { callId: step.id, nodeId: flow.id, runId: options?.runId ?? "", config,
                       flowType: node.flowType, values: step.triggerValues }, signal, options);
-                    return packNodeOutputs(flow, result === null ? { outputs: {}, routes: [] } : result as never, this.deps.values, options?.listLimit);
+                    result = await packNodeOutputs(flow, event === null ? { outputs: {}, routes: [] } : event as never, this.deps.values, options?.listLimit);
+                  } else result = await createPackExecutor(async (request, signal, options) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })) as JsonObject, signal, options) as never, this.deps.values)(flow,step,signal,options);
+                  if (this.deps.tainted?.(step.id) && !("awaiting" in result)) {
+                    result.source = inheritTaint(result.source, { taint: "untrusted" });
+                    if (result.portOutputs) result.portOutputs = Object.fromEntries(Object.entries(result.portOutputs).map(([key,value]) => [key,inheritTaint(value,{taint:"untrusted"})]));
                   }
-                  return createPackExecutor(async (request, signal, options) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })) as JsonObject, signal, options) as never, this.deps.values)(flow,step,signal,options);
+                  return result;
                 }, pack.codeSha256));
               }
             } catch (failure) { executors.forEach(dispose => dispose()); unregister(); throw failure; }

@@ -3,7 +3,9 @@ import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import { z } from "zod";
 import { containerPermission } from "../core/containers.ts";
 import { DEFAULT_LIST_LIMIT } from "../core/content.ts";
+import { inheritTaint, isUntrusted } from "../core/untrusted.ts";
 import { isAgentToolNode } from "../core/nodes/policy.ts";
+import { isOperation } from "../core/nodes/operations.ts";
 import { primaryInput, snapshotWithContent } from "../core/nodes/input.ts";
 import {
   VARIABLE_OPERATIONS, assignmentConfig, variableContent,
@@ -18,7 +20,7 @@ import { approveWrite, jsonToolOutput, zodToolSchema } from "./toolPrimitives.ts
 export { variableRecordSchema };
 const humanWrite = z.strictObject({ id: z.string(), runId: z.string().optional(), lane: z.string().optional(),
   expectedVersion: z.number().int().nonnegative(), value: z.json().optional() });
-type VariableOwner = { runId?: string; lane?: string; stepId?: string; writer: string; writeId?: string };
+type VariableOwner = { runId?: string; lane?: string; stepId?: string; writer: string; writeId?: string; taint?: "untrusted" };
 type ScopeContext = { runId?: string; lane?: string };
 const laneKey = (step?: RunStep) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : undefined;
 
@@ -44,6 +46,7 @@ export class VariableStore {
     private readonly runs: () => FlowspaceRun[],
     private readonly publish: () => void,
     private readonly onWrite: (value: VariableRecord) => void,
+    private readonly isTaintedSession: (sessionId: string) => boolean = () => false,
   ) {}
 
   private definitions(runId?: string) {
@@ -68,8 +71,8 @@ export class VariableStore {
     if (strict && scope !== "canvas" && (!runId || (scope === "lane" && !lane)))
       throw new Error(`请选择「${name}」的运行或泳道`);
     const key = JSON.stringify([this.document().id, node.id, type, scope, runId, lane]);
-    return { id: node.id, key, scope, type, version: 0, value: variableValue(type, initial), history: [],
-      ...this.table.get(key), name, ...(runId ? { runId } : {}), ...(lane ? { lane } : {}) };
+    return inheritTaint({ id: node.id, key, scope, type, version: 0, value: variableValue(type, initial), history: [],
+      ...this.table.get(key), name, ...(runId ? { runId } : {}), ...(lane ? { lane } : {}) }, node);
   }
 
   list() {
@@ -93,11 +96,13 @@ export class VariableStore {
     let next = applyOperation(current, operation, value);
     if (Array.isArray(next)) next = next.slice(0, this.document().settings.listLimit ?? DEFAULT_LIST_LIMIT);
     const version = current.version + 1;
+    const taint = isUntrusted(current) || isUntrusted(owner) || this.isTaintedSession(owner.writer) ? "untrusted" as const : undefined;
     const history = current.history.concat({
       id: owner.writeId ?? crypto.randomUUID(), at: Date.now(), writer: owner.writer,
       from: current.value, to: next, version, runId: owner.runId, stepId: owner.stepId,
+      ...(current.taint ? { fromTaint: current.taint } : {}), ...(taint ? { taint, toTaint: taint } : {}),
     });
-    const result = { ...current, value: next, version, history };
+    const result = { ...current, value: next, version, history, ...(taint ? { taint } : {}) };
     await this.table.put(result.key, result);
     this.publish();
     this.onWrite(result);
@@ -108,8 +113,13 @@ export class VariableStore {
     return this.resolve(this.named(name, runId), { runId, lane }, false).value;
   }
 
-  async packWrite(name: string, operation: VariableOperation, value: JsonValue, runId?: string, lane?: string, writer = "节点包"): Promise<JsonValue> {
-    return (await this.write(this.named(name, runId), operation, value, { runId, lane, writer })).value;
+  packReadWithTaint(name: string, runId?: string, lane?: string): { value: JsonValue; taint?: "untrusted" } {
+    const record = this.resolve(this.named(name, runId), { runId, lane }, false);
+    return { value: record.value, ...(record.taint ? { taint: record.taint } : {}) };
+  }
+
+  async packWrite(name: string, operation: VariableOperation, value: JsonValue, runId?: string, lane?: string, writer = "节点包", taint?: "untrusted"): Promise<JsonValue> {
+    return (await this.write(this.named(name, runId), operation, value, { runId, lane, writer, taint })).value;
   }
 
   async manualWrite(input: unknown) {
@@ -123,20 +133,26 @@ export class VariableStore {
   reference(node: FlowNode, run?: FlowspaceRun, step?: RunStep): ContextSnapshot {
     const result = this.resolve(node, { runId: run?.id, lane: laneKey(step) }, false);
     return {
-      ...snapshotWithContent(node, variableContent(result.type, result.value, run?.listLimit ?? DEFAULT_LIST_LIMIT)),
+      ...inheritTaint(snapshotWithContent(node, variableContent(result.type, result.value, run?.listLimit ?? DEFAULT_LIST_LIMIT)), result),
       referenceKind: "variable", version: String(result.version), title: `${result.name} · v${result.version}`,
     };
   }
 
   prepare(node: FlowNode, task: string, run?: FlowspaceRun, step?: RunStep) {
     const values = new Map<string, ReturnType<VariableStore["read"]>>();
-    const replace = (text: string) => text.replace(variableTemplate, (_whole, name: string) => {
+    let taint: "untrusted" | undefined;
+    const replace = (text: string, field?: string) => text.replace(variableTemplate, (_whole, name: string) => {
       const result = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
       values.set(name, result);
+      if (isUntrusted(result)) {
+        if (isOperation(node.flowType) && (field === "program" || field === "action"))
+          throw new Error("不可信变量不得决定程序名或 Git 操作类型");
+        taint = "untrusted";
+      }
       return typeof result.value === "string" ? result.value : JSON.stringify(result.value);
     });
     const visit = (value: JsonValue, field?: string): JsonValue => {
-      if (typeof value === "string") return field === "source" ? value : replace(value);
+      if (typeof value === "string") return field === "source" ? value : replace(value, field);
       if (Array.isArray(value)) return value.map(entry => visit(entry));
       if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) =>
         [name, visit(item!, name)]));
@@ -152,7 +168,8 @@ export class VariableStore {
       }
     }
     const variables = [...values.values()].map(({ history, ...record }) => record);
-    return { resolvedTask, config, variables };
+    if (taint && step) step.taint = taint;
+    return { resolvedTask, config, variables, ...(taint ? { taint } : {}) };
   }
 
   assign: NodeExecutor = async (node, step, signal, options) => {
@@ -163,21 +180,24 @@ export class VariableStore {
     if (config.inputValue && input?.content?.dataType === "list") value = input.content.items!.map(item => item.value ?? null);
     signal.throwIfAborted();
     const result = await this.write(variable, config.operation, value,
-      { runId: options?.runId, lane: laneKey(step), stepId: step.id, writer: node.title, writeId: step.id });
-    const source = snapshotWithContent(node, variableContent(result.type, result.value, options?.listLimit ?? DEFAULT_LIST_LIMIT));
+      { runId: options?.runId, lane: laneKey(step), stepId: step.id, writer: node.title, writeId: step.id,
+        ...(isUntrusted(step) || isUntrusted(input) ? { taint: "untrusted" as const } : {}) });
+    const source = inheritTaint(snapshotWithContent(node, variableContent(result.type, result.value, options?.listLimit ?? DEFAULT_LIST_LIMIT)), result);
     return { route: "out", output: source.text, source: { ...source, version: String(result.version) } };
   };
 
   deliver(node: FlowNode, run: FlowspaceRun, step: RunStep | undefined, edgeId: string, tokenId: string, source: ContextSnapshot) {
     const value = source.content?.dataType === "list" ? source.content.items!.map(item => item.value ?? null) : source.content?.value ?? source.text;
     return this.write(node, "set", value, { runId: run.id, lane: laneKey(step), stepId: step?.id,
-      writer: step?.sessionId ?? source.title, writeId: JSON.stringify([run.id, step?.id, edgeId, tokenId]) });
+      writer: step?.sessionId ?? source.title, writeId: JSON.stringify([run.id, step?.id, edgeId, tokenId]),
+      ...(isUntrusted(source) ? { taint: "untrusted" as const } : {}) });
   }
 
   recordAccumulator(run: FlowspaceRun, step: RunStep, node: FlowNode, source: ContextSnapshot) {
     const value = source.content?.items?.map(item => item.value ?? item.spill?.preview ?? null) ?? [];
     const variable = { ...node, config: { name: node.title, scope: "run", type: "list", initial: "[]" } };
-    return this.write(variable, "set", value, { runId: run.id, stepId: step.id, writer: node.title, writeId: step.id });
+    return this.write(variable, "set", value, { runId: run.id, stepId: step.id, writer: node.title, writeId: step.id,
+      ...(isUntrusted(source) ? { taint: "untrusted" as const } : {}) });
   }
 
   registerTools(ctx: Context, scheduler: Scheduler) {
@@ -209,7 +229,7 @@ export class VariableStore {
         const owner = scheduler.activeSessionStep(id);
         if (!args.edgeId) return { references: mounts(id).map(({ node, edge }) => ({ id: edge.id, name: this.definition(node).name })) };
         const result = this.read(select(id, args.edgeId).node, { runId: owner?.run.id, lane: laneKey(owner?.step) });
-        return { value: result.value, version: result.version };
+        return { value: result.value, version: result.version, ...(result.taint ? { taint: result.taint } : {}) };
       },
     }, { when });
     ctx.tools.register({

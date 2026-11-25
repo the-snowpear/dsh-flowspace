@@ -106,3 +106,13 @@ test("manual side effects enter a durable execution step and await first approva
   assert.deepEqual(JSON.parse(JSON.stringify(step)).triggerValues,{channel:"manual"});
   await scheduler.answerHuman(run.id,step.id,"execute");await drain(scheduler);assert.equal(calls,1);assert.equal(run.state,"completed");
 });
+
+
+test("tainted inputs require a fresh step approval even for preapproved side effects",async t=>{
+ t.after(registerPackManifest(manifest));const node=newFlowNode("gate-spec/write",0,0);node.agentAuthoredApproved=executionHash(node,"v1");
+ let executions=0;const records=new Map();const runtime=new DshRuntime({} as never,()=>node,{} as never,new Map([[node.flowType!,async executing=>{executions++;return{route:"out",output:"done",source:snapshotWithContent(executing,{dataType:"text",value:"done"})};}]]),{entries:()=>records.entries(),get:()=>undefined} as never,()=>1000,undefined,{codeSha256:()=>"v1"});
+ const step=stepFor(node);step.sources=[{...snapshotWithContent(node,{dataType:"text",value:"external"}),taint:"untrusted"}];
+ const waiting=await runtime.execute(node,step,new AbortController().signal);assert.ok("awaiting"in waiting);assert.equal(executions,0);assert.equal(step.executionApproval?.reason,"tainted");
+ step.executionApproval!.approved=true;const output=await runtime.execute(node,step,new AbortController().signal);assert.ok(!("awaiting"in output));if("awaiting"in output)throw new Error("still waiting");assert.equal(output.source.taint,"untrusted");assert.equal(executions,1);
+ const rerun={...step,id:"again",executionApproval:undefined};assert.ok("awaiting"in await runtime.execute(node,rerun,new AbortController().signal));assert.equal(executions,1);
+});

@@ -26,6 +26,7 @@ import { boardContent, resolveBoardReference } from "../core/board.ts";
 import { DEFAULT_LIST_LIMIT, selectedFileContent, textOfContent } from "../core/content.ts";
 import { connectionPort } from "../core/connect.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
+import { inheritTaint, isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
 import { isOperation } from "../core/nodes/operations.ts";
 import { executionGate, executionHash } from "./executionGate.ts";
 import type { PreparedOperation } from "../types.ts";
@@ -103,7 +104,9 @@ export class DshRuntime implements RuntimeAdapter {
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
     private gateOptions?: { codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
       prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
-      attachAgent?(node: FlowNode, sessionId: string): Promise<void> },
+      attachAgent?(node: FlowNode, sessionId: string): Promise<void>;
+      isTainted?(sessionId: string): boolean; beforeInput?(sessionId: string, sources: readonly ContextSnapshot[], taint?: boolean): Promise<void>;
+      assertCanFork?(sessionId: string): void },
   ) {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
@@ -128,9 +131,10 @@ export class DshRuntime implements RuntimeAdapter {
     const live = this.findNode(node.id) ?? node;
     const codeSha256 = this.gateOptions?.codeSha256?.(node);
     const gateStep = { ...step };
-    if (isOperation(node.flowType) && live.agentAuthored && live.agentAuthoredApproved !== executionHash(node, codeSha256) && !gateStep.operation)
+    const tainted = isUntrusted(step) || step.sources.some(source => isUntrusted(source) || !!source.sourceSessionId && this.gateOptions?.isTainted?.(source.sourceSessionId));
+    if (isOperation(node.flowType) && (tainted || live.agentAuthored && live.agentAuthoredApproved !== executionHash(node, codeSha256)) && !gateStep.operation)
       gateStep.operation = await this.gateOptions?.prepareOperation?.(node, step, signal, options);
-    const gate = executionGate(node, gateStep, live, { codeSha256, preview: gateStep.operation?.preview });
+    const gate = executionGate(node, gateStep, live, { codeSha256, tainted, preview: gateStep.operation?.preview });
     if (gate) { step.executionApproval = gateStep.executionApproval; return gate; }
     if (gateStep.executionApproval?.approved && gateStep.executionApproval.reason === "agent-authored") {
       live.agentAuthoredApproved = gateStep.executionApproval.hash;
@@ -144,6 +148,10 @@ export class DshRuntime implements RuntimeAdapter {
     signal.throwIfAborted();
     const result = await execute(node, { ...step, sources }, signal, { ...options, previous });
     if ("awaiting" in result) return result;
+    if (tainted) {
+      result.source = inheritTaint(result.source, { taint: "untrusted" });
+      if (result.portOutputs) result.portOutputs = Object.fromEntries(Object.entries(result.portOutputs).map(([id, value]) => [id, inheritTaint(value, { taint: "untrusted" })]));
+    }
     const forwarded = sources.indexOf(result.source);
     const source = forwarded >= 0 ? step.sources[forwarded] : await this.freezeContent(result.source, options?.listLimit);
     const portOutputs = result.portOutputs && Object.fromEntries(await Promise.all(Object.entries(result.portOutputs)
@@ -222,6 +230,7 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   async ensure(node: FlowNode, fork?: ContextSnapshot, sessionTitle?: string): Promise<string> {
+    if (fork?.sourceSessionId) this.gateOptions?.assertCanFork?.(fork.sourceSessionId);
     const titleDerived = syncUntitledAgentNode(node);
     const ws = node.workspaceId
       ? this.ctx.workspaceRegistry
@@ -279,6 +288,7 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   async send(step: RunStep): Promise<void> {
+    await this.gateOptions?.beforeInput?.(step.sessionId!, step.sources, isUntrusted(step));
     await this.ctx.sessionController.prompt(
       {
         sessionId: step.sessionId as SessionId,
@@ -315,7 +325,9 @@ export class DshRuntime implements RuntimeAdapter {
   async contextText(
     sources: ContextSnapshot[],
     sessionId?: string,
+    preview = false,
   ): Promise<string> {
+    if (sessionId && !preview) await this.gateOptions?.beforeInput?.(sessionId, sources);
     if (!sessionId) {
       const full = await Promise.all(sources.map(source => this.hydrateContent(source)));
       return full.map(source => source.text).join("\n\n");
@@ -371,6 +383,7 @@ export class DshRuntime implements RuntimeAdapter {
         }
       }
 
+      if (isUntrusted(source)) body = wrapUntrustedData(body, source.title);
       const fromId = source.sourceSessionId ?? source.sourceNodeId;
       const seqAttr =
         source.seq === undefined ? "" : ` seq="${String(source.seq)}"`;
@@ -515,7 +528,14 @@ export class DshRuntime implements RuntimeAdapter {
     }
   }
 
-  async capture(
+  async capture(node: FlowNode, mode: ContextMode, seq?: number, output?: string): Promise<ContextSnapshot> {
+    const sessionId = node.sessionId ?? this.findNode(node.id)?.sessionId;
+    if (mode === "fork" && sessionId) this.gateOptions?.assertCanFork?.(sessionId);
+    const result = await this.captureSource(node, mode, seq, output);
+    return this.gateOptions?.isTainted?.(sessionId ?? "") ? inheritTaint(result, { taint: "untrusted" }) : result;
+  }
+
+  private async captureSource(
     node: FlowNode,
     mode: ContextMode,
     seq?: number,
@@ -617,8 +637,10 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   async reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT): Promise<ContextSnapshot> {
-    return this.freezeContent(await this.readReference(node, edge, limit, target), limit);
+    const result = await this.readReference(node, edge, limit, target);
+    return this.freezeContent(inheritTaint(result, node), limit);
   }
+
 
   /** A preview reads the configured file through the same workspace boundary without persisting a spill. */
   async previewFile(node: FlowNode, edge: FlowEdge, target: FlowNode, limit: number): Promise<ContextSnapshot> {

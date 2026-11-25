@@ -1,3 +1,4 @@
+import { inheritTaint } from "./untrusted.ts";
 import { reconcileResolvedPorts } from "./nodes/catalog.ts";
 import type { FlowContent, FlowEdge, FlowItem, FlowNode, FlowspaceDocument } from "../types.ts";
 import { nodeBox } from "./geometry.ts";
@@ -166,7 +167,7 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
       else if (source.kind === "file") {
         content = selectedFileContent(source, limit);
       } else if (source.kind === "note" || (source.kind === "display" && source.fixed)) {
-        content = contentList(lines(edge.snapshotText ?? source.text), limit);
+        content = inheritTaint(contentList(lines(edge.snapshotText ?? source.text), limit), source);
       } else if (source.kind === "flow") {
         resolver ??= createStaticResolver(doc, overrides);
         const result = resolver.edge(edge.id);
@@ -179,9 +180,9 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
       if (content.value === undefined) return undefined;
       const values = content.dataType === "text" ? lines(String(content.value)) :
         content.dataType === "file" && Array.isArray(content.value) ? content.value : [content.value];
-      content = contentList(values, limit, edge.sourceItemKey ? [edge.sourceItemKey] : undefined);
+      content = inheritTaint(contentList(values, limit, edge.sourceItemKey ? [edge.sourceItemKey] : undefined), content);
     }
-    lists.push(content);
+    lists.push(inheritTaint(content, source));
   }
   const items: FlowItem[] = [];
   const keys = new Set<string>();
@@ -198,7 +199,7 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
       items.push(key === item.key ? item : { ...item, key });
     }
   }
-  return { dataType: "list", items, ...(total > items.length ? { originalCount: total } : {}) };
+  return inheritTaint({ dataType: "list" as const, items, ...(total > items.length ? { originalCount: total } : {}) }, lists);
 }
 
 function itemTitle(item: FlowItem): string {

@@ -389,6 +389,7 @@ export interface BoardChecklistItem {
 }
 
 export interface BoardCard {
+  taint?: "untrusted";
   id: string;
   text: string;
   description?: string;
@@ -453,6 +454,7 @@ export interface FlowSpill {
 }
 
 export interface FlowItem {
+  taint?: "untrusted";
   key: string;
   value?: JsonValue;
   spill?: FlowSpill;
@@ -460,6 +462,7 @@ export interface FlowItem {
 
 /** Lists retain identity and source order. A spilled value is represented by its locator. */
 export interface FlowContent {
+  taint?: "untrusted";
   dataType: FlowDataType;
   value?: JsonValue;
   items?: FlowItem[];
@@ -726,6 +729,7 @@ export interface FlowspaceDocument {
   edges: FlowEdge[];
   viewport: { x: number; y: number; zoom: number };
   settings: { nativeChatTriggers: boolean; reducedMotion: boolean; listLimit?: number; automaticTriggers?: boolean;
+    strictWebToolTaint?: boolean;
     triggerGuards?: TriggerGuards; budget?: BudgetLimits; agentControl?: CanvasAgentControlSettings };
   containerRevision?: number;
   prefs?: CanvasPrefs;
@@ -734,9 +738,9 @@ export interface FlowspaceDocument {
 }
 
 export type ContainerEntry =
-  | { kind: "board"; columnId: string; beforeId?: string; card: BoardCard }
-  | { kind: "note"; text: string }
-  | { kind: "file"; text: string; path: string; cwd: string };
+  | { kind: "board"; columnId: string; beforeId?: string; card: BoardCard; taint?: "untrusted" }
+  | { kind: "note"; text: string; taint?: "untrusted" }
+  | { kind: "file"; text: string; path: string; cwd: string; taint?: "untrusted" };
 
 export interface ContainerChange {
   id: string;
@@ -760,6 +764,7 @@ export interface ContainerChange {
 export type VariableScope = "run" | "canvas" | "lane";
 export type VariableType = "text" | "number" | "boolean" | "list" | "record";
 export interface VariableValue {
+  taint?: "untrusted";
   key: string;
   id: string;
   name: string;
@@ -771,6 +776,9 @@ export interface VariableValue {
   value: JsonValue;
 }
 export interface VariableWrite {
+  taint?: "untrusted";
+  fromTaint?: "untrusted";
+  toTaint?: "untrusted";
   id: string;
   writer: string;
   at: number;
@@ -785,6 +793,7 @@ export interface VariableRecord extends VariableValue {
 }
 
 export interface ContextSnapshot {
+  taint?: "untrusted";
   id: string;
   kind: "conclusion" | "session" | "fork" | "text" | "file";
   referenceKind?:
@@ -854,6 +863,8 @@ export interface StepEmission {
 }
 
 export interface RunStep {
+  taint?: "untrusted";
+  webFetched?: boolean;
   debug?: { reason: "breakpoint" | "budget"; tools: string[]; originalTask: string; continuation: boolean;
     references: { edgeId: string; version: string }[] };
   startedAt?: number;
@@ -1268,6 +1279,8 @@ export interface AgentPromptPreview {
 }
 
 export interface FlowspaceSnapshot {
+  taintedSessionIds?: string[];
+  webFetchedSessionIds?: string[];
   document: FlowspaceDocument;
   catalogRevision?: number;
   diagnostics?: GraphDiagnostic[];

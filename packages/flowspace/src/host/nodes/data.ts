@@ -4,6 +4,7 @@ import { z } from "zod";
 import { contentList, DEFAULT_LIST_LIMIT } from "../../core/content.ts";
 import { dataItems, dataMode, dataText, transformData, type DataInput } from "../../core/nodes/data/index.ts";
 import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { inheritTaint } from "../../core/untrusted.ts";
 import type { ExecResult, ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
 import type { ContextSnapshot, DataCallTrace, FlowContent, FlowItem, FlowNode, JsonObject, JsonValue, RunStep } from "../../types.ts";
 import { streamLlmJson, type LlmStreamClient } from "../llm.ts";
@@ -134,7 +135,7 @@ export async function evaluateData(ctx: ModelContext, node: FlowNode, inputs: Da
     const content = mode === "code" ? await executeCode(node, inputs, limit, signal) :
       mode === "ai" ? await executeModel(ctx, node, inputs, limit, signal, calls, record) : transformData(node, inputs, limit, previous);
     signal.throwIfAborted();
-    const source = snapshotWithContent(node, content);
+    const source = inheritTaint(snapshotWithContent(node, content), node, previous, inputs.map(input => input.source));
     return { source, route: "out", output: source.text, ...accounting() };
   } catch (error) {
     signal.throwIfAborted();

@@ -1,12 +1,13 @@
 import type { ContextSnapshot, FlowContent, FlowItem, FlowNode, JsonValue } from "../types.ts";
 import { canonicalJson, extractFileNodePaths } from "./utils.ts";
+import { inheritTaint } from "./untrusted.ts";
 
 export { canonicalJson };
 export const DEFAULT_LIST_LIMIT = 1000;
 
 export function selectedFileContent(node: FlowNode, limit = DEFAULT_LIST_LIMIT): FlowContent {
   const paths = extractFileNodePaths(node, true);
-  return contentList(paths, limit, paths);
+  return inheritTaint(contentList(paths, limit, paths), node);
 }
 
 function itemHash(value: JsonValue): string {
@@ -48,7 +49,7 @@ export function contentList(
 }
 
 export function contentOf(source: ContextSnapshot): FlowContent {
-  return source.content ?? { dataType: source.kind === "file" ? "file" : "text", value: source.text };
+  return inheritTaint(source.content ?? { dataType: source.kind === "file" ? "file" : "text", value: source.text }, source);
 }
 
 export function textOfContent(content: FlowContent): string {

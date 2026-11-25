@@ -53,6 +53,20 @@ export function UpstreamPeek({ node, run, step, doc, snapshot }: NodeViewProps &
   </details>;
 }
 
+
+export function UntrustedInputSummary({ step }: { step: RunStep }) {
+  const sources = step.sources.filter(source => source.taint === "untrusted" || source.content?.taint === "untrusted");
+  if (!sources.length) return null;
+  const unique = [...new Map(sources.map(source => [source.sourceNodeId, source])).values()];
+  return <section className="fs-untrusted-inputs" role="status">
+    <strong>{t("flow_taint_inputs")}</strong>
+    <p>{t("flow_taint_inputs_hint")}</p>
+    <ul>{unique.map(source => <li key={source.sourceNodeId} title={source.sourceNodeId}>
+      <Icon name="file" /><span>{source.title || source.sourceNodeId}</span>
+    </li>)}</ul>
+  </section>;
+}
+
 export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: RunStep; showQuestion?: boolean }) {
   const { node, run, step, bridge, showQuestion } = props;
   const [pending, setPending] = useState(false);
@@ -123,6 +137,7 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
         <button type="button" className="button-quiet" disabled={pending} onClick={() => void bridge.interceptHumanProposal(run.id, step.id)}>{t("ctrl_proposal_intercept")}</button>
       </div>
     </div>}
+    <UntrustedInputSummary step={step} />
     {human.operation ? <OperationCommand preview={human.question} />
       : showQuestion && human.question && <p className="fs-human-q">{human.question}</p>}
     <UpstreamPeek {...props} />
