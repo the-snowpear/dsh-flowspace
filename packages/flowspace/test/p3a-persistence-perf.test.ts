@@ -140,6 +140,22 @@ test("DocumentService.persist skips unchanged documents, templates, snapshots, a
   assert.equal(arenaSettles, 2);
   assert.equal(publishes, 2);
 
+  const revNode = newNode("agent", 0, 0, "Revision checks");
+  revNode.task = "draft";
+  revNode.draft = "draft";
+  state.doc.nodes.push(revNode);
+  await service.persist({ silent: true });
+  const structureRevision = state.doc.docRevision ?? 0;
+  assert.equal(state.elementRevs.nodes.get(revNode.id), structureRevision);
+  revNode.x += 96;
+  await service.persist({ silent: true });
+  assert.equal((state.layoutRevs.get(revNode.id) ?? 0) <= (state.doc.docRevision ?? 0), true);
+  assert.equal(state.elementRevs.nodes.get(revNode.id), structureRevision);
+  revNode.draft = "edited draft";
+  await service.persist({ silent: true });
+  assert.equal((state.draftRevs.get(revNode.id) ?? 0) <= (state.doc.docRevision ?? 0), true);
+  assert.equal(state.elementRevs.nodes.get(revNode.id), structureRevision);
+
   // Repeat persist with no changes: 0 extra writes and 0 extra arena settles
   await service.persist({ silent: true });
   assert.equal(runs.counts().puts, 2);

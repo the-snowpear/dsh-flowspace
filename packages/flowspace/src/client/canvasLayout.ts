@@ -5,6 +5,10 @@ import type { FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
 import { bounds, canvasItemBox, clearBoxAlong, lockedCanvasItems, type Box } from "./geometry.ts";
 import { byId, indexEdges } from "./sceneModel.ts";
 
+// The Host and non-DOM callers use the pure core implementation. Keep this export
+// available to clients that need additive placement without importing scene helpers.
+export { placeNewSubgraphInFreeSpace } from "../core/layout.ts";
+
 const COLUMN_GAP = 88;
 const ROW_GAP = 40;
 const SIDE_GAP = 48;

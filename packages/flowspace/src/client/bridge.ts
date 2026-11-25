@@ -9,6 +9,7 @@ import type {
   BindRequest,
   DataPreview,
   DataPreviewRequest,
+  DirectorFocus,
   DebugStepRequest,
   EdgePayloadPreview,
   ExtendLoopRequest,
@@ -77,8 +78,11 @@ export interface CanvasBridge {
   rerunFailed(runId: string): Promise<void>;
   extendLoop(req: ExtendLoopRequest): Promise<void>;
   command(runId: string, action: "pause" | "resume" | "cancel"): Promise<void>;
+  resumeWatchedStep(runId: string, stepId: string): Promise<void>;
   release(runId: string, tokenId: string, accept: boolean): Promise<void>;
   answerHuman(runId: string, stepId: string, option: string, values?: JsonObject): Promise<void>;
+  holdHuman(runId: string, stepId: string, hold: boolean): Promise<void>;
+  interceptHumanProposal(runId: string, stepId: string): Promise<void>;
   remindEmission(runId: string, stepId: string): Promise<void>;
   restoreSnapshot(snapshotId: string): Promise<FlowspaceDocument>;
   inspectEdgePayload(req: InspectEdgeRequest): Promise<EdgePayloadPreview>;
@@ -114,6 +118,12 @@ export interface CanvasBridge {
   presence(ids: string[]): void;
   stopNode(nodeId: string): Promise<void>;
   takeFocus(): string | undefined;
+  setDirectorFocus(nodeId: string, focus: DirectorFocus): Promise<void>;
+  dismissPresentation(): Promise<void>;
+  revertDirectorBatch(batchId: string): Promise<{ batchId: string; revertedIds: string[]; skippedIds: string[] }>;
+  revertDirectorTurn(turnKey: string): Promise<{ turnKey: string; revertedIds: string[]; skippedIds: string[] }>;
+  directorFocus(nodeId: string): DirectorFocus | undefined;
+  fillConversationDraft(sessionId: string, text: string): void;
 }
 
 export type FlowspaceBridge = CanvasBridge;
@@ -129,6 +139,7 @@ export class FlowClient implements CanvasBridge {
   private listeners = new Set<() => void>();
   private stream?: { dispose(): void };
   private focus?: string;
+  private directorFocusByNode = new Map<string, DirectorFocus>();
   private connectCount = 0;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private disposed = false;
@@ -188,6 +199,9 @@ export class FlowClient implements CanvasBridge {
       ];
     });
     const next = { ...snapshot, live: this.snapshot ? shareSnapshotValue(this.snapshot.live, live) : live };
+    for (const [nodeId, token] of Object.entries(next.consumedDirectorFocus ?? {})) {
+      if (this.directorFocusByNode.get(nodeId)?.token === token) this.directorFocusByNode.delete(nodeId);
+    }
     if (this.snapshot && (Object.keys(next) as (keyof FlowspaceSnapshot)[]).every(key => this.snapshot![key] === next[key])) return;
     reuseRunHistory(this.snapshot, next);
     this.snapshot = next;
@@ -253,6 +267,32 @@ export class FlowClient implements CanvasBridge {
   async importWorkflow(request: WorkflowImportRequest): Promise<WorkflowImportResult> {
     return value(await this.ctx.remote.flowspace.importWorkflow(request));
   }
+  async dismissPresentation(): Promise<void> {
+    const remote = this.ctx.remote.flowspace as unknown as { dismissPresentation(): Promise<RemoteResult<void>> };
+    value(await remote.dismissPresentation());
+  }
+  async revertDirectorBatch(batchId: string) {
+    const remote = this.ctx.remote.flowspace as unknown as { revertDirectorBatch(batchId: string): Promise<RemoteResult<{ batchId: string; revertedIds: string[]; skippedIds: string[] }>> };
+    return value(await remote.revertDirectorBatch(batchId));
+  }
+  async revertDirectorTurn(turnKey: string) {
+    const remote = this.ctx.remote.flowspace as unknown as { revertDirectorTurn(turnKey: string): Promise<RemoteResult<{ turnKey: string; revertedIds: string[]; skippedIds: string[] }>> };
+    return value(await remote.revertDirectorTurn(turnKey));
+  }
+  directorFocus(nodeId: string): DirectorFocus | undefined {
+    const focus = this.directorFocusByNode.get(nodeId);
+    return focus ? structuredClone(focus) : undefined;
+  }
+  fillConversationDraft(sessionId: string, text: string): void {
+    const scope = this.ctx.sessions.scope(sessionId as SessionId);
+    if (scope) this.ctx.conversation.input.for(scope).setDraft(text);
+  }
+  async setDirectorFocus(nodeId: string, focus: DirectorFocus): Promise<void> {
+    this.directorFocusByNode.set(nodeId, structuredClone(focus));
+    this.listeners.forEach((fn) => fn());
+    const remote = this.ctx.remote.flowspace as unknown as { setDirectorFocus(request: { nodeId: string; focus: DirectorFocus }): Promise<RemoteResult<void>> };
+    value(await remote.setDirectorFocus({ nodeId, focus }));
+  }
   async listRoles(): Promise<RoleDefinition[]> {
     return value(await this.ctx.remote.flowspace.listRoles());
   }
@@ -302,6 +342,12 @@ export class FlowClient implements CanvasBridge {
   ): Promise<void> {
     value(await this.ctx.remote.flowspace.command({ runId, action }));
   }
+  async resumeWatchedStep(runId: string, stepId: string): Promise<void> {
+    const remote = this.ctx.remote.flowspace as unknown as {
+      resumeWatchedStep(request: { runId: string; stepId: string }): Promise<RemoteResult<void>>;
+    };
+    value(await remote.resumeWatchedStep({ runId, stepId }));
+  }
   async release(
     runId: string,
     tokenId: string,
@@ -316,6 +362,18 @@ export class FlowClient implements CanvasBridge {
   }
   async answerHuman(runId: string, stepId: string, option: string, values?: JsonObject): Promise<void> {
     value(await this.ctx.remote.flowspace.answerHuman({ runId, stepId, option, values }));
+  }
+  async holdHuman(runId: string, stepId: string, hold: boolean): Promise<void> {
+    const remote = this.ctx.remote.flowspace as unknown as {
+      holdHuman(request: { runId: string; stepId: string; hold: boolean }): Promise<RemoteResult<void>>;
+    };
+    value(await remote.holdHuman({ runId, stepId, hold }));
+  }
+  async interceptHumanProposal(runId: string, stepId: string): Promise<void> {
+    const remote = this.ctx.remote.flowspace as unknown as {
+      interceptHumanProposal(request: { runId: string; stepId: string }): Promise<RemoteResult<void>>;
+    };
+    value(await remote.interceptHumanProposal({ runId, stepId }));
   }
   async remindEmission(runId: string, stepId: string): Promise<void> {
     value(await this.ctx.remote.flowspace.remindEmission({ runId, stepId }));

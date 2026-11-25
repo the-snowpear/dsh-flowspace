@@ -55,6 +55,7 @@ export function HumanChoiceFull(props: NodeViewProps) {
   return <FlowShell {...props} lead={questionLead(step?.human?.question || question(props))}
     choose={step?.human ? { options: step.human.options, pick: option => void pick(option), busy } : undefined}>
     {step && run && <div className="fs-human-idle">
+      {step.human?.proposal && <HumanApproval {...props} run={run} step={step} showQuestion={false} />}
       <small className="fs-human-hint">{t("flow_human_pick")}</small>
       <UpstreamPeek {...props} run={run} step={step} />
       {error && <small role="alert" className="fs-human-error">{error}</small>}

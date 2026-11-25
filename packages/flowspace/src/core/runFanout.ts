@@ -6,7 +6,7 @@ import { contentList, contentOf, DEFAULT_LIST_LIMIT } from "./content.ts";
 import { uid } from "./document.ts";
 import { fanoutPair, laneTitle, reconcileFanout } from "./fanout.ts";
 import { stampGeneratedBatch } from "./generation.ts";
-import { ancestorsOf } from "./graph.ts";
+import { ancestorsOf, isWithinHardBoundary } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
 
@@ -51,6 +51,11 @@ type Merge = (node: FlowNode, batch: RunFanout, result: ContextSnapshot, error?:
 type CancelLane = (batch: RunFanout, lane: RunFanoutLane) => Promise<void>;
 const unsettled = (lane: RunFanoutLane) => lane.state === "queued" || lane.state === "running";
 
+function addBoundaryNote(run: FlowspaceRun, fan: FlowNode, groupId: string): void {
+  const note = `已截断越过操作员硬边界的扇出：${fan.title}（${groupId}）`;
+  if (!run.notes.includes(note)) run.notes.push(note);
+}
+
 /** Owns item identities, frozen lane input and completion barriers inside one Host scheduler. */
 export class FanoutExecution {
   constructor(private runtime: RuntimeAdapter, private store: SchedulerStore, private runs: FlowspaceRun[]) {}
@@ -67,6 +72,20 @@ export class FanoutExecution {
     const pair = fanoutPair(run.graph, fan.id);
     if (!pair) throw new Error("扇出节点缺少对应的母版和合并节点");
     if (!step.sources.length) throw new Error("扇出需要列表输入");
+    const masterNodeId = fan.masterNodeId ?? fan.id;
+    if (
+      !isWithinHardBoundary(run, pair.group.id) ||
+      !isWithinHardBoundary(run, fan.id) ||
+      !isWithinHardBoundary(run, masterNodeId) ||
+      !isWithinHardBoundary(run, pair.merge.id)
+    ) {
+      addBoundaryNote(run, fan, pair.group.id);
+      step.state = "completed";
+      step.route = "out";
+      step.endedAt = Date.now();
+      step.output = "0";
+      return;
+    }
     const batches = run.fanouts ??= [];
     let batch = step.streamFrom && batches.find(entry => entry.fanId === fan.id && entry.producerStepId === step.streamFrom);
     if (!batch) {
@@ -105,6 +124,9 @@ export class FanoutExecution {
     const generated = run.graph.nodes.filter(node => node.generatedBy === fan.id && !node.removed).map(node => node.id);
     run.participants = [...new Set([...run.participants, ...generated])];
     if (run.scope?.includes(fan.id)) run.scope = [...new Set([...run.scope, ...generated])];
+    if (run.hardBoundaryScope?.includes(fan.id)) {
+      run.hardBoundaryScope = [...new Set([...run.hardBoundaryScope, ...generated])];
+    }
     const doc = this.store.document();
     if (fanoutPair(doc, fan.id)) {
       const beforeNodes = new Set(doc.nodes.map(node => node.id)), beforeEdges = new Set(doc.edges.map(edge => edge.id));

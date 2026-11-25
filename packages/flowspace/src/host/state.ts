@@ -2,8 +2,13 @@ import { emptyDocument } from "../core/document.ts";
 import type {
   ContextSnapshot,
   FlowNotice,
+  DirectorFocus,
+  DirectorBatch,
+  ControlAuditEntry,
+  DirectorPresentation,
   FlowspaceDocument,
   FlowspaceRun,
+  CanvasWatchRecord,
   LiveNodeState,
   NativeAgentMessage,
   NativeOperation,
@@ -13,6 +18,7 @@ import type {
 export const MAX_NATIVE_MESSAGES = 2000;
 export const MAX_NATIVE_OPERATIONS = 1000;
 export const MAX_INJECTED_STEPS = 4000;
+export const MAX_CONTROL_AUDIT = 500;
 
 export interface PreparedReferenceEntry {
   snapshot: ContextSnapshot;
@@ -23,6 +29,7 @@ export interface PreparedReferenceEntry {
 export interface FlowspaceHostState {
   doc: FlowspaceDocument;
   runs: FlowspaceRun[];
+  watches: CanvasWatchRecord[];
   live: Map<string, LiveNodeState>;
   nativeMessages: Map<string, NativeAgentMessage>;
   nativeOperations: Map<string, NativeOperation>;
@@ -32,12 +39,23 @@ export interface FlowspaceHostState {
   turnOutput: Map<string, string>;
   canvasSessions: Set<string>;
   injectedSteps: Set<string>;
+  presentation: DirectorPresentation | null;
+  directorFocus: Map<string, DirectorFocus>;
+  consumedDirectorFocus: Record<string, string>;
+  directorBatches: DirectorBatch[];
+  elementRevs: { nodes: Map<string, number>; edges: Map<string, number>; settings: number };
+  layoutRevs: Map<string, number>;
+  draftRevs: Map<string, number>;
+  controlAudit: ControlAuditEntry[];
+  /** Ephemeral 60-second leases while a person is filling an A1 human step. */
+  humanHolds: Map<string, { until: number; timer: ReturnType<typeof setTimeout> }>;
 }
 
 export function createHostState(): FlowspaceHostState {
   return {
     doc: emptyDocument(),
     runs: [],
+    watches: [],
     live: new Map(),
     nativeMessages: new Map(),
     nativeOperations: new Map(),
@@ -47,6 +65,15 @@ export function createHostState(): FlowspaceHostState {
     turnOutput: new Map(),
     canvasSessions: new Set(),
     injectedSteps: new Set(),
+    presentation: null,
+    directorFocus: new Map(),
+    consumedDirectorFocus: {},
+    directorBatches: [],
+    elementRevs: { nodes: new Map(), edges: new Map(), settings: 0 },
+    layoutRevs: new Map(),
+    draftRevs: new Map(),
+    controlAudit: [],
+    humanHolds: new Map(),
   };
 }
 
@@ -69,6 +96,14 @@ export function capSetSize<T>(set: Set<T>, maxEntries: number): void {
   for (const value of set) {
     set.delete(value);
     if (++removed >= excess) break;
+  }
+}
+
+/** Append an audit entry while keeping the in-memory and persisted ring bounded. */
+export function appendControlAudit(state: FlowspaceHostState, entry: ControlAuditEntry): void {
+  state.controlAudit.push(entry);
+  if (state.controlAudit.length > MAX_CONTROL_AUDIT) {
+    state.controlAudit.splice(0, state.controlAudit.length - MAX_CONTROL_AUDIT);
   }
 }
 

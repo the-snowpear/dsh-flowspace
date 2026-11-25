@@ -9,7 +9,7 @@ import type {
 import { isContainer } from "./containers.ts";
 import { uid } from "./document.ts";
 import { fanoutPair } from "./fanout.ts";
-import { activeEdges, graphOrder, isFanoutMaster, reachable } from "./graph.ts";
+import { activeEdges, graphOrder, isFanoutMaster, isWithinHardBoundary, reachable } from "./graph.ts";
 import { triggerNode } from "./nodes/interactions.ts";
 import { isExecutable } from "./nodes/registry.ts";
 import {
@@ -95,6 +95,12 @@ export async function deliverContainers(
   for (const token of run.tokens) {
     const edge = deliveries.get(token.edgeId);
     if (!edge || !token.ready || token.dismissed || token.consumed) continue;
+    if (!isWithinHardBoundary(run, edge.target)) {
+      token.dismissed = true;
+      consumeToken(token);
+      addNoteOnce(run, `已忽略越过操作员硬边界的容器投递：${edge.target}`);
+      continue;
+    }
     if (!token.skip) {
       try {
         await store.deliver?.(run, edge, token);
@@ -116,12 +122,21 @@ export async function advanceGraph(
   run: FlowspaceRun,
 ): Promise<void> {
   const nodes = new Map(run.graph.nodes.map((node) => [node.id, node]));
+  for (const token of run.tokens) {
+    const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+    if (!edge || isWithinHardBoundary(run, edge.target) || token.consumed || token.dismissed) continue;
+    token.dismissed = true;
+    consumeToken(token);
+    addNoteOnce(run, `已忽略越过操作员硬边界的图投递：${edge.target}`);
+  }
   const links = activeEdges(run.graph.edges).filter((edge) => {
     const source = nodes.get(edge.source),
       target = nodes.get(edge.target);
     return (
       source &&
       target &&
+      isWithinHardBoundary(run, edge.source) &&
+      isWithinHardBoundary(run, edge.target) &&
       (isExecutable(source) || source.flowType === triggerNode.flowType) &&
       isExecutable(target) &&
       !source.removed &&

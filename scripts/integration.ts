@@ -975,6 +975,26 @@ async function portableChecks(fresh: Host, fixture: IntegrationFixture) {
   report.push({ name: "Static file transforms read the actual file, spill long items and report original length", passed: true });
   await checkWatchedContent(fresh);
   report.push({ name: "Editing a file in place refreshes preview and static draft lanes without creating a run or session", passed: true });
+  const controlDoc = imported.snapshot().document;
+  controlDoc.settings.agentControl = { ...(controlDoc.settings.agentControl ?? {}), proposalDelaySec: 10 };
+  const controlHuman = newFlowNode("flowspace/human-choice", 1860, 0);
+  controlHuman.title = "Integration human gate";
+  const controlOperator = { ...newNode("agent", 2180, 0, "Integration operator"), canvasRole: "operator" as const, trustTier: "autonomous" as const, task: "control", draft: "control" };
+  controlDoc.nodes.push(controlHuman, controlOperator);
+  await imported.save(controlDoc);
+  const boundOperator = await imported.bind({ nodeId: controlOperator.id });
+  const { agent: operatorAgent } = await fresh.ctx.sessionController.resolveAgent(boundOperator.sessionId!);
+  const controlRun = await imported.start({ kind: "single", nodeIds: [controlHuman.id] });
+  await until(() => imported.snapshot().runs.find(run => run.id === controlRun.id)?.steps.some(step => step.state === "awaiting") === true, "agent control human gate reaches awaiting");
+  const controlStep = imported.snapshot().runs.find(run => run.id === controlRun.id)!.steps.find(step => step.state === "awaiting")!;
+  const answerTool = fresh.ctx.tools.get("canvas_answer", operatorAgent);
+  const proposal = await answerTool.execute({ runId: controlRun.id, stepId: controlStep.id, option: "pass", rationale: "integration proposal" }, { agent: operatorAgent, signal: AbortSignal.timeout(10_000), callId: crypto.randomUUID() });
+  assert.equal(proposal.state, "proposed");
+  await imported.holdHuman({ runId: controlRun.id, stepId: controlStep.id, hold: true });
+  assert.equal(imported.snapshot().runs.find(run => run.id === controlRun.id)?.steps.find(step => step.id === controlStep.id)?.human?.heldByUser, true);
+  await imported.interceptHumanProposal({ runId: controlRun.id, stepId: controlStep.id });
+  assert.equal(imported.snapshot().runs.find(run => run.id === controlRun.id)?.steps.find(step => step.id === controlStep.id)?.human?.interceptedByUser, true);
+  report.push({ name: "Real Host Agent control lease and proposal interception survive snapshot projection", passed: true });
 }
 
 const phases = ["initial", "restored", "portable"] as const;

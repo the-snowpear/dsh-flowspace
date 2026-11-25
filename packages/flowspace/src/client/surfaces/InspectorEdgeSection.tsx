@@ -128,6 +128,28 @@ export function InspectorEdgeSection({
                 ))}
               </div>
 
+              {selectedEdge.trigger === "confirm" && <details className="fs-control-advanced">
+                <summary>{t("ctrl_release_policy")}</summary>
+                <label className="field-label">{t("ctrl_policy_mode")}
+                  <select className="select-field" value={selectedEdge.agentReleasePolicy?.mode ?? "confirm"}
+                    onChange={event => onEditEdge(selectedEdge.id, { agentReleasePolicy: {
+                      ...selectedEdge.agentReleasePolicy,
+                      mode: event.target.value as "allow" | "confirm" | "human-only",
+                    } })}>
+                    {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">{t("ctrl_policy_allowed_nodes")}
+                  <select multiple className="select-field" value={selectedEdge.agentReleasePolicy?.allowedNodeIds ?? []}
+                    onChange={event => onEditEdge(selectedEdge.id, { agentReleasePolicy: {
+                      mode: selectedEdge.agentReleasePolicy?.mode ?? "confirm",
+                      allowedNodeIds: Array.from(event.target.selectedOptions, option => option.value),
+                    } })}>
+                    {doc.nodes.filter(node => node.kind === "agent").map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
+                  </select>
+                </label>
+              </details>}
+
               {hasStructuredOutput && (
                 <>
                   <span className="field-label" id="fs-edge-emit-mode">{t("flow_emit_mode")}</span>

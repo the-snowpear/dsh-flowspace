@@ -23,13 +23,14 @@ export async function requestToolApproval(
   toolName: string,
   reason: string,
   deniedMessage = "操作未获批准",
+  signalOverride?: AbortSignal,
 ): Promise<void> {
   const approval = getApproval(ctx);
   const result = await approval?.request({
     agent: exec.agent,
     toolName,
     callId: exec.callId,
-    signal: exec.signal,
+    signal: signalOverride ?? exec.signal,
     reason,
   });
   if (result !== "allowed-once") throw new Error(deniedMessage);

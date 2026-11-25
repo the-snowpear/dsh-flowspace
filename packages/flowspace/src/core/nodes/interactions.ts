@@ -8,6 +8,10 @@ export const humanFieldSchema = z.object({
   type: z.enum(["text", "number", "boolean", "select", "score", "review", "like"]),
   choices: z.array(z.string()).optional(), required: z.boolean().optional(),
 });
+const humanAgentPolicy = z.object({
+  mode: z.enum(["allow", "confirm", "human-only"]),
+  allowedNodeIds: z.array(z.string()).optional(),
+}).optional();
 const form = z.object({
   question: z.string().default(""),
   fields: z.array(humanFieldSchema).default([{ name: "answer", label: "Answer", type: "text", required: true }]),
@@ -18,6 +22,7 @@ const form = z.object({
   rating: z.enum(["stars", "like"]).default("stars"),
   provider: z.string().default(""),
   model: z.string().default(""),
+  agentPolicy: humanAgentPolicy,
 });
 export const humanConfig = form;
 export function checkAnswers(fields: readonly HumanField[], input: JsonObject): JsonObject {

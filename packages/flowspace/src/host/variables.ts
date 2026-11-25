@@ -213,12 +213,19 @@ export class VariableStore {
         const args = set.parse(raw);
         const id = exec.agent!.id;
         const before = select(id, args.edgeId);
+        const beforeDef = structuredClone(this.definition(before.node));
         if (before.edge.ask) await approveWrite(ctx, exec, "var_set", before.node.title, "变量修改未获批准");
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = select(id, args.edgeId);
-          if (current.node.id !== before.node.id || (current.edge.ask && !before.edge.ask))
-            throw new Error("变量的授权已变化");
+          const currentDef = this.definition(current.node);
+          if (current.node.id !== before.node.id ||
+              Boolean(current.edge.ask) !== Boolean(before.edge.ask) ||
+              current.edge.permission !== before.edge.permission ||
+              currentDef.name !== beforeDef.name ||
+              currentDef.scope !== beforeDef.scope ||
+              currentDef.type !== beforeDef.type)
+            throw new Error("变量的授权或定义已变化");
           const owner = scheduler.activeSessionStep(id);
           const result = await this.write(current.node, args.operation, args.value, {
             runId: owner?.run.id, lane: laneKey(owner?.step), stepId: owner?.step.id,

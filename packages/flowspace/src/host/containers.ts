@@ -27,10 +27,10 @@ const boardUpdate = lookup.extend({
 type BoardUpdate = z.infer<typeof boardUpdate>;
 type Kind = "board" | "note" | "file";
 type ChangeOwner = Pick<ContainerChange, "by" | "sessionId" | "edgeId" | "runId" | "stepId">;
-type Mount = { node: FlowNode; edge: FlowEdge; permission: "advance" | "edit" };
+export type Mount = { node: FlowNode; edge: FlowEdge; permission: "advance" | "edit" };
 type FileEntry = { target: FsTarget; version: FsVersion | undefined; entry: Extract<ContainerEntry, { kind: "file" }> | null };
 
-const versionOf = (entry: ContainerEntry | null) => {
+export const versionOf = (entry: ContainerEntry | null) => {
   if (!entry) return "absent";
   const value = entry.kind === "board" ? { column: entry.columnId, card: entry.card } : entry;
   return createHash("sha256").update(canonicalJson(value)).digest("hex");
@@ -97,6 +97,25 @@ export class ContainerStore {
     }
     const entry = canvasEntry(node);
     return { entry, version: versionOf(entry) };
+  }
+
+  /** Read a board through the same version representation used by writes. */
+  readBoard(node: FlowNode, referenceEdges: readonly FlowEdge[] = []) {
+    if (node.kind !== "board") throw new Error("目标节点不是看板");
+    const columns = normalizeBoardColumns(node.columns);
+    const allowed = referenceEdges.length
+      ? new Set(referenceEdges.flatMap((edge) => [...boardIdsForReference(node, edge)]))
+      : new Set(columns.flatMap((column) => column.cards.map((card) => card.id)));
+    const entries = [...allowed].map((id) => {
+      const entry = canvasEntry(node, id);
+      return { id, version: versionOf(entry), entry };
+    });
+    return {
+      entries,
+      columns: columns.map(({ id, name, role, color, wipLimit, collapsed }) => ({
+        id, name, role, color, wipLimit, collapsed,
+      })),
+    };
   }
 
   private async file(path: string, cwd?: string, signal?: AbortSignal): Promise<FileEntry> {
@@ -180,7 +199,13 @@ export class ContainerStore {
     }
   }
 
-  private writeBoard(mount: Mount, args: BoardUpdate, owner: ChangeOwner, id: string) {
+  private writeBoard(
+    mount: Mount,
+    args: BoardUpdate,
+    owner: ChangeOwner,
+    id: string,
+    allowedCardIds?: ReadonlySet<string>,
+  ) {
     const { edge, node, permission } = mount;
     const { itemId, action, expectedVersion, text, columnId, checklistId } = args;
     const columns = normalizeBoardColumns(node.columns);
@@ -195,7 +220,8 @@ export class ContainerStore {
       const card = newBoardCard(text.trim());
       return this.record(node, card.id, id, null, { kind: "board", columnId: target.id, card }, owner);
     }
-    if (!itemId || !found || !boardIdsForReference(node, edge).has(itemId)) throw new Error("当前引用未授权此卡片");
+    const visibleCardIds = allowedCardIds ?? boardIdsForReference(node, edge);
+    if (!itemId || !found || !visibleCardIds.has(itemId)) throw new Error("当前引用未授权此卡片");
     if ((action === "edit" || action === "delete") && permission !== "edit") throw new Error("该操作需要编辑授权");
     requireVersion(expectedVersion, versionOf(before));
     const now = Date.now();
@@ -249,6 +275,26 @@ export class ContainerStore {
     const before = canvasEntry(node);
     requireVersion(args.expectedVersion, versionOf(before));
     return this.record(node, undefined, id, before, { kind: "note", text: args.text }, owner);
+  }
+
+  /** Execute a board action without duplicating ContainerChange/version plumbing. */
+  async writeBoardAction(
+    node: FlowNode,
+    args: Omit<BoardUpdate, "edgeId">,
+    owner: ChangeOwner,
+    id: string,
+    signal: AbortSignal,
+    permission: "advance" | "edit",
+    allowedCardIds?: ReadonlySet<string>,
+    edge?: FlowEdge,
+  ): Promise<ContainerChange> {
+    if (node.kind !== "board") throw new Error("目标节点不是看板");
+    const mount: Mount = {
+      node,
+      edge: edge ?? { id: "board-action", source: node.id, target: owner.sessionId ?? node.id, kind: "reference", mode: "conclusion", trigger: "off", maxRounds: 1, always: true },
+      permission,
+    };
+    return this.writeBoard(mount, { ...args, edgeId: mount.edge.id }, owner, id, allowedCardIds);
   }
 
   async deliver(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, source: ContextSnapshot) {
@@ -338,12 +384,15 @@ export function registerContainerTools(ctx: Context, store: ContainerStore, sche
         const agent = exec.agent;
         if (!agent) throw new Error("容器工具需要画布 Agent 会话");
         const before = store.mount(agent.id, kind, args.edgeId);
+        const beforeBoardIds = kind === "board" ? [...boardIdsForReference(before.node, before.edge)].sort() : undefined;
         if (before.edge.ask) await approveWrite(ctx, exec, toolName, before.node.title);
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = store.mount(agent.id, kind, args.edgeId);
+          const currentBoardIds = kind === "board" ? [...boardIdsForReference(current.node, current.edge)].sort() : undefined;
           if (before.node.id !== current.node.id || before.edge.sourceItemKey !== current.edge.sourceItemKey ||
-              (current.edge.ask && !before.edge.ask) || (kind === "file" &&
+              Boolean(current.edge.ask) !== Boolean(before.edge.ask) || current.permission !== before.permission ||
+              (kind === "board" && (beforeBoardIds?.length !== currentBoardIds?.length || beforeBoardIds?.some((id, index) => id !== currentBoardIds?.[index]))) || (kind === "file" &&
                 (extractFileNodePaths(before.node)[0] !== extractFileNodePaths(current.node)[0] ||
                  (before.node.worktreePath ?? before.node.cwd) !== (current.node.worktreePath ?? current.node.cwd))))
             throw new Error("容器授权已变化，请重新读取");

@@ -1,0 +1,535 @@
+.fs-root .canvas-director .node-avatar,
+.fs-root .fs-director-badge {
+  color: var(--violet);
+}
+
+.fs-root .canvas-operator .node-avatar {
+  color: var(--teal);
+}
+
+.fs-root .fs-control-role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 2px;
+  color: var(--text-faint);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.fs-root .fs-control-role-operator {
+  color: var(--teal);
+}
+
+.fs-root .fs-control-role-director {
+  color: var(--violet);
+}
+
+.fs-root .fs-operator-cursor {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--teal);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+  transform: translateY(0);
+  animation: fsx-operator-cursor-pulse var(--dur-flash) var(--ease) both;
+}
+
+.fs-root .fs-operator-cursor i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+@keyframes fsx-operator-cursor-pulse {
+  0% { opacity: 0.45; transform: translateY(2px); }
+  45% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0.9; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-operator-cursor { animation: none; }
+}
+
+.fs-root[data-perf-tier="L1"] .fs-operator-cursor { animation: none; }
+
+.fs-root .canvas-director .node-header {
+  border-bottom-color: var(--violet-border);
+}
+
+.fs-root .director-presentation-focus {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+  background: var(--violet-soft);
+}
+
+.fs-root .fs-control-inspector {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 12px;
+  border: 1px solid var(--violet-border);
+  border-radius: var(--r-8);
+  background: var(--violet-soft);
+}
+
+.fs-root .fs-human-proposal {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--violet-border);
+  border-left: 3px solid var(--violet);
+  border-radius: var(--r-8);
+  background: var(--violet-soft);
+}
+
+.fs-root .fs-human-proposal-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+}
+
+.fs-root .fs-human-proposal-heading span {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fs-root .fs-human-proposal-values {
+  max-height: 120px;
+  margin: 0;
+  overflow: auto;
+  font-size: 11px;
+}
+
+.fs-root .fs-human-proposal-rationale {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.fs-root .fs-human-proposal small {
+  color: var(--violet);
+  font-weight: 650;
+}
+
+.fs-root .fs-control-action-grid,
+.fs-root .fs-control-limits,
+.fs-root .fs-control-audit-list,
+.fs-root .fs-control-history-list {
+  display: grid;
+  gap: 6px;
+}
+
+.fs-root .fs-control-limits {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+.fs-root .fs-control-history {
+  margin: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.fs-root .fs-control-history summary {
+  padding: 9px 0;
+  color: var(--text-2);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.fs-root .fs-control-history-row,
+.fs-root .fs-control-audit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.fs-root .fs-control-history-row div,
+.fs-root .fs-control-audit-row div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fs-root .fs-control-history-row small,
+.fs-root .fs-control-audit-row small {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.fs-root .fs-control-status {
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.fs-root .fs-control-status-applied { color: var(--teal); }
+.fs-root .fs-control-status-reverted { color: var(--amber); }
+.fs-root .fs-control-status-superseded { color: var(--red); }
+
+.fs-root .fs-control-inspector-title,
+.fs-root .fs-director-context-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fs-root .fs-director-badge {
+  letter-spacing: 0.02em;
+}
+
+.fs-root .fs-control-tier-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.fs-root .fs-control-tier-switch button,
+.fs-root .fs-director-step-actions button,
+.fs-root .fs-director-present-nodes button,
+.fs-root .fs-director-quick-prompts button {
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface-2);
+  color: var(--text-2);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.fs-root .fs-control-tier-switch button {
+  padding: 7px 6px;
+  font-size: 12px;
+}
+
+.fs-root .fs-control-tier-switch button.selected,
+.fs-root .fs-control-tier-switch button:hover,
+.fs-root .fs-director-step-actions button:hover,
+.fs-root .fs-director-present-nodes button:hover,
+.fs-root .fs-director-quick-prompts button:hover {
+  border-color: var(--violet-border);
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+
+.fs-root .fs-director-context {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-left: 2px solid var(--violet);
+  background: var(--violet-soft);
+}
+
+.fs-root .fs-director-focus-capsules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.fs-root .fs-director-focus-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 7px;
+  overflow: hidden;
+  border: 1px solid var(--violet-border);
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.fs-root .fs-director-focus-capsule span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fs-root .fs-director-focus-empty {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.fs-root .fs-director-quick-prompts {
+  display: grid;
+  gap: 7px;
+  margin: 4px 0 12px;
+}
+
+.fs-root .fs-director-quick-prompts > span {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.fs-root .fs-director-quick-prompts > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.fs-root .fs-director-quick-prompts button {
+  padding: 7px 8px;
+  text-align: left;
+  font-size: 11px;
+}
+
+.fs-root .fs-director-present-bar {
+  position: absolute;
+  z-index: 30;
+  top: 12px;
+  left: 50%;
+  display: grid;
+  grid-template-columns: auto minmax(200px, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: min(760px, calc(100% - 28px));
+  padding: 13px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--violet-border);
+  border-radius: var(--r-10);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 36px var(--shadow);
+  animation: fsx-director-present-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.fs-root .fs-director-present-mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: var(--r-6);
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+
+.fs-root .fs-director-present-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fs-root .fs-director-present-kicker {
+  color: var(--violet);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fs-root .fs-director-present-copy strong {
+  font-size: 14px;
+}
+
+.fs-root .fs-director-present-copy p,
+.fs-root .fs-director-present-copy small {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fs-root .fs-director-present-step {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
+}
+
+.fs-root .fs-director-present-actions {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+
+.fs-root .fs-director-step-actions,
+.fs-root .fs-director-present-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.fs-root .fs-director-step-actions button,
+.fs-root .fs-director-present-nodes button {
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.fs-root .fs-director-step-actions button:disabled {
+  opacity: 0.45;
+}
+
+.fs-root .fs-director-follow-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.fs-root .fs-director-present-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+}
+
+@keyframes fsx-director-present-in {
+  from { opacity: 0; translate: 0 -8px; }
+}
+
+@media (max-width: 760px) {
+  .fs-root .fs-director-present-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .fs-root .fs-director-present-actions {
+    grid-column: 1 / -1;
+    justify-items: start;
+  }
+  .fs-root .fs-director-step-actions,
+  .fs-root .fs-director-present-nodes {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-director-present-bar,
+  .fs-root .fs-control-tier-switch button,
+  .fs-root .fs-director-step-actions button,
+  .fs-root .fs-director-present-nodes button,
+  .fs-root .fs-director-quick-prompts button {
+    animation: none;
+    transition: none;
+  }
+}
+
+.fs-root[data-perf-tier="L1"] .fs-director-present-bar {
+  animation: none;
+}
+
+.fs-root .fs-director-build-in {
+  animation: fsx-director-build-in var(--dur-hero) var(--ease-out) var(--director-layer-delay, var(--dur-tactile)) both;
+}
+
+.fs-root[data-perf-tier="L1"] .fs-director-build-in {
+  animation: none;
+  animation-delay: var(--dur-tactile);
+}
+
+.fs-root[data-perf-tier="L1"] .fs-director-edge-build {
+  animation: none;
+}
+
+.fs-root[data-perf-tier="L1"] .fs-director-edge-build path {
+  animation: none;
+}
+
+.fs-root .fs-watch-wire {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: 0.72;
+  pointer-events: none;
+  animation: fsx-watch-wire-flow var(--dur-slower) linear infinite;
+}
+
+.fs-root .fs-watch-wire.is-ready {
+  stroke: var(--amber);
+  opacity: 0.95;
+}
+
+@keyframes fsx-watch-wire-flow {
+  to { stroke-dashoffset: -22; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-watch-wire { animation: none; }
+}
+
+.fs-root[data-perf-tier="L1"] .fs-watch-wire { animation: none; }
+
+.fs-root .fs-watch-waiting-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, var(--border));
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--teal-soft) 72%, var(--surface-2));
+  color: var(--teal);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.fs-root .fs-watch-resume-button {
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--teal);
+  color: var(--surface);
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+@keyframes fsx-director-build-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fs-root .fs-director-edge-build {
+  animation: fsx-director-edge-grow var(--dur-slow) var(--ease-out) both;
+  transform-origin: center;
+}
+
+.fs-root .fs-director-edge-build path {
+  stroke-dasharray: 1000;
+  animation: fsx-director-edge-stroke var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes fsx-director-edge-grow {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fsx-director-edge-stroke {
+  from { stroke-dashoffset: 1000; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-director-build-in,
+  .fs-root .fs-director-edge-build,
+  .fs-root .fs-director-edge-build path,
+  .fs-root[data-perf-tier="L1"] .fs-director-build-in {
+    animation: none;
+  }
+}

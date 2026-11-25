@@ -53,6 +53,8 @@ import {
 import { CardBody, type CardRenderer, type CardUiState } from "./ViewportCard.tsx";
 import type { CanvasInteractionStore } from "./interactionStore.ts";
 
+const directorAnimationSeen = new Set<string>();
+
 export interface UseNodeCardRendererOptions {
   doc: FlowspaceDocument;
   docRef: MutableRefObject<FlowspaceDocument>;
@@ -169,15 +171,16 @@ export function useNodeCardRenderer({
         startStaffDrag,
       } = cardActions;
 
-      const awaiting = node.kind === "flow" ? runtime.awaiting.get(node.id) : undefined;
+      const awaiting = runtime.awaiting.get(node.id);
       const flowRun =
         node.kind === "flow"
           ? awaiting?.run ?? runtime.latestRun.get(node.id)
           : undefined;
       const breakpoint = runtime.breakpoints.get(node.id);
       const waitingHuman = awaiting?.step.human;
+      const waitingWatch = awaiting?.step.watching;
       const state =
-        waitingHuman || breakpoint
+        waitingHuman || waitingWatch || breakpoint
           ? "waiting"
           : node.kind === "agent" || node.kind === "flow"
             ? nodeStatusOf(snapshot, node.id)
@@ -186,6 +189,28 @@ export function useNodeCardRenderer({
         node.kind === "agent" ? runtime.waiting.get(node.id) ?? [] : [];
       const live = runtime.live.get(node.id);
       const isSelected = Boolean(ui?.selected);
+      const presentationFocus = Boolean(snapshot?.presentation?.nodeIds.includes(node.id));
+      const directorAnimated = Boolean(
+        node.authoredByDirectorNodeId &&
+        node.directorRevision !== undefined &&
+        !doc.settings.reducedMotion &&
+        !directorAnimationSeen.has(`${node.id}:${node.directorRevision}`),
+      );
+      if (directorAnimated) directorAnimationSeen.add(`${node.id}:${node.directorRevision}`);
+      const directorLayerMemo = new Map<string, number>();
+      const directorLayerOf = (id: string, seen = new Set<string>()): number => {
+        const cached = directorLayerMemo.get(id);
+        if (cached !== undefined) return cached;
+        if (seen.has(id)) return 0;
+        seen.add(id);
+        const depth = Math.max(-1, ...(edgeIndex.incoming.get(id) ?? [])
+          .filter((edge) => edge.kind === "continuation" && edge.trigger !== "off")
+          .map((edge) => directorLayerOf(edge.source, seen))) + 1;
+        seen.delete(id);
+        directorLayerMemo.set(id, Math.max(0, depth));
+        return Math.max(0, depth);
+      };
+      const directorLayer = node.authoredByDirectorNodeId ? directorLayerOf(node.id) : 0;
       const compact = placement === "canvas" && Boolean(box.compact);
       const masterHead =
         !!node.masterOf &&
@@ -247,6 +272,9 @@ export function useNodeCardRenderer({
               snapshot?.roles?.find((role) => role.id === node.roleRef)?.model,
           ),
         };
+      }
+      if (directorAnimated && !doc.settings.reducedMotion) {
+        style = { ...style, "--director-layer-delay": `${Math.min(directorLayer, 24) * 70}ms` } as React.CSSProperties;
       }
 
       const dragDirection =
@@ -425,6 +453,12 @@ export function useNodeCardRenderer({
         );
       const latestOutput =
         live?.output || nodeSteps.filter((s) => s.output).at(-1)?.output || "";
+      const recentOperatorActivity = snapshot?.controlAudit?.filter(
+        (entry) =>
+          entry.actorRole === "operator" &&
+          entry.at >= Date.now() - 8000 &&
+          (entry.targetIds.includes(node.id) || entry.actorNodeId === node.id),
+      ).at(-1);
       const incoming = edgeIndex.incoming.get(node.id) ?? [];
       const incomingRefs = incoming.filter(
         (e) => e.kind === "reference" && e.target === node.id,
@@ -663,6 +697,9 @@ export function useNodeCardRenderer({
             placement === "window" ? "floating-window" : "",
             placement === "conversation" ? "conversation-agent" : "",
             isSelected ? "selected" : "",
+            node.canvasRole ? `canvas-${node.canvasRole}` : "",
+            directorAnimated ? "fs-director-build-in" : "",
+            presentationFocus ? "director-presentation-focus" : "",
             connectSession?.fromIds.includes(node.id)
               ? "is-dragging-source"
               : connectSession &&
@@ -820,7 +857,20 @@ export function useNodeCardRenderer({
                   {compact && laneItem ? laneItem : heading}
                 </strong>
               )}
-              {laneItem && !compact ? (
+              {waitingWatch ? (
+                <span className="fs-watch-waiting-capsule" title={waitingWatch.summary}>
+                  等待 {waitingWatch.targetRunIds.length} 个目标
+                  {waitingWatch.resumeRequired && awaiting && (
+                    <button
+                      type="button"
+                      className="fs-watch-resume-button"
+                      onClick={() => bridge.resumeWatchedStep(awaiting.run.id, awaiting.step.id).catch(reportError)}
+                    >
+                      继续唤醒
+                    </button>
+                  )}
+                </span>
+              ) : laneItem && !compact ? (
                 <small title={laneItem}>{laneItem}</small>
               ) : waitingHuman?.deadline !== undefined ? (
                 <FlowCountdown deadline={waitingHuman.deadline} />
@@ -845,7 +895,22 @@ export function useNodeCardRenderer({
               ) : (
                 !compact && roleText && <small>{roleText}</small>
               )}
+              {node.canvasRole && !compact && (
+                <small className={`fs-control-role-badge fs-control-role-${node.canvasRole}`}>
+                  {t(node.canvasRole === "operator" ? "control_operator" : "control_director")}
+                </small>
+              )}
             </div>
+            {recentOperatorActivity && (
+              <span
+                className="fs-operator-cursor"
+                title={`${recentOperatorActivity.tool} · ${recentOperatorActivity.summary}`}
+                aria-label={`${recentOperatorActivity.tool} · ${recentOperatorActivity.summary}`}
+              >
+                <i />
+                {recentOperatorActivity.summary}
+              </span>
+            )}
             {(masterHead || node.generatedBy) && (
               <LaneBadges
                 node={node}

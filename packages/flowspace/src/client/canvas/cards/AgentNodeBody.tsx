@@ -131,6 +131,19 @@ export function AgentNodeBody({
       ? docSettings.nativeChatTriggers
       : node.nativeTrigger === "enabled";
   const queuedCount = nodeSteps.filter((s) => s.state === "queued").length;
+  const directorFocus = node.canvasRole === "director" ? bridge.directorFocus(node.id) : undefined;
+  const hasNativeConversation = Boolean(
+    node.sessionId && snapshot?.nativeMessages?.some((message) =>
+      message.toSessionId === node.sessionId || message.fromSessionId === node.sessionId,
+    ),
+  );
+  const quickDirectorPrompts = [
+    t("ctrl_prompt_health"),
+    t("ctrl_prompt_tour"),
+    t("ctrl_prompt_explain"),
+    t("ctrl_prompt_blocker"),
+    t("ctrl_prompt_build"),
+  ];
 
   const renderCapsuleTray = () => (
     <>
@@ -239,6 +252,73 @@ export function AgentNodeBody({
     </>
   );
 
+  const renderDirectorContext = () => {
+    if (node.canvasRole !== "director") return null;
+    return (
+      <div className="fs-director-context" aria-label={t("ctrl_focus")}>
+        <div className="fs-director-context-heading">
+          <span className="fs-director-badge">{t("control_director")}</span>
+          <span>{t("ctrl_focus")}</span>
+        </div>
+        <div className="fs-director-focus-capsules">
+          {directorFocus?.nodeIds.map((id) => {
+            const target = nodesById.get(id);
+            if (!target) return null;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="fs-director-focus-capsule"
+                title={target.title}
+                onClick={() => {
+                  const nextIds = directorFocus.nodeIds.filter((item) => item !== id);
+                  void bridge.setDirectorFocus(node.id, {
+                    ...directorFocus,
+                    token: crypto.randomUUID(),
+                    nodeIds: nextIds,
+                  }).catch(reportError);
+                }}
+              >
+                <Icon name={kindIconName(target.kind, target.flowType)} />
+                <span>{target.title}</span>
+                <Icon name="x" />
+              </button>
+            );
+          })}
+          {!directorFocus?.nodeIds.length && <span className="fs-director-focus-empty">{t("ctrl_focus")}</span>}
+        </div>
+      </div>
+    );
+  };
+
+  const renderDirectorQuickPrompts = () => {
+    if (node.canvasRole !== "director" || hasNativeConversation) return null;
+    return (
+      <div className="fs-director-quick-prompts">
+        <span>{t("ctrl_health")}</span>
+        <div>
+          {quickDirectorPrompts.map((prompt) => (
+            <button
+              type="button"
+              key={prompt}
+              onClick={() => {
+                if (!node.sessionId) {
+                  editNode(node.id, { draft: prompt, task: prompt, tab: "conversation" });
+                  bindAgentSession(node);
+                  return;
+                }
+                bridge.fillConversationDraft(node.sessionId, prompt);
+                bridge.openChat(node.sessionId);
+              }}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const effectiveTab: AgentTab =
     placement === "conversation"
       ? "conversation"
@@ -255,6 +335,7 @@ export function AgentNodeBody({
 
   return (
     <div className="agent-body">
+      {renderDirectorContext()}
       <div className="agent-status-row">
         <span
           className={`status status-${waitingGates.length ? "waiting" : state}`}
@@ -345,6 +426,8 @@ export function AgentNodeBody({
           </>
         )}
       </div>
+
+      {renderDirectorQuickPrompts()}
 
       {placement !== "conversation" && (
         <div className="node-tabs" role="tablist" aria-label={node.title}>

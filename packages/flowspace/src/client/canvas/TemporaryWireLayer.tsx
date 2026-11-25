@@ -4,12 +4,13 @@ import { routePath } from "../wireRouting.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
 
-type Props = Pick<CanvasWorldProps, "connecting" | "prefs" | "routingBoxes" | "staffDrag" | "staffTip" | "staffTarget">;
+type Props = Pick<CanvasWorldProps, "connecting" | "prefs" | "routingBoxes" | "staffDrag" | "staffTip" | "staffTarget" | "snapshot" | "nodesById">;
 
-export const TemporaryWireLayer = memo(function TemporaryWireLayer({ connecting, prefs, routingBoxes, staffDrag, staffTip, staffTarget }: Props) {
+export const TemporaryWireLayer = memo(function TemporaryWireLayer({ connecting, prefs, routingBoxes, staffDrag, staffTip, staffTarget, snapshot, nodesById }: Props) {
   const group = useRef<SVGGElement>(null);
   const store = useCanvasInteractionStore();
-  const active = Boolean(connecting || (staffDrag && staffTip));
+  const watches = snapshot?.watches?.filter((watch) => watch.state === "active" || watch.state === "ready_to_wake") ?? [];
+  const active = Boolean(connecting || (staffDrag && staffTip) || watches.length);
   useLayoutEffect(() => {
     if (!active) return;
     const apply = () => {
@@ -29,7 +30,21 @@ export const TemporaryWireLayer = memo(function TemporaryWireLayer({ connecting,
       waypoints: connecting.snappedTarget?.isOriginalTarget ? connecting.reconnectingEdge?.waypoints : undefined },
   );
   const disconnect = connecting?.reconnectingEdge && !target;
+  const pointFor = (nodeId: string) => {
+    const node = nodesById.get(nodeId);
+    return node ? { x: node.x + node.width / 2, y: node.y + node.height / 2 } : undefined;
+  };
   return <svg className="fs-temp-wire-stage" aria-hidden="true"><g ref={group}>
+    {watches.map((watch) => {
+      const from = pointFor(watch.watcherNodeId);
+      const targets = watch.targetRunIds.flatMap((runId) => {
+        const run = snapshot?.runs.find((candidate) => candidate.id === runId);
+        return run?.roots.map((root) => pointFor(root)).filter((point): point is { x: number; y: number } => Boolean(point)) ?? [];
+      });
+      return from ? targets.map((to, index) => (
+        <path key={`${watch.id}:${index}`} className={`fs-watch-wire ${watch.state === "ready_to_wake" ? "is-ready" : ""}`} d={`M ${from.x} ${from.y} C ${(from.x + to.x) / 2} ${from.y}, ${(from.x + to.x) / 2} ${to.y}, ${to.x} ${to.y}`} />
+      )) : null;
+    })}
     {connecting && <g className="fs-temp-wire-group">
       <path className={`edge-path temporary-edge-glow edge-${connecting.kind} ${disconnect ? "is-disconnecting" : ""}`} d={path!} />
       <path className={`edge-path temporary-edge edge-${connecting.kind} ${disconnect ? "is-disconnecting" : ""}`} d={path!} />

@@ -13,3 +13,4 @@
 @import "./styles/compact.css" layer(compact);
 @import "./styles/extensions.css" layer(extensions);
 @import "./styles/flow-ext.css" layer(extensions);
+@import "./styles/agent-control.css" layer(extensions);

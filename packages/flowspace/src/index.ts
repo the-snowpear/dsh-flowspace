@@ -23,6 +23,7 @@ import { ContainerStore, registerContainerTools } from "./host/containers.ts";
 import { DataFileWatch } from "./host/dataFileWatch.ts";
 import { previewDataNode } from "./host/dataPreview.ts";
 import { DocumentService, loadInitialHostState } from "./host/documentService.ts";
+import { DirectorService } from "./host/directorService.ts";
 import { inspectEdgePayload } from "./host/edgeInspector.ts";
 import { registerFlowEmit } from "./host/flowEmit.ts";
 import { HostGitService } from "./host/git.ts";
@@ -36,6 +37,8 @@ import { judgeExecutors } from "./host/nodes/judge/index.ts";
 import { mergeExecutor } from "./host/nodes/merge.ts";
 import { OperationService } from "./host/nodes/operations.ts";
 import { ArenaStore, randomExecutor } from "./host/nodes/play.ts";
+import { OperatorService } from "./host/operatorService.ts";
+import { WatchService } from "./host/watchService.ts";
 import { ReferenceService } from "./host/referenceService.ts";
 import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
@@ -141,6 +144,9 @@ export class FlowspaceService extends TypertRemoteService {
   private runtime!: DshRuntime;
   private dataFileWatch!: DataFileWatch;
   private references!: ReferenceService;
+  private director!: DirectorService;
+  private operator!: OperatorService;
+  private watches!: WatchService;
   private ingestor!: SessionIngestor;
   private documents!: DocumentService;
   private toolBridge!: HostToolBridge;
@@ -252,6 +258,7 @@ export class FlowspaceService extends TypertRemoteService {
         this.state.doc.nodes.find((node) => node.sessionId === id)
           ?.worktreePath ??
         this.state.doc.nodes.find((node) => node.sessionId === id)?.cwd,
+      () => this.documents.persist(),
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
@@ -403,6 +410,16 @@ export class FlowspaceService extends TypertRemoteService {
       scheduler: this.scheduler,
       resolveWorkspaceRoot: (cwd) => this.resolveWorkspaceRoot(cwd),
       persist: () => this.documents.persist(),
+      publish: () => this.publish(),
+    });
+
+    this.director = new DirectorService({
+      ctx: this.ctx,
+      state: this.state,
+      publish: () => this.publish(),
+      saveDocument: (document) => this.documents.saveDocument(document),
+      transact: (task) => this.scheduler.transact(() => Promise.resolve(task())),
+      persist: () => this.documents.persist(),
     });
 
     this.ingestor = new SessionIngestor({
@@ -461,6 +478,35 @@ export class FlowspaceService extends TypertRemoteService {
           ),
         ].sort((a, b) => a.at - b.at),
     );
+    this.watches = new WatchService({
+      ctx: this.ctx,
+      state: this.state,
+      scheduler: this.scheduler,
+      runtime: this.runtime,
+      publish: () => this.publish(),
+      persist: () => this.documents.persist(),
+    });
+    this.scheduler.setWatchNotifier(() => this.watches.onRunsChanged());
+    this.scheduler.setWatchHooks({
+      onStepFinished: (run, step) => this.watches.cleanupStep(run, step),
+      onStepCancelled: (run, step) => this.watches.cleanupStep(run, step),
+      onRunResumed: (run) => this.watches.resumePending(run),
+    });
+    this.operator = new OperatorService({
+      ctx: this.ctx,
+      state: this.state,
+      scheduler: this.scheduler,
+      triggers: this.triggers,
+      publish: () => this.publish(),
+      persist: () => this.documents.persist(),
+      watches: this.watches,
+      containers: this.containers,
+    });
+    this.scheduler.setControlHooks({
+      onHumanAnswered: (run, step) => this.operator.onHumanAnswered(run, step),
+      onTokenHandled: (run, token) => this.operator.onTokenHandled(run, token),
+      onRunControl: (run, action) => this.operator.onRunControl(run, action),
+    });
     this.ctx.effect(() => this.triggers.start());
 
     registerFlowEmit(this.ctx, this.scheduler);
@@ -605,9 +651,16 @@ export class FlowspaceService extends TypertRemoteService {
       this.ingestor.onSessionEvent(session.id, event, report, session.header);
     });
 
+    await this.watches.recover().catch((e) =>
+      this.ctx.logger.warn("FlowSpace watch recovery: %s", e),
+    );
+
     this.ctx.effect(() => async () => {
       this.disposed = true;
       this.documents.dispose();
+      this.director.dispose();
+      this.operator.dispose();
+      this.watches.dispose();
       this.references.dispose();
       this.operations.dispose();
       await this.scheduler.dispose();
@@ -625,9 +678,18 @@ export class FlowspaceService extends TypertRemoteService {
     const sourceVersions = this.references.computeSourceVersions();
     const docCopy = sanitizeDocumentForWire(this.state.doc);
     this.references.syncLiveReferenceVersions(docCopy, sourceVersions);
+    const runs = structuredClone(this.state.runs);
+    const now = Date.now();
+    for (const run of runs) {
+      for (const step of run.steps) {
+        const hold = this.state.humanHolds.get(`${run.id}:${step.id}`);
+        if (hold && hold.until > now && step.human) step.human.heldByUser = true;
+        else if (step.human) delete step.human.heldByUser;
+      }
+    }
     return {
       document: docCopy,
-      runs: structuredClone(this.state.runs),
+      runs,
       live: [...this.state.live.values()],
       nativeMessages: [...this.state.nativeMessages.values()].sort(
         (a, b) => a.time - b.time || a.seq - b.seq,
@@ -643,6 +705,11 @@ export class FlowspaceService extends TypertRemoteService {
       triggers: this.triggers.list(),
       notices: this.state.notices,
       arena: this.arena.list(),
+      presentation: structuredClone(this.state.presentation),
+      directorBatches: this.state.directorBatches.slice(-30).map(({ beforeNodes: _beforeNodes, beforeEdges: _beforeEdges, afterNodes: _afterNodes, afterEdges: _afterEdges, ...summary }) => structuredClone(summary)),
+      controlAudit: structuredClone(this.state.controlAudit.slice(-500)),
+      watches: structuredClone(this.state.watches),
+      consumedDirectorFocus: { ...this.state.consumedDirectorFocus },
     };
   }
 
@@ -774,6 +841,11 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
+  resumeWatchedStep(request: { runId: string; stepId: string }): Promise<void> {
+    return this.watches.resumeWatchedStep(request.runId, request.stepId);
+  }
+
+  @Remote
   answerHuman(request: HumanAnswerRequest): Promise<void> {
     return this.scheduler.answerHuman(
       request.runId,
@@ -781,6 +853,16 @@ export class FlowspaceService extends TypertRemoteService {
       request.option,
       request.values,
     );
+  }
+
+  @Remote
+  holdHuman(request: { runId: string; stepId: string; hold: boolean }): Promise<void> {
+    return this.operator.holdHuman(request.runId, request.stepId, request.hold);
+  }
+
+  @Remote
+  interceptHumanProposal(request: { runId: string; stepId: string }): Promise<void> {
+    return this.operator.interceptHumanProposal(request.runId, request.stepId);
   }
 
   @Remote
@@ -817,6 +899,26 @@ export class FlowspaceService extends TypertRemoteService {
     request: RestoreSnapshotRequest,
   ): Promise<FlowspaceDocument> {
     return this.documents.restoreSnapshot(request);
+  }
+
+  @Remote
+  setDirectorFocus(request: { nodeId: string; focus: import("./types.ts").DirectorFocus }): void {
+    this.director.setFocus(request.nodeId, request.focus);
+  }
+
+  @Remote
+  dismissPresentation(): void {
+    this.director.dismissPresentation();
+  }
+
+  @Remote
+  revertDirectorBatch(batchId: string): Promise<{ batchId: string; revertedIds: string[]; skippedIds: string[] }> {
+    return this.director.revertDirectorBatch(batchId);
+  }
+
+  @Remote
+  revertDirectorTurn(turnKey: string): Promise<{ turnKey: string; revertedIds: string[]; skippedIds: string[] }> {
+    return this.director.revertDirectorTurn(turnKey);
   }
 
   @Remote

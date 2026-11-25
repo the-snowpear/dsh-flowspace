@@ -52,6 +52,7 @@ import {
   CanvasRouteSurfaces,
 } from "./canvas/CanvasChrome.tsx";
 import { CanvasDialogsHost } from "./canvas/CanvasDialogsHost.tsx";
+import { DirectorPresentBar } from "./components/DirectorPresentBar.tsx";
 import { useNodeCardRenderer } from "./canvas/CanvasNodeCard.tsx";
 import { CanvasSidebar } from "./canvas/CanvasSidebar.tsx";
 import { CanvasToolbar, CanvasTopBar } from "./canvas/CanvasTopBar.tsx";
@@ -169,7 +170,7 @@ export function CanvasApp({
     "patterns" | "mine" | "snapshots" | "teams"
   >("patterns");
   const [activityTab, setActivityTab] = useState<
-    "runs" | "outputs" | "waiting"
+    "runs" | "outputs" | "waiting" | "audit"
   >("runs");
   const [bottomOpen, setBottomOpen] = useState(false);
   const [bottomTab, setBottomTab] = useState<"events" | "outputs" | "waiting">(
@@ -488,6 +489,27 @@ export function CanvasApp({
     replayActive,
   });
 
+  useEffect(() => {
+    const director = selection.nodes
+      .map((id) => doc.nodes.find((node) => node.id === id))
+      .find((node) => node?.canvasRole === "director");
+    if (!director) return;
+    const focus = bridge.directorFocus(director.id);
+    if (!focus) return;
+    const timer = setTimeout(() => {
+      void bridge.setDirectorFocus(director.id, {
+        ...focus,
+        viewport: {
+          x: -view.x / Math.max(view.zoom, 0.01),
+          y: -view.y / Math.max(view.zoom, 0.01),
+          w: vpSize.width / Math.max(view.zoom, 0.01),
+          h: vpSize.height / Math.max(view.zoom, 0.01),
+        },
+      }).catch(() => {});
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [bridge, doc.nodes, selection.nodes, view.x, view.y, view.zoom, vpSize.height, vpSize.width]);
+
   /* Focus request from Native DSH ChatBadge */
   useEffect(() => {
     const focusId = bridge.takeFocus();
@@ -613,8 +635,10 @@ export function CanvasApp({
     setSessionModal,
     setFormModal,
     setSelection,
+    selection,
     setInspectorOpen,
     setRouteName,
+    flush,
     edit,
     editNode: actions.editNode,
     selectNode: actions.selectNode,
@@ -990,10 +1014,51 @@ export function CanvasApp({
         />
 
         <div className="fs-main">
+          {snapshot?.presentation && (
+            <DirectorPresentBar
+              presentation={snapshot.presentation}
+              snapshot={snapshot}
+              bridge={bridge}
+              onFocusNode={actions.revealNode}
+              flush={flush}
+              launchScope={actions.launchScope}
+              onContinueEditing={(nodeIds) => {
+                const actorId = snapshot?.presentation?.batchId
+                  ? snapshot.directorBatches?.find((batch) => batch.id === snapshot.presentation?.batchId)?.actorNodeId
+                  : undefined;
+                const director = docRef.current.nodes.find((node) => node.id === actorId && node.canvasRole === "director")
+                  ?? docRef.current.nodes.find((node) => node.canvasRole === "director");
+                if (director) {
+                  const previousFocus = bridge.directorFocus(director.id);
+                  void bridge.setDirectorFocus(director.id, {
+                    token: `present:${Date.now()}`,
+                    nodeIds,
+                    viewport: previousFocus?.viewport ?? {
+                      x: -view.x / Math.max(view.zoom, 0.01),
+                      y: -view.y / Math.max(view.zoom, 0.01),
+                      w: vpSize.width / Math.max(view.zoom, 0.01),
+                      h: vpSize.height / Math.max(view.zoom, 0.01),
+                    },
+                  }).then(() => {
+                    actions.revealNode(director.id);
+                    setSelection({ nodes: [director.id], groups: [], edge: null });
+                    setLastAgentId(director.id);
+                    actions.editNode(director.id, { expanded: true, tab: "conversation" });
+                    setRouteName("conversation");
+                    pendingFocusRef.current = director.id;
+                  }).catch(reportError);
+                }
+              }}
+              onSaveTemplate={actions.handleSaveTemplateDialog}
+              onToast={showToast}
+              onDismiss={() => undefined}
+            />
+          )}
           <CanvasTopBar
             rootRef={rootRef}
             doc={doc}
             snapshot={snapshot}
+            bridge={bridge}
             routeName={routeName}
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}

@@ -515,7 +515,11 @@ export class SessionIngestor {
       if (displayMutated) schedulePersist();
     }
 
-    if (event.type === "turn/start") state.turnOutput.delete(sessionId);
+    if (event.type === "turn/start") {
+      const requestId = typeof evAny.data?.requestId === "string" ? evAny.data.requestId : undefined;
+      report(scheduler.onTurnStart(sessionId, Number(evAny.data?.turn ?? 0), requestId));
+      state.turnOutput.delete(sessionId);
+    }
     if (event.type === "turn/end") {
       report(
         scheduler.finish(

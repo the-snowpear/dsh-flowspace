@@ -63,7 +63,7 @@ export function emptyDocument(): FlowspaceDocument {
     nodes: [],
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
-    settings: { nativeChatTriggers: true, reducedMotion: false },
+    settings: { nativeChatTriggers: true, reducedMotion: false, agentControl: { proposalDelaySec: 10 } },
   };
 }
 
@@ -206,6 +206,31 @@ export function newFlowNode(flowType: string, x: number, y: number, locale: Loca
     node.configVersion = descriptor.version;
     [node.width, node.height] = sizeOf(node, false);
   }
+  return node;
+}
+
+/** Create a canvas-control Agent with the safe defaults for its role. */
+export function newControlAgentNode(
+  role: "director" | "operator",
+  x: number,
+  y: number,
+  locale: Locale = "zh",
+): FlowNode {
+  const node = newNode(
+    "agent",
+    x,
+    y,
+    tFor(locale, role === "director" ? "control_director" : "control_operator"),
+    locale,
+  );
+  node.canvasRole = role;
+  node.trustTier = "collaborate";
+  node.color = role === "director" ? "violet" : "teal";
+  node.participation = role === "director" ? "manual" : "global";
+  node.nativeTrigger = role === "director" ? "disabled" : "inherit";
+  if (role === "operator") node.canvasToolsOnly = false;
+  node.tab = "conversation";
+  node.customTitle = false;
   return node;
 }
 

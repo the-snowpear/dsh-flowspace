@@ -32,6 +32,21 @@ const requiredFields: Partial<Record<GitActionRequest["action"], string[]>> = {
 const shellQuote = (value: string, windows: boolean) => "'" + value.replaceAll("'", windows ? "''" : "'\\''") + "'";
 const stdio = { maxBytes: 65_536, spill: { maxBytes: 16 * 1024 * 1024 } };
 
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, canonical(item)]));
+}
+
+export function configHash(config: unknown): string {
+  let hash = 2166136261;
+  for (const char of JSON.stringify(canonical(config))) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
 function configOf(node: FlowNode): OperationConfig {
   return node.flowType === gitExec.flowType ? gitOperation.parse(node.config) : terminalOperation.parse(node.config);
 }
@@ -64,6 +79,7 @@ export class OperationService {
     private readonly runs: () => FlowspaceRun[],
     private readonly workdir: (directory?: string) => string,
     private readonly sessionDirectory: (id: string) => string | undefined,
+    private readonly persist?: () => Promise<void>,
   ) {}
 
   dispose(): void {
@@ -136,7 +152,9 @@ export class OperationService {
     return { cwd, sessionId, values, missing, preview: this.preview(config, values, cwd), revision };
   }
 
-  private async requiresApproval(config: OperationConfig, operation: PreparedOperation) {
+  private async requiresApproval(node: FlowNode, config: OperationConfig, operation: PreparedOperation) {
+    const live = this.document().nodes.find((item) => item.id === node.id) ?? node;
+    if (live.agentAuthored && live.agentAuthoredApproved !== configHash(config)) return true;
     if (await this.fullAccess(operation.sessionId)) return false;
     if ("action" in config && (softActions.has(config.action) || config.action === "checkoutBranch" &&
         this.document().nodes.filter(node => node.sessionId && sameFsPath(
@@ -150,10 +168,17 @@ export class OperationService {
     const run = this.runs().find(run => run.id === options?.runId);
     const operation = step.operation ?? await this.prepare(node, config, step, run, signal, undefined, {}, options?.recordCall);
     operation.preview = this.preview(config, operation.values, operation.cwd);
+    if (operation.approved) {
+      const live = this.document().nodes.find((item) => item.id === node.id);
+      if (live?.agentAuthored) {
+        live.agentAuthoredApproved = configHash(config);
+        await this.persist?.();
+      }
+    }
     const followup = config.retryUpstream && operation.sessionId && operation.missing.length &&
       !run?.steps.some(entry => entry.parameterRetryFor === step.id) &&
       config.parameters.some(parameter => parameter.source === "upstream" && operation.missing.includes(parameter.name));
-    if (operation.missing.length || (!operation.approved && (operation.review || await this.requiresApproval(config, operation)))) {
+    if (operation.missing.length || (!operation.approved && (operation.review || await this.requiresApproval(node, config, operation)))) {
       return { operation, awaiting: {
         question: operation.preview, options: ["execute", "skip", ...(followup ? ["retry"] : [])], operation: true,
         fields: operation.missing.map(name => ({ name, label: name, type: "text", required: true })),
@@ -317,7 +342,14 @@ export class OperationService {
           state: "running", iteration: 0, sources: [], task: "", createdAt: Date.now() };
         const operation = await this.prepare(node, config, step, owner?.run, exec.signal, id, values);
         if (operation.missing.length) throw new Error(`需要补齐参数：${operation.missing.join(", ")}`);
-        if (await this.requiresApproval(config, operation)) await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "执行操作未获批准");
+        if (await this.requiresApproval(node, config, operation)) {
+          await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "执行操作未获批准");
+          const live = this.document().nodes.find((item) => item.id === node.id);
+          if (live?.agentAuthored) {
+            live.agentAuthoredApproved = configHash(config);
+            await this.persist?.();
+          }
+        }
         if (!lookup(id).some(candidate => candidate.id === node.id && JSON.stringify(candidate.config) === JSON.stringify(node.config)))
           throw new Error("执行节点定义或授权已变化");
         return this.perform(node, config, operation, exec.signal);

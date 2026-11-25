@@ -8,7 +8,9 @@ import type {
 } from "../types.ts";
 import { isContainer } from "./containers.ts";
 import { uid } from "./document.ts";
-import { activeEdges } from "./graph.ts";
+import { activeEdges, isWithinHardBoundary } from "./graph.ts";
+
+export { isWithinHardBoundary };
 import { isExecutable } from "./nodes/registry.ts";
 import { isActiveStep as activeStep, type RuntimeAdapter } from "./schedulerTypes.ts";
 
@@ -61,6 +63,31 @@ export function pushToken(
   origin: Pick<FlowToken, "streamFrom" | "fanoutBatchId"> = step,
 ): void {
   const now = Date.now();
+  if (!isWithinHardBoundary(run, target.id)) {
+    addNoteOnce(run, `已截断越过操作员硬边界的投递：${target.title}`);
+    const ignored: FlowToken = {
+      id: uid(),
+      edgeId: edge.id,
+      stepId: step.id,
+      source: source ?? {
+        id: uid(),
+        kind: "text",
+        sourceNodeId: edge.source,
+        text: "",
+        title: "",
+        capturedAt: now,
+      },
+      ...(source ? {} : { skip: true }),
+      createdAt: now,
+      ready: false,
+      consumed: true,
+      consumedAt: now,
+      boundary: false,
+      dismissed: true,
+    };
+    run.tokens.push(ignored);
+    return;
+  }
   const boundary = !!source && !!run.scope && !run.scope.includes(target.id);
   const needsRelease =
     !!source &&
@@ -220,6 +247,7 @@ export function hasDurableWait(run: FlowspaceRun): boolean {
         ),
     ) ||
     run.steps.some((step) => step.state === "awaiting") ||
+    run.steps.some((step) => Boolean(step.watching?.pendingWakeup)) ||
     run.tokens.some(
       (token) =>
         !token.consumed && !token.dismissed && token.delayUntil !== undefined,

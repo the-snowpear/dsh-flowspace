@@ -16,6 +16,7 @@ import { emptyDocument } from "../../core/document.ts";
 import { staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { receiveGeneration, reconcileLaneChanges } from "../generationHistory.ts";
+import { receiveDirectorBatches } from "../directorHistory.ts";
 import { inferGroupPorts, nodeBox, reflowCanvasItem } from "../geometry.ts";
 import { useCanvasPreviews } from "../nodes/DataPreview.tsx";
 import {
@@ -126,6 +127,19 @@ export function useCanvasDocument({
     [],
   );
 
+  const acceptDirectorBatches = useCallback(
+    (local: FlowspaceDocument, host: FlowspaceDocument, preserveLocal = dirty.current) => {
+      if (!initialized.current) return local;
+      const received = receiveDirectorBatches(local, host, snapshot?.directorBatches ?? [], { preserveLocal, base: lastHostDoc.current });
+      if (received.history.length) {
+        setHistory((h) => [...h, ...received.history].slice(-40));
+        setFuture([]);
+      }
+      return received.document;
+    },
+    [snapshot?.directorBatches],
+  );
+
   const flush = useCallback(async () => {
     clearTimeout(saveTimer.current);
     if (!dirty.current) {
@@ -144,7 +158,7 @@ export function useCanvasDocument({
       const submitted = docRef.current;
       try {
         const accepted = await bridge.save(submitted);
-        const current = acceptGeneration(docRef.current, accepted);
+        const current = acceptDirectorBatches(acceptGeneration(docRef.current, accepted), accepted);
         if (
           (accepted.generationRevision ?? 0) >=
           (current.generationRevision ?? 0)
@@ -168,7 +182,7 @@ export function useCanvasDocument({
     });
     savingPromise.current = task.catch(reportError);
     await task;
-  }, [bridge, reportError, acceptGeneration]);
+  }, [bridge, reportError, acceptGeneration, acceptDirectorBatches]);
 
   const dataPreviews = useCanvasPreviews(baseDoc, snapshot, bridge, flush);
   const previewHeights = dataPreviews.heights;
@@ -305,13 +319,15 @@ export function useCanvasDocument({
     const incoming =
       lastHostDoc.current !== snapshot.document &&
       (snapshot.document.generationRevision ?? 0) >=
-        (docRef.current.generationRevision ?? 0);
+        (docRef.current.generationRevision ?? 0) &&
+      (snapshot.document.directorRevision ?? 0) >=
+        (docRef.current.directorRevision ?? 0);
     const rebased = rebaseContainerChanges(
       docRef.current,
       snapshot.containerChanges ?? [],
     );
     const generated = incoming
-      ? acceptGeneration(rebased, snapshot.document)
+      ? acceptDirectorBatches(acceptGeneration(rebased, snapshot.document), snapshot.document, dirty.current)
       : rebased;
     if (incoming && !dirty.current && !applyingConfig.current) {
       docRef.current = snapshot.document;
@@ -406,7 +422,7 @@ export function useCanvasDocument({
       },
       { remember: false },
     );
-  }, [snapshot, edit, acceptGeneration]);
+  }, [snapshot, edit, acceptGeneration, acceptDirectorBatches]);
 
   const prefs = useMemo<ResolvedCanvasPrefs>(
     () => ({

@@ -1,0 +1,202 @@
+[
+  {
+    "id": "linear-01",
+    "category": "linear",
+    "title": "竞品资料到发布简报",
+    "requirement": "先读取竞品资料文件与会议笔记，提炼共同主题，再由写作 Agent 形成一页中文发布简报，最后把简报展示给我。保留文件和笔记作为只读参考，步骤按顺序执行。",
+    "output": "template"
+  },
+  {
+    "id": "linear-02",
+    "category": "linear",
+    "title": "客服记录到知识库条目",
+    "requirement": "读取本周客服记录，清洗重复问题，归纳成 FAQ 草稿，经过一名编辑 Agent 统一语气后输出知识库条目，并在展示节点呈现最终 Markdown。",
+    "output": "template"
+  },
+  {
+    "id": "linear-03",
+    "category": "linear",
+    "title": "实验数据到周报",
+    "requirement": "引用实验数据 CSV 和实验日志，先提取关键指标，再撰写带风险说明的中文周报，最后把周报和指标摘要放到结果展示节点，不能跳过数据引用。",
+    "output": "template"
+  },
+  {
+    "id": "linear-04",
+    "category": "linear",
+    "title": "会议录音到行动清单",
+    "requirement": "参考会议转写文件和会前笔记，提取决定事项、负责人和截止日期，生成可执行的行动清单，最后展示一份适合复制到项目群的摘要。",
+    "output": "template"
+  },
+  {
+    "id": "branch-01",
+    "category": "branch",
+    "title": "文章质量分流",
+    "requirement": "先让 Agent 写一篇技术文章，再用 AI 判断内容是否达到发布标准。通过就进入发布准备，未通过就进入修改建议分支，两个分支都要有明确的后续节点。",
+    "output": "template"
+  },
+  {
+    "id": "branch-02",
+    "category": "branch",
+    "title": "采购报价审批路由",
+    "requirement": "读取供应商报价并计算预算偏差，若偏差不超过 10% 进入自动下单准备，超过 10% 进入人工复核，人工选择接受或退回后分别连接到对应结果节点。",
+    "output": "template"
+  },
+  {
+    "id": "branch-03",
+    "category": "branch",
+    "title": "舆情风险三路分级",
+    "requirement": "收集一组中文舆情摘要，按低风险、中风险、高风险三路分流。低风险形成日报，中风险交给分析 Agent，高风险必须进入人工选择并给出升级或观察两个出口。",
+    "output": "template"
+  },
+  {
+    "id": "branch-04",
+    "category": "branch",
+    "title": "代码审查结果分支",
+    "requirement": "读取代码审查结果，判断是否存在阻断级问题。没有阻断问题就生成合并说明，有阻断问题就生成修复任务，并额外保留一个人工选择出口决定是否立即重新审查。",
+    "output": "template"
+  },
+  {
+    "id": "fanout_board-01",
+    "category": "fanout_board",
+    "title": "客户名单并行画像看板",
+    "requirement": "把客户名单拆成单个客户并行生成画像与跟进建议，合并后按优先级整理，写入销售看板的待跟进列，并保留每条客户资料的引用。",
+    "output": "template"
+  },
+  {
+    "id": "fanout_board-02",
+    "category": "fanout_board",
+    "title": "论文批量摘要分拣",
+    "requirement": "将论文清单拆分并行摘要，合并摘要后按主题分拣，分别写入研究看板的待读、重点和已归档列，最终展示主题统计。",
+    "output": "template"
+  },
+  {
+    "id": "fanout_board-03",
+    "category": "fanout_board",
+    "title": "Bug 列表并行诊断",
+    "requirement": "把 Bug 列表按条目扇出，让多个 Agent 并行给出复现步骤和可能原因，合并后去重并按严重程度排序，写入工程看板的待诊断卡片。",
+    "output": "template"
+  },
+  {
+    "id": "fanout_board-04",
+    "category": "fanout_board",
+    "title": "内容素材批量改写",
+    "requirement": "拆分一批内容素材，按条目并行改写标题和摘要，合并后筛选重复项，按渠道分拣到内容看板，并在展示节点输出可发布清单。",
+    "output": "template"
+  },
+  {
+    "id": "loop_trigger-01",
+    "category": "loop_trigger",
+    "title": "每日数据质量反馈循环",
+    "requirement": "用每日定时触发器启动数据质量检查，若发现问题就生成修复建议并重新检查，循环最多 3 轮，达到上限后输出仍未解决的问题清单。",
+    "output": "template"
+  },
+  {
+    "id": "loop_trigger-02",
+    "category": "loop_trigger",
+    "title": "发布前文案打磨循环",
+    "requirement": "由启动台触发发布前文案审核，审核不通过就让写作 Agent 按意见改写并再次审核，最多改写 2 次，成功或到达上限都要有终点输出。",
+    "output": "template"
+  },
+  {
+    "id": "loop_trigger-03",
+    "category": "loop_trigger",
+    "title": "终端失败重试回路",
+    "requirement": "当终端任务失败时由触发器通知诊断 Agent，诊断后生成一次修复参数并重跑任务，最多重试 2 次，仍失败则转人工复盘。事件边必须有冷却时间和次数上限。",
+    "output": "template"
+  },
+  {
+    "id": "loop_trigger-04",
+    "category": "loop_trigger",
+    "title": "人工验收反馈循环",
+    "requirement": "触发器启动验收流程，人工选择通过或退回。退回时把反馈交给修订 Agent 后回到人工验收，最多 3 轮，超过次数进入暂停说明节点。",
+    "output": "template"
+  },
+  {
+    "id": "augment-01",
+    "category": "augment",
+    "title": "给现有调研流程增加引用审计",
+    "requirement": "在现有的资料收集与结论汇总之间增补一个引用审计 Agent，审计完成后接回原有结论汇总节点，并旁挂一份审计结果展示。不要移动或删除已有节点。",
+    "output": "ops",
+    "target": "add_node + add_edge，使用 clientId 引用新节点，并连接 base-source 与 base-summary。",
+    "baseDoc": {
+      "version": 1,
+      "id": "main",
+      "title": "现有调研流程",
+      "nodes": [
+        { "id": "base-source", "kind": "agent", "title": "资料收集", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "收集资料", "draft": "收集资料", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "结论汇总", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "汇总结论", "draft": "汇总结论", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+      ],
+      "edges": [
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+      ],
+      "viewport": { "x": 0, "y": 0, "zoom": 1 },
+      "settings": { "nativeChatTriggers": true, "reducedMotion": false }
+    }
+  },
+  {
+    "id": "augment-02",
+    "category": "augment",
+    "title": "给现有客服流程增加人工复核",
+    "requirement": "在现有客服归纳节点之后、知识库发布节点之前增补一个人工复核节点，并把复核结果接回发布节点。另加一个旁挂便签说明复核标准，不改动已有节点。",
+    "output": "ops",
+    "target": "add_node + add_edge，新增 human-form 或 human-review flow 节点和 note 节点。",
+    "baseDoc": {
+      "version": 1,
+      "id": "main",
+      "title": "现有客服流程",
+      "nodes": [
+        { "id": "base-source", "kind": "agent", "title": "客服归纳", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "归纳客服问题", "draft": "归纳客服问题", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "知识库发布", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "发布知识库", "draft": "发布知识库", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+      ],
+      "edges": [
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+      ],
+      "viewport": { "x": 0, "y": 0, "zoom": 1 },
+      "settings": { "nativeChatTriggers": true, "reducedMotion": false }
+    }
+  },
+  {
+    "id": "augment-03",
+    "category": "augment",
+    "title": "给现有实验流程增加指标看板",
+    "requirement": "在现有实验分析节点旁挂一个指标看板，新增分析结果到看板待复核列的引用边，同时不改变原有分析到周报的主链。",
+    "output": "ops",
+    "target": "add_node 一个 board、add_edge 一条 reference 或 continuation 引用边，保留 base-source 到 base-summary 原边。",
+    "baseDoc": {
+      "version": 1,
+      "id": "main",
+      "title": "现有实验流程",
+      "nodes": [
+        { "id": "base-source", "kind": "agent", "title": "实验分析", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "分析实验数据", "draft": "分析实验数据", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "周报生成", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "生成周报", "draft": "生成周报", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+      ],
+      "edges": [
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+      ],
+      "viewport": { "x": 0, "y": 0, "zoom": 1 },
+      "settings": { "nativeChatTriggers": true, "reducedMotion": false }
+    }
+  },
+  {
+    "id": "augment-04",
+    "category": "augment",
+    "title": "给现有发布流程增加失败通知",
+    "requirement": "在现有发布节点后增补一个通知节点，发布成功和失败都能收到摘要，并保留原有流程结构。新增节点与边使用 clientId 或已有节点 ID，最多增加 4 个操作。",
+    "output": "ops",
+    "target": "add_node 一个 flowspace/notice，add_edge 从 base-summary 连到通知节点，必要时再增加一条 error 事件边。",
+    "baseDoc": {
+      "version": 1,
+      "id": "main",
+      "title": "现有发布流程",
+      "nodes": [
+        { "id": "base-source", "kind": "agent", "title": "内容准备", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "准备内容", "draft": "准备内容", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "发布执行", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "执行发布", "draft": "执行发布", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+      ],
+      "edges": [
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+      ],
+      "viewport": { "x": 0, "y": 0, "zoom": 1 },
+      "settings": { "nativeChatTriggers": true, "reducedMotion": false }
+    }
+  }
+]

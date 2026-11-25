@@ -95,8 +95,10 @@ export interface UseCanvasMenusOptions {
   setSessionModal: Dispatch<SetStateAction<SessionBrief[] | null>>;
   setFormModal: Dispatch<SetStateAction<PromptDialogSpec | null>>;
   setSelection: Dispatch<SetStateAction<SelectionState>>;
+  selection: SelectionState;
   setInspectorOpen: Dispatch<SetStateAction<boolean>>;
   setRouteName: Dispatch<SetStateAction<RouteId>>;
+  flush: () => Promise<void>;
   edit: EditDocFn;
   editNode: EditNodeFn;
   selectNode: (id: string, additive?: boolean) => void;
@@ -190,8 +192,10 @@ export function useCanvasMenus({
   setSessionModal,
   setFormModal,
   setSelection,
+  selection,
   setInspectorOpen,
   setRouteName,
+  flush,
   edit,
   editNode,
   selectNode,
@@ -286,6 +290,53 @@ export function useCanvasMenus({
     [openBoardMenu, connectNodes, createBoardCompanion, showToast, docRef],
   );
 
+  const focusDirector = useCallback(
+    (nodeIds: string[], worldPoint?: { x: number; y: number }) => {
+      const candidates = docRef.current.nodes.filter(
+        (node) => node.kind === "agent" && node.canvasRole === "director",
+      );
+      const recent = candidates.toSorted((a, b) => {
+        const at = snapshot?.nativeMessages?.filter((message) => message.toSessionId === a.sessionId || message.fromSessionId === a.sessionId).at(-1)?.time ?? 0;
+        const bt = snapshot?.nativeMessages?.filter((message) => message.toSessionId === b.sessionId || message.fromSessionId === b.sessionId).at(-1)?.time ?? 0;
+        return bt - at;
+      })[0];
+      const target = recent ?? createCanvasNode("agent", worldPoint, undefined, false, {
+        patch: {
+          title: t("control_director"),
+          customTitle: false,
+          canvasRole: "director",
+          trustTier: "collaborate",
+          color: "violet",
+          participation: "manual",
+          nativeTrigger: "disabled",
+          tab: "conversation",
+        },
+      });
+      const viewport = viewportRef.current;
+      const focus = {
+        token: crypto.randomUUID(),
+        nodeIds: [...new Set(nodeIds)].slice(0, 40),
+        viewport: {
+          x: -docRef.current.viewport.x / docRef.current.viewport.zoom,
+          y: -docRef.current.viewport.y / docRef.current.viewport.zoom,
+          w: (viewport?.clientWidth ?? 960) / docRef.current.viewport.zoom,
+          h: (viewport?.clientHeight ?? 640) / docRef.current.viewport.zoom,
+        },
+      };
+      const open = async (bound: FlowNode) => {
+        await bridge.setDirectorFocus(target.id, focus);
+        editNode(bound.id, { sessionId: bound.sessionId, expanded: true, tab: "conversation" });
+        selectNode(target.id);
+        setInspectorOpen(false);
+        setRouteName("conversation");
+        pendingFocusRef.current = target.id;
+      };
+      if (target.sessionId) void open(target).catch(reportError);
+      else void flush().then(() => bridge.bind({ nodeId: target.id })).then(open).catch(reportError);
+    },
+    [bridge, createCanvasNode, docRef, editNode, flush, pendingFocusRef, reportError, selectNode, setInspectorOpen, setRouteName, snapshot, viewportRef],
+  );
+
   const openAddMenu = useCallback(
     (anchor: AnchorTarget, worldPt?: { x: number; y: number }) => {
       openAnchoredMenu(anchor, [
@@ -299,6 +350,11 @@ export function useCanvasMenus({
           label: t("newAgent"),
           icon: "agent",
           fn: () => createCanvasNode("agent", worldPt),
+        },
+        {
+          label: t("ctrl_new_director"),
+          icon: "lead",
+          fn: () => focusDirector([], worldPt),
         },
         {
           label: t("newTeam"),
@@ -356,6 +412,7 @@ export function useCanvasMenus({
       openAnchoredMenu,
       createCanvasNode,
       bridge,
+      focusDirector,
       reportError,
       handleInstantiateTemplate,
       insertFanout,
@@ -509,6 +566,15 @@ export function useCanvasMenus({
       if (created.kind === "agent" || created.kind === "note") {
         pendingFocusRef.current = created.id;
       }
+      if (created.canvasRole === "director") {
+        void flush().then(() => bridge.bind({ nodeId: created.id }))
+          .then((bound) => {
+            editNode(bound.id, { sessionId: bound.sessionId, expanded: true, tab: "conversation" });
+            selectNode(created.id);
+            setRouteName("conversation");
+          })
+          .catch(reportError);
+      }
     },
     [
       quickCreate,
@@ -527,11 +593,19 @@ export function useCanvasMenus({
       setSessionModal,
       setTeamPicker,
       pendingFocusRef,
+      setRouteName,
+      setSelection,
+      flush,
+      editNode,
+      selectNode,
     ],
   );
 
   const openNodeContextMenu = useCallback(
     (node: FlowNode, anchor: AnchorTarget) => {
+      const handoffIds = selection.nodes.includes(node.id) || selection.groups.includes(node.id)
+        ? [...new Set([...selection.nodes, ...selection.groups])]
+        : [node.id];
       selectNode(node.id);
       const items: MenuItem[] = [
         {
@@ -543,6 +617,11 @@ export function useCanvasMenus({
               initialValue: node.title,
               onSubmit: (title) => editNode(node.id, { title }),
             }),
+        },
+        {
+          label: t("ctrl_handoff_director"),
+          icon: "lead",
+          fn: () => focusDirector(handoffIds),
         },
       ];
       if (
@@ -758,11 +837,16 @@ export function useCanvasMenus({
       setSelection,
       docRef,
       clipboardRef,
+      focusDirector,
+      selection,
     ],
   );
 
   const openGroupContextMenu = useCallback(
     (group: FlowNode, anchor: AnchorTarget) => {
+      const handoffIds = selection.nodes.includes(group.id) || selection.groups.includes(group.id)
+        ? [...new Set([...selection.nodes, ...selection.groups])]
+        : [group.id];
       setSelection({ nodes: [], groups: [group.id], edge: null });
       const items: MenuItem[] = [
         {
@@ -775,6 +859,11 @@ export function useCanvasMenus({
               onSubmit: (title) =>
                 editNode(group.id, { title, titleKey: undefined }),
             }),
+        },
+        {
+          label: t("ctrl_handoff_director"),
+          icon: "lead",
+          fn: () => focusDirector(handoffIds),
         },
         {
           label: t("runGroup"),
@@ -893,6 +982,8 @@ export function useCanvasMenus({
       setFormModal,
       setInspectorOpen,
       docRef,
+      focusDirector,
+      selection,
     ],
   );
 
@@ -906,6 +997,7 @@ export function useCanvasMenus({
     if (!targetId) {
       const cmds: [string, string, () => void][] = [
         ["newAgent", "agent", () => createCanvasNode("agent")],
+        ["ctrl_ask_director", "lead", () => focusDirector([...selection.nodes, ...selection.groups])],
         ["newTeam", "team", () => setTeamPicker({})],
         [
           "existingSession",
@@ -1050,6 +1142,8 @@ export function useCanvasMenus({
     setSessionModal,
     setRouteName,
     docRef,
+    focusDirector,
+    selection,
   ]);
 
   return {

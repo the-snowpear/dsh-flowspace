@@ -196,8 +196,8 @@ export interface CanvasRouteSurfacesProps {
   setLibraryTab: Dispatch<
     SetStateAction<"patterns" | "mine" | "snapshots" | "teams">
   >;
-  activityTab: "runs" | "outputs" | "waiting";
-  setActivityTab: Dispatch<SetStateAction<"runs" | "outputs" | "waiting">>;
+  activityTab: "runs" | "outputs" | "waiting" | "audit";
+  setActivityTab: Dispatch<SetStateAction<"runs" | "outputs" | "waiting" | "audit">>;
   conversationFocusAgent: FlowNode | undefined;
   selectionNodeSet: Set<string>;
   quoteState: { nodeId: string; text: string } | null;

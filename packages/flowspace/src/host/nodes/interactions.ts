@@ -5,7 +5,7 @@ import { checkAnswers, humanConfig, noticeConfig, triggerConfig, triggerNode } f
 import { contentList } from "../../core/content.ts";
 import { snapshotWithContent } from "../../core/nodes/input.ts";
 import type { NodeExecutor } from "../../core/nodes/types.ts";
-import type { ContextSnapshot, FlowNode, FlowNotice, FlowspaceDocument, FlowspaceRun, HumanField, JsonObject, TriggerStatus } from "../../types.ts";
+import type { ContextSnapshot, FlowNode, FlowNotice, FlowspaceDocument, FlowspaceRun, HumanField, InvocationContext, JsonObject, TriggerStatus } from "../../types.ts";
 import type { Scheduler } from "../../core/scheduler.ts";
 import type { HostGitService } from "../git.ts";
 import { streamLlmText } from "../llm.ts";
@@ -111,7 +111,7 @@ export class TriggerService {
     return this.serial.run(action);
   }
 
-  launch(id: string, values: JsonObject) {
+  launch(id: string, values: JsonObject, invocation?: InvocationContext) {
     return this.queue(async () => {
       const node = this.document().nodes.find(node => node.id === id && node.flowType === triggerNode.flowType);
       if (!node) throw new Error("启动台已移除");
@@ -121,7 +121,7 @@ export class TriggerService {
       const source = snapshotWithContent(node, config.fields.length ? { dataType: "record", value: answer } :
         { dataType: "text", value: node.title });
       const status = this.table.get(id) ?? { id, hits: 0, missed: 0 };
-      const run = await this.scheduler.startTriggered(id, source);
+      const run = await this.scheduler.startTriggered(id, source, invocation);
       await this.save({ ...status, lastAt: Date.now(), hits: status.hits + 1 });
       return run;
     });

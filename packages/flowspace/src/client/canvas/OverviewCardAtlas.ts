@@ -19,6 +19,7 @@ export interface OverviewVisual {
   kind: string;
   status: string;
   participation?: string;
+  accent?: string;
   width: number;
   height: number;
   ports: OverviewPort[];
@@ -107,7 +108,7 @@ export function overviewStatusColor(status: string, palette: OverviewPalette) {
 
 export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, palette: OverviewPalette, scale: number) {
   const { width, height } = visual;
-  const ink = palette.kinds[visual.kind] || palette.accent;
+  const ink = (visual.accent && (palette.kinds[visual.accent] || visual.accent)) || palette.kinds[visual.kind] || palette.accent;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(0.5, 0.5, width - 1, height - 1, 16);

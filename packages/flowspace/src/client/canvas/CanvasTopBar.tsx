@@ -7,6 +7,7 @@ import type {
   WorkspaceBrief,
 } from "../../types.ts";
 import { t } from "../i18n.ts";
+import type { CanvasBridge } from "../bridge.ts";
 import { Icon } from "../icons.tsx";
 import { BudgetMeter } from "../nodes/PlayViews.tsx";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
@@ -24,6 +25,7 @@ export interface CanvasTopBarProps {
   rootRef: RefObject<HTMLDivElement>;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
+  bridge: CanvasBridge;
   routeName: RouteId;
   workspaces: WorkspaceBrief[];
   activeWorkspaceId: string;
@@ -50,6 +52,7 @@ export function CanvasTopBar({
   rootRef,
   doc,
   snapshot,
+  bridge,
   routeName,
   workspaces,
   activeWorkspaceId,
@@ -167,16 +170,21 @@ export function CanvasTopBar({
             onClick={(ev) =>
               openAnchoredMenu(
                 ev.currentTarget,
-                waitingAgentNodes.map((n) => ({
-                  label: n.title,
-                  description: t(
-                    nodeStatusOf(snapshot, n.id) === "input"
-                      ? "approvalNeeded"
-                      : "waitingConfirmation",
-                  ),
-                  icon: "pause",
-                  fn: () => revealNode(n.id),
-                })),
+                waitingAgentNodes.map((n) => {
+                  const pendingWatch = snapshot?.runs
+                    .flatMap((run) => run.steps
+                      .filter((step) => step.nodeId === n.id && step.state === "awaiting" && step.watching?.resumeRequired)
+                      .map((step) => ({ run, step })))
+                    .at(-1);
+                  return {
+                    label: n.title,
+                    description: pendingWatch ? "继续唤醒监听" : t(nodeStatusOf(snapshot, n.id) === "input" ? "approvalNeeded" : "waitingConfirmation"),
+                    icon: "pause" as const,
+                    fn: () => pendingWatch
+                      ? void bridge.resumeWatchedStep(pendingWatch.run.id, pendingWatch.step.id).catch((error) => console.error("FlowSpace watch resume:", error))
+                      : revealNode(n.id),
+                  };
+                }),
               )
             }
           >

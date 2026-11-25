@@ -168,9 +168,9 @@ function parseMarkdownFences(text) {
 
 // packages/flowspace/src/core/content.ts
 var DEFAULT_LIST_LIMIT = 1e3;
-function selectedFileContent(node2, limit = DEFAULT_LIST_LIMIT) {
+function selectedFileContent(node2, limit2 = DEFAULT_LIST_LIMIT) {
   const paths2 = extractFileNodePaths(node2, true);
-  return contentList(paths2, limit, paths2);
+  return contentList(paths2, limit2, paths2);
 }
 function itemHash(value) {
   return hashContentText(canonicalJson(value));
@@ -182,10 +182,10 @@ function hashContentText(text) {
   }
   return hash.toString(36);
 }
-function contentList(values, limit = DEFAULT_LIST_LIMIT, keys = [], previousKeys = []) {
+function contentList(values, limit2 = DEFAULT_LIST_LIMIT, keys = [], previousKeys = []) {
   const occurrences = /* @__PURE__ */ new Map();
   const nativeKeys = /* @__PURE__ */ new Set([...keys, ...previousKeys]);
-  const items = values.slice(0, limit).map((value, index) => {
+  const items = values.slice(0, limit2).map((value, index) => {
     let key = keys[index];
     if (key === void 0) {
       const hash = itemHash(value);
@@ -383,8 +383,8 @@ function referenceColumns(columns, selectedIds, scope = "selected-or-all") {
     })
   }));
 }
-function formatBoardMarkdown(columns, selectedIds, scope = "selected-or-all", limit = Infinity) {
-  let remaining = limit;
+function formatBoardMarkdown(columns, selectedIds, scope = "selected-or-all", limit2 = Infinity) {
+  let remaining = limit2;
   return referenceColumns(columns, selectedIds, scope).flatMap((column) => {
     const cards = column.cards.slice(0, remaining);
     remaining -= cards.length;
@@ -402,7 +402,7 @@ function cardRecord(card, column) {
     ...comments ? { comments: comments.map((comment) => ({ ...comment })) } : {}
   };
 }
-function boardContent(node2, sourceItemKey, limit = DEFAULT_LIST_LIMIT) {
+function boardContent(node2, sourceItemKey, limit2 = DEFAULT_LIST_LIMIT) {
   if (!node2.columns) return void 0;
   const columns = normalizeBoardColumns(node2.columns);
   if (sourceItemKey !== void 0) {
@@ -414,23 +414,23 @@ function boardContent(node2, sourceItemKey, limit = DEFAULT_LIST_LIMIT) {
   let total = 0;
   for (const column of selected) {
     total += column.cards.length;
-    for (const card of column.cards.slice(0, limit - values.length)) {
+    for (const card of column.cards.slice(0, limit2 - values.length)) {
       values.push(cardRecord(card, column));
       keys.push(card.id);
     }
   }
-  const result = contentList(values, limit, keys);
+  const result = contentList(values, limit2, keys);
   if (total > values.length) result.originalCount = total;
   return result;
 }
-function resolveBoardReference(node2, sourceItemKey, limit) {
+function resolveBoardReference(node2, sourceItemKey, limit2) {
   if (sourceItemKey !== void 0) {
     const found = findBoardCard(normalizeBoardColumns(node2.columns), sourceItemKey);
     return found ? { title: found.card.text, text: formatBoardCardMarkdown(found.card, found.column) } : { title: node2.title, text: "\u5F15\u7528\u7684\u5F85\u529E\u5361\u7247\u5DF2\u79FB\u9664 / The referenced task was removed.", missing: true };
   }
   return {
     title: node2.title,
-    text: node2.columns ? formatBoardMarkdown(normalizeBoardColumns(node2.columns), node2.selectedItems, node2.boardSettings?.refScope, limit) : node2.text
+    text: node2.columns ? formatBoardMarkdown(normalizeBoardColumns(node2.columns), node2.selectedItems, node2.boardSettings?.refScope, limit2) : node2.text
   };
 }
 function pruneBoardReferences(node2, edges) {
@@ -446,6 +446,59 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  control_director: ["\u5BFC\u6F14 Agent", "Director Agent"],
+  control_operator: ["\u6267\u884C Agent", "Operator Agent"],
+  ctrl_observe: ["\u53EA\u770B", "Observe"],
+  ctrl_collaborate: ["\u534F\u4F5C", "Collaborate"],
+  ctrl_autonomous: ["\u653E\u624B", "Autonomous"],
+  ctrl_focus: ["\u5F53\u524D\u4E0A\u4E0B\u6587", "Current context"],
+  ctrl_present_close: ["\u5173\u95ED\u5BFC\u89C8", "Close presentation"],
+  ctrl_try_run: ["\u8BD5\u8DD1", "Try run"],
+  ctrl_continue_edit: ["\u7EE7\u7EED\u4FEE\u6539", "Continue editing"],
+  ctrl_revert_turn: ["\u64A4\u56DE\u672C\u8F6E", "Revert this turn"],
+  ctrl_save_template: ["\u5B58\u4E3A\u6A21\u677F", "Save as template"],
+  ctrl_present_previous: ["\u4E0A\u4E00\u6B65", "Previous"],
+  ctrl_present_next: ["\u4E0B\u4E00\u6B65", "Next"],
+  ctrl_present_skip: ["\u8DF3\u8FC7", "Skip"],
+  ctrl_follow_camera: ["\u81EA\u52A8\u8DDF\u968F\u955C\u5934", "Follow camera"],
+  ctrl_new_director: ["\u65B0\u5EFA\u5BFC\u6F14 Agent", "New Director Agent"],
+  ctrl_new_operator: ["\u65B0\u5EFA\u64CD\u4F5C\u5458 Agent", "New Operator Agent"],
+  ctrl_ask_director: ["\u95EE\u5BFC\u6F14", "Ask director"],
+  ctrl_handoff_director: ["\u4EA4\u7ED9\u5BFC\u6F14", "Hand to director"],
+  ctrl_health: ["\u753B\u5E03\u4F53\u68C0", "Canvas health"],
+  ctrl_prompt_health: ["\u4F53\u68C0\u8FD9\u5F20\u753B\u5E03", "Check this canvas"],
+  ctrl_prompt_tour: ["\u5E26\u6211\u901B\u4E00\u904D", "Give me a tour"],
+  ctrl_prompt_explain: ["\u89E3\u91CA\u9009\u4E2D\u7684\u8282\u70B9", "Explain the selected nodes"],
+  ctrl_prompt_blocker: ["\u8FD9\u6761\u6D41\u7A0B\u54EA\u91CC\u4F1A\u5361\u4F4F", "Where could this flow get stuck?"],
+  ctrl_prompt_build: ["\u5E2E\u6211\u642D\u4E00\u4E2A\u7ADE\u54C1\u8C03\u7814\u2192\u64B0\u5199\u2192\u4EBA\u5DE5\u5BA1\u6838\u2192\u53D1\u770B\u677F\u7684\u5DE5\u4F5C\u6D41", "Build a competitor research \u2192 writing \u2192 human review \u2192 board workflow"],
+  ctrl_advanced: ["\u9AD8\u7EA7\u8BBE\u7F6E", "Advanced"],
+  ctrl_scope: ["\u4F5C\u7528\u57DF", "Scope"],
+  ctrl_scope_targets: ["\u4F5C\u7528\u57DF\u76EE\u6807", "Scope targets"],
+  ctrl_human_handling: ["\u4EBA\u5DE5\u5904\u7406", "Human handling"],
+  ctrl_release_handling: ["\u6D41\u7A0B\u653E\u884C", "Release handling"],
+  ctrl_agent_policy: ["\u4EBA\u5DE5\u8282\u70B9\u4EE3\u7B54\u7B56\u7565", "Human node delegation policy"],
+  ctrl_policy_mode: ["\u7B56\u7565\u6A21\u5F0F", "Policy mode"],
+  ctrl_policy_allowed_nodes: ["\u5141\u8BB8\u7684 Agent", "Allowed agents"],
+  ctrl_release_policy: ["\u63A5\u7EED\u8FB9\u653E\u884C\u7B56\u7565", "Release edge policy"],
+  ctrl_proposal_title: ["Agent \u4EE3\u7B54\u63D0\u6848", "Agent answer proposal"],
+  ctrl_proposal_choice: ["\u62DF\u9009\uFF1A{option}", "Proposed choice: {option}"],
+  ctrl_proposal_pending: ["\u5F85\u4F60\u91C7\u7528", "Waiting for your adoption"],
+  ctrl_proposal_countdown: ["{seconds} \u79D2\u540E\u81EA\u52A8\u63D0\u4EA4", "Auto-submit in {seconds}s"],
+  ctrl_proposal_adopt: ["\u7ACB\u5373\u91C7\u7528", "Adopt now"],
+  ctrl_proposal_edit: ["\u4FEE\u6539\u540E\u63D0\u4EA4", "Edit and submit"],
+  ctrl_proposal_intercept: ["\u62E6\u622A", "Intercept"],
+  ctrl_resume_watch: ["\u7EE7\u7EED\u5524\u9192", "Resume wake-up"],
+  ctrl_audit: ["Agent \u63A7\u5236\u4E0E\u5BA1\u8BA1", "Agent control & audit"],
+  ctrl_audit_role: ["\u89D2\u8272", "Role"],
+  ctrl_audit_status: ["\u72B6\u6001", "Status"],
+  ctrl_audit_all: ["\u5168\u90E8", "All"],
+  ctrl_audit_ok: ["\u6210\u529F", "Succeeded"],
+  ctrl_audit_failed: ["\u5931\u8D25", "Failed"],
+  ctrl_history: ["\u5BFC\u6F14\u4FEE\u6539\u5386\u53F2", "Director edit history"],
+  ctrl_revert_batch: ["\u64A4\u56DE\u6B64\u6279\u6B21", "Revert batch"],
+  ctrl_reverted: ["\u5DF2\u64A4\u56DE", "Reverted"],
+  ctrl_superseded: ["\u5DF2\u88AB\u7528\u6237\u4FEE\u6539\u8986\u76D6", "Superseded by user edit"],
+  ctrl_applied: ["\u5DF2\u5E94\u7528", "Applied"],
   flow_missing_endpoint: ["\u8FDE\u7EBF\u7AEF\u70B9\u4E0D\u5B58\u5728", "An endpoint no longer exists"],
   flow_staff_only: ["\u5C97\u4F4D\u8282\u70B9\u53EA\u80FD\u901A\u8FC7\u7F16\u5236\u7EBF\u63A5\u5165\u56E2\u961F", "Use a staffing wire to connect a role to a team"],
   flow_invalid_board_card: ["\u8BF7\u9009\u62E9\u73B0\u6709\u770B\u677F\u5361\u7247\u7684\u5F15\u7528\u51FA\u53E3", "Choose a reference output on an existing board card"],
@@ -2180,7 +2233,11 @@ var schema4 = z5.object({
   options: z5.array(branchSchema).min(1).refine(uniqueIds, "\u9009\u9879 ID \u91CD\u590D"),
   timeoutSec: z5.number().int().nonnegative().optional(),
   timeoutAction: z5.enum(["wait", "skip", "default", "timeout-port"]).default("wait"),
-  defaultOption: z5.string().optional()
+  defaultOption: z5.string().optional(),
+  agentPolicy: z5.object({
+    mode: z5.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z5.array(z5.string()).optional()
+  }).optional()
 }).superRefine(({ options, timeoutSec, timeoutAction, defaultOption }, ctx) => {
   if (timeoutAction !== "wait" && timeoutSec === void 0)
     ctx.addIssue({ code: "custom", path: ["timeoutSec"], message: "\u8BF7\u9009\u62E9\u8D85\u65F6\u65F6\u957F" });
@@ -2535,8 +2592,8 @@ var assignmentNode = {
     { id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_error", fixed: "error" }
   ]
 };
-function variableContent(type, value, limit) {
-  if (type === "list") return contentList(value, limit);
+function variableContent(type, value, limit2) {
+  if (type === "list") return contentList(value, limit2);
   if (type === "record") return { dataType: "record", value };
   return { dataType: "text", value: typeof value === "string" ? value : JSON.stringify(value) };
 }
@@ -2770,6 +2827,10 @@ var humanFieldSchema = z10.object({
   choices: z10.array(z10.string()).optional(),
   required: z10.boolean().optional()
 });
+var humanAgentPolicy = z10.object({
+  mode: z10.enum(["allow", "confirm", "human-only"]),
+  allowedNodeIds: z10.array(z10.string()).optional()
+}).optional();
 var form = z10.object({
   question: z10.string().default(""),
   fields: z10.array(humanFieldSchema).default([{ name: "answer", label: "Answer", type: "text", required: true }]),
@@ -2779,7 +2840,8 @@ var form = z10.object({
   aiPrefill: z10.boolean().default(false),
   rating: z10.enum(["stars", "like"]).default("stars"),
   provider: z10.string().default(""),
-  model: z10.string().default("")
+  model: z10.string().default(""),
+  agentPolicy: humanAgentPolicy
 });
 var humanConfig = form;
 function checkAnswers(fields, input) {
@@ -2932,6 +2994,9 @@ function registerDescriptor(descriptor) {
 function descriptorOf(flowType) {
   return flowType ? descriptors.get(flowType) : void 0;
 }
+function listDescriptors() {
+  return [...descriptors.values()];
+}
 function isExecutable(node2) {
   const descriptor = node2.kind === "flow" ? descriptorOf(node2.flowType) : void 0;
   return node2.kind === "agent" || !!descriptor && !descriptor.capabilities.resourceOnly;
@@ -2950,7 +3015,7 @@ function workflowNodes(document) {
   return [
     ...document.nodes,
     ...(document.templates ?? []).flatMap((template2) => template2.nodes),
-    ...(document.snapshots ?? []).flatMap((snapshot2) => snapshot2.nodes)
+    ...(document.snapshots ?? []).flatMap((snapshot3) => snapshot3.nodes)
   ];
 }
 var uid = () => crypto.randomUUID();
@@ -2988,7 +3053,7 @@ function emptyDocument() {
     nodes: [],
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
-    settings: { nativeChatTriggers: true, reducedMotion: false }
+    settings: { nativeChatTriggers: true, reducedMotion: false, agentControl: { proposalDelaySec: 10 } }
   };
 }
 var DEFAULT_NODE_FULL_SIZE = {
@@ -3079,8 +3144,41 @@ function newNode(kind, x, y, title, locale = "zh") {
     ...columns ? { columns, selectedItems: [] } : {}
   };
 }
+function newFlowNode(flowType, x, y, locale = "zh") {
+  const node2 = newNode("flow", x, y, void 0, locale);
+  node2.flowType = flowType;
+  const descriptor = descriptorOf(flowType);
+  if (descriptor) {
+    node2.titleKey = descriptor.titleKey;
+    node2.title = tFor(locale, node2.titleKey);
+    node2.config = structuredClone(descriptor.defaultConfig);
+    node2.configVersion = descriptor.version;
+    [node2.width, node2.height] = sizeOf(node2, false);
+  }
+  return node2;
+}
+function newEdge(source, target, kind) {
+  return {
+    id: uid(),
+    source,
+    target,
+    kind,
+    ...kind === "event" ? { event: { mode: "end", kinds: ["done"], cooldownMs: 1e3, maxTimes: 10 } } : {},
+    mode: "conclusion",
+    trigger: kind === "reference" ? "off" : "auto",
+    maxRounds: 3,
+    always: false,
+    waypoints: []
+  };
+}
 function members(doc, groupId) {
   return doc.nodes.filter((n) => n.parentId === groupId).flatMap((n) => n.kind === "group" ? members(doc, n.id) : [n.id]);
+}
+function groupDescendants(doc, groupId) {
+  return doc.nodes.filter((n) => n.parentId === groupId).flatMap((n) => [
+    n.id,
+    ...n.kind === "group" ? groupDescendants(doc, n.id) : []
+  ]);
 }
 
 // packages/flowspace/src/core/nodes/data/index.ts
@@ -3101,13 +3199,13 @@ function dataText(inputs) {
     return source.text || (source.content ? textOfContent(source.content) : "");
   }).join("\n");
 }
-function concatenate(parts, limit) {
+function concatenate(parts, limit2) {
   const retained = [];
   let total = 0;
   for (const part of parts) {
     const entries = part.items ?? [];
     total += part.originalCount ?? entries.length;
-    for (const entry of entries.slice(0, limit - retained.length)) retained.push(entry);
+    for (const entry of entries.slice(0, limit2 - retained.length)) retained.push(entry);
   }
   const originalKeys = new Set(retained.map((item) => item.key));
   const seen = /* @__PURE__ */ new Set(), occurrences = /* @__PURE__ */ new Map();
@@ -3127,20 +3225,20 @@ function concatenate(parts, limit) {
   });
   return { dataType: "list", items, ...total > items.length ? { originalCount: total } : {} };
 }
-function dataItems(inputs, limit = DEFAULT_LIST_LIMIT) {
+function dataItems(inputs, limit2 = DEFAULT_LIST_LIMIT) {
   const parts = inputs.map(({ source }) => {
     const content = contentOf(source);
     if (content.dataType === "list") return content;
     if (content.spill) return { dataType: "list", items: [{ key: content.spill.locator, spill: content.spill }] };
     if (content.dataType === "file" && Array.isArray(content.value)) {
-      const result = contentList(content.value, limit, content.value.map((value) => typeof value === "string" ? value : void 0));
+      const result = contentList(content.value, limit2, content.value.map((value) => typeof value === "string" ? value : void 0));
       if (content.originalCount !== void 0) result.originalCount = content.originalCount;
       return result;
     }
     if (content.value === void 0 && content.dataType === "signal") return { dataType: "list", items: [] };
-    return contentList([sourceValue(source)], limit);
+    return contentList([sourceValue(source)], limit2);
   });
-  return concatenate(parts, limit);
+  return concatenate(parts, limit2);
 }
 function formatTemplate(template2, fields, item) {
   const names = [...fields.keys()].sort((a, b) => b.length - a.length);
@@ -3202,25 +3300,25 @@ function sorted(list, config) {
 function normalizeText(text) {
   return text.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase();
 }
-function transformData(node2, inputs, limit = DEFAULT_LIST_LIMIT, previous) {
+function transformData(node2, inputs, limit2 = DEFAULT_LIST_LIMIT, previous) {
   const config = node2.config ?? {};
   if (dataMode(node2) !== "rule") throw new Error("\u4EE3\u7801\u6216 AI \u53D8\u6362\u9700\u8981\u7531 Host \u8BD5\u8FD0\u884C");
   switch (node2.flowType) {
     case "flowspace/constant":
-      return config.mode === "list" ? contentList(constantValues(String(config.value)), limit) : { dataType: "text", value: config.value };
+      return config.mode === "list" ? contentList(constantValues(String(config.value)), limit2) : { dataType: "text", value: config.value };
     case "flowspace/template":
       return { dataType: "text", value: namedText(config, inputs) };
     case "flowspace/split":
-      return contentList(splitValues(config, dataText(inputs)), limit);
+      return contentList(splitValues(config, dataText(inputs)), limit2);
     case "flowspace/extract":
       if (config.mode === "json-path" && inputs.length === 1 && inputs[0].source.content && inputs[0].source.content.dataType !== "text") {
-        return contentList(pathValues(sourceValue(inputs[0].source), String(config.path)), limit);
+        return contentList(pathValues(sourceValue(inputs[0].source), String(config.path)), limit2);
       }
-      return contentList(extractValues(config, dataText(inputs)), limit);
+      return contentList(extractValues(config, dataText(inputs)), limit2);
     case "flowspace/parse":
-      return contentList(parseValues(config, dataText(inputs)), limit);
+      return contentList(parseValues(config, dataText(inputs)), limit2);
   }
-  const list = dataItems(inputs, limit);
+  const list = dataItems(inputs, limit2);
   const items = list.items;
   switch (node2.flowType) {
     case "flowspace/join": {
@@ -3251,7 +3349,7 @@ function transformData(node2, inputs, limit = DEFAULT_LIST_LIMIT, previous) {
       }) };
     }
     case "flowspace/accumulate":
-      return previous ? concatenate([previous, list], limit) : list;
+      return previous ? concatenate([previous, list], limit2) : list;
     default:
       throw new Error(`\u672A\u77E5\u7684\u6570\u636E\u53D8\u6362\uFF1A${node2.flowType}`);
   }
@@ -3282,11 +3380,11 @@ function budgetHit(run, step, beforeDispatch, now) {
     if (!set.limits) continue;
     const usage = budgetUsage(set.steps, set.start, now);
     for (const dimension of ["tokens", "seconds", "rounds"]) {
-      const limit = set.limits[dimension];
+      const limit2 = set.limits[dimension];
       const key = `${set.key}:${dimension}`;
       const value = usage[dimension] + (beforeDispatch && dimension === "rounds" ? 1 : 0);
-      if (limit !== void 0 && value > limit && !run.budgetAcknowledged?.includes(key))
-        return { key, nodeId: set.nodeId, dimension, value, limit, at: now };
+      if (limit2 !== void 0 && value > limit2 && !run.budgetAcknowledged?.includes(key))
+        return { key, nodeId: set.nodeId, dimension, value, limit: limit2, at: now };
     }
   }
 }
@@ -3506,6 +3604,25 @@ async function forwardInput(node2, step, contextText) {
 // packages/flowspace/src/core/graph.ts
 function activeEdges(edges) {
   return edges.filter((e) => e.kind === "continuation" && e.trigger !== "off");
+}
+function isWithinHardBoundary(run, nodeId) {
+  return !run.hardBoundaryScope || run.hardBoundaryScope.includes(nodeId);
+}
+function reachableWithEvents(roots, edges, nodes) {
+  const pausedIds = nodes ? new Set(nodes.filter((node2) => node2.participation === "paused").map((node2) => node2.id)) : /* @__PURE__ */ new Set();
+  const links = edges.filter(
+    (edge2) => (edge2.kind === "continuation" || edge2.kind === "event") && edge2.trigger !== "off"
+  );
+  const found = /* @__PURE__ */ new Set();
+  const visit = (id) => {
+    if (pausedIds.has(id) || found.has(id)) return;
+    found.add(id);
+    for (const edge2 of links) {
+      if (edge2.source === id && !pausedIds.has(edge2.target)) visit(edge2.target);
+    }
+  };
+  roots.forEach(visit);
+  return [...found];
 }
 function reachable(roots, edges, nodes) {
   const pausedIds = nodes ? new Set(
@@ -3731,6 +3848,31 @@ function edgeFires(run, edge2, step, selected) {
 }
 function pushToken(run, edge2, step, target, source, planGate, armDelay, origin = step) {
   const now = Date.now();
+  if (!isWithinHardBoundary(run, target.id)) {
+    addNoteOnce(run, `\u5DF2\u622A\u65AD\u8D8A\u8FC7\u64CD\u4F5C\u5458\u786C\u8FB9\u754C\u7684\u6295\u9012\uFF1A${target.title}`);
+    const ignored = {
+      id: uid(),
+      edgeId: edge2.id,
+      stepId: step.id,
+      source: source ?? {
+        id: uid(),
+        kind: "text",
+        sourceNodeId: edge2.source,
+        text: "",
+        title: "",
+        capturedAt: now
+      },
+      ...source ? {} : { skip: true },
+      createdAt: now,
+      ready: false,
+      consumed: true,
+      consumedAt: now,
+      boundary: false,
+      dismissed: true
+    };
+    run.tokens.push(ignored);
+    return;
+  }
   const boundary = !!source && !!run.scope && !run.scope.includes(target.id);
   const needsRelease = !!source && (planGate || boundary || edge2.trigger === "confirm" || target.participation === "manual");
   const delayUntil = source && edge2.logic?.delayMs ? now + edge2.logic.delayMs : void 0;
@@ -3830,7 +3972,7 @@ function hasDurableWait(run) {
     (batch) => !batch.mergeStepId || batch.lanes.some(
       (lane) => lane.state === "queued" || lane.state === "running"
     )
-  ) || run.steps.some((step) => step.state === "awaiting") || run.tokens.some(
+  ) || run.steps.some((step) => step.state === "awaiting") || run.steps.some((step) => Boolean(step.watching?.pendingWakeup)) || run.tokens.some(
     (token) => !token.consumed && !token.dismissed && token.delayUntil !== void 0
   );
 }
@@ -4137,23 +4279,39 @@ var EventRouter = class {
     const origin = run.graph.nodes.find((node2) => node2.id === event.nodeId);
     const target = run.graph.nodes.find((node2) => node2.id === edge2.target);
     const step = run.steps.find((s) => s.id === event.stepId);
-    if (!origin || !step || !target || target.participation === "paused") return;
+    if (!origin || !step || !target || target.participation === "paused" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
+      if (!isWithinHardBoundary(run, edge2.target)) {
+        run.tokens.push({
+          id: uid(),
+          edgeId: edge2.id,
+          stepId: event.stepId,
+          source: snapshotWithContent(origin ?? target ?? { id: edge2.source, title: "" }, { dataType: "text", value: "" }),
+          createdAt: Date.now(),
+          ready: false,
+          consumed: true,
+          consumedAt: Date.now(),
+          boundary: false,
+          dismissed: true
+        });
+      }
+      return;
+    }
     const value = JSON.parse(
       JSON.stringify({
         ...event,
         ...edge2.event?.full || edge2.event?.mode === "continuous" ? { content } : {}
       })
     );
-    const snapshot2 = {
+    const snapshot3 = {
       ...snapshotWithContent(origin, { dataType: "record", value }),
       seq: event.seq,
       sourceSessionId: event.sessionId
     };
     const frozen = await this.host.runtime.freezeContent?.(
-      snapshot2,
+      snapshot3,
       run.listLimit,
       event.sessionId
-    ) ?? snapshot2;
+    ) ?? snapshot3;
     pushToken(run, edge2, step, target, frozen, false, this.host.armDelay);
   }
   armEvent(run, batch) {
@@ -4188,6 +4346,11 @@ var EventRouter = class {
     for (const token of run.tokens) {
       const edge2 = edges.get(token.edgeId);
       if (!edge2 || token.consumed || !token.ready || token.dismissed) continue;
+      if (!isWithinHardBoundary(run, edge2.target)) {
+        token.dismissed = true;
+        consumeToken(token);
+        continue;
+      }
       if (budgetOnly && (!edge2.event?.kinds.includes("budget") || run.graph.nodes.find((node2) => node2.id === edge2.target)?.flowType !== "flowspace/notice")) {
         continue;
       }
@@ -4457,9 +4620,19 @@ var SESSION_IDENTITY_NODE_FIELDS = [
   "sessionId",
   "lastSubmittedTask"
 ];
+var DIRECTOR_IDENTITY_NODE_FIELDS = [
+  "agentAuthored",
+  "agentAuthoredApproved",
+  "authoredByDirectorNodeId",
+  "directorRevision",
+  "canvasRole",
+  "trustTier",
+  "canvasPolicy"
+];
 var PORTABLE_STRIP_NODE_FIELDS = [
   ...SESSION_IDENTITY_NODE_FIELDS,
   ...EPHEMERAL_UI_NODE_FIELDS,
+  ...DIRECTOR_IDENTITY_NODE_FIELDS,
   "workspaceId",
   "cwd",
   "branch",
@@ -4489,6 +4662,10 @@ var FANOUT_OVERRIDE_NODE_FIELDS = [
   "breakpoint",
   "budget",
   "canvasToolsOnly",
+  "agentAuthored",
+  "canvasRole",
+  "trustTier",
+  "canvasPolicy",
   "laneBindings",
   "lanePersona",
   "agentPreset",
@@ -4534,6 +4711,13 @@ function stripFields(target, fields) {
 function stripForFreshInstance(node2) {
   stripFields(node2, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node2, EPHEMERAL_UI_NODE_FIELDS);
+  stripFields(node2, DIRECTOR_IDENTITY_NODE_FIELDS);
+  if (node2.flowType === "flowspace/trigger") {
+    node2.config = { ...node2.config, enabled: false };
+  }
+  if (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") {
+    node2.config = { ...node2.config, approved: [] };
+  }
   return node2;
 }
 function copyBoundNodeFields(target, prior) {
@@ -4542,6 +4726,28 @@ function copyBoundNodeFields(target, prior) {
       target[field] = prior[field];
     }
   }
+}
+function remapCanvasPolicyScope(node2, ids) {
+  const scope = node2.canvasPolicy?.scope;
+  if (!scope?.ids) return;
+  scope.ids = scope.ids.map((id) => ids.get(id) ?? id);
+}
+function remapNodeAgentPolicy(node2, ids) {
+  const policy = node2.config?.agentPolicy;
+  const allowed = policy && typeof policy === "object" && !Array.isArray(policy) && Array.isArray(policy.allowedNodeIds) ? policy.allowedNodeIds.filter((id) => typeof id === "string") : void 0;
+  if (!allowed) return;
+  node2.config = {
+    ...node2.config,
+    agentPolicy: {
+      ...policy,
+      allowedNodeIds: allowed.map((id) => ids.get(id) ?? id)
+    }
+  };
+}
+function remapAgentReleasePolicy(edge2, ids) {
+  const allowed = edge2.agentReleasePolicy?.allowedNodeIds;
+  if (!allowed) return;
+  edge2.agentReleasePolicy.allowedNodeIds = allowed.map((id) => ids.get(id) ?? id);
 }
 
 // packages/flowspace/src/core/nodes/data/preview.ts
@@ -4581,7 +4787,7 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     if (list) list.push(edge3);
     else incoming.set(edge3.target, [edge3]);
   }
-  const limit = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
+  const limit2 = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   const cached = /* @__PURE__ */ new Map(), visiting = /* @__PURE__ */ new Set();
   const fingerprints = /* @__PURE__ */ new Map(), signing = /* @__PURE__ */ new Set();
   function edgeInput(edge3) {
@@ -4591,9 +4797,9 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     if (!source || !target) return dynamic;
     if (edge3.snapshotContent) return fromSnapshot(edge3.id, snapshot(source, edge3, edge3.snapshotContent, edge3.snapshotText));
     if (source.kind === "board" && (edge3.sourceItemKey !== void 0 || !edge3.snapshotText)) {
-      const ref = resolveBoardReference(source, edge3.sourceItemKey, limit);
+      const ref = resolveBoardReference(source, edge3.sourceItemKey, limit2);
       if (ref.missing) return dynamic;
-      const content = boardContent(source, edge3.sourceItemKey, limit) ?? { dataType: "text", value: ref.text };
+      const content = boardContent(source, edge3.sourceItemKey, limit2) ?? { dataType: "text", value: ref.text };
       return { state: "ready", source: {
         ...snapshot(source, edge3, content, ref.text),
         title: ref.title,
@@ -4603,7 +4809,7 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     if (edge3.snapshotText !== void 0 && edge3.snapshotText !== "")
       return fromSnapshot(edge3.id, snapshot(source, edge3, { dataType: "text", value: edge3.snapshotText }));
     if (source.kind === "file") {
-      const paths2 = selectedFileContent(source, limit);
+      const paths2 = selectedFileContent(source, limit2);
       const textInput = connectionPort(target, edge3.kind, "in", edge3.targetPort)?.dataType === "text";
       if (textInput && paths2.items?.length) return { state: "needs-file", edgeId: edge3.id, sourceId: source.id, targetId: target.id };
       const content = textInput ? { dataType: "text", value: "" } : paths2;
@@ -4639,16 +4845,16 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
       if (node2.kind === "note" || (node2.kind === "display" || node2.kind === "detail") && (node2.fixed || node2.pinned)) {
         result = ready({ dataType: "text", value: node2.text });
       } else if (node2.kind === "board") {
-        result = ready(boardContent(node2, void 0, limit) ?? { dataType: "text", value: node2.text });
-      } else if (node2.kind === "file") result = ready(selectedFileContent(node2, limit));
+        result = ready(boardContent(node2, void 0, limit2) ?? { dataType: "text", value: node2.text });
+      } else if (node2.kind === "file") result = ready(selectedFileContent(node2, limit2));
       else if (!dataTypes.has(node2.flowType ?? "")) result = dynamic;
-      else if (node2.flowType === "flowspace/constant") result = ready(transformData(node2, [], limit));
+      else if (node2.flowType === "flowspace/constant") result = ready(transformData(node2, [], limit2));
       else {
         const sources = inputs(node2.id);
         if (sources.state !== "ready") result = sources;
         else {
           const mode2 = dataMode(node2);
-          result = mode2 === "rule" ? ready(transformData(node2, sources.inputs, limit)) : { state: mode2 === "ai" ? "needs-ai" : "needs-code", nodeId, inputs: sources.inputs };
+          result = mode2 === "rule" ? ready(transformData(node2, sources.inputs, limit2)) : { state: mode2 === "ai" ? "needs-ai" : "needs-code", nodeId, inputs: sources.inputs };
         }
       }
     } catch (error) {
@@ -4672,7 +4878,7 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     if (!node2 || signing.has(nodeId)) return nodeId;
     signing.add(nodeId);
     const semantics = [
-      limit,
+      limit2,
       node2.id,
       node2.kind,
       node2.title,
@@ -4689,7 +4895,7 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     ];
     const dependencies = (incoming.get(nodeId) ?? []).map((edge3) => {
       const source = nodes.get(edge3.source);
-      const value = edge3.snapshotContent ?? (source?.kind === "board" && edge3.sourceItemKey !== void 0 ? boardContent(source, edge3.sourceItemKey, limit) : edge3.snapshotText || signature(edge3.source));
+      const value = edge3.snapshotContent ?? (source?.kind === "board" && edge3.sourceItemKey !== void 0 ? boardContent(source, edge3.sourceItemKey, limit2) : edge3.snapshotText || signature(edge3.source));
       return [
         edge3.id,
         edge3.kind,
@@ -4749,7 +4955,7 @@ function lines(text) {
   return text.split(/\r?\n/).map((line) => line.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, "")).filter(Boolean);
 }
 function staticFanoutContent(doc, fanId, overrides) {
-  const limit = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
+  const limit2 = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   const connected = doc.edges.filter((edge2) => edge2.target === fanId && !edge2.generatedBy && (edge2.kind === "reference" || edge2.trigger !== "off"));
   const references = connected.filter((edge2) => edge2.kind === "reference");
   const incoming = [...connected.filter((edge2) => edge2.kind === "continuation"), ...references];
@@ -4762,11 +4968,11 @@ function staticFanoutContent(doc, fanId, overrides) {
     const resolved = overrides?.edges?.get(edge2.id);
     let content = resolved ? contentOf(resolved) : edge2.snapshotContent;
     if (!content) {
-      if (source.kind === "board") content = boardContent(source, edge2.sourceItemKey, limit);
+      if (source.kind === "board") content = boardContent(source, edge2.sourceItemKey, limit2);
       else if (source.kind === "file") {
-        content = selectedFileContent(source, limit);
+        content = selectedFileContent(source, limit2);
       } else if (source.kind === "note" || source.kind === "display" && source.fixed) {
-        content = contentList(lines(edge2.snapshotText ?? source.text), limit);
+        content = contentList(lines(edge2.snapshotText ?? source.text), limit2);
       } else if (source.kind === "flow") {
         resolver ??= createStaticResolver(doc, overrides);
         const result = resolver.edge(edge2.id);
@@ -4778,7 +4984,7 @@ function staticFanoutContent(doc, fanId, overrides) {
     if (content.dataType !== "list") {
       if (content.value === void 0) return void 0;
       const values = content.dataType === "text" ? lines(String(content.value)) : content.dataType === "file" && Array.isArray(content.value) ? content.value : [content.value];
-      content = contentList(values, limit, edge2.sourceItemKey ? [edge2.sourceItemKey] : void 0);
+      content = contentList(values, limit2, edge2.sourceItemKey ? [edge2.sourceItemKey] : void 0);
     }
     lists.push(content);
   }
@@ -4788,7 +4994,7 @@ function staticFanoutContent(doc, fanId, overrides) {
   for (const [index, list] of lists.entries()) {
     const sourceItems = list.items ?? [];
     total += list.originalCount ?? sourceItems.length;
-    for (const item of sourceItems.slice(0, limit - items.length)) {
+    for (const item of sourceItems.slice(0, limit2 - items.length)) {
       const edge2 = incoming[index];
       const sourceKey = edge2.kind === "reference" && references.length > 1 ? JSON.stringify([edge2.id, item.key]) : item.key;
       let key = sourceKey;
@@ -5033,6 +5239,129 @@ function markFanoutOverrides(previous, next) {
   }
 }
 
+// packages/flowspace/src/core/controlPolicy.ts
+var POLICY_RANK = {
+  allow: 0,
+  confirm: 1,
+  "human-only": 2
+};
+function strictestPolicy(...policies) {
+  return policies.filter((policy) => policy !== void 0).reduce(
+    (current, policy) => POLICY_RANK[policy] > POLICY_RANK[current] ? policy : current,
+    "allow"
+  );
+}
+var DEFAULT_LIMITS = {
+  maxSpawnDepth: 3,
+  maxStartsPerStep: 10,
+  maxStartsPerTurn: 10,
+  maxTreeRuns: 30,
+  maxAutoRetries: 3,
+  maxLoopExtensions: 3,
+  maxWakeupsPerStep: 10,
+  maxWatchRegistrationsPerStep: 20,
+  maxWatchDurationSec: 3600
+};
+var OPERATOR_OBSERVE_ACTIONS = ["inspect", "board"];
+var DIRECTOR_OBSERVE_ACTIONS = [
+  "inspect",
+  "read_doc",
+  "validate",
+  "present",
+  "board"
+];
+var OPERATOR_COLLABORATE_ACTIONS = [
+  "inspect",
+  "start",
+  "control",
+  "watch",
+  "answer",
+  "release",
+  "board"
+];
+var DIRECTOR_COLLABORATE_ACTIONS = [
+  "inspect",
+  "read_doc",
+  "validate",
+  "present",
+  "edit_add",
+  "start",
+  "control",
+  "watch",
+  "answer",
+  "release",
+  "board"
+];
+function actionsForTier(tier, role) {
+  const director = role === "director";
+  if (tier === "observe") {
+    return [...director ? DIRECTOR_OBSERVE_ACTIONS : OPERATOR_OBSERVE_ACTIONS];
+  }
+  const actions = director ? DIRECTOR_COLLABORATE_ACTIONS : OPERATOR_COLLABORATE_ACTIONS;
+  return [...actions, ...tier === "autonomous" && director ? ["edit_full"] : []];
+}
+function resolveEffectivePolicy(node2, canvasSettings = {}) {
+  const tier = node2.trustTier ?? "collaborate";
+  const explicit = node2.canvasPolicy ?? {};
+  const actions = explicit.allowedActions ? [...new Set(explicit.allowedActions)] : actionsForTier(tier, node2.canvasRole);
+  const limits = {
+    ...DEFAULT_LIMITS,
+    ...canvasSettings.limits ?? {},
+    ...explicit.limits ?? {}
+  };
+  return {
+    scope: explicit.scope ?? { kind: "canvas", canvasId: "main" },
+    humanHandling: explicit.humanHandling ?? canvasSettings.defaultHumanPolicy ?? "allow",
+    releaseHandling: explicit.releaseHandling ?? canvasSettings.defaultReleasePolicy ?? (tier === "autonomous" ? "allow" : "confirm"),
+    allowedActions: actions,
+    limits
+  };
+}
+function resolveHumanStepPolicy(actor, canvasSettings = {}, targetAgentPolicy) {
+  if (targetAgentPolicy?.allowedNodeIds?.length && !targetAgentPolicy.allowedNodeIds.includes(actor.id)) {
+    return "human-only";
+  }
+  const effective = resolveEffectivePolicy(actor, canvasSettings);
+  return strictestPolicy(
+    canvasSettings.defaultHumanPolicy,
+    effective.humanHandling,
+    targetAgentPolicy?.mode
+  );
+}
+function resolveReleaseTokenPolicy(actor, canvasSettings = {}, targetReleasePolicy, isGateEdge = false) {
+  if (targetReleasePolicy?.allowedNodeIds?.length && !targetReleasePolicy.allowedNodeIds.includes(actor.id)) {
+    return "human-only";
+  }
+  const effective = resolveEffectivePolicy(actor, canvasSettings);
+  const canvasDefault = canvasSettings.defaultReleasePolicy ?? (actor.trustTier === "autonomous" ? "allow" : "confirm");
+  return strictestPolicy(
+    canvasDefault,
+    effective.releaseHandling,
+    isGateEdge ? targetReleasePolicy?.mode : void 0
+  );
+}
+function descendants(doc, groupId, ids) {
+  for (const node2 of doc.nodes) {
+    if (node2.parentId !== groupId || ids.has(node2.id)) continue;
+    ids.add(node2.id);
+    if (node2.kind === "group") descendants(doc, node2.id, ids);
+  }
+}
+function resolveVisibleNodeIds(doc, policy, _actorNodeId) {
+  const scope = policy.scope ?? { kind: "canvas" };
+  if (scope.kind === "canvas") return new Set(doc.nodes.map((node2) => node2.id));
+  const known = new Set(doc.nodes.map((node2) => node2.id));
+  const visible = /* @__PURE__ */ new Set();
+  for (const id of scope.ids ?? []) {
+    if (!known.has(id)) continue;
+    visible.add(id);
+    if (scope.kind === "groups" && doc.nodes.find((node2) => node2.id === id)?.kind === "group") {
+      descendants(doc, id, visible);
+    }
+  }
+  return visible;
+}
+
 // packages/flowspace/src/core/graphAdvance.ts
 async function collectCompletedUpstreamSources(runtime, run, targetId) {
   const out = [];
@@ -5072,6 +5401,12 @@ async function deliverContainers(store, run) {
   for (const token of run.tokens) {
     const edge2 = deliveries.get(token.edgeId);
     if (!edge2 || !token.ready || token.dismissed || token.consumed) continue;
+    if (!isWithinHardBoundary(run, edge2.target)) {
+      token.dismissed = true;
+      consumeToken(token);
+      addNoteOnce(run, `\u5DF2\u5FFD\u7565\u8D8A\u8FC7\u64CD\u4F5C\u5458\u786C\u8FB9\u754C\u7684\u5BB9\u5668\u6295\u9012\uFF1A${edge2.target}`);
+      continue;
+    }
     if (!token.skip) {
       try {
         await store.deliver?.(run, edge2, token);
@@ -5085,9 +5420,16 @@ async function deliverContainers(store, run) {
 }
 async function advanceGraph(host, run) {
   const nodes = new Map(run.graph.nodes.map((node2) => [node2.id, node2]));
+  for (const token of run.tokens) {
+    const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+    if (!edge2 || isWithinHardBoundary(run, edge2.target) || token.consumed || token.dismissed) continue;
+    token.dismissed = true;
+    consumeToken(token);
+    addNoteOnce(run, `\u5DF2\u5FFD\u7565\u8D8A\u8FC7\u64CD\u4F5C\u5458\u786C\u8FB9\u754C\u7684\u56FE\u6295\u9012\uFF1A${edge2.target}`);
+  }
   const links = activeEdges(run.graph.edges).filter((edge2) => {
     const source = nodes.get(edge2.source), target = nodes.get(edge2.target);
-    return source && target && (isExecutable(source) || source.flowType === triggerNode.flowType) && isExecutable(target) && !source.removed && !target.removed && !isFanoutMaster(run.graph, source) && !isFanoutMaster(run.graph, target) && !(edge2.generatedBy && target.flowType === "flowspace/merge-sort") && source.participation !== "paused" && target.participation !== "paused";
+    return source && target && isWithinHardBoundary(run, edge2.source) && isWithinHardBoundary(run, edge2.target) && (isExecutable(source) || source.flowType === triggerNode.flowType) && isExecutable(target) && !source.removed && !target.removed && !isFanoutMaster(run.graph, source) && !isFanoutMaster(run.graph, target) && !(edge2.generatedBy && target.flowType === "flowspace/merge-sort") && source.participation !== "paused" && target.participation !== "paused";
   });
   const edges = new Map(links.map((edge2) => [edge2.id, edge2]));
   const { component, rank, cyclic } = graphOrder(
@@ -5173,8 +5515,8 @@ async function advanceGraph(host, run) {
         (step) => step.nodeId === nodeId && (!batchId || step.fanoutBatchId === batchId)
       ).length;
       const group = component.get(nodeId);
-      const limit = limits.get(group) ?? Infinity;
-      if (count >= limit) {
+      const limit2 = limits.get(group) ?? Infinity;
+      if (count >= limit2) {
         for (const token of pending2) {
           if (token.skip || token.loopCapReached) continue;
           token.loopCapReached = true;
@@ -5182,7 +5524,7 @@ async function advanceGraph(host, run) {
           delete token.readyAt;
           addNoteOnce(
             run,
-            `${node2.title}\uFF1A\u5DF2\u8FBE\u5230\u5FAA\u73AF\u4E0A\u9650\uFF08${limit} \u8F6E\uFF09\uFF0C\u53EF\u70B9\u51FB\u300C+1 \u8F6E\u300D\u7EE7\u7EED\u6216\u8DF3\u8FC7\u5B8C\u6210`
+            `${node2.title}\uFF1A\u5DF2\u8FBE\u5230\u5FAA\u73AF\u4E0A\u9650\uFF08${limit2} \u8F6E\uFF09\uFF0C\u53EF\u70B9\u51FB\u300C+1 \u8F6E\u300D\u7EE7\u7EED\u6216\u8DF3\u8FC7\u5B8C\u6210`
           );
         }
       }
@@ -5498,16 +5840,16 @@ function mergePendingGeneration(draft, host) {
 var active = (step) => ["queued", "running", "settling", "awaiting"].includes(step.state);
 var pending = (token) => !token.consumed && !token.dismissed;
 var sourceValue2 = (content) => content.dataType === "list" ? (content.items ?? []).map((item) => item.value ?? null) : content.value ?? null;
-function itemContent(value, limit) {
-  if (Array.isArray(value)) return contentList(value, limit);
+function itemContent(value, limit2) {
+  if (Array.isArray(value)) return contentList(value, limit2);
   if (value && typeof value === "object") return { dataType: "record", value };
   return { dataType: typeof value === "string" ? "text" : "signal", value };
 }
-function incomingItems(snapshot2, limit) {
-  const content = contentOf(snapshot2);
+function incomingItems(snapshot3, limit2) {
+  const content = contentOf(snapshot3);
   if (content.dataType === "list") return content.items ?? [];
   if (content.dataType === "file" && Array.isArray(content.value)) {
-    return contentList(content.value, limit, content.value.map((file) => typeof file === "string" ? file : void 0)).items;
+    return contentList(content.value, limit2, content.value.map((file) => typeof file === "string" ? file : void 0)).items;
   }
   throw new Error("\u6247\u51FA\u9700\u8981\u5217\u8868\u8F93\u5165");
 }
@@ -5526,6 +5868,10 @@ function laneSessionTitle(run, node2) {
   return laneTitle(pair?.group, node2);
 }
 var unsettled = (lane) => lane.state === "queued" || lane.state === "running";
+function addBoundaryNote(run, fan, groupId) {
+  const note = `\u5DF2\u622A\u65AD\u8D8A\u8FC7\u64CD\u4F5C\u5458\u786C\u8FB9\u754C\u7684\u6247\u51FA\uFF1A${fan.title}\uFF08${groupId}\uFF09`;
+  if (!run.notes.includes(note)) run.notes.push(note);
+}
 var FanoutExecution = class {
   constructor(runtime, store, runs) {
     this.runtime = runtime;
@@ -5542,6 +5888,15 @@ var FanoutExecution = class {
     const pair = fanoutPair(run.graph, fan.id);
     if (!pair) throw new Error("\u6247\u51FA\u8282\u70B9\u7F3A\u5C11\u5BF9\u5E94\u7684\u6BCD\u7248\u548C\u5408\u5E76\u8282\u70B9");
     if (!step.sources.length) throw new Error("\u6247\u51FA\u9700\u8981\u5217\u8868\u8F93\u5165");
+    const masterNodeId = fan.masterNodeId ?? fan.id;
+    if (!isWithinHardBoundary(run, pair.group.id) || !isWithinHardBoundary(run, fan.id) || !isWithinHardBoundary(run, masterNodeId) || !isWithinHardBoundary(run, pair.merge.id)) {
+      addBoundaryNote(run, fan, pair.group.id);
+      step.state = "completed";
+      step.route = "out";
+      step.endedAt = Date.now();
+      step.output = "0";
+      return;
+    }
     const batches = run.fanouts ??= [];
     let batch = step.streamFrom && batches.find((entry) => entry.fanId === fan.id && entry.producerStepId === step.streamFrom);
     if (!batch) {
@@ -5556,12 +5911,12 @@ var FanoutExecution = class {
       };
       batches.push(batch);
     }
-    const limit = run.listLimit ?? DEFAULT_LIST_LIMIT;
+    const limit2 = run.listLimit ?? DEFAULT_LIST_LIMIT;
     const added = [];
     const keys = new Set(batch.lanes.map((lane) => lane.item.key));
     for (const source of step.sources) {
-      const items = incomingItems(source, limit);
-      for (const item of items.slice(0, limit - batch.lanes.length - added.length)) {
+      const items = incomingItems(source, limit2);
+      for (const item of items.slice(0, limit2 - batch.lanes.length - added.length)) {
         let key = item.key;
         for (let occurrence = 2; keys.has(key); occurrence++) key = `${item.key}#${occurrence}`;
         keys.add(key);
@@ -5571,7 +5926,7 @@ var FanoutExecution = class {
           value = hydrated.content.items[0].value ?? null;
         }
         const input = await this.frozen({
-          ...snapshotWithContent({ id: source.sourceNodeId, title: source.title }, itemContent(value, limit), source.capturedAt),
+          ...snapshotWithContent({ id: source.sourceNodeId, title: source.title }, itemContent(value, limit2), source.capturedAt),
           sourceSessionId: source.sourceSessionId,
           seq: source.seq
         }, run);
@@ -5592,6 +5947,9 @@ var FanoutExecution = class {
     const generated = run.graph.nodes.filter((node2) => node2.generatedBy === fan.id && !node2.removed).map((node2) => node2.id);
     run.participants = [.../* @__PURE__ */ new Set([...run.participants, ...generated])];
     if (run.scope?.includes(fan.id)) run.scope = [.../* @__PURE__ */ new Set([...run.scope, ...generated])];
+    if (run.hardBoundaryScope?.includes(fan.id)) {
+      run.hardBoundaryScope = [.../* @__PURE__ */ new Set([...run.hardBoundaryScope, ...generated])];
+    }
     const doc = this.store.document();
     if (fanoutPair(doc, fan.id)) {
       const beforeNodes = new Set(doc.nodes.map((node2) => node2.id)), beforeEdges = new Set(doc.edges.map((edge2) => edge2.id));
@@ -5843,15 +6201,167 @@ var Scheduler = class {
   events;
   emissions;
   humanGate;
+  watchHooks;
+  controlHooks;
+  watchNotifier;
+  agentAccess(invocation) {
+    if (!invocation || invocation.kind !== "agent") return void 0;
+    const doc = this.store.document();
+    const actor = doc.nodes.find(
+      (node2) => node2.id === invocation.actorNodeId && node2.kind === "agent" && node2.canvasRole === invocation.actorRole
+    );
+    if (!actor) throw new Error("\u64CD\u4F5C\u5458\u53D1\u8D77\u8282\u70B9\u4E0D\u5B58\u5728\u6216\u89D2\u8272\u5DF2\u53D8\u66F4");
+    const policy = resolveEffectivePolicy(actor, doc.settings.agentControl);
+    return { actor, visible: resolveVisibleNodeIds(doc, policy, actor.id) };
+  }
+  expandedIds(doc, ids) {
+    return ids.flatMap(
+      (id) => doc.nodes.find((node2) => node2.id === id)?.kind === "group" ? members(doc, id) : [id]
+    );
+  }
+  validateAgentRequest(request, invocation) {
+    const access = this.agentAccess(invocation);
+    if (!access) return {};
+    const doc = this.store.document();
+    const explicit = this.expandedIds(doc, request.nodeIds);
+    if (explicit.some((id) => !access.visible.has(id))) {
+      throw new Error("\u542F\u52A8\u76EE\u6807\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+    }
+    return { visible: access.visible };
+  }
+  rejectAgentGateBypass(plan, invocation) {
+    if (!invocation || invocation.kind !== "agent") return;
+    const doc = this.store.document();
+    const links = doc.edges.filter((edge2) => edge2.kind === "continuation" && edge2.trigger !== "off");
+    const access = this.agentAccess(invocation);
+    const hardBoundary = plan.hardBoundaryScope ? new Set(plan.hardBoundaryScope) : access?.visible;
+    const fullReachable = new Set(
+      reachableWithEvents(plan.roots, links, doc.nodes).filter((id) => !hardBoundary || hardBoundary.has(id))
+    );
+    const roots = new Set(plan.roots);
+    const pendingNodes = /* @__PURE__ */ new Set();
+    const pendingGateSources = /* @__PURE__ */ new Set();
+    const pendingHumanNodes = /* @__PURE__ */ new Set();
+    for (const run of this.runs) {
+      if (!["running", "waiting", "paused"].includes(run.state)) continue;
+      for (const step of run.steps) {
+        if (step.state === "awaiting" || step.debug) pendingNodes.add(step.nodeId);
+        if (step.human?.operation) pendingHumanNodes.add(step.nodeId);
+        if (step.debug || run.budgetPause?.nodeId && run.budgetPause.nodeId === step.nodeId) pendingGateSources.add(step.nodeId);
+      }
+      for (const token of run.tokens) {
+        if (token.consumed || token.dismissed) continue;
+        if (!(token.needsRelease || token.boundary || token.planGate || token.loopCapReached)) continue;
+        const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+        if (edge2) {
+          pendingNodes.add(edge2.target);
+          pendingGateSources.add(edge2.source);
+        }
+      }
+    }
+    for (const targetId of fullReachable) {
+      const ancestors = new Set(
+        ancestorsOf([targetId], links, doc.nodes).filter((id) => !hardBoundary || hardBoundary.has(id))
+      );
+      for (const gateId of ancestors) {
+        if (roots.has(gateId)) continue;
+        const gate = doc.nodes.find((candidate) => candidate.id === gateId);
+        if (gate?.participation === "manual" || gate?.flowType?.startsWith("flowspace/human-")) {
+          throw new Error("\u4E0A\u6E38\u5B58\u5728\u4EBA\u5DE5\u95E8\u7981\uFF0C\u4E0D\u80FD\u7ED5\u8FC7\u542F\u52A8\u4E0B\u6E38\u8282\u70B9");
+        }
+      }
+      for (const edge2 of links) {
+        if (edge2.trigger !== "confirm" || edge2.target !== targetId) continue;
+        if (roots.has(edge2.source) || !ancestors.has(edge2.source)) continue;
+        throw new Error("\u4E0A\u6E38\u5B58\u5728\u672A\u653E\u884C\u7684\u786E\u8BA4\u95E8\u7981\uFF0C\u4E0D\u80FD\u7ED5\u8FC7\u542F\u52A8\u4E0B\u6E38\u8282\u70B9");
+      }
+      for (const nodeId of pendingNodes) {
+        if (!ancestors.has(nodeId) || roots.has(nodeId)) continue;
+        const node2 = doc.nodes.find((candidate) => candidate.id === nodeId);
+        if (node2?.flowType?.startsWith("flowspace/human-") || pendingGateSources.has(nodeId) || pendingHumanNodes.has(nodeId)) {
+          throw new Error("\u4E0A\u6E38\u5B58\u5728\u7B49\u5F85\u4E2D\u7684\u4EBA\u5DE5\u95E8\u7981\u6216\u6682\u505C\uFF0C\u4E0D\u80FD\u7ED5\u8FC7\u542F\u52A8\u4E0B\u6E38\u8282\u70B9");
+        }
+      }
+    }
+  }
+  validateRunBoundary(run, invocation) {
+    const access = this.agentAccess(invocation);
+    if (!access) return void 0;
+    const affected = /* @__PURE__ */ new Set([
+      ...run.roots,
+      ...run.participants,
+      ...run.steps.map((step) => step.nodeId)
+    ]);
+    if ([...affected].some((id) => !access.visible.has(id))) {
+      throw new Error("\u76EE\u6807\u8FD0\u884C\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+    }
+    return access.visible;
+  }
+  rejectSelfOrAncestorControl(run, invocation) {
+    if (!invocation || invocation.kind !== "agent") return;
+    let current = invocation.parentRunId ? this.runs.find((candidate) => candidate.id === invocation.parentRunId) : this.sessionStep(invocation.actorSessionId)?.run;
+    while (current) {
+      if (current.id === run.id) throw new Error("\u4E0D\u80FD\u6682\u505C\u6216\u53D6\u6D88\u8C03\u7528\u65B9\u81EA\u8EAB\u6240\u5C5E\u8FD0\u884C\u53CA\u5176\u7956\u5148");
+      current = current.spawnedBy?.parentRunId ? this.runs.find((candidate) => candidate.id === current.spawnedBy.parentRunId) : void 0;
+    }
+  }
+  validateSelfReachability(roots, invocation, hardBoundaryScope) {
+    if (!invocation || invocation.kind !== "agent") return;
+    const doc = this.store.document();
+    const boundary = hardBoundaryScope ? new Set(hardBoundaryScope) : void 0;
+    const reachable2 = reachableWithEvents(roots, doc.edges, doc.nodes).filter((id) => !boundary || boundary.has(id));
+    if (reachable2.includes(invocation.actorNodeId)) {
+      throw new Error("\u62D2\u7EDD\u542F\u52A8\u5305\u542B\u6216\u53EF\u8FBE\u64CD\u4F5C\u5458\u81EA\u8EAB\u7684\u5B50\u56FE\uFF0C\u9632\u6B62\u81EA\u9012\u5F52\u91CD\u5165");
+    }
+  }
+  setWatchHooks(hooks) {
+    this.watchHooks = hooks;
+  }
+  setWatchNotifier(notifier) {
+    this.watchNotifier = notifier;
+  }
+  setControlHooks(hooks) {
+    this.controlHooks = hooks;
+  }
   transact(action) {
-    const next = this.serial.then(action);
+    const next = this.serial.then(async () => {
+      const before = new Map(this.runs.map((run) => [run.id, this.runStateSignature(run)]));
+      const result = await action();
+      let changed = this.runs.length !== before.size;
+      for (const run of this.runs) {
+        const prior = before.get(run.id);
+        if (prior !== this.runStateSignature(run)) {
+          run.stateSeq = (run.stateSeq ?? 0) + 1;
+          changed = true;
+        }
+      }
+      if (changed && this.watchNotifier) void this.watchNotifier(this.runs);
+      return result;
+    });
     this.serial = next.catch(() => void 0);
     return next;
+  }
+  runStateSignature(run) {
+    return JSON.stringify({
+      state: run.state,
+      pausedBy: run.pausedBy,
+      budgetPause: run.budgetPause,
+      steps: run.steps.map((step) => ({
+        id: step.id,
+        state: step.state,
+        endedAt: step.endedAt,
+        watching: step.watching,
+        human: step.human,
+        debug: step.debug
+      })),
+      tokens: run.tokens.map((token) => ({ id: token.id, ready: token.ready, consumed: token.consumed, dismissed: token.dismissed, needsRelease: token.needsRelease, planGate: token.planGate }))
+    });
   }
   busy() {
     const sessions = new Set(this.runtime.running?.() ?? []);
     return /* @__PURE__ */ new Set([
       ...this.runs.flatMap((r) => r.steps.filter(isActiveStep).map((s) => s.nodeId)),
+      ...this.runs.flatMap((r) => r.steps.filter((s) => s.state === "awaiting" && Boolean(s.watching)).map((s) => s.nodeId)),
       ...this.store.document().nodes.filter((n) => n.sessionId && sessions.has(n.sessionId)).map((n) => n.id)
     ]);
   }
@@ -5875,24 +6385,56 @@ var Scheduler = class {
       this.waiting()
     );
   }
-  async start(request) {
+  async start(request, invocation) {
     return this.transact(async () => {
       const doc = this.store.document();
       syncUntitledAgentTitles(doc);
-      const plan = request.kind === "single" ? launchPlan(doc, request, /* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()) : this.plan(request);
+      const access = this.agentAccess(invocation);
+      this.validateAgentRequest(request, invocation);
+      const planningDoc = access ? {
+        ...doc,
+        nodes: doc.nodes.filter((node2) => access.visible.has(node2.id)),
+        edges: doc.edges.filter((edge2) => access.visible.has(edge2.source) && access.visible.has(edge2.target))
+      } : doc;
+      const plan = launchPlan(
+        planningDoc,
+        request,
+        access ? new Set([...this.busy()].filter((id) => access.visible.has(id))) : request.kind === "single" ? /* @__PURE__ */ new Set() : this.busy(),
+        access ? new Set([...this.waiting()].filter((id) => access.visible.has(id))) : request.kind === "single" ? /* @__PURE__ */ new Set() : this.waiting()
+      );
       plan.roots = plan.roots.filter(
         (id) => !request.excludeRootIds?.includes(id)
       );
+      const waitingNodeIds = new Set(
+        this.runs.flatMap((run2) => run2.steps.filter((step) => step.state === "awaiting" && step.watching).map((step) => step.nodeId))
+      );
+      if (plan.roots.some((id) => waitingNodeIds.has(id))) {
+        throw new Error("\u8BE5\u8282\u70B9\u6B63\u5728\u7B49\u5F85\u76D1\u542C\uFF0C\u8BF7\u5148\u53D6\u6D88\u7B49\u5F85");
+      }
+      if (access) {
+        plan.roots = plan.roots.filter((id) => access.visible.has(id));
+        plan.later = plan.later.filter((id) => access.visible.has(id));
+        plan.confirmation = plan.confirmation.filter((id) => access.visible.has(id));
+        plan.skipped = plan.skipped.filter((entry) => access.visible.has(entry.nodeId));
+        this.validateSelfReachability(plan.roots, invocation, access?.visible);
+        this.rejectAgentGateBypass({ ...plan, hardBoundaryScope: access ? [...access.visible] : void 0 }, invocation);
+      }
       if (!plan.roots.length) throw new Error("\u6CA1\u6709\u53EF\u542F\u52A8\u7684 Agent \u6216\u9759\u6001\u8F93\u5165\u8282\u70B9");
       const expandIds = (ids) => ids.flatMap(
         (id) => doc.nodes.find((n) => n.id === id)?.kind === "group" ? members(doc, id) : [id]
       );
-      const scope = request.kind === "global" || request.kind === "single" ? null : request.kind === "from-node" ? reachable(expandIds(request.nodeIds), doc.edges, doc.nodes) : request.kind === "to-node" ? ancestorsOf(expandIds(request.nodeIds), doc.edges, doc.nodes) : expandIds(request.nodeIds);
+      let scope = request.kind === "global" || request.kind === "single" ? null : request.kind === "from-node" ? reachable(expandIds(request.nodeIds), doc.edges, doc.nodes) : request.kind === "to-node" ? ancestorsOf(expandIds(request.nodeIds), doc.edges, doc.nodes) : expandIds(request.nodeIds);
       const groupTitles = request.kind === "group" ? request.nodeIds.map(
         (id) => doc.nodes.find((n) => n.id === id && n.kind === "group")?.title
       ).filter((t) => Boolean(t?.trim())) : [];
       const customTitle = groupTitles.length ? groupTitles.join(" \xB7 ") : void 0;
-      const run = this.create(plan.roots, scope, "canvas", customTitle);
+      const hardBoundaryScope = access ? [...access.visible] : void 0;
+      if (access) {
+        const permitted = new Set(access.visible);
+        scope = scope ? [...new Set(scope.filter((id) => permitted.has(id)))] : [...permitted];
+      }
+      const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope);
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       await this.store.changed();
       for (const id of run.roots) {
         const node2 = run.graph.nodes.find((n) => n.id === id);
@@ -5925,7 +6467,7 @@ var Scheduler = class {
             treatAsContinuation = true;
           }
         }
-        await this.enqueue(run, id, sources, treatAsContinuation);
+        await this.enqueue(run, id, sources, treatAsContinuation, void 0, {}, false, request.inputText);
       }
       if (run.fanouts?.length) await this.advance(run);
       settleRun(run);
@@ -5933,13 +6475,25 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  startTriggered(nodeId, input) {
+  startTriggered(nodeId, input, invocation) {
     return this.transact(async () => {
-      const node2 = this.store.document().nodes.find(
+      const doc = this.store.document();
+      const access = this.agentAccess(invocation);
+      if (access && !access.visible.has(nodeId)) throw new Error("\u89E6\u53D1\u5668\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      this.validateSelfReachability([nodeId], invocation, access?.visible);
+      const node2 = doc.nodes.find(
         (n) => n.id === nodeId && n.flowType === triggerNode.flowType
       );
       if (!node2) throw new Error("\u89E6\u53D1\u5668\u5DF2\u79FB\u9664");
-      const run = this.create([nodeId], null, "trigger", node2.title);
+      const run = this.create(
+        [nodeId],
+        access ? [...access.visible] : null,
+        "trigger",
+        node2.title,
+        invocation,
+        access ? [...access.visible] : void 0
+      );
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
       const now = Date.now();
       const step = {
@@ -6032,9 +6586,10 @@ var Scheduler = class {
     });
   }
   /** Rerun failed/interrupted nodes of a run and their affected downstream while reusing completed upstream snapshots (R5). */
-  async rerunFailed(runId) {
+  async rerunFailed(runId, invocation) {
     return this.transact(async () => {
       const prev = this.requireRun(runId);
+      const access = this.validateRunBoundary(prev, invocation);
       const latestByNode = /* @__PURE__ */ new Map();
       for (const step of prev.steps) latestByNode.set(step.nodeId, step);
       const failedRoots = [...latestByNode.entries()].filter(
@@ -6042,17 +6597,25 @@ var Scheduler = class {
       ).map(([nodeId]) => nodeId).filter(
         (nodeId) => this.store.document().nodes.some((n) => n.id === nodeId && isExecutable(n))
       );
+      if (access && failedRoots.some((id) => !access.has(id))) {
+        throw new Error("\u5931\u8D25\u8282\u70B9\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      }
+      const activeNodes = this.busy();
+      if (failedRoots.some((id) => activeNodes.has(id))) {
+        throw new Error("\u5931\u8D25\u8282\u70B9\u4ECD\u5728\u8FD0\u884C\u4E2D\uFF0C\u4E0D\u80FD\u5E76\u53D1\u91CD\u8DD1");
+      }
+      this.validateSelfReachability(failedRoots, invocation, access);
+      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : void 0 }, invocation);
       if (!failedRoots.length) {
         throw new Error("\u8BE5\u6B21\u8FD0\u884C\u6CA1\u6709\u53EF\u91CD\u8DD1\u7684\u5931\u8D25\u6216\u4E2D\u65AD\u8282\u70B9");
       }
       const doc = this.store.document();
-      const scope = prev.scope ? [
-        .../* @__PURE__ */ new Set([
-          ...prev.scope,
-          ...reachable(failedRoots, doc.edges, doc.nodes)
-        ])
-      ] : null;
-      const run = this.create(failedRoots, scope, "canvas");
+      const reachableFailed = reachable(failedRoots, doc.edges, doc.nodes);
+      const scope = prev.scope ? [.../* @__PURE__ */ new Set([...prev.scope, ...reachableFailed])] : null;
+      const boundedScope = access ? [...new Set([...prev.hardBoundaryScope ?? access, ...access].filter((id) => access.has(id)))] : prev.hardBoundaryScope;
+      const boundedRunScope = access ? scope ? scope.filter((id) => access.has(id)) : [...access] : scope;
+      const run = this.create(failedRoots, boundedRunScope, "canvas", void 0, invocation, boundedScope);
+      if (access) run.participants = run.participants.filter((id) => access.has(id));
       run.notes.push(`\u81EA\u8FD0\u884C ${prev.title} \u5C40\u90E8\u91CD\u8DD1\u5931\u8D25\u8282\u70B9\u53CA\u4E0B\u6E38`);
       await this.store.changed();
       for (const id of run.roots) {
@@ -6073,20 +6636,35 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  create(roots, scope, origin, customTitle) {
+  create(roots, scope, origin, customTitle, invocation, hardBoundaryScope) {
     const doc = this.store.document();
+    const runId = uid();
     const run = {
-      id: uid(),
+      id: runId,
       title: customTitle || roots.map((id) => doc.nodes.find((n) => n.id === id)?.title).filter(Boolean).join(" \xB7 "),
       origin,
       budget: doc.settings.budget,
       state: "running",
       createdAt: Date.now(),
       scope,
+      ...invocation ? { invocation: structuredClone(invocation) } : {},
+      ...invocation?.kind === "agent" ? {
+        spawnedBy: {
+          rootRunId: invocation.rootRunId ?? runId,
+          ...invocation.parentRunId ? { parentRunId: invocation.parentRunId } : {},
+          ...invocation.parentStepId ? { parentStepId: invocation.parentStepId } : {},
+          actorNodeId: invocation.actorNodeId,
+          ...invocation.actorSessionId ? { actorSessionId: invocation.actorSessionId } : {},
+          depth: invocation.depth ?? 1,
+          ...invocation.idempotencyScopeKey ? { idempotencyScopeKey: invocation.idempotencyScopeKey } : {}
+        }
+      } : {},
+      ...hardBoundaryScope !== void 0 && hardBoundaryScope !== null ? { hardBoundaryScope: [...hardBoundaryScope] } : {},
       roots,
       participants: reachable(roots, doc.edges, doc.nodes),
       graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
       listLimit: doc.settings.listLimit ?? DEFAULT_LIST_LIMIT,
+      stateSeq: 0,
       steps: [],
       tokens: [],
       notes: [],
@@ -6123,6 +6701,9 @@ var Scheduler = class {
       const doc = this.store.document(), node2 = doc.nodes.find(
         (n) => n.kind === "agent" && n.sessionId === sessionId
       );
+      if (node2?.canvasRole && node2.nativeTrigger === "disabled") {
+        return;
+      }
       if (!node2 || node2.generatedBy || isFanoutMaster(doc, node2) || node2.participation === "paused" || node2.participation === "bypassed" || !(canvas || (node2.nativeTrigger === "inherit" ? doc.settings.nativeChatTriggers : node2.nativeTrigger === "enabled"))) {
         return;
       }
@@ -6145,20 +6726,150 @@ var Scheduler = class {
       await this.store.changed();
     });
   }
+  createWatchOnly(sessionId, actorNodeId, currentTurn, hardBoundaryScope) {
+    return this.transact(async () => {
+      const doc = this.store.document();
+      const run = {
+        id: uid(),
+        title: "\u76D1\u542C\u7B49\u5F85",
+        origin: "chat",
+        watchOnly: true,
+        state: "waiting",
+        stateSeq: 0,
+        createdAt: Date.now(),
+        scope: hardBoundaryScope ? [...hardBoundaryScope] : null,
+        hardBoundaryScope: hardBoundaryScope ? [...hardBoundaryScope] : void 0,
+        roots: [actorNodeId],
+        participants: [actorNodeId],
+        graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
+        listLimit: doc.settings.listLimit ?? DEFAULT_LIST_LIMIT,
+        steps: [],
+        tokens: [],
+        notes: [],
+        deliverables: []
+      };
+      const step = {
+        id: uid(),
+        nodeId: actorNodeId,
+        requestId: `watch-only:${sessionId}:${currentTurn ?? "direct"}`,
+        sessionId,
+        turn: currentTurn,
+        state: "awaiting",
+        iteration: 1,
+        task: "\u7B49\u5F85\u76D1\u542C\u76EE\u6807",
+        sources: [],
+        createdAt: Date.now(),
+        watching: { watchIds: [], targetRunIds: [], summary: "\u7B49\u5F85\u76D1\u542C\u76EE\u6807", wakeups: 0, maxWakeups: 10 }
+      };
+      run.steps.push(step);
+      this.runs.push(run);
+      await this.store.changed();
+      return { run, step };
+    });
+  }
+  registerSideRequest(stepId, requestId) {
+    return this.transact(async () => {
+      const step = this.runs.flatMap((run) => run.steps).find((candidate) => candidate.id === stepId);
+      if (!step || step.endedAt) return false;
+      step.sideRequestIds ??= [];
+      if (!step.sideRequestIds.includes(requestId)) step.sideRequestIds.push(requestId);
+      await this.store.changed();
+      return true;
+    });
+  }
+  /** Confirm a native turn after the session has emitted `turn/start`. */
+  onTurnStart(sessionId, turn, requestId) {
+    return this.transact(async () => {
+      const candidates = this.runs.filter((run) => !["cancelled", "interrupted"].includes(run.state)).flatMap((run) => run.steps.map((step2) => ({ run, step: step2 }))).filter(({ step: step2 }) => step2.sessionId === sessionId && !step2.endedAt);
+      const owned = requestId ? candidates.find(({ step: step2 }) => step2.requestId === requestId) ?? candidates.find(({ step: step2 }) => step2.turn === turn && !step2.sideTurns?.includes(turn)) : candidates.find(({ step: step2 }) => step2.turn === turn && !step2.sideTurns?.includes(turn)) ?? candidates.find(({ step: step2 }) => step2.turn === void 0 && step2.watching?.pendingWakeup);
+      const pending2 = owned?.step.watching?.pendingWakeup;
+      const sideTurn = owned?.step.sideTurns?.includes(turn) === true;
+      if (!owned) return;
+      const { step } = owned;
+      const beforeWatching = step.watching ? structuredClone(step.watching) : void 0;
+      const beforeTurn = step.turn;
+      const beforeStartedRequestId = step.turnStartedRequestId;
+      const beforeState = step.state;
+      if (step.turn === void 0 && !sideTurn) step.turn = turn;
+      if (!sideTurn && pending2 && (!requestId || requestId === step.requestId)) {
+        step.turnStartedRequestId = step.requestId;
+        delete step.watching.pendingWakeup;
+        step.watching.resumeRequired = false;
+      } else if (!sideTurn && step.turn === turn) {
+        step.turnStartedRequestId ??= step.requestId;
+      }
+      if (step.state === "queued") step.state = "running";
+      try {
+        await this.store.changed();
+      } catch (error) {
+        if (beforeWatching) step.watching = beforeWatching;
+        else delete step.watching;
+        if (beforeTurn === void 0) delete step.turn;
+        else step.turn = beforeTurn;
+        if (beforeStartedRequestId === void 0) delete step.turnStartedRequestId;
+        else step.turnStartedRequestId = beforeStartedRequestId;
+        step.state = beforeState;
+        throw error;
+      }
+    });
+  }
   claim(requestId, turn, teamRef) {
     return this.transact(async () => {
       const step = this.runs.flatMap((r) => r.steps).find((s) => s.requestId === requestId);
+      const sideStep = this.runs.flatMap((r) => r.steps).find((s) => s.sideRequestIds?.includes(requestId) && !s.endedAt);
+      if (sideStep) {
+        sideStep.sideTurns ??= [];
+        if (!sideStep.sideTurns.includes(turn)) sideStep.sideTurns.push(turn);
+        await this.store.changed();
+        return;
+      }
       if (!step || step.endedAt) return;
       const existing = this.runs.flatMap((r) => r.steps).find(
         (s) => s !== step && s.sessionId === step.sessionId && s.turn === turn && !s.endedAt
       );
       if (existing) {
-        existing.task += "\n\n" + step.task;
         const owner = this.runs.find((r) => r.steps.includes(step));
-        owner.steps = owner.steps.filter((s) => s !== step);
-        if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
-        await this.store.changed();
-        return;
+        const existingOwner = this.runs.find((r) => r.steps.includes(existing));
+        const stepIsChat = owner?.origin === "chat" && !owner.watchOnly;
+        const existingIsChat = existingOwner?.origin === "chat" && !existingOwner.watchOnly;
+        if (stepIsChat && existingIsChat && owner) {
+          existing.task += "\n\n" + step.task;
+          owner.steps = owner.steps.filter((candidate) => candidate !== step);
+          if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
+          await this.store.changed();
+          return;
+        }
+        if (stepIsChat && !existingIsChat && existingOwner) {
+          existing.task += "\n\n" + step.task;
+          if (owner) {
+            owner.steps = owner.steps.filter((candidate) => candidate !== step);
+            if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
+          }
+          await this.store.changed();
+          return;
+        }
+        if (existingIsChat && !stepIsChat && owner) {
+          step.task += "\n\n" + existing.task;
+          if (existingOwner) {
+            existingOwner.steps = existingOwner.steps.filter((candidate) => candidate !== existing);
+            if (!existingOwner.steps.length) this.runs.splice(this.runs.indexOf(existingOwner), 1);
+          }
+        } else {
+          existing.task += "\n\n" + step.task;
+          existing.turn = turn;
+          step.turn = turn;
+          existing.state = "running";
+          step.state = "running";
+          if (teamRef) {
+            existing.teamRef = teamRef;
+            step.teamRef = teamRef;
+          }
+          const existingRun = existingOwner;
+          if (existingRun) await this.events.recordStatus(existingRun, existing, "running");
+          if (owner && owner !== existingRun) await this.events.recordStatus(owner, step, "running");
+          await this.store.changed();
+          return;
+        }
       }
       step.turn = turn;
       if (teamRef) step.teamRef = teamRef;
@@ -6175,7 +6886,7 @@ var Scheduler = class {
   recordTelemetry(sessionId, turn, delta) {
     return this.transact(async () => {
       const step = this.runs.flatMap((r) => r.steps).find(
-        (s) => s.sessionId === sessionId && !s.endedAt && (s.turn === turn || s.turn === void 0 || s.state === "settling")
+        (s) => s.sessionId === sessionId && !s.endedAt && (s.turn === turn || s.sideTurns?.includes(turn) === true || s.turn === void 0 || s.state === "settling")
       );
       if (!step) return false;
       step.telemetry ??= { stepCount: 0, inputTokens: 0, outputTokens: 0 };
@@ -6202,6 +6913,7 @@ var Scheduler = class {
     if (!hit) return false;
     if (!run.budgetPause) {
       run.state = "paused";
+      run.pausedBy = "budget";
       const { key: _key, ...details } = hit;
       run.budgetPause = details;
       await this.events.recordStatus(
@@ -6268,6 +6980,35 @@ var Scheduler = class {
       if (step) return { run, step };
     }
   }
+  sessionStep(sessionId) {
+    let fallback;
+    for (const run of this.runs) {
+      if (["cancelled", "interrupted"].includes(run.state)) continue;
+      const step = run.steps.find(
+        (entry) => entry.sessionId === sessionId && !entry.endedAt && (isActiveStep(entry) || entry.state === "awaiting" && Boolean(entry.watching))
+      );
+      if (!step) continue;
+      const result = { run, step };
+      if (step.state === "awaiting" && step.watching) return result;
+      if ((step.requestHistory?.length ?? 0) > 0) return result;
+      if (run.origin !== "chat" || run.watchOnly) return result;
+      fallback ??= result;
+    }
+    return fallback;
+  }
+  finishAwaitingWatch(runId, stepId, note) {
+    return this.transact(async () => {
+      const run = this.runs.find((candidate) => candidate.id === runId);
+      const step = run?.steps.find((candidate) => candidate.id === stepId);
+      if (!run || !step || step.state !== "awaiting" || step.watching?.watchIds.length || step.watching?.pendingWakeup) return;
+      if (note) addNoteOnce(run, note);
+      const node2 = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
+      if (!node2) return;
+      await this.finishStep(run, step, step.sessionId ?? node2.sessionId ?? "", "completed");
+      if (run.watchOnly && run.steps.every((candidate) => candidate.endedAt)) run.state = "completed";
+      await this.store.changed();
+    });
+  }
   canEmit(sessionId) {
     return this.emissions.canEmit(sessionId);
   }
@@ -6280,11 +7021,22 @@ var Scheduler = class {
   finish(sessionId, turn, ending, seq, output, error, teamFollowup = false) {
     return this.transact(async () => {
       const matches2 = (s) => s.sessionId === sessionId && !s.endedAt && s.turn === turn;
+      const sideMatches = (s) => s.sessionId === sessionId && !s.endedAt && s.sideTurns?.includes(turn) === true;
       const settling = (s) => s.sessionId === sessionId && s.state === "settling";
-      const run = this.runs.find((r) => r.steps.some(matches2)) ?? (teamFollowup ? this.runs.findLast((r) => r.steps.some(settling)) : void 0);
-      const step = run?.steps.find(matches2) ?? run?.steps.findLast(settling);
+      const run = this.runs.find((r) => r.steps.some(matches2)) ?? this.runs.find((r) => r.steps.some(sideMatches)) ?? (teamFollowup ? this.runs.findLast((r) => r.steps.some(settling)) : void 0);
+      const sideStep = run?.steps.find(sideMatches);
+      const step = run?.steps.find(matches2) ?? sideStep ?? run?.steps.findLast(settling);
       if (!run || !step || seq <= (step.endSeq ?? -1)) return;
-      step.turn = turn;
+      if (sideStep) {
+        step.sideTurns = (step.sideTurns ?? []).filter((candidate) => candidate !== turn);
+        if (step.watching?.watchIds.length && ending === "completed") {
+          step.output = output || step.output;
+          await this.store.changed();
+          return;
+        }
+      } else {
+        step.turn = turn;
+      }
       step.endSeq = seq;
       if (output || step.output === void 0) step.output = output;
       if (step.teamRef && ending === "completed" && this.runtime.waitForTeam) {
@@ -6293,6 +7045,10 @@ var Scheduler = class {
         this.waitForTeam(run, step, sessionId);
       } else {
         await this.finishStep(run, step, sessionId, ending, error);
+        if (!sideStep) {
+          const shared = this.runs.flatMap((candidateRun) => candidateRun.steps.filter((candidateStep) => candidateStep !== step && matches2(candidateStep)).map((candidateStep) => ({ run: candidateRun, step: candidateStep })));
+          for (const peer of shared) await this.finishStep(peer.run, peer.step, sessionId, ending, error);
+        }
       }
     });
   }
@@ -6311,6 +7067,18 @@ var Scheduler = class {
     ).catch((error) => console.error("FlowSpace team settlement:", error));
   }
   async finishStep(run, step, sessionId, ending, error) {
+    if (ending !== "completed" && step.watching) {
+      await this.watchHooks?.onStepFinished?.(run, step, ending);
+    }
+    if (ending === "completed" && step.watching && (step.watching.watchIds.length > 0 || Boolean(step.watching.pendingWakeup))) {
+      step.state = "awaiting";
+      run.state = "waiting";
+      if (run.watchOnly && step.watching.watchIds.length === 0 && !step.watching.pendingWakeup) {
+        step.endedAt = Date.now();
+      }
+      await this.store.changed();
+      return;
+    }
     step.endedAt = Date.now();
     step.telemetry ??= { stepCount: 1, inputTokens: 0, outputTokens: 0 };
     if (step.telemetry.stepCount === 0) step.telemetry.stepCount = 1;
@@ -6361,7 +7129,7 @@ var Scheduler = class {
       const planGateActive = Boolean(
         await this.runtime.isPlanModeActive?.(sessionId)
       );
-      await this.emissions.deliverAgentResult(run, step, node2, planGateActive);
+      if (!run.watchOnly) await this.emissions.deliverAgentResult(run, step, node2, planGateActive);
       await this.store.changed();
       if (run.state !== "error") await this.advance(run);
     } else {
@@ -6395,6 +7163,7 @@ var Scheduler = class {
       for (const run of this.runs) {
         for (const step of run.steps) {
           if (step.sessionId === sessionId && step.state === "settling") {
+            await this.watchHooks?.onStepCancelled?.(run, step);
             await this.finishStep(run, step, sessionId, "aborted");
           }
         }
@@ -6567,9 +7336,16 @@ var Scheduler = class {
     });
   }
   answerHuman(runId, stepId, option, values) {
-    return this.transact(
-      () => this.humanGate.answer(this.requireRun(runId), stepId, option, values)
-    );
+    return this.transact(async () => {
+      const run = this.requireRun(runId);
+      const step = run.steps.find((entry) => entry.id === stepId);
+      await this.humanGate.answer(run, stepId, option, values);
+      if (step) this.controlHooks?.onHumanAnswered?.(run, step);
+    });
+  }
+  /** Submit a human answer while the caller already owns the scheduler transaction. */
+  answerHumanInTransaction(runId, stepId, option, values) {
+    return this.humanGate.answer(this.requireRun(runId), stepId, option, values);
   }
   async advance(run) {
     if (this.disposed) return;
@@ -6698,17 +7474,35 @@ var Scheduler = class {
     lane.endedAt = Date.now();
   }
   /** Extend bounded-loop round budget (`+1 Round` gate) and immediately advance parked feedback tokens. */
-  extendLoop(request) {
+  extendLoop(request, invocation) {
     return this.transact(async () => {
       const run = this.requireRun(request.runId);
+      const access = this.validateRunBoundary(run, invocation);
+      if (access) {
+        const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+        const targetIds = request.edgeId ? run.graph.edges.filter((edge2) => edge2.id === request.edgeId).flatMap((edge2) => [edge2.source, edge2.target]) : request.nodeId ? [request.nodeId] : run.roots;
+        const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id) => id !== void 0));
+        const componentNodes = run.graph.nodes.filter((node2) => compIds.has(order.component.get(node2.id) ?? -1));
+        const componentEdges = run.graph.edges.filter((edge2) => compIds.has(order.component.get(edge2.source) ?? -1) || compIds.has(order.component.get(edge2.target) ?? -1));
+        if (componentNodes.some((node2) => !access.has(node2.id)) || componentEdges.some((edge2) => !access.has(edge2.source) || !access.has(edge2.target))) {
+          throw new Error("\u76EE\u6807\u5FAA\u73AF\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        }
+        this.validateSelfReachability(componentNodes.map((node2) => node2.id), invocation, access);
+      }
       if (["cancelled", "interrupted"].includes(run.state)) return;
-      if (!applyExtendLoop(run, request)) return;
+      const handledLoopTokens = run.tokens.filter((token) => {
+        const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+        return !token.consumed && !token.dismissed && token.loopCapReached && (!request.edgeId || edge2?.id === request.edgeId) && (!request.nodeId || edge2?.target === request.nodeId);
+      });
+      const changed = applyExtendLoop(run, request);
+      if (!changed) return;
+      for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
       await this.advance(run);
       settleRun(run);
       await this.store.changed();
     });
   }
-  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin = {}, reuseReferences = false) {
+  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin = {}, reuseReferences = false, overrideTask) {
     const liveDoc = this.store.document();
     const liveNode = liveDoc.nodes.find((n) => n.id === nodeId);
     const node2 = run.graph.nodes.find((n) => n.id === nodeId);
@@ -6720,9 +7514,9 @@ var Scheduler = class {
     }
     syncUntitledAgentNode(node2);
     if (liveNode) syncUntitledAgentNode(liveNode);
-    const task = reminder ? `\u8BF7\u8C03\u7528 flow_emit \u8865\u4EA4\u4E0A\u4E00\u8F6E\u4EFB\u52A1\u8981\u6C42\u7684\u7ED3\u6784\u5316\u5185\u5BB9\u3002
+    const task = overrideTask?.trim() || (reminder ? `\u8BF7\u8C03\u7528 flow_emit \u8865\u4EA4\u4E0A\u4E00\u8F6E\u4EFB\u52A1\u8981\u6C42\u7684\u7ED3\u6784\u5316\u5185\u5BB9\u3002
 
-${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || (node2.sessionId ? node2.task.trim() || node2.draft.trim() : node2.draft.trim() || node2.task.trim()) : node2.draft.trim() || node2.task.trim() || (node2.continuationPrompt ?? "").trim();
+${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || (node2.sessionId ? node2.task.trim() || node2.draft.trim() : node2.draft.trim() || node2.task.trim()) : node2.draft.trim() || node2.task.trim() || (node2.continuationPrompt ?? "").trim());
     if (!task && node2.kind !== "flow") {
       run.notes.push(`${node2.title}\uFF1A\u5C1A\u672A\u586B\u5199\u4EFB\u52A1`);
       run.state = "error";
@@ -6911,47 +7705,61 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
   }
   release(runId, tokenId, accept) {
     return this.transact(async () => {
-      const run = this.requireRun(runId), token = run.tokens.find((t) => t.id === tokenId);
-      if (!token || token.consumed || token.dismissed || ["cancelled", "interrupted"].includes(run.state)) {
-        return;
-      }
-      if (!accept) {
-        this.clearTimer(token.id);
-        token.dismissed = true;
-        consumeToken(token);
-        delete token.loopCapReached;
-        delete token.planGate;
-      } else {
-        if (token.loopCapReached) {
-          const edge2 = run.graph.edges.find((e) => e.id === token.edgeId);
-          if (edge2) edge2.maxRounds += 1;
-          delete token.loopCapReached;
-        }
-        delete token.planGate;
-        delete token.needsRelease;
-        token.ready = token.delayUntil === void 0;
-        if (token.ready) markTokenReady(run, token);
-        if (token.boundary && run.scope) {
-          run.scope.push(
-            run.graph.edges.find((e) => e.id === token.edgeId).target
-          );
-        }
-        token.boundary = false;
-      }
-      if (run.state === "waiting") run.state = "running";
-      await this.advance(run);
-      settleRun(run);
-      await this.store.changed();
+      await this.releaseInTransaction(runId, tokenId, accept);
     });
   }
-  command(runId, action) {
-    return this.transact(async () => {
+  /** Release a token while the caller already owns the scheduler transaction. */
+  async releaseInTransaction(runId, tokenId, accept) {
+    const run = this.requireRun(runId), token = run.tokens.find((t) => t.id === tokenId);
+    if (!token || token.consumed || token.dismissed || ["cancelled", "interrupted"].includes(run.state)) {
+      return;
+    }
+    if (!accept) {
+      this.clearTimer(token.id);
+      token.dismissed = true;
+      consumeToken(token);
+      delete token.loopCapReached;
+      delete token.planGate;
+    } else {
+      if (token.loopCapReached) {
+        const edge2 = run.graph.edges.find((e) => e.id === token.edgeId);
+        if (edge2) edge2.maxRounds += 1;
+        delete token.loopCapReached;
+      }
+      delete token.planGate;
+      delete token.needsRelease;
+      token.ready = token.delayUntil === void 0;
+      if (token.ready) markTokenReady(run, token);
+      if (token.boundary && run.scope) {
+        run.scope.push(
+          run.graph.edges.find((e) => e.id === token.edgeId).target
+        );
+      }
+      token.boundary = false;
+    }
+    this.controlHooks?.onTokenHandled?.(run, token);
+    if (run.state === "waiting") run.state = "running";
+    await this.advance(run);
+    settleRun(run);
+    await this.store.changed();
+  }
+  command(runId, action, invocation) {
+    let resumed;
+    const next = this.transact(async () => {
       const run = this.requireRun(runId);
+      this.validateRunBoundary(run, invocation);
+      if (action === "pause" || action === "cancel") this.rejectSelfOrAncestorControl(run, invocation);
       if (action === "pause") {
-        if (["running", "waiting"].includes(run.state)) run.state = "paused";
+        if (["running", "waiting"].includes(run.state)) {
+          run.state = "paused";
+          run.pausedBy = invocation?.kind === "agent" ? "agent" : "user";
+        }
       } else if (action === "resume") {
         if (!["paused", "interrupted"].includes(run.state)) return;
+        if (invocation?.kind === "agent" && run.budgetPause) throw new Error("B \u7C7B\u9884\u7B97\u6682\u505C\u5FC5\u987B\u7531\u7528\u6237\u4EB2\u81EA\u6062\u590D");
+        resumed = run;
         run.state = "running";
+        delete run.pausedBy;
         if (run.budgetPause) {
           const { nodeId, dimension } = run.budgetPause;
           (run.budgetAcknowledged ??= []).push(
@@ -6967,11 +7775,13 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
         settleRun(run);
       } else {
         run.state = "cancelled";
+        delete run.pausedBy;
         delete run.pendingEvents;
         for (const step of run.steps.filter(
           (s) => isActiveStep(s) || s.state === "awaiting"
         )) {
           await this.stopStep(step);
+          await this.watchHooks?.onStepCancelled?.(run, step);
           step.state = "aborted";
           step.endedAt = Date.now();
         }
@@ -6990,7 +7800,11 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
         }
         await this.wakeFanouts(run);
       }
+      this.controlHooks?.onRunControl?.(run, action);
       await this.store.changed();
+    });
+    return next.then(async () => {
+      if (resumed) await this.watchHooks?.onRunResumed?.(resumed);
     });
   }
   async stopStep(step) {
@@ -7013,6 +7827,7 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
       for (const step of run.steps) {
         if (isActiveStep(step) || step.state === "awaiting") {
           await this.stopStep(step);
+          await this.watchHooks?.onStepCancelled?.(run, step);
           step.state = "interrupted";
           step.endedAt = Date.now();
         }
@@ -7044,6 +7859,27 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
         const resumable = hasDurableWait(run) || run.state === "paused" && !hadActiveSteps;
         if (!resumable) run.state = "interrupted";
         for (const step of run.steps) {
+          if (step.state === "awaiting" && step.human?.proposal?.submitAt !== void 0) {
+            delete step.human.proposal.submitAt;
+          }
+          const pendingWakeup = step.watching?.pendingWakeup;
+          const wakeupStarted = Boolean(
+            pendingWakeup && step.turnStartedRequestId && step.turnStartedRequestId === step.requestId
+          );
+          if (wakeupStarted) {
+            delete step.watching.pendingWakeup;
+            delete step.watching.resumeRequired;
+          }
+          if (pendingWakeup && ["queued", "running", "awaiting"].includes(step.state) && !wakeupStarted) {
+            step.state = "awaiting";
+            if (run.state === "paused") {
+              delete step.watching.resumeRequired;
+            } else {
+              step.watching.resumeRequired = true;
+              run.state = "waiting";
+            }
+            continue;
+          }
           if (isActiveStep(step) || resumable && step.fanoutBatchId && step.sessionId && step.state === "interrupted" && step.endSeq === void 0) {
             let patch;
             try {
@@ -7064,12 +7900,14 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
                     await this.runtime.isPlanModeActive?.(step.sessionId)
                   ) : false;
                   step.route ??= "out";
-                  await this.emissions.deliverAgentResult(
-                    run,
-                    step,
-                    source,
-                    planGateActive
-                  );
+                  if (!run.watchOnly) {
+                    await this.emissions.deliverAgentResult(
+                      run,
+                      step,
+                      source,
+                      planGateActive
+                    );
+                  }
                 } catch (err) {
                   addNoteOnce(
                     run,
@@ -7114,6 +7952,15 @@ ${reminder.task}` : isContinuation ? (node2.continuationPrompt ?? "").trim() || 
           run.state = "interrupted";
         }
         for (const step of active2) {
+          if (step.watching?.pendingWakeup && step.turn === void 0) {
+            step.state = "awaiting";
+            if (run.state === "paused") delete step.watching.resumeRequired;
+            else {
+              step.watching.resumeRequired = true;
+              run.state = "waiting";
+            }
+            continue;
+          }
           await this.stopStep(step);
           step.state = "interrupted";
           step.endedAt = Date.now();
@@ -7175,13 +8022,13 @@ function zodToolSchema(schema5) {
     JSON.stringify(z12.toJSONSchema(schema5, { target: "draft-7" }))
   );
 }
-async function requestToolApproval(ctx, exec, toolName, reason, deniedMessage = "\u64CD\u4F5C\u672A\u83B7\u6279\u51C6") {
+async function requestToolApproval(ctx, exec, toolName, reason, deniedMessage = "\u64CD\u4F5C\u672A\u83B7\u6279\u51C6", signalOverride) {
   const approval = getApproval(ctx);
   const result = await approval?.request({
     agent: exec.agent,
     toolName,
     callId: exec.callId,
-    signal: exec.signal,
+    signal: signalOverride ?? exec.signal,
     reason
   });
   if (result !== "allowed-once") throw new Error(deniedMessage);
@@ -7266,6 +8113,27 @@ var ContainerStore = class {
     }
     const entry = canvasEntry(node2);
     return { entry, version: versionOf(entry) };
+  }
+  /** Read a board through the same version representation used by writes. */
+  readBoard(node2, referenceEdges = []) {
+    if (node2.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
+    const columns = normalizeBoardColumns(node2.columns);
+    const allowed = referenceEdges.length ? new Set(referenceEdges.flatMap((edge2) => [...boardIdsForReference(node2, edge2)])) : new Set(columns.flatMap((column) => column.cards.map((card) => card.id)));
+    const entries = [...allowed].map((id) => {
+      const entry = canvasEntry(node2, id);
+      return { id, version: versionOf(entry), entry };
+    });
+    return {
+      entries,
+      columns: columns.map(({ id, name, role, color, wipLimit, collapsed }) => ({
+        id,
+        name,
+        role,
+        color,
+        wipLimit,
+        collapsed
+      }))
+    };
   }
   async file(path, cwd, signal) {
     const { base, full, rel } = this.workspacePath({ path, cwd });
@@ -7356,7 +8224,7 @@ var ContainerStore = class {
       await this.table.put(change.id, change);
     }
   }
-  writeBoard(mount, args, owner, id) {
+  writeBoard(mount, args, owner, id, allowedCardIds) {
     const { edge: edge2, node: node2, permission } = mount;
     const { itemId, action, expectedVersion, text, columnId, checklistId } = args;
     const columns = normalizeBoardColumns(node2.columns);
@@ -7371,7 +8239,8 @@ var ContainerStore = class {
       const card = newBoardCard(text.trim());
       return this.record(node2, card.id, id, null, { kind: "board", columnId: target.id, card }, owner);
     }
-    if (!itemId || !found || !boardIdsForReference(node2, edge2).has(itemId)) throw new Error("\u5F53\u524D\u5F15\u7528\u672A\u6388\u6743\u6B64\u5361\u7247");
+    const visibleCardIds = allowedCardIds ?? boardIdsForReference(node2, edge2);
+    if (!itemId || !found || !visibleCardIds.has(itemId)) throw new Error("\u5F53\u524D\u5F15\u7528\u672A\u6388\u6743\u6B64\u5361\u7247");
     if ((action === "edit" || action === "delete") && permission !== "edit") throw new Error("\u8BE5\u64CD\u4F5C\u9700\u8981\u7F16\u8F91\u6388\u6743");
     requireVersion(expectedVersion, versionOf(before));
     const now = Date.now();
@@ -7430,6 +8299,16 @@ var ContainerStore = class {
     const before = canvasEntry(node2);
     requireVersion(args.expectedVersion, versionOf(before));
     return this.record(node2, void 0, id, before, { kind: "note", text: args.text }, owner);
+  }
+  /** Execute a board action without duplicating ContainerChange/version plumbing. */
+  async writeBoardAction(node2, args, owner, id, signal, permission, allowedCardIds, edge2) {
+    if (node2.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
+    const mount = {
+      node: node2,
+      edge: edge2 ?? { id: "board-action", source: node2.id, target: owner.sessionId ?? node2.id, kind: "reference", mode: "conclusion", trigger: "off", maxRounds: 1, always: true },
+      permission
+    };
+    return this.writeBoard(mount, { ...args, edgeId: mount.edge.id }, owner, id, allowedCardIds);
   }
   async deliver(run, edge2, token, source) {
     const node2 = this.document().nodes.find((node3) => node3.id === edge2.target);
@@ -7519,11 +8398,13 @@ function registerContainerTools(ctx, store, scheduler) {
         const agent = exec.agent;
         if (!agent) throw new Error("\u5BB9\u5668\u5DE5\u5177\u9700\u8981\u753B\u5E03 Agent \u4F1A\u8BDD");
         const before = store.mount(agent.id, kind, args.edgeId);
+        const beforeBoardIds = kind === "board" ? [...boardIdsForReference(before.node, before.edge)].sort() : void 0;
         if (before.edge.ask) await approveWrite(ctx, exec, toolName, before.node.title);
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = store.mount(agent.id, kind, args.edgeId);
-          if (before.node.id !== current.node.id || before.edge.sourceItemKey !== current.edge.sourceItemKey || current.edge.ask && !before.edge.ask || kind === "file" && (extractFileNodePaths(before.node)[0] !== extractFileNodePaths(current.node)[0] || (before.node.worktreePath ?? before.node.cwd) !== (current.node.worktreePath ?? current.node.cwd)))
+          const currentBoardIds = kind === "board" ? [...boardIdsForReference(current.node, current.edge)].sort() : void 0;
+          if (before.node.id !== current.node.id || before.edge.sourceItemKey !== current.edge.sourceItemKey || Boolean(current.edge.ask) !== Boolean(before.edge.ask) || current.permission !== before.permission || kind === "board" && (beforeBoardIds?.length !== currentBoardIds?.length || beforeBoardIds?.some((id, index) => id !== currentBoardIds?.[index])) || kind === "file" && (extractFileNodePaths(before.node)[0] !== extractFileNodePaths(current.node)[0] || (before.node.worktreePath ?? before.node.cwd) !== (current.node.worktreePath ?? current.node.cwd)))
             throw new Error("\u5BB9\u5668\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6");
           const running = scheduler.activeSessionStep(agent.id);
           const result = await store.write(current, args, {
@@ -7833,9 +8714,9 @@ function parseSource(node2, inputs) {
   const text = dataText(inputs);
   return inputs.length === 1 && inputs[0].source.text === text ? inputs[0].source : snapshotWithContent(node2, { dataType: "text", value: text });
 }
-function codeItem(source, item, index, limit) {
+function codeItem(source, item, index, limit2) {
   const value = item.value;
-  const content = Array.isArray(value) ? contentList(value, limit) : { dataType: typeof value === "string" ? "text" : value && typeof value === "object" ? "record" : "signal", value };
+  const content = Array.isArray(value) ? contentList(value, limit2) : { dataType: typeof value === "string" ? "text" : value && typeof value === "object" ? "record" : "signal", value };
   return {
     ...snapshotWithContent({ id: source.sourceNodeId, title: source.title }, content, source.capturedAt),
     sourceSessionId: source.sourceSessionId,
@@ -7845,31 +8726,31 @@ function codeItem(source, item, index, limit) {
     index
   };
 }
-async function executeCode(node2, inputs, limit, signal) {
+async function executeCode(node2, inputs, limit2, signal) {
   const config = node2.config.code;
   const source = parseSource(node2, inputs);
   if (node2.flowType === "flowspace/parse") {
     const [value] = await runDataCode(config.source, [source], config.timeoutMs, signal);
     if (!Array.isArray(value)) throw new Error("\u89E3\u6790\u811A\u672C\u5FC5\u987B\u8FD4\u56DE JSON \u5217\u8868");
-    return contentList(value, limit);
+    return contentList(value, limit2);
   }
-  const list = dataItems(inputs, limit), items = list.items;
+  const list = dataItems(inputs, limit2), items = list.items;
   if (!items.length) return list;
-  const values = await runDataCode(config.source, items.map((item, i) => codeItem(source, item, i, limit)), config.timeoutMs, signal);
+  const values = await runDataCode(config.source, items.map((item, i) => codeItem(source, item, i, limit2)), config.timeoutMs, signal);
   if (node2.flowType === "flowspace/map") return { ...list, items: items.map((item, i) => ({ key: item.key, value: values[i] })) };
   if (values.some((value) => typeof value !== "boolean")) throw new Error("\u8FC7\u6EE4\u811A\u672C\u5FC5\u987B\u8FD4\u56DE\u5E03\u5C14\u503C");
   return { ...list, items: items.filter((_item, i) => values[i]) };
 }
-async function executeModel(ctx, node2, inputs, limit, signal, calls, record) {
+async function executeModel(ctx, node2, inputs, limit2, signal, calls, record) {
   const operation = node2.flowType.slice("flowspace/".length);
   const config = node2.config.ai;
   const ask = (payload, read) => modelCall(ctx, config, operation, payload, signal, calls, read, record);
   if (operation === "parse") {
     const text = parseSource(node2, inputs).text;
     const values = await ask({ text }, (value) => parsed.parse(value).items);
-    return contentList(values, limit);
+    return contentList(values, limit2);
   }
-  const list = dataItems(inputs, limit), items = list.items;
+  const list = dataItems(inputs, limit2), items = list.items;
   if (!items.length) return list;
   if (operation === "sort" || operation === "dedupe") {
     const indexes = await ask({ items: items.map((item) => ({ key: item.key, value: item.value })) }, (response2) => {
@@ -7890,7 +8771,7 @@ async function executeModel(ctx, node2, inputs, limit, signal, calls, record) {
   }
   return { ...list, items: output };
 }
-async function evaluateData(ctx, node2, inputs, limit, signal, previous, record) {
+async function evaluateData(ctx, node2, inputs, limit2, signal, previous, record) {
   const calls = [];
   const mode2 = dataMode(node2);
   const accounting = () => ({
@@ -7903,7 +8784,7 @@ async function evaluateData(ctx, node2, inputs, limit, signal, previous, record)
   });
   try {
     signal.throwIfAborted();
-    const content = mode2 === "code" ? await executeCode(node2, inputs, limit, signal) : mode2 === "ai" ? await executeModel(ctx, node2, inputs, limit, signal, calls, record) : transformData(node2, inputs, limit, previous);
+    const content = mode2 === "code" ? await executeCode(node2, inputs, limit2, signal) : mode2 === "ai" ? await executeModel(ctx, node2, inputs, limit2, signal, calls, record) : transformData(node2, inputs, limit2, previous);
     signal.throwIfAborted();
     const source = snapshotWithContent(node2, content);
     return { source, route: "out", output: source.text, ...accounting() };
@@ -7957,7 +8838,7 @@ function latestSources(runs, doc, node2) {
 }
 async function resolveStatic(ctx, runtime, doc, read, signal) {
   const overrides = { nodes: /* @__PURE__ */ new Map(), edges: /* @__PURE__ */ new Map() };
-  const limit = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
+  const limit2 = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   for (; ; ) {
     signal.throwIfAborted();
     const resolution = read(createStaticResolver(doc, overrides));
@@ -7965,12 +8846,12 @@ async function resolveStatic(ctx, runtime, doc, read, signal) {
       const edge2 = doc.edges.find((edge3) => edge3.id === resolution.edgeId);
       const source = doc.nodes.find((node2) => node2.id === resolution.sourceId);
       const receiver = doc.nodes.find((node2) => node2.id === resolution.targetId);
-      overrides.edges.set(edge2.id, await runtime.previewFile(source, edge2, receiver, limit));
+      overrides.edges.set(edge2.id, await runtime.previewFile(source, edge2, receiver, limit2));
     } else if (resolution.state === "needs-spill") {
       overrides.edges.set(resolution.edgeId, await runtime.hydrateContent(resolution.source));
     } else if (resolution.state === "needs-code") {
       const code2 = doc.nodes.find((node2) => node2.id === resolution.nodeId);
-      const result = await evaluateData(ctx, code2, resolution.inputs, limit, signal);
+      const result = await evaluateData(ctx, code2, resolution.inputs, limit2, signal);
       if (result.route === "error") throw new Error(result.output);
       overrides.nodes.set(code2.id, result.source.content);
     } else return { resolution, overrides };
@@ -7991,11 +8872,11 @@ async function previewDataNode(ctx, runtime, doc, runs, request, signal) {
     return emptyPreview("error", "\u6240\u9009\u8282\u70B9\u4E0D\u652F\u6301\u6570\u636E\u9884\u89C8");
   const targetAI = dataMode(target) === "ai";
   if (targetAI && !request.tryModel) return emptyPreview("trial");
-  const limit = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
+  const limit2 = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   const ready2 = (content, telemetry) => ({ state: "ready", ...previewLines(content), ...telemetry ? { telemetry } : {} });
   const trial = async (inputs) => {
     const hydrated = await Promise.all(inputs.map(async ({ source, port }) => ({ source: await runtime.hydrateContent(source), port })));
-    const result = await evaluateData(ctx, target, hydrated, limit, signal);
+    const result = await evaluateData(ctx, target, hydrated, limit2, signal);
     return result.route === "error" ? { ...emptyPreview("error", result.output), telemetry: result.telemetry } : ready2(result.source.content, result.telemetry);
   };
   try {
@@ -8009,6 +8890,1249 @@ async function previewDataNode(ctx, runtime, doc, runs, request, signal) {
     signal.throwIfAborted();
     return emptyPreview("error", error instanceof Error ? error.message : String(error));
   }
+}
+
+// packages/flowspace/src/core/documentPatch.ts
+import { z as z15 } from "zod";
+
+// packages/flowspace/src/core/laneIds.ts
+function remapFanout(pair, ids) {
+  if (!pair) return void 0;
+  const fanId = ids.get(pair.fanId), mergeId = ids.get(pair.mergeId);
+  return fanId && mergeId ? { fanId, mergeId } : void 0;
+}
+function remapLaneNode(node2, ids) {
+  if (node2.fanout) node2.fanout = remapFanout(node2.fanout, ids);
+  if (node2.masterOf) node2.masterOf = ids.get(node2.masterOf);
+  if (node2.generatedBy) {
+    delete node2.generatedBy;
+    delete node2.generatedRevision;
+    delete node2.itemKey;
+    delete node2.itemTitle;
+    delete node2.masterNodeId;
+    delete node2.laneIndex;
+    delete node2.overridden;
+    delete node2.removed;
+  }
+}
+
+// packages/flowspace/src/core/templates.ts
+function instantiateTemplate(doc, template2, x, y, displayTitle, placement, allocateId = uid) {
+  const group = {
+    ...newNode("group", x, y, displayTitle),
+    id: allocateId(),
+    color: template2.color ?? "blue",
+    width: template2.w,
+    height: template2.h,
+    templateId: template2.id,
+    templateRevision: template2.revision,
+    ...template2.builtin ? { titleKey: template2.title } : {}
+  };
+  delete group.window;
+  const idMap = /* @__PURE__ */ new Map();
+  for (const n of template2.nodes) {
+    idMap.set(n.templateSlotId ?? n.id, allocateId());
+    idMap.set(n.id, idMap.get(n.templateSlotId ?? n.id));
+  }
+  if (template2.fanout) group.fanout = remapFanout(template2.fanout, idMap);
+  const createdNodes = template2.nodes.map((n) => {
+    const clone = structuredClone(n);
+    remapLaneNode(clone, idMap);
+    if (clone.ports) clone.ports = remapGroupPorts(clone.ports, idMap);
+    remapCanvasPolicyScope(clone, idMap);
+    remapNodeAgentPolicy(clone, idMap);
+    stripForFreshInstance(clone);
+    const slotKey = n.templateSlotId ?? n.id;
+    return {
+      ...clone,
+      id: idMap.get(slotKey),
+      templateSlotId: slotKey,
+      parentId: n.parentId ? idMap.get(n.parentId) ?? group.id : group.id,
+      sourceNodeId: n.sourceNodeId ? idMap.get(n.sourceNodeId) ?? n.sourceNodeId : void 0,
+      staffOf: n.staffOf ? idMap.get(n.staffOf) : void 0,
+      slotId: n.staffOf && idMap.has(n.staffOf) ? n.slotId : void 0,
+      x: x + n.x,
+      y: y + n.y,
+      ...n.kind === "agent" ? {
+        ...placement?.workspaceId ? { workspaceId: placement.workspaceId } : {},
+        ...placement?.cwd ? { cwd: placement.cwd } : {},
+        draft: n.task || n.draft,
+        continuationPrompt: n.continuationPrompt ?? n.task
+      } : (n.kind === "git" || n.kind === "file") && placement?.cwd ? { cwd: placement.cwd } : {}
+    };
+  });
+  const createdEdges = template2.edges.filter((e) => idMap.has(e.source) && idMap.has(e.target)).map((e) => {
+    const clone = {
+      ...structuredClone(e),
+      id: allocateId(),
+      source: idMap.get(e.source),
+      target: idMap.get(e.target),
+      waypoints: e.waypoints?.map((p) => ({ x: x + p.x, y: y + p.y }))
+    };
+    remapAgentReleasePolicy(clone, idMap);
+    return clone;
+  });
+  group.ports = remapGroupPorts(template2.ports, idMap);
+  doc.nodes.push(group, ...createdNodes);
+  doc.edges.push(...createdEdges);
+  return group;
+}
+function remapGroupPorts(ports2, ids, previous = [], keepNames = false) {
+  return ports2.flatMap((port) => {
+    const nodes = port.nodes.map((id) => ids.get(id)).filter((id) => !!id);
+    if (!nodes.length) return [];
+    const prior = previous.find((old) => old.kind === port.kind && old.direction === port.direction && old.portId === port.portId && old.nodes.length === nodes.length && nodes.every((id) => old.nodes.includes(id)));
+    return [{
+      ...structuredClone(port),
+      id: prior?.id ?? uid(),
+      nodes,
+      hidden: prior?.hidden ?? port.hidden,
+      name: keepNames && prior ? prior.name : port.name
+    }];
+  });
+}
+
+// packages/flowspace/src/core/documentPatch.ts
+var strict = z15.strictObject;
+var jsonObject = z15.record(z15.string(), z15.json());
+var boardColumn = strict({
+  id: z15.string(),
+  name: z15.string(),
+  cards: z15.array(z15.record(z15.string(), z15.json())),
+  role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(),
+  color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(),
+  wipLimit: z15.number().int().positive().optional(),
+  collapsed: z15.boolean().optional()
+});
+var controlPolicy = strict({
+  scope: strict({ kind: z15.enum(["canvas", "groups", "nodes"]), ids: z15.array(z15.string()).optional(), canvasId: z15.string().optional() }).optional(),
+  humanHandling: z15.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z15.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z15.array(z15.enum(["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"])).optional(),
+  limits: z15.record(z15.string(), z15.number()).optional()
+});
+var patchField = strict({
+  title: z15.string().optional(),
+  task: z15.string().optional(),
+  continuationPrompt: z15.string().optional(),
+  text: z15.string().optional(),
+  config: jsonObject.optional(),
+  x: z15.number().finite().optional(),
+  y: z15.number().finite().optional(),
+  width: z15.number().positive().optional(),
+  height: z15.number().positive().optional(),
+  parentId: z15.string().optional(),
+  color: z15.enum(["violet", "teal", "blue", "amber"]).optional(),
+  participation: z15.enum(["global", "manual", "paused", "bypassed"]).optional(),
+  staffOf: z15.string().optional(),
+  nativeTrigger: z15.enum(["inherit", "enabled", "disabled"]).optional(),
+  planMode: z15.boolean().optional(),
+  canvasToolsOnly: z15.boolean().optional(),
+  rerun: z15.enum(["change", "update", "always"]).optional(),
+  roleLabel: z15.string().optional(),
+  breakpoint: z15.boolean().optional(),
+  budget: strict({ tokens: z15.number().int().positive().optional(), seconds: z15.number().positive().optional(), rounds: z15.number().int().positive().optional() }).optional(),
+  canvasRole: z15.enum(["director", "operator"]).optional(),
+  trustTier: z15.enum(["observe", "collaborate", "autonomous"]).optional(),
+  canvasPolicy: controlPolicy.optional(),
+  columns: z15.array(boardColumn).optional()
+});
+var edgePatch = strict({
+  sourcePort: z15.string().optional(),
+  targetPort: z15.string().optional(),
+  mode: z15.enum(["conclusion", "session", "fork"]).optional(),
+  trigger: z15.enum(["off", "auto", "confirm"]).optional(),
+  maxRounds: z15.number().int().positive().optional(),
+  always: z15.boolean().optional(),
+  emitMode: z15.enum(["stream", "end"]).optional(),
+  permission: z15.enum(["read", "advance", "edit"]).optional(),
+  ask: z15.boolean().optional(),
+  delivery: strict({ mode: z15.enum(["lines", "paragraph", "list"]), columnId: z15.string().optional() }).optional(),
+  logic: strict({ negate: z15.boolean().optional(), fromRound: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().nonnegative().optional(), delayMs: z15.number().int().nonnegative().optional() }).optional(),
+  event: strict({ mode: z15.enum(["end", "change", "continuous"]), kinds: z15.array(z15.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z15.array(z15.string()).optional(), cooldownMs: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().positive().optional(), full: z15.boolean().optional() }).optional(),
+  agentReleasePolicy: strict({ mode: z15.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z15.array(z15.string()).optional() }).optional()
+});
+var clientId = z15.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
+var documentPatchSchema = z15.discriminatedUnion("op", [
+  strict({ op: z15.literal("add_node"), clientId, kind: z15.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z15.string().optional(), title: z15.string(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), width: z15.number().positive().optional(), height: z15.number().positive().optional(), parentId: z15.string().optional(), task: z15.string().optional(), continuationPrompt: z15.string().optional(), text: z15.string().optional(), config: jsonObject.optional(), columns: z15.array(boardColumn).optional(), color: z15.enum(["violet", "teal", "blue", "amber"]).optional(), participation: z15.enum(["global", "manual", "paused", "bypassed"]).optional(), planMode: z15.boolean().optional(), rerun: z15.enum(["change", "update", "always"]).optional(), roleLabel: z15.string().optional(), canvasRole: z15.enum(["director", "operator"]).optional(), trustTier: z15.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z15.string().optional(), slotId: z15.string().optional(), roleRef: z15.string().optional(), teamModel: z15.object({ provider: z15.string(), model: z15.string(), reasoningEffort: z15.string().optional() }).optional() }),
+  strict({ op: z15.literal("update_node"), nodeId: z15.string().min(1), patch: patchField }),
+  strict({ op: z15.literal("remove_node"), nodeId: z15.string().min(1), cascadeChildren: z15.boolean().optional() }),
+  strict({ op: z15.literal("add_edge"), clientId, source: z15.string().min(1), target: z15.string().min(1), kind: z15.enum(["reference", "continuation", "event"]), sourcePort: z15.string().optional(), targetPort: z15.string().optional(), mode: z15.enum(["conclusion", "session", "fork"]).optional(), trigger: z15.enum(["off", "auto", "confirm"]).optional(), maxRounds: z15.number().int().positive().optional(), always: z15.boolean().optional(), emitMode: z15.enum(["stream", "end"]).optional(), permission: z15.enum(["read", "advance", "edit"]).optional(), ask: z15.boolean().optional(), delivery: z15.object({ mode: z15.enum(["lines", "paragraph", "list"]), columnId: z15.string().optional() }).optional(), logic: z15.object({ negate: z15.boolean().optional(), fromRound: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().nonnegative().optional(), delayMs: z15.number().int().nonnegative().optional() }).optional(), event: z15.object({ mode: z15.enum(["end", "change", "continuous"]), kinds: z15.array(z15.string()), reasons: z15.array(z15.string()).optional(), cooldownMs: z15.number().int().nonnegative().optional(), maxTimes: z15.number().int().positive().optional(), full: z15.boolean().optional() }).optional(), agentReleasePolicy: z15.object({ mode: z15.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z15.array(z15.string()).optional() }).optional() }),
+  strict({ op: z15.literal("update_edge"), edgeId: z15.string().min(1), patch: edgePatch }),
+  strict({ op: z15.literal("remove_edge"), edgeId: z15.string().min(1) }),
+  strict({ op: z15.literal("instantiate_template"), templateId: z15.string().min(1), groupClientId: clientId.optional(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), title: z15.string().optional() }),
+  strict({ op: z15.literal("move_to_group"), groupId: z15.string().min(1), nodeIds: z15.array(z15.string().min(1)).min(1) }),
+  strict({ op: z15.literal("group_nodes"), groupClientId: clientId, nodeIds: z15.array(z15.string().min(1)).min(1), title: z15.string().optional(), x: z15.number().finite().optional(), y: z15.number().finite().optional(), width: z15.number().positive().optional(), height: z15.number().positive().optional(), parentId: z15.string().optional() }),
+  strict({ op: z15.literal("upsert_board_columns"), nodeId: z15.string().min(1), columns: z15.array(boardColumn) }),
+  strict({ op: z15.literal("add_board_column"), nodeId: z15.string().min(1), columnId: z15.string().trim().min(1).optional(), name: z15.string(), role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(), afterColumnId: z15.string().optional() }),
+  strict({ op: z15.literal("rename_board_column"), nodeId: z15.string().min(1), columnId: z15.string().min(1), name: z15.string().optional(), role: z15.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z15.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional() })
+]);
+function parseDocumentPatchOps(input) {
+  const parsed2 = z15.array(documentPatchSchema).safeParse(input);
+  if (!parsed2.success) throw new Error(`\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z15.prettifyError(parsed2.error)}`);
+  const ids = /* @__PURE__ */ new Set();
+  for (const op of parsed2.data) {
+    const client = op.op === "add_node" || op.op === "add_edge" ? op.clientId : op.op === "instantiate_template" || op.op === "group_nodes" ? op.groupClientId : void 0;
+    if (client && (ids.has(client) || !client.startsWith("$"))) throw new Error(`\u4E34\u65F6 ID \u91CD\u590D\u6216\u683C\u5F0F\u65E0\u6548\uFF1A${client}`);
+    if (client) ids.add(client);
+  }
+  return parsed2.data;
+}
+function issue(severity, code2, message, path) {
+  return { severity, code: code2, message, ...path ? { path } : {} };
+}
+function markDirectorNode(node2, options, authored = true) {
+  if (authored && options.actorNodeId) node2.authoredByDirectorNodeId = options.actorNodeId;
+  if (options.directorRevision !== void 0) node2.directorRevision = options.directorRevision;
+  if (node2.kind === "flow" && (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git")) {
+    node2.agentAuthored = true;
+    delete node2.agentAuthoredApproved;
+    if (node2.config && typeof node2.config === "object") node2.config = { ...node2.config, approved: [] };
+  }
+}
+function markDirectorEdge(edge2, options, authored = true) {
+  if (authored && options.actorNodeId) edge2.authoredByDirectorNodeId = options.actorNodeId;
+  if (options.directorRevision !== void 0) edge2.directorRevision = options.directorRevision;
+}
+function sanitizeTemplateNodes(doc, nodeIds, options) {
+  for (const node2 of doc.nodes) {
+    if (!nodeIds.has(node2.id)) continue;
+    delete node2.canvasRole;
+    delete node2.trustTier;
+    delete node2.canvasPolicy;
+    delete node2.agentAuthoredApproved;
+    delete node2.authoredByDirectorNodeId;
+    delete node2.directorRevision;
+    if (node2.flowType === "flowspace/trigger" && node2.config) node2.config = { ...node2.config, enabled: false };
+    const descriptor = descriptorOf(node2.flowType);
+    if (descriptor) {
+      const parsed2 = descriptor.configSchema.safeParse(node2.config ?? descriptor.defaultConfig);
+      if (parsed2.success) node2.config = parsed2.data;
+    }
+    markDirectorNode(node2, options);
+  }
+}
+function applyDocumentPatch(input, rawOps, options = {}) {
+  const ops = parseDocumentPatchOps(rawOps);
+  if (ops.length > 60) throw new Error("\u5355\u6B21\u8865\u4E01\u6700\u591A\u5305\u542B 60 \u4E2A\u64CD\u4F5C");
+  for (const op of ops) {
+    for (const value of Object.values(op)) {
+      if (typeof value === "string" && value.length > 8e3) throw new Error("\u8865\u4E01\u6587\u672C\u5B57\u6BB5\u4E0D\u80FD\u8D85\u8FC7 8000 \u4E2A\u5B57\u7B26");
+    }
+  }
+  const before = structuredClone(input);
+  const document = structuredClone(input);
+  const allocateId = options.allocateId ?? uid;
+  const ids = /* @__PURE__ */ new Set([...document.nodes.map((node2) => node2.id), ...document.edges.map((edge2) => edge2.id)]);
+  const idMap = /* @__PURE__ */ new Map();
+  const reserve = (clientId2) => {
+    if (!clientId2) return;
+    if (idMap.has(clientId2) || ids.has(clientId2)) throw new Error(`\u4E34\u65F6 ID \u91CD\u590D\uFF1A${clientId2}`);
+    const id = allocateId();
+    idMap.set(clientId2, id);
+    ids.add(id);
+  };
+  for (const op of ops) {
+    if (op.op === "add_node" || op.op === "add_edge") reserve(op.clientId);
+    if (op.op === "instantiate_template") reserve(op.groupClientId);
+    if (op.op === "group_nodes") reserve(op.groupClientId);
+  }
+  const resolve5 = (value) => {
+    const resolved = idMap.get(value) ?? value;
+    if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved)) {
+      throw new Error(`\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`);
+    }
+    return resolved;
+  };
+  for (const op of ops) {
+    if (op.op === "add_node") {
+      const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
+      node2.id = idMap.get(op.clientId);
+      Object.assign(node2, {
+        title: op.title,
+        ...op.parentId !== void 0 ? { parentId: resolve5(op.parentId) } : {},
+        ...op.width !== void 0 ? { width: op.width } : {},
+        ...op.height !== void 0 ? { height: op.height } : {},
+        ...op.task !== void 0 ? { task: op.task, draft: op.task } : {},
+        ...op.continuationPrompt !== void 0 ? { continuationPrompt: op.continuationPrompt } : {},
+        ...op.text !== void 0 ? { text: op.text } : {},
+        ...op.config !== void 0 ? { config: structuredClone(op.config) } : {},
+        ...op.columns !== void 0 ? { columns: structuredClone(op.columns) } : {},
+        ...op.color !== void 0 ? { color: op.color } : {},
+        ...op.participation !== void 0 ? { participation: op.participation } : {},
+        ...op.planMode !== void 0 ? { planMode: op.planMode } : {},
+        ...op.rerun !== void 0 ? { rerun: op.rerun } : {},
+        ...op.roleLabel !== void 0 ? { roleLabel: op.roleLabel } : {},
+        ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
+        ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
+        ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve5(op.staffOf) } : {},
+        ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
+        ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
+        ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
+      });
+      if (node2.kind === "flow") {
+        const descriptor = descriptorOf(node2.flowType);
+        if (descriptor) {
+          const parsed2 = descriptor.configSchema.safeParse(node2.config ?? descriptor.defaultConfig);
+          if (parsed2.success) node2.config = parsed2.data;
+        }
+      }
+      markDirectorNode(node2, options);
+      document.nodes.push(node2);
+      continue;
+    }
+    if (op.op === "update_node") {
+      const id = resolve5(op.nodeId);
+      const node2 = document.nodes.find((item) => item.id === id);
+      if (!node2) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`);
+      if ("columns" in op.patch) throw new Error("\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217");
+      const patch = structuredClone(op.patch);
+      if (patch.parentId !== void 0) patch.parentId = resolve5(String(patch.parentId));
+      if (patch.staffOf !== void 0) patch.staffOf = resolve5(String(patch.staffOf));
+      Object.assign(node2, patch);
+      markDirectorNode(node2, options, false);
+      continue;
+    }
+    if (op.op === "remove_node") {
+      const id = resolve5(op.nodeId);
+      const removed = /* @__PURE__ */ new Set([id]);
+      if (op.cascadeChildren) {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const node2 of document.nodes) if (node2.parentId && removed.has(node2.parentId) && !removed.has(node2.id)) {
+            removed.add(node2.id);
+            changed = true;
+          }
+        }
+      }
+      document.nodes = document.nodes.filter((node2) => !removed.has(node2.id));
+      document.edges = document.edges.filter((edge2) => !removed.has(edge2.source) && !removed.has(edge2.target));
+      continue;
+    }
+    if (op.op === "move_to_group") {
+      const groupId = resolve5(op.groupId);
+      const group = document.nodes.find((node2) => node2.id === groupId);
+      if (!group || group.kind !== "group") throw new Error(`\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`);
+      for (const nodeRef of op.nodeIds) {
+        const node2 = document.nodes.find((item) => item.id === resolve5(nodeRef));
+        if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
+        node2.parentId = group.id;
+        markDirectorNode(node2, options, false);
+      }
+      continue;
+    }
+    if (op.op === "group_nodes") {
+      const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
+      group.id = idMap.get(op.groupClientId);
+      if (op.width !== void 0) group.width = op.width;
+      if (op.height !== void 0) group.height = op.height;
+      if (op.parentId !== void 0) group.parentId = resolve5(op.parentId);
+      document.nodes.push(group);
+      markDirectorNode(group, options);
+      for (const nodeRef of op.nodeIds) {
+        const node2 = document.nodes.find((item) => item.id === resolve5(nodeRef));
+        if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
+        node2.parentId = group.id;
+        markDirectorNode(node2, options, false);
+      }
+      continue;
+    }
+    if (op.op === "upsert_board_columns") {
+      const board = document.nodes.find((node2) => node2.id === resolve5(op.nodeId));
+      if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
+      if (before.nodes.some((node2) => node2.id === board.id && node2.kind === "board")) {
+        throw new Error("\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column");
+      }
+      board.columns = structuredClone(op.columns);
+      board.text = board.columns.map((column) => `${column.name}: ${column.cards.length}`).join("\n");
+      markDirectorNode(board, options, false);
+      continue;
+    }
+    if (op.op === "add_edge") {
+      const edge2 = newEdge(resolve5(op.source), resolve5(op.target), op.kind);
+      edge2.id = op.clientId ? idMap.get(op.clientId) : edge2.id;
+      Object.assign(edge2, {
+        ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
+        ...op.targetPort !== void 0 ? { targetPort: op.targetPort } : {},
+        ...op.mode !== void 0 ? { mode: op.mode } : {},
+        ...op.trigger !== void 0 ? { trigger: op.trigger } : {},
+        ...op.maxRounds !== void 0 ? { maxRounds: op.maxRounds } : {},
+        ...op.always !== void 0 ? { always: op.always } : {},
+        ...op.emitMode !== void 0 ? { emitMode: op.emitMode } : {},
+        ...op.permission !== void 0 ? { permission: op.permission } : {},
+        ...op.ask !== void 0 ? { ask: op.ask } : {},
+        ...op.delivery !== void 0 ? { delivery: op.delivery } : {},
+        ...op.logic !== void 0 ? { logic: op.logic } : {},
+        ...op.event !== void 0 ? { event: op.event } : {},
+        ...op.agentReleasePolicy !== void 0 ? { agentReleasePolicy: op.agentReleasePolicy } : {}
+      });
+      markDirectorEdge(edge2, options);
+      document.edges.push(edge2);
+      continue;
+    }
+    if (op.op === "update_edge") {
+      const edge2 = document.edges.find((item) => item.id === resolve5(op.edgeId));
+      if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
+      Object.assign(edge2, structuredClone(op.patch));
+      markDirectorEdge(edge2, options, false);
+      continue;
+    }
+    if (op.op === "remove_edge") {
+      const id = resolve5(op.edgeId);
+      document.edges = document.edges.filter((edge2) => edge2.id !== id);
+      continue;
+    }
+    if (op.op === "instantiate_template") {
+      const template2 = document.templates?.find((item) => item.id === op.templateId);
+      if (!template2) throw new Error(`\u6A21\u677F\u4E0D\u5B58\u5728\uFF1A${op.templateId}`);
+      const beforeIds = new Set(document.nodes.map((node2) => node2.id));
+      const group = instantiateTemplate(document, template2, op.x ?? 0, op.y ?? 0, op.title ?? template2.title, void 0, allocateId);
+      const reserved = op.groupClientId ? idMap.get(op.groupClientId) : void 0;
+      if (reserved) {
+        const old = group.id;
+        group.id = reserved;
+        for (const node2 of document.nodes) if (node2.parentId === old) node2.parentId = reserved;
+      }
+      const created = new Set(document.nodes.filter((node2) => !beforeIds.has(node2.id)).map((node2) => node2.id));
+      sanitizeTemplateNodes(document, created, options);
+      for (const edge2 of document.edges) if (created.has(edge2.source) || created.has(edge2.target)) {
+        delete edge2.authoredByDirectorNodeId;
+        delete edge2.directorRevision;
+        markDirectorEdge(edge2, options);
+      }
+      continue;
+    }
+    if (op.op === "add_board_column" || op.op === "rename_board_column") {
+      const board = document.nodes.find((node2) => node2.id === resolve5(op.nodeId));
+      if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
+      board.columns ??= [];
+      if (op.op === "add_board_column") {
+        if (board.columns.some((column2) => column2.id === op.columnId)) throw new Error(`\u770B\u677F\u5217 ID \u91CD\u590D\uFF1A${op.columnId}`);
+        const column = { id: op.columnId ?? allocateId(), name: op.name, cards: [], ...op.role ? { role: op.role } : {}, ...op.color ? { color: op.color } : {} };
+        const index = op.afterColumnId ? board.columns.findIndex((item) => item.id === op.afterColumnId) + 1 : board.columns.length;
+        board.columns.splice(index < 0 ? board.columns.length : index, 0, column);
+      } else {
+        const column = board.columns.find((item) => item.id === op.columnId);
+        if (!column) throw new Error(`\u770B\u677F\u5217\u4E0D\u5B58\u5728\uFF1A${op.columnId}`);
+        Object.assign(column, { ...op.name !== void 0 ? { name: op.name } : {}, ...op.role !== void 0 ? { role: op.role } : {}, ...op.color !== void 0 ? { color: op.color } : {} });
+      }
+      board.text = board.columns.map((column) => `${column.name}: ${column.cards.length}`).join("\n");
+      markDirectorNode(board, options, false);
+    }
+  }
+  const beforeNodeIds = new Set(before.nodes.map((node2) => node2.id));
+  const beforeEdgeIds = new Set(before.edges.map((edge2) => edge2.id));
+  const afterNodeIds = new Set(document.nodes.map((node2) => node2.id));
+  const afterEdgeIds = new Set(document.edges.map((edge2) => edge2.id));
+  const updatedNodeIds = document.nodes.filter((node2) => beforeNodeIds.has(node2.id) && JSON.stringify(before.nodes.find((old) => old.id === node2.id)) !== JSON.stringify(node2)).map((node2) => node2.id);
+  const updatedEdgeIds = document.edges.filter((edge2) => beforeEdgeIds.has(edge2.id) && JSON.stringify(before.edges.find((old) => old.id === edge2.id)) !== JSON.stringify(edge2)).map((edge2) => edge2.id);
+  const validation = validateDocument(document);
+  return {
+    document,
+    idMap: Object.fromEntries(idMap),
+    createdNodeIds: document.nodes.filter((node2) => !beforeNodeIds.has(node2.id)).map((node2) => node2.id),
+    updatedNodeIds,
+    deletedNodeIds: before.nodes.filter((node2) => !afterNodeIds.has(node2.id)).map((node2) => node2.id),
+    createdEdgeIds: document.edges.filter((edge2) => !beforeEdgeIds.has(edge2.id)).map((edge2) => edge2.id),
+    updatedEdgeIds,
+    deletedEdgeIds: before.edges.filter((edge2) => !afterEdgeIds.has(edge2.id)).map((edge2) => edge2.id),
+    beforeNodes: before.nodes,
+    beforeEdges: before.edges,
+    afterNodes: document.nodes,
+    afterEdges: document.edges,
+    validation
+  };
+}
+function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ new Set()) {
+  const idMap = /* @__PURE__ */ new Map();
+  const resolve5 = (value, path) => {
+    if (value === void 0) return void 0;
+    const resolved = idMap.get(value) ?? value;
+    if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved)) {
+      errors.push(issue("error", "unknown_ref", `\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`, path));
+      return void 0;
+    }
+    return resolved;
+  };
+  const edgeIds = new Set(doc.edges.map((edge2) => edge2.id));
+  for (const [index, op] of ops.entries()) {
+    const path = `ops[${index}]`;
+    if (!op || typeof op !== "object" || !("op" in op)) {
+      errors.push(issue("error", "invalid_op", "\u8865\u4E01\u64CD\u4F5C\u5FC5\u987B\u5305\u542B op", path));
+      continue;
+    }
+    const textValues = Object.values(op).filter((value) => typeof value === "string");
+    if (textValues.some((value) => value.length > 8e3)) errors.push(issue("error", "text_limit", "\u8865\u4E01\u6587\u672C\u5B57\u6BB5\u4E0D\u80FD\u8D85\u8FC7 8000 \u4E2A\u5B57\u7B26", path));
+    if (op.op === "add_node") {
+      if (!op.clientId.trim() || idMap.has(op.clientId) || doc.nodes.some((node3) => node3.id === op.clientId) || edgeIds.has(op.clientId)) {
+        errors.push(issue("error", "duplicate_client_id", `\u4E34\u65F6 ID \u91CD\u590D\uFF1A${op.clientId}`, `${path}.clientId`));
+        continue;
+      }
+      const id = uid();
+      idMap.set(op.clientId, id);
+      const parentId = op.parentId === void 0 ? void 0 : resolve5(op.parentId, `${path}.parentId`);
+      const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
+      Object.assign(node2, {
+        id,
+        title: op.title,
+        parentId,
+        ...op.width !== void 0 ? { width: op.width } : {},
+        ...op.height !== void 0 ? { height: op.height } : {},
+        ...op.task !== void 0 ? { task: op.task, draft: op.task } : {},
+        ...op.continuationPrompt !== void 0 ? { continuationPrompt: op.continuationPrompt } : {},
+        ...op.text !== void 0 ? { text: op.text } : {},
+        ...op.config !== void 0 ? { config: op.config } : {},
+        ...op.columns !== void 0 ? { columns: op.columns } : {},
+        ...op.color !== void 0 ? { color: op.color } : {},
+        ...op.participation !== void 0 ? { participation: op.participation } : {},
+        ...op.planMode !== void 0 ? { planMode: op.planMode } : {},
+        ...op.rerun !== void 0 ? { rerun: op.rerun } : {},
+        ...op.roleLabel !== void 0 ? { roleLabel: op.roleLabel } : {},
+        ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
+        ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
+        ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve5(op.staffOf, `${path}.staffOf`) } : {},
+        ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
+        ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
+        ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
+      });
+      doc.nodes.push(node2);
+      continue;
+    }
+    if (op.op === "update_node") {
+      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
+      if (!node2) continue;
+      if ("columns" in op.patch) {
+        errors.push(issue("error", "board_columns_patch_forbidden", "\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217", `${path}.patch.columns`));
+      }
+      const patch = { ...op.patch };
+      delete patch.columns;
+      if (patch.parentId !== void 0) patch.parentId = resolve5(String(patch.parentId), `${path}.patch.parentId`);
+      if (patch.staffOf !== void 0) patch.staffOf = resolve5(String(patch.staffOf), `${path}.patch.staffOf`);
+      Object.assign(node2, patch);
+      continue;
+    }
+    if (op.op === "remove_node") {
+      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      if (!id) continue;
+      const removed = /* @__PURE__ */ new Set([id]);
+      if (op.cascadeChildren) {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const node2 of doc.nodes) if (node2.parentId && removed.has(node2.parentId) && !removed.has(node2.id)) {
+            removed.add(node2.id);
+            changed = true;
+          }
+        }
+      }
+      doc.nodes = doc.nodes.filter((node2) => !removed.has(node2.id));
+      doc.edges = doc.edges.filter((edge2) => !removed.has(edge2.source) && !removed.has(edge2.target));
+      continue;
+    }
+    if (op.op === "move_to_group") {
+      const groupId = resolve5(op.groupId, `${path}.groupId`);
+      const group = groupId ? doc.nodes.find((node2) => node2.id === groupId) : void 0;
+      if (!group || group.kind !== "group") {
+        errors.push(issue("error", "invalid_parent", `\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`, `${path}.groupId`));
+        continue;
+      }
+      for (const nodeRef of op.nodeIds) {
+        const id = resolve5(nodeRef, `${path}.nodeIds`);
+        const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
+        if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
+        else node2.parentId = group.id;
+      }
+      continue;
+    }
+    if (op.op === "group_nodes") {
+      if (idMap.has(op.groupClientId) || doc.nodes.some((node2) => node2.id === op.groupClientId) || edgeIds.has(op.groupClientId)) {
+        errors.push(issue("error", "duplicate_client_id", `\u4E34\u65F6 ID \u91CD\u590D\uFF1A${op.groupClientId}`, `${path}.groupClientId`));
+        continue;
+      }
+      const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
+      group.id = uid();
+      idMap.set(op.groupClientId, group.id);
+      if (op.parentId !== void 0) group.parentId = resolve5(op.parentId, `${path}.parentId`);
+      if (op.width !== void 0) group.width = op.width;
+      if (op.height !== void 0) group.height = op.height;
+      doc.nodes.push(group);
+      for (const nodeRef of op.nodeIds) {
+        const id = resolve5(nodeRef, `${path}.nodeIds`);
+        const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
+        if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
+        else node2.parentId = group.id;
+      }
+      continue;
+    }
+    if (op.op === "upsert_board_columns") {
+      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
+      if (!board || board.kind !== "board") {
+        errors.push(issue("error", "unknown_ref", `\u76EE\u6807\u770B\u677F\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`, `${path}.nodeId`));
+        continue;
+      }
+      if (originalBoardIds.has(board.id)) {
+        errors.push(issue("error", "board_columns_patch_forbidden", "\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column", `${path}.nodeId`));
+        continue;
+      }
+      board.columns = structuredClone(op.columns);
+      board.text = board.columns.map((column) => `${column.name}: ${column.cards.length}`).join("\n");
+      continue;
+    }
+    if (op.op === "add_edge") {
+      const source = resolve5(op.source, `${path}.source`);
+      const target = resolve5(op.target, `${path}.target`);
+      if (!source || !target) continue;
+      const id = op.clientId ? idMap.get(op.clientId) ?? uid() : uid();
+      if (op.clientId) {
+        if (idMap.has(op.clientId) || doc.nodes.some((node2) => node2.id === op.clientId) || edgeIds.has(op.clientId)) {
+          errors.push(issue("error", "duplicate_client_id", `\u4E34\u65F6 ID \u91CD\u590D\uFF1A${op.clientId}`, `${path}.clientId`));
+          continue;
+        }
+        idMap.set(op.clientId, id);
+      }
+      doc.edges.push({
+        ...newEdge(source, target, op.kind),
+        id,
+        ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
+        ...op.targetPort !== void 0 ? { targetPort: op.targetPort } : {},
+        ...op.mode !== void 0 ? { mode: op.mode } : {},
+        ...op.trigger !== void 0 ? { trigger: op.trigger } : {},
+        ...op.maxRounds !== void 0 ? { maxRounds: op.maxRounds } : {},
+        ...op.always !== void 0 ? { always: op.always } : {},
+        ...op.emitMode !== void 0 ? { emitMode: op.emitMode } : {},
+        ...op.permission !== void 0 ? { permission: op.permission } : {},
+        ...op.ask !== void 0 ? { ask: op.ask } : {},
+        ...op.delivery !== void 0 ? { delivery: op.delivery } : {},
+        ...op.logic !== void 0 ? { logic: op.logic } : {},
+        ...op.event !== void 0 ? { event: op.event } : {},
+        ...op.agentReleasePolicy !== void 0 ? { agentReleasePolicy: op.agentReleasePolicy } : {}
+      });
+      edgeIds.add(id);
+      continue;
+    }
+    if (op.op === "update_edge") {
+      const id = resolve5(op.edgeId, `${path}.edgeId`);
+      const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
+      if (edge2) Object.assign(edge2, op.patch);
+      continue;
+    }
+    if (op.op === "remove_edge") {
+      const id = resolve5(op.edgeId, `${path}.edgeId`);
+      if (id) doc.edges = doc.edges.filter((edge2) => edge2.id !== id);
+      continue;
+    }
+    if (op.op === "instantiate_template") {
+      const template2 = doc.templates?.find((item) => item.id === op.templateId);
+      if (!template2) {
+        errors.push(issue("error", "unknown_ref", `\u6A21\u677F\u4E0D\u5B58\u5728\uFF1A${op.templateId}`, `${path}.templateId`));
+        continue;
+      }
+      const group = instantiateTemplate(doc, template2, op.x ?? 0, op.y ?? 0, op.title ?? template2.title);
+      if (op.groupClientId) {
+        if (idMap.has(op.groupClientId) || doc.nodes.some((node2) => node2.id === op.groupClientId) || edgeIds.has(op.groupClientId)) {
+          errors.push(issue("error", "duplicate_client_id", `\u4E34\u65F6 ID \u91CD\u590D\uFF1A${op.groupClientId}`, `${path}.groupClientId`));
+        } else idMap.set(op.groupClientId, group.id);
+      }
+      continue;
+    }
+    if (op.op === "add_board_column" || op.op === "rename_board_column") {
+      const id = resolve5(op.nodeId, `${path}.nodeId`);
+      const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
+      if (!board || board.kind !== "board") continue;
+      board.columns ??= [];
+      if (op.op === "add_board_column") {
+        const columnId = op.columnId ?? uid();
+        board.columns.push({ id: columnId, name: op.name, cards: [], ...op.role ? { role: op.role } : {}, ...op.color ? { color: op.color } : {} });
+      } else {
+        const column = board.columns.find((item) => item.id === op.columnId);
+        if (column) Object.assign(column, { ...op.name !== void 0 ? { name: op.name } : {}, ...op.role !== void 0 ? { role: op.role } : {}, ...op.color !== void 0 ? { color: op.color } : {} });
+      }
+    }
+  }
+}
+function addReachable(edges, start, seen) {
+  const pending2 = [start];
+  while (pending2.length) {
+    const current = pending2.pop();
+    for (const edge2 of edges) {
+      if (edge2.source !== current || edge2.kind === "reference" || edge2.trigger === "off" || seen.has(edge2.target)) continue;
+      seen.add(edge2.target);
+      pending2.push(edge2.target);
+    }
+  }
+}
+function cycleComponents(nodes, edges) {
+  const adjacency = /* @__PURE__ */ new Map();
+  for (const node2 of nodes) adjacency.set(node2.id, []);
+  for (const edge2 of edges) if (edge2.kind !== "reference" && edge2.trigger !== "off" && adjacency.has(edge2.source) && adjacency.has(edge2.target)) {
+    adjacency.get(edge2.source).push(edge2.target);
+  }
+  const result = [];
+  const visiting = /* @__PURE__ */ new Set();
+  const stack = [];
+  const seen = /* @__PURE__ */ new Set();
+  const walk = (id) => {
+    if (visiting.has(id)) {
+      const index = stack.indexOf(id);
+      if (index >= 0) result.push(new Set(stack.slice(index)));
+      return;
+    }
+    if (seen.has(id)) return;
+    seen.add(id);
+    visiting.add(id);
+    stack.push(id);
+    for (const next of adjacency.get(id) ?? []) walk(next);
+    stack.pop();
+    visiting.delete(id);
+  };
+  for (const node2 of nodes) walk(node2.id);
+  return result;
+}
+function validateDocument(input, options = {}) {
+  const errors = [];
+  const warnings = [];
+  const doc = structuredClone(input);
+  if (options.ops && options.ops.length > 60) errors.push(issue("error", "ops_limit", "\u5355\u6B21\u8865\u4E01\u6700\u591A\u5305\u542B 60 \u4E2A\u64CD\u4F5C", "ops"));
+  if (options.ops?.length) {
+    const parsed2 = z15.array(documentPatchSchema).safeParse(options.ops.slice(0, 60));
+    if (!parsed2.success) errors.push(issue("error", "invalid_op", `\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z15.prettifyError(parsed2.error)}`, "ops"));
+    else applyPreviewOps(doc, parsed2.data, errors, new Set(input.nodes.filter((node2) => node2.kind === "board").map((node2) => node2.id)));
+  }
+  const nodesById = /* @__PURE__ */ new Map();
+  const duplicateNodeIds = /* @__PURE__ */ new Set();
+  for (const node2 of doc.nodes) {
+    if (nodesById.has(node2.id)) duplicateNodeIds.add(node2.id);
+    nodesById.set(node2.id, node2);
+  }
+  for (const id of duplicateNodeIds) errors.push(issue("error", "duplicate_node_id", `\u8282\u70B9 ID \u91CD\u590D\uFF1A${id}`, `nodes.${id}`));
+  const edgeIds = /* @__PURE__ */ new Set();
+  for (const edge2 of doc.edges) {
+    if (edgeIds.has(edge2.id)) errors.push(issue("error", "duplicate_edge_id", `\u8FDE\u7EBF ID \u91CD\u590D\uFF1A${edge2.id}`, `edges.${edge2.id}`));
+    edgeIds.add(edge2.id);
+    if (!nodesById.has(edge2.source)) errors.push(issue("error", "missing_endpoint", `\u8FDE\u7EBF\u6765\u6E90\u4E0D\u5B58\u5728\uFF1A${edge2.source}`, `edges.${edge2.id}.source`));
+    if (!nodesById.has(edge2.target)) errors.push(issue("error", "missing_endpoint", `\u8FDE\u7EBF\u76EE\u6807\u4E0D\u5B58\u5728\uFF1A${edge2.target}`, `edges.${edge2.id}.target`));
+  }
+  const sessions = /* @__PURE__ */ new Map();
+  for (const node2 of doc.nodes) {
+    if (node2.sessionId) {
+      const previous = sessions.get(node2.sessionId);
+      if (previous) errors.push(issue("error", "duplicate_session_id", `\u4F1A\u8BDD\u540C\u65F6\u7ED1\u5B9A\u591A\u4E2A Agent\uFF1A${node2.sessionId}`, `nodes.${node2.id}.sessionId`));
+      sessions.set(node2.sessionId, node2.id);
+    }
+    if (node2.kind !== "agent" && (node2.canvasRole !== void 0 || node2.trustTier !== void 0 || node2.canvasPolicy !== void 0)) {
+      errors.push(issue("error", "control_role_kind", "\u753B\u5E03\u63A7\u5236\u89D2\u8272\u3001\u4FE1\u4EFB\u6863\u4F4D\u4E0E\u7B56\u7565\u53EA\u80FD\u7528\u4E8E Agent \u8282\u70B9", `nodes.${node2.id}`));
+    }
+    if (node2.parentId) {
+      const parent = nodesById.get(node2.parentId);
+      if (!parent || parent.kind !== "group" || parent.id === node2.id) errors.push(issue("error", "invalid_parent", `\u8282\u70B9\u5206\u7EC4\u65E0\u6548\uFF1A${node2.parentId}`, `nodes.${node2.id}.parentId`));
+      let depth = 0;
+      let current = parent;
+      const ancestors = /* @__PURE__ */ new Set();
+      while (current?.parentId && depth < 10) {
+        if (ancestors.has(current.id)) {
+          errors.push(issue("error", "invalid_parent", "\u5206\u7EC4\u5C42\u7EA7\u5B58\u5728\u5FAA\u73AF", `nodes.${node2.id}.parentId`));
+          break;
+        }
+        ancestors.add(current.id);
+        depth++;
+        current = nodesById.get(current.parentId);
+      }
+      if (depth > 1 || depth === 1 && node2.kind === "group") errors.push(issue("error", "group_depth", "\u5206\u7EC4\u6700\u591A\u652F\u6301\u4E24\u5C42\u5D4C\u5957", `nodes.${node2.id}.parentId`));
+    }
+    if (node2.fanout) {
+      const fan = nodesById.get(node2.fanout.fanId);
+      const merge = nodesById.get(node2.fanout.mergeId);
+      if (node2.kind !== "group" || !fan || !merge || fan.flowType !== "flowspace/fanout" || merge.flowType !== "flowspace/merge-sort" || fan.parentId !== node2.id || merge.parentId !== node2.id) {
+        errors.push(issue("error", "invalid_fanout", "\u6247\u51FA\u5206\u7EC4\u7F3A\u5C11\u5408\u6CD5\u7684 fan/merge \u8282\u70B9", `nodes.${node2.id}.fanout`));
+      }
+    }
+    if (node2.generatedBy && (!node2.itemKey || !node2.masterNodeId && !node2.overridden || node2.laneIndex === void 0 || nodesById.get(node2.generatedBy)?.flowType !== "flowspace/fanout")) {
+      errors.push(issue("error", "invalid_lane", "\u6CF3\u9053\u8282\u70B9\u7F3A\u5C11\u6761\u76EE\u3001\u6BCD\u7248\u6216\u6247\u51FA\u6765\u6E90", `nodes.${node2.id}`));
+    }
+    if (node2.kind === "flow") {
+      const descriptor = descriptorOf(node2.flowType);
+      if (!descriptor) {
+        errors.push(issue("error", "invalid_flow_type", `\u6CA1\u6709\u627E\u5230\u6D41\u7A0B\u8282\u70B9\u63CF\u8FF0\u7B26\uFF1A${node2.flowType ?? ""}`, `nodes.${node2.id}.flowType`));
+      } else {
+        if ((node2.configVersion ?? 1) > descriptor.version) errors.push(issue("error", "invalid_config_version", `${node2.title}\uFF1A\u914D\u7F6E\u7248\u672C\u9AD8\u4E8E\u5DF2\u5B89\u88C5\u63CF\u8FF0\u7B26`, `nodes.${node2.id}.configVersion`));
+        const parsed2 = descriptor.configSchema.safeParse(node2.config ?? descriptor.defaultConfig);
+        if (!parsed2.success) {
+          errors.push(issue("error", "invalid_flow_config", `${node2.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548`, `nodes.${node2.id}.config`));
+          if (descriptor.family === "exec") warnings.push(issue("warning", "exec_config_missing", `\u64CD\u4F5C\u8282\u70B9\u300C${node2.title}\u300D\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570`, `nodes.${node2.id}.config`));
+        }
+      }
+    }
+    if (node2.teamRef && node2.teamConfig) errors.push(issue("error", "team_config_conflict", "\u56E2\u961F\u5F15\u7528\u4E0E\u753B\u5E03\u5185\u7F16\u5236\u4E0D\u80FD\u540C\u65F6\u5B58\u5728", `nodes.${node2.id}`));
+    if (node2.staffOf !== void 0) {
+      if (node2.kind !== "role" || nodesById.get(node2.staffOf)?.kind !== "agent") errors.push(issue("error", "invalid_staffing", "\u5C97\u4F4D\u53EA\u80FD\u63A5\u5165 Agent \u56E2\u961F", `nodes.${node2.id}.staffOf`));
+    }
+    if (node2.kind === "board") {
+      const ids = /* @__PURE__ */ new Set();
+      for (const column of node2.columns ?? []) {
+        if (!column.name.trim()) errors.push(issue("error", "empty_board_column", "\u770B\u677F\u5217\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A", `nodes.${node2.id}.columns`));
+        if (ids.has(column.id)) errors.push(issue("error", "duplicate_board_column", `\u770B\u677F\u5217 ID \u91CD\u590D\uFF1A${column.id}`, `nodes.${node2.id}.columns`));
+        ids.add(column.id);
+      }
+    }
+  }
+  const staffSlots = /* @__PURE__ */ new Map();
+  for (const node2 of doc.nodes) if (node2.staffOf && node2.slotId) {
+    const slots = staffSlots.get(node2.staffOf) ?? /* @__PURE__ */ new Set();
+    if (slots.has(node2.slotId)) errors.push(issue("error", "duplicate_staff_slot", `\u540C\u4E00\u56E2\u961F\u7684\u5C97\u4F4D\u540D\u91CD\u590D\uFF1A${node2.slotId}`, `nodes.${node2.id}.slotId`));
+    slots.add(node2.slotId);
+    staffSlots.set(node2.staffOf, slots);
+  }
+  for (const edge2 of doc.edges) {
+    const source = nodesById.get(edge2.source);
+    const target = nodesById.get(edge2.target);
+    let result;
+    try {
+      result = canConnect({ ...edge2, source, target, edges: doc.edges, edgeId: edge2.id });
+    } catch {
+      errors.push(issue("error", "invalid_flow_config", "\u8FDE\u7EBF\u7AEF\u70B9\u7684\u6D41\u7A0B\u8282\u70B9\u914D\u7F6E\u65E0\u6548", `edges.${edge2.id}`));
+      continue;
+    }
+    if (!result.ok) {
+      errors.push(issue("error", result.reason, `\u8FDE\u7EBF\u65E0\u6548\uFF1A${edge2.source} \u2192 ${edge2.target}`, `edges.${edge2.id}`));
+      continue;
+    }
+    if (edge2.kind === "event") {
+      const seen = /* @__PURE__ */ new Set([edge2.target]);
+      addReachable(doc.edges, edge2.target, seen);
+      if ((target?.kind === "agent" || seen.has(edge2.source)) && !edge2.event?.cooldownMs) errors.push(issue("error", "event_cooldown", "\u53D1\u5F80 Agent \u6216\u6784\u6210\u73AF\u8DEF\u7684\u4E8B\u4EF6\u7EBF\u9700\u8981\u51B7\u5374\u65F6\u95F4", `edges.${edge2.id}.event.cooldownMs`));
+      if (seen.has(edge2.source) && !edge2.event?.maxTimes) errors.push(issue("error", "event_loop_limit", "\u4E8B\u4EF6\u73AF\u8DEF\u9700\u8981\u6B21\u6570\u4E0A\u9650", `edges.${edge2.id}.event.maxTimes`));
+    }
+    if (edge2.emitMode && (source?.kind !== "agent" || edge2.kind !== "continuation" || !target || !structuredInput(target, edge2.targetPort))) errors.push(issue("error", "invalid_emit_mode", "\u4EA7\u51FA\u6A21\u5F0F\u9700\u8981 Agent \u63A5\u7EED\u5230\u7ED3\u6784\u5316\u8F93\u5165\u7AEF\u53E3", `edges.${edge2.id}.emitMode`));
+    if (edge2.emitMode === "stream" && target && !canStreamTo(target, edge2.targetPort)) errors.push(issue("error", "invalid_stream_mode", "\u968F\u51FA\u968F\u53D1\u9700\u8981\u6247\u51FA\u3001\u5408\u5E76\u5206\u62E3\u6216\u6570\u636E\u8282\u70B9", `edges.${edge2.id}.emitMode`));
+  }
+  for (const node2 of doc.nodes) {
+    if (node2.flowType !== triggerNode.flowType) continue;
+    const parsed2 = triggerConfig.safeParse(node2.config ?? {});
+    if (!parsed2.success) {
+      errors.push(issue("error", "invalid_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u914D\u7F6E\u65E0\u6548`, `nodes.${node2.id}.config`));
+      continue;
+    }
+    if (parsed2.data.enabled && ["cron", "rrule"].includes(parsed2.data.mode) && !parsed2.data.schedule.trim()) {
+      errors.push(issue("error", "invalid_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u7F3A\u5C11\u8BA1\u5212\u8868\u8FBE\u5F0F`, `nodes.${node2.id}.config.schedule`));
+    }
+    if (parsed2.data.match && parsed2.data.mode === "terminal") {
+      try {
+        new RegExp(parsed2.data.match, "u");
+      } catch (error) {
+        errors.push(issue("error", "invalid_trigger", error instanceof Error ? error.message : String(error), `nodes.${node2.id}.config.match`));
+      }
+    }
+  }
+  const incoming = /* @__PURE__ */ new Map();
+  const outgoing = /* @__PURE__ */ new Map();
+  for (const node2 of doc.nodes) {
+    incoming.set(node2.id, 0);
+    outgoing.set(node2.id, 0);
+  }
+  for (const edge2 of doc.edges) {
+    incoming.set(edge2.target, (incoming.get(edge2.target) ?? 0) + 1);
+    outgoing.set(edge2.source, (outgoing.get(edge2.source) ?? 0) + 1);
+  }
+  for (const node2 of doc.nodes) {
+    const taskEmpty = node2.kind === "agent" && !node2.task.trim() && !node2.draft.trim() && !node2.continuationPrompt?.trim();
+    if (taskEmpty && node2.canvasRole !== "director") warnings.push(issue("warning", "empty_agent_task", `Agent\u300C${node2.title}\u300D\u6CA1\u6709\u4EFB\u52A1\u5185\u5BB9`, `nodes.${node2.id}`));
+    if (isExecutable(node2) && node2.canvasRole !== "director" && node2.flowType !== triggerNode.flowType && (incoming.get(node2.id) ?? 0) === 0 && (outgoing.get(node2.id) ?? 0) === 0) warnings.push(issue("warning", "orphan_node", `\u53EF\u6267\u884C\u8282\u70B9\u300C${node2.title}\u300D\u6CA1\u6709\u4EFB\u4F55\u8FDE\u7EBF`, `nodes.${node2.id}`));
+    if ((node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") && node2.agentAuthored) warnings.push(issue("warning", "agent_authored_operation", `\u64CD\u4F5C\u8282\u70B9\u300C${node2.title}\u300D\u9996\u6B21\u6267\u884C\u9700\u8981\u786E\u8BA4`, `nodes.${node2.id}`));
+    if (node2.flowType === triggerNode.flowType && node2.config?.enabled === false) warnings.push(issue("warning", "disabled_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u5F53\u524D\u5DF2\u505C\u7528`, `nodes.${node2.id}`));
+    if (["flowspace/condition", "flowspace/code", "flowspace/ai-judge", "flowspace/human-choice"].includes(node2.flowType ?? "")) {
+      for (const port of portsOf(node2).filter((item) => item.direction === "out" && item.role === "continuation")) {
+        if (!doc.edges.some((edge2) => edge2.source === node2.id && edge2.sourcePort === port.id)) warnings.push(issue("warning", "dead_branch", `\u5206\u652F\u51FA\u53E3\u300C${port.id}\u300D\u6CA1\u6709\u8FDE\u7EBF`, `nodes.${node2.id}.ports.${port.id}`));
+      }
+    }
+    if (node2.kind === "file" && !node2.text.trim()) warnings.push(issue("warning", "invalid_reference_scope", `\u6587\u4EF6\u5F15\u7528\u300C${node2.title}\u300D\u6CA1\u6709\u8DEF\u5F84`, `nodes.${node2.id}.text`));
+    if (node2.kind === "board" && !(node2.columns ?? []).some((column) => column.cards.length)) warnings.push(issue("warning", "invalid_reference_scope", `\u770B\u677F\u300C${node2.title}\u300D\u4E3A\u7A7A`, `nodes.${node2.id}.columns`));
+  }
+  for (const node2 of doc.nodes) if (node2.canvasPolicy?.scope?.ids) {
+    const known = new Set(doc.nodes.map((item) => item.id));
+    if (node2.canvasPolicy.scope.ids.some((id) => !known.has(id))) warnings.push(issue("warning", "invalid_reference_scope", `\u63A7\u5236\u8303\u56F4\u5305\u542B\u4E0D\u5B58\u5728\u7684\u8282\u70B9`, `nodes.${node2.id}.canvasPolicy.scope.ids`));
+  }
+  for (const component of cycleComponents(doc.nodes, doc.edges)) {
+    const cycleEdges = doc.edges.filter((edge2) => component.has(edge2.source) && component.has(edge2.target) && edge2.kind !== "reference");
+    if (cycleEdges.some((edge2) => edge2.maxRounds > 10) || !doc.edges.some((edge2) => component.has(edge2.source) && !component.has(edge2.target) && edge2.kind !== "reference" && edge2.trigger !== "off")) warnings.push(issue("warning", "high_risk_cycle", `\u6D41\u7A0B\u5FAA\u73AF\u53EF\u80FD\u6CA1\u6709\u5B89\u5168\u51FA\u53E3`, `nodes.${[...component].join(",")}`));
+  }
+  const validateNestedGraph = (graph, prefix) => {
+    const nested = validateDocument({
+      version: 1,
+      id: "main",
+      title: "nested",
+      nodes: graph.nodes,
+      edges: graph.edges,
+      viewport: { x: 0, y: 0, zoom: 1 },
+      settings: doc.settings
+    });
+    errors.push(...nested.errors.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
+    warnings.push(...nested.warnings.map((item) => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix })));
+  };
+  for (const [index, template2] of (doc.templates ?? []).entries()) validateNestedGraph(template2, `templates[${index}]`);
+  for (const [index, snapshot3] of (doc.snapshots ?? []).entries()) validateNestedGraph(snapshot3, `snapshots[${index}]`);
+  const healthScore = Math.max(0, Math.min(100, 100 - errors.length * 10 - warnings.length * 3));
+  return { ok: errors.length === 0, errors, warnings, healthScore };
+}
+function scopeContains(actor, id, doc) {
+  const scope = actor.canvasPolicy?.scope;
+  if (!scope || scope.kind === "canvas") return true;
+  if (scope.ids?.includes(id)) return true;
+  if (scope.kind === "groups") {
+    return scope.ids?.some((groupId) => groupId === id || groupDescendants(doc, groupId).includes(id)) ?? false;
+  }
+  return false;
+}
+function isActiveRun(id, activeRunNodes) {
+  return activeRunNodes instanceof Set ? activeRunNodes.has(id) : activeRunNodes.some((node2) => node2.id === id);
+}
+function policyRank(mode2) {
+  return mode2 === "human-only" ? 2 : mode2 === "confirm" ? 1 : 0;
+}
+function policyIsWeaker(before, after, defaults = {}) {
+  if (!before && !after) return false;
+  if (before && !after) return true;
+  const prior = { ...defaults, ...before ?? {} };
+  const next = { ...defaults, ...after ?? {} };
+  const beforeMode = prior.mode ?? prior.humanHandling;
+  const afterMode = next.mode ?? next.humanHandling;
+  if (policyRank(afterMode) < policyRank(beforeMode)) return true;
+  if (policyRank(next.humanHandling) < policyRank(prior.humanHandling)) return true;
+  if (policyRank(next.releaseHandling) < policyRank(prior.releaseHandling)) return true;
+  const beforeActions = prior.allowedActions;
+  const afterActions = next.allowedActions;
+  if (beforeActions && (!afterActions || beforeActions.some((action) => !afterActions.includes(action)))) return true;
+  const beforeAllowedNodeIds = prior.allowedNodeIds;
+  const afterAllowedNodeIds = next.allowedNodeIds;
+  if (beforeAllowedNodeIds?.length && (!afterAllowedNodeIds || afterAllowedNodeIds.some((id) => !beforeAllowedNodeIds.includes(id)) || beforeAllowedNodeIds.some((id) => !afterAllowedNodeIds.includes(id)))) return true;
+  const beforeScope = prior.scope;
+  const afterScope = next.scope;
+  if (beforeScope && afterScope) {
+    const scopeRank = (kind) => kind === "canvas" ? 3 : kind === "groups" ? 2 : 1;
+    if (scopeRank(afterScope.kind) > scopeRank(beforeScope.kind)) return true;
+    if (beforeScope.kind === afterScope.kind && beforeScope.ids) {
+      if (!afterScope.ids || afterScope.ids.some((id) => !beforeScope.ids.includes(id))) return true;
+    }
+  }
+  for (const [key, value] of Object.entries(prior.limits ?? {})) {
+    const nextValue = next.limits?.[key];
+    if (typeof value === "number" && typeof nextValue === "number" && nextValue > value) return true;
+  }
+  return false;
+}
+function effectivePolicyIsWeaker(before, after, beforeDoc, afterDoc) {
+  const prior = resolveEffectivePolicy(before, beforeDoc.settings.agentControl);
+  const next = resolveEffectivePolicy(after, afterDoc.settings.agentControl);
+  if (prior.allowedActions.some((action) => !next.allowedActions.includes(action))) return true;
+  if (next.allowedActions.some((action) => !prior.allowedActions.includes(action))) return true;
+  if (policyRank(next.humanHandling) < policyRank(prior.humanHandling) || policyRank(next.releaseHandling) < policyRank(prior.releaseHandling)) return true;
+  const beforeVisible = resolveVisibleNodeIds(beforeDoc, prior, before.id);
+  const afterVisible = resolveVisibleNodeIds(afterDoc, next, after.id);
+  if ([...afterVisible].some((id) => !beforeVisible.has(id))) return true;
+  for (const key of Object.keys(prior.limits)) {
+    if (next.limits[key] > prior.limits[key]) return true;
+  }
+  return false;
+}
+function controlPolicyWithinActor(actorPolicy, effective, targetDoc) {
+  if (effective.allowedActions.some((action) => !actorPolicy.allowedActions.includes(action))) return false;
+  const scopeRank = (kind) => kind === "canvas" ? 3 : kind === "groups" ? 2 : 1;
+  if (scopeRank(effective.scope.kind) > scopeRank(actorPolicy.scope.kind)) return false;
+  if (policyRank(effective.humanHandling) < policyRank(actorPolicy.humanHandling) || policyRank(effective.releaseHandling) < policyRank(actorPolicy.releaseHandling)) return false;
+  if ([...resolveVisibleNodeIds(targetDoc, effective)].some((id) => !resolveVisibleNodeIds(targetDoc, actorPolicy).has(id))) return false;
+  for (const key of Object.keys(actorPolicy.limits)) {
+    if (effective.limits[key] > actorPolicy.limits[key]) return false;
+  }
+  return true;
+}
+function isContainerNode(node2) {
+  return node2?.kind === "board" || node2?.kind === "file" || node2?.kind === "changes" || node2?.kind === "note" || node2?.flowType === "flowspace/variable";
+}
+function isExecNode(node2) {
+  return node2?.kind === "flow" && node2.flowType?.startsWith("flowspace/exec-") === true;
+}
+function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /* @__PURE__ */ new Set(), phaseLimit = "add_only") {
+  const hardErrors = [];
+  const approvals = [];
+  const beforeNodes = new Map(beforeDoc.nodes.map((node2) => [node2.id, node2]));
+  const afterNodes = new Map(afterDoc.nodes.map((node2) => [node2.id, node2]));
+  const beforeEdges = new Map(beforeDoc.edges.map((edge2) => [edge2.id, edge2]));
+  const afterEdges = new Map(afterDoc.edges.map((edge2) => [edge2.id, edge2]));
+  const createdNodeIds = [...afterNodes.keys()].filter((id) => !beforeNodes.has(id));
+  const updatedNodeIds = [...afterNodes.keys()].filter((id) => beforeNodes.has(id) && JSON.stringify(beforeNodes.get(id)) !== JSON.stringify(afterNodes.get(id)));
+  const deletedNodeIds = [...beforeNodes.keys()].filter((id) => !afterNodes.has(id));
+  const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
+  const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && JSON.stringify(beforeEdges.get(id)) !== JSON.stringify(afterEdges.get(id)));
+  const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
+  const owned = (node2) => node2?.authoredByDirectorNodeId === actorNode.id;
+  const ownedEdge = (edge2) => edge2?.authoredByDirectorNodeId === actorNode.id;
+  const actorPolicy = resolveEffectivePolicy(actorNode, beforeDoc.settings.agentControl);
+  const hard = (code2, message, path) => hardErrors.push(issue("error", code2, message, path));
+  const approve = (code2, message, path) => approvals.push({ code: code2, message, ...path ? { path } : {} });
+  if (!afterNodes.has(actorNode.id)) hard("director_self_delete", "\u4E0D\u80FD\u5220\u9664\u5BFC\u6F14\u81EA\u8EAB", `nodes.${actorNode.id}`);
+  for (const id of [...updatedNodeIds, ...deletedNodeIds]) {
+    if (!scopeContains(actorNode, id, beforeDoc)) hard("scope_exceeded", `\u53D8\u66F4\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${id}`, `nodes.${id}`);
+  }
+  for (const id of updatedNodeIds) {
+    if (!scopeContains(actorNode, id, afterDoc)) hard("scope_exceeded", `\u53D8\u66F4\u5C06\u8282\u70B9\u79FB\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${id}`, `nodes.${id}`);
+  }
+  for (const id of [...updatedEdgeIds, ...deletedEdgeIds]) {
+    const beforeEdge = beforeEdges.get(id);
+    if (beforeEdge && (!scopeContains(actorNode, beforeEdge.source, beforeDoc) || !scopeContains(actorNode, beforeEdge.target, beforeDoc))) {
+      hard("scope_exceeded", `\u8FDE\u7EBF\u7AEF\u70B9\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${beforeEdge.source} \u2192 ${beforeEdge.target}`, `edges.${id}`);
+    }
+    const afterEdge = afterEdges.get(id);
+    if (afterEdge && (!scopeContains(actorNode, afterEdge.source, afterDoc) || !scopeContains(actorNode, afterEdge.target, afterDoc))) {
+      hard("scope_exceeded", `\u8FDE\u7EBF\u7AEF\u70B9\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${afterEdge.source} \u2192 ${afterEdge.target}`, `edges.${id}`);
+    }
+  }
+  if (phaseLimit === "add_only") {
+    for (const id of [...updatedNodeIds, ...deletedNodeIds]) if (beforeNodes.has(id) && id !== actorNode.id && !owned(beforeNodes.get(id))) hard("existing_node_edit_forbidden", "\u9636\u6BB5 2 \u53EA\u80FD\u7F16\u8F91\u672C\u5BFC\u6F14\u81EA\u5EFA\u8282\u70B9", `nodes.${id}`);
+    for (const id of [...updatedEdgeIds, ...deletedEdgeIds]) if (beforeEdges.has(id) && (!beforeEdges.get(id)?.authoredByDirectorNodeId || beforeEdges.get(id).authoredByDirectorNodeId !== actorNode.id)) hard("existing_edge_edit_forbidden", "\u9636\u6BB5 2 \u4E0D\u80FD\u4FEE\u6539\u6216\u5220\u9664\u5DF2\u6709\u8FDE\u7EBF", `edges.${id}`);
+  }
+  if (phaseLimit === "collaborate") {
+    for (const id of [...updatedNodeIds, ...deletedNodeIds]) {
+      if (beforeNodes.has(id) && id !== actorNode.id && !owned(beforeNodes.get(id))) approve("collaborate_existing_edit", "\u534F\u4F5C\u6863\u4FEE\u6539\u6216\u5220\u9664\u975E\u5BFC\u6F14\u81EA\u5EFA\u5143\u7D20\u9700\u8981\u786E\u8BA4", `nodes.${id}`);
+    }
+    for (const id of [...updatedEdgeIds, ...deletedEdgeIds]) {
+      if (beforeEdges.has(id) && !ownedEdge(beforeEdges.get(id))) approve("collaborate_existing_edit", "\u534F\u4F5C\u6863\u4FEE\u6539\u6216\u5220\u9664\u975E\u5BFC\u6F14\u81EA\u5EFA\u8FDE\u7EBF\u9700\u8981\u786E\u8BA4", `edges.${id}`);
+    }
+  }
+  for (const id of updatedNodeIds) {
+    const before = beforeNodes.get(id);
+    const after = afterNodes.get(id);
+    if (before.kind === "board" && JSON.stringify(before.columns ?? []) !== JSON.stringify(after.columns ?? [])) {
+      const beforeColumns = new Map((before.columns ?? []).map((column) => [column.id, column]));
+      const afterColumns = new Map((after.columns ?? []).map((column) => [column.id, column]));
+      for (const [columnId, column] of beforeColumns) {
+        const next = afterColumns.get(columnId);
+        if (!next) {
+          hard("board_columns_patch_forbidden", "\u4E0D\u80FD\u5220\u9664\u5DF2\u6709\u770B\u677F\u5217", `nodes.${id}.columns.${columnId}`);
+          continue;
+        }
+        const nextCards = new Map(next.cards.map((card) => [card.id, card]));
+        for (const card of column.cards) {
+          const current = nextCards.get(card.id);
+          if (!current || JSON.stringify(current) !== JSON.stringify(card)) {
+            hard("board_columns_patch_forbidden", "\u4E0D\u80FD\u4FEE\u6539\u6216\u4E22\u5931\u5DF2\u6709\u770B\u677F\u5361\u7247", `nodes.${id}.columns.${columnId}.cards.${card.id}`);
+          }
+        }
+      }
+    }
+    if (id === actorNode.id && (before.canvasRole !== after.canvasRole || before.trustTier !== after.trustTier || JSON.stringify(before.canvasPolicy) !== JSON.stringify(after.canvasPolicy))) hard("director_policy_edit", "\u4E0D\u80FD\u4FEE\u6539\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650", `nodes.${id}`);
+    if (isActiveRun(id, activeRunNodes)) {
+      if (phaseLimit !== "add_only") approve("active_run_edit", `\u4FEE\u6539\u8FD0\u884C\u4E2D\u8282\u70B9\u300C${after.title}\u300D\u4F1A\u5F71\u54CD\u5C1A\u672A\u6267\u884C\u4E0B\u6E38\u7684 continuationPrompt \u4E0E planMode\uFF0C\u9700\u8981\u786E\u8BA4`, `nodes.${id}`);
+      else hard("running_node_edit_forbidden", "\u4E0D\u80FD\u7F16\u8F91\u5DF2\u7ED1\u5B9A\u6216\u6267\u884C\u8FC7\u7684\u8282\u70B9", `nodes.${id}`);
+    }
+    if (before.planMode && after.planMode === false) approve("disable_plan_mode", `\u5173\u95ED\u8282\u70B9\u300C${after.title}\u300D\u7684\u8BA1\u5212\u6A21\u5F0F\u9700\u8981\u786E\u8BA4`, `nodes.${id}.planMode`);
+    if (before.canvasToolsOnly && after.canvasToolsOnly === false) approve("disable_canvas_tools_only", `\u5173\u95ED\u8282\u70B9\u300C${after.title}\u300D\u7684\u753B\u5E03\u5DE5\u5177\u9650\u5236\u9700\u8981\u786E\u8BA4`, `nodes.${id}.canvasToolsOnly`);
+    const beforeTier = before.trustTier ?? "collaborate";
+    const afterTier = after.trustTier ?? "collaborate";
+    const tierUpgrade = beforeTier === "observe" && (afterTier === "collaborate" || afterTier === "autonomous") || beforeTier === "collaborate" && afterTier === "autonomous";
+    if (id !== actorNode.id && after.canvasRole && (before.canvasRole !== after.canvasRole || tierUpgrade)) approve("control_role_change", `\u4E3A\u8282\u70B9\u300C${after.title}\u300D\u8BBE\u7F6E\u6216\u63D0\u5347\u753B\u5E03\u63A7\u5236\u89D2\u8272\u9700\u8981\u786E\u8BA4`, `nodes.${id}.canvasRole`);
+    if (effectivePolicyIsWeaker(before, after, beforeDoc, afterDoc)) approve("weaken_control_policy", `\u5F31\u5316\u8282\u70B9\u300C${after.title}\u300D\u7684\u753B\u5E03\u6743\u9650\u9700\u8981\u786E\u8BA4`, `nodes.${id}.canvasPolicy`);
+    const beforeAgentPolicy = before.config?.agentPolicy;
+    const afterAgentPolicy = after.config?.agentPolicy;
+    if (policyIsWeaker(beforeAgentPolicy, afterAgentPolicy, { humanHandling: "allow" })) approve("weaken_agent_policy", `\u5F31\u5316\u8282\u70B9\u300C${after.title}\u300D\u7684\u4EBA\u5DE5\u7B56\u7565\u9700\u8981\u786E\u8BA4`, `nodes.${id}.config.agentPolicy`);
+    if (after.canvasRole && after.id !== actorNode.id) {
+      const effective = resolveEffectivePolicy(after, afterDoc.settings.agentControl);
+      if (!controlPolicyWithinActor(actorPolicy, effective, afterDoc)) hard("control_role_escalation", `\u8282\u70B9\u300C${after.title}\u300D\u7684\u63A7\u5236\u6743\u9650\u8D85\u51FA\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650`, `nodes.${id}.canvasRole`);
+      if (phaseLimit === "add_only") hard("control_role_edit_forbidden", "\u9636\u6BB5 2 \u4E0D\u5141\u8BB8\u8BBE\u7F6E\u6216\u63D0\u6743\u65E2\u6709\u8282\u70B9\u7684\u63A7\u5236\u89D2\u8272", `nodes.${id}.canvasRole`);
+    }
+    if (after.canvasRole || after.canvasPolicy) {
+      const effective = resolveEffectivePolicy({ ...after, canvasRole: after.canvasRole ?? before.canvasRole }, afterDoc.settings.agentControl);
+      if (!controlPolicyWithinActor(actorPolicy, effective, afterDoc)) hard("control_role_escalation", `\u8282\u70B9\u300C${after.title}\u300D\u7684\u63A7\u5236\u6743\u9650\u8D85\u51FA\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650`, `nodes.${id}.canvasPolicy`);
+    }
+    if (after.staffOf && beforeNodes.get(after.staffOf)?.kind === "agent") hard("staff_existing_agent_forbidden", "\u4E0D\u80FD\u8BA9\u5C97\u4F4D\u63A5\u7BA1\u5DF2\u6709 Agent \u56E2\u961F", `nodes.${id}.staffOf`);
+    if (after.parentId && beforeNodes.get(after.parentId)?.fanout) hard("fanout_parent_forbidden", "\u4E0D\u80FD\u628A\u8282\u70B9\u6302\u5230\u5DF2\u6709\u6247\u51FA\u5206\u7EC4", `nodes.${id}.parentId`);
+  }
+  for (const id of deletedNodeIds) {
+    const node2 = beforeNodes.get(id);
+    if (isActiveRun(id, activeRunNodes)) {
+      if (phaseLimit !== "add_only") approve("active_node_delete", `\u5220\u9664\u8FD0\u884C\u4E2D\u8282\u70B9\u300C${node2.title}\u300D\u4F1A\u5F71\u54CD\u5C1A\u672A\u6267\u884C\u4E0B\u6E38\u7684 continuationPrompt \u4E0E planMode\uFF0C\u9700\u8981\u786E\u8BA4`, `nodes.${id}`);
+      else hard("active_node_delete_forbidden", `\u4E0D\u80FD\u5220\u9664\u5DF2\u7ED1\u5B9A\u6216\u6267\u884C\u8FC7\u7684\u8282\u70B9\u300C${node2.title}\u300D`, `nodes.${id}`);
+    }
+    if (node2.sessionId) approve("bound_node_delete", `\u5220\u9664\u5DF2\u7ED1\u5B9A\u4F1A\u8BDD\u7684\u8282\u70B9\u300C${node2.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}`);
+    if (node2.kind === "group" && beforeDoc.nodes.some((item) => item.parentId === id)) approve("non_empty_group_delete", `\u5220\u9664\u975E\u7A7A\u5206\u7EC4\u300C${node2.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}`);
+  }
+  if (deletedNodeIds.length >= 3) approve("bulk_delete", "\u5355\u6279\u5220\u9664\u4E09\u4E2A\u6216\u66F4\u591A\u8282\u70B9\u9700\u8981\u786E\u8BA4", "nodes");
+  for (const id of createdNodeIds) {
+    const node2 = afterNodes.get(id);
+    if (node2.parentId && beforeNodes.has(node2.parentId) && !scopeContains(actorNode, node2.parentId, beforeDoc)) hard("scope_exceeded", `\u65B0\u8282\u70B9\u7684\u7236\u5206\u7EC4\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${node2.parentId}`, `nodes.${id}.parentId`);
+    if (!scopeContains(actorNode, id, afterDoc)) hard("scope_exceeded", `\u65B0\u8282\u70B9\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${id}`, `nodes.${id}`);
+    if (node2.parentId && beforeNodes.get(node2.parentId)?.fanout) hard("fanout_parent_forbidden", "\u4E0D\u80FD\u628A\u65B0\u8282\u70B9\u6302\u5230\u5DF2\u6709\u6247\u51FA\u5206\u7EC4", `nodes.${id}.parentId`);
+    if (node2.staffOf && beforeNodes.has(node2.staffOf) && beforeNodes.get(node2.staffOf).kind === "agent") hard("staff_existing_agent_forbidden", "\u4E0D\u80FD\u8BA9\u5C97\u4F4D\u63A5\u7BA1\u5DF2\u6709 Agent \u56E2\u961F", `nodes.${id}.staffOf`);
+    if (node2.canvasRole && node2.id !== actorNode.id) {
+      const effective = resolveEffectivePolicy(node2, afterDoc.settings.agentControl);
+      if (!controlPolicyWithinActor(actorPolicy, effective, afterDoc)) hard("control_role_escalation", `\u8282\u70B9\u300C${node2.title}\u300D\u7684\u63A7\u5236\u6743\u9650\u8D85\u51FA\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650`, `nodes.${id}.canvasRole`);
+      if (phaseLimit === "add_only") hard("control_role_create_forbidden", "\u9636\u6BB5 2 \u4E0D\u5141\u8BB8\u521B\u5EFA\u5E26\u63A7\u5236\u89D2\u8272\u7684\u8282\u70B9", `nodes.${id}.canvasRole`);
+      else approve("control_role_change", `\u4E3A\u8282\u70B9\u300C${node2.title}\u300D\u8BBE\u7F6E\u753B\u5E03\u63A7\u5236\u89D2\u8272\u9700\u8981\u786E\u8BA4`, `nodes.${id}.canvasRole`);
+    }
+    if (node2.canvasRole || node2.canvasPolicy) {
+      const effective = resolveEffectivePolicy(node2, afterDoc.settings.agentControl);
+      if (!controlPolicyWithinActor(actorPolicy, effective, afterDoc)) hard("control_role_escalation", `\u8282\u70B9\u300C${node2.title}\u300D\u7684\u63A7\u5236\u6743\u9650\u8D85\u51FA\u5BFC\u6F14\u81EA\u8EAB\u6743\u9650`, `nodes.${id}.canvasPolicy`);
+    }
+    if (node2.flowType === "flowspace/trigger" && node2.config?.enabled === true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.config.enabled`);
+  }
+  for (const id of updatedNodeIds) {
+    const before = beforeNodes.get(id);
+    const after = afterNodes.get(id);
+    if (before.flowType === "flowspace/trigger" && after.config?.enabled === true && before.config?.enabled !== true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${after.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.config.enabled`);
+  }
+  if (beforeDoc.settings.automaticTriggers !== true && afterDoc.settings.automaticTriggers === true) approve("enable_automatic_triggers", "\u5F00\u542F\u81EA\u52A8\u89E6\u53D1\u9700\u8981\u786E\u8BA4", "settings.automaticTriggers");
+  for (const id of createdEdgeIds) {
+    const edge2 = afterEdges.get(id);
+    if (!scopeContains(actorNode, edge2.source, afterDoc)) hard("scope_exceeded", `\u8FDE\u7EBF\u6765\u6E90\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${edge2.source}`, `edges.${id}.source`);
+    if (!scopeContains(actorNode, edge2.target, afterDoc)) hard("scope_exceeded", `\u8FDE\u7EBF\u76EE\u6807\u8D85\u51FA\u5BFC\u6F14\u6388\u6743\u8303\u56F4\uFF1A${edge2.target}`, `edges.${id}.target`);
+    if (phaseLimit === "add_only" && beforeNodes.has(edge2.target) && !owned(beforeNodes.get(edge2.target))) hard("existing_edge_target_forbidden", "\u9636\u6BB5 2 \u65B0\u8FDE\u7EBF\u4E0D\u80FD\u6307\u5411\u5DF2\u6709\u975E\u5BFC\u6F14\u81EA\u5EFA\u8282\u70B9", `edges.${id}.target`);
+    if (phaseLimit === "collaborate" && beforeNodes.has(edge2.target) && !owned(beforeNodes.get(edge2.target))) approve("collaborate_edge_target", "\u534F\u4F5C\u6863\u65B0\u589E\u8FDE\u7EBF\u6307\u5411\u5DF2\u6709\u975E\u5BFC\u6F14\u81EA\u5EFA\u8282\u70B9\u9700\u8981\u786E\u8BA4", `edges.${id}.target`);
+    const source = afterNodes.get(edge2.source);
+    const target = afterNodes.get(edge2.target);
+    if (edge2.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (edge2.permission === "edit" || edge2.permission === "advance" || edge2.ask === false)) approve("container_reference", `\u5F15\u7528\u5BB9\u5668\u300C${source?.title ?? target?.title ?? edge2.target}\u300D\u7684\u5199\u5165\u6743\u9650\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
+    if (isExecNode(source) || isExecNode(target)) approve("exec_reference", `\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
+  }
+  for (const id of updatedEdgeIds) {
+    const before = beforeEdges.get(id);
+    const after = afterEdges.get(id);
+    const source = afterNodes.get(after.source);
+    const target = afterNodes.get(after.target);
+    if (policyIsWeaker(
+      before.agentReleasePolicy,
+      after.agentReleasePolicy,
+      { releaseHandling: "confirm" }
+    )) approve("weaken_release_policy", "\u5F31\u5316\u8FDE\u7EBF\u653E\u884C\u7B56\u7565\u9700\u8981\u786E\u8BA4", `edges.${id}.agentReleasePolicy`);
+    if (after.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (after.permission === "edit" || after.permission === "advance" || after.ask === false)) approve("container_reference", `\u5F15\u7528\u5BB9\u5668\u7684\u5199\u5165\u6743\u9650\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
+    if (isExecNode(source) || isExecNode(target)) approve("exec_reference", "\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4", `edges.${id}`);
+  }
+  if ((phaseLimit === "collaborate" || phaseLimit === "full") && (createdEdgeIds.length || updatedEdgeIds.length)) {
+    const gated = /* @__PURE__ */ new Set();
+    const gateSources = /* @__PURE__ */ new Set();
+    for (const node2 of beforeDoc.nodes) {
+      if (node2.participation === "manual" || node2.flowType?.startsWith("flowspace/human-") || isExecNode(node2)) gateSources.add(node2.id);
+    }
+    for (const edge2 of beforeDoc.edges) if (edge2.trigger === "confirm") gateSources.add(edge2.target);
+    const queue = [...gateSources];
+    while (queue.length) {
+      const source = queue.shift();
+      if (gated.has(source)) continue;
+      gated.add(source);
+      for (const edge2 of beforeDoc.edges) {
+        if (edge2.source === source && edge2.kind !== "reference" && edge2.trigger !== "off" && !gated.has(edge2.target)) queue.push(edge2.target);
+      }
+    }
+    const candidateEdgeIds = [
+      ...createdEdgeIds,
+      ...updatedEdgeIds.filter((id) => {
+        const before = beforeEdges.get(id);
+        const after = afterEdges.get(id);
+        return before?.trigger === "off" && after?.trigger !== "off";
+      })
+    ];
+    for (const id of candidateEdgeIds) {
+      const edge2 = afterEdges.get(id);
+      if (edge2.kind === "reference" || edge2.trigger === "off") continue;
+      if (!beforeNodes.has(edge2.target) || !gated.has(edge2.target) || gated.has(edge2.source)) continue;
+      approve("gate_bypass", "\u65B0\u589E\u8FDE\u7EBF\u63A5\u5165\u65E2\u6709\u95E8\u7981\u4E0B\u6E38\uFF0C\u9700\u8981\u786E\u8BA4\u4EE5\u907F\u514D\u7ED5\u8FC7\u4EBA\u5DE5\u6216\u6267\u884C\u5173\u5361", `edges.${id}`);
+    }
+  }
+  const warnings = validateDocument(afterDoc).warnings;
+  return {
+    ok: hardErrors.length === 0,
+    hardErrors,
+    errors: hardErrors,
+    approvals,
+    warnings,
+    createdNodeIds,
+    updatedNodeIds,
+    deletedNodeIds,
+    createdEdgeIds,
+    updatedEdgeIds,
+    deletedEdgeIds,
+    requiresApproval: approvals.length > 0
+  };
+}
+function transientFree(value) {
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value;
+  const copy = {};
+  const omitted = /* @__PURE__ */ new Set(["viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded", "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask", "directorRevision", "generatedRevision"]);
+  for (const [key, item] of Object.entries(value)) if (!omitted.has(key)) copy[key] = item;
+  return copy;
+}
+function equalStructure(a, b) {
+  return JSON.stringify(transientFree(a)) === JSON.stringify(transientFree(b));
+}
+function mergeElement(base, local, host) {
+  if (!host) {
+    if (!base || !local || equalStructure(local, base)) return { value: void 0, conflict: false };
+    return { value: local, conflict: true };
+  }
+  if (!base) {
+    if (!local) return { value: host, conflict: false };
+    return { value: local, conflict: !equalStructure(local, host) };
+  }
+  if (!local) return { value: base ? void 0 : host, conflict: Boolean(base && !equalStructure(host, base)) };
+  const result = { ...local };
+  let conflict = false;
+  for (const key of /* @__PURE__ */ new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(host)])) {
+    const oldValue = base[key];
+    const localValue = local[key];
+    const hostValue = host[key];
+    if (JSON.stringify(hostValue) === JSON.stringify(oldValue)) continue;
+    if (JSON.stringify(localValue) === JSON.stringify(oldValue)) {
+      if (key in host) result[key] = hostValue;
+      else delete result[key];
+      continue;
+    }
+    if (JSON.stringify(localValue) !== JSON.stringify(hostValue)) conflict = true;
+  }
+  return { value: result, conflict };
+}
+function mergePendingDirectorBatches(local, host, batches, beforeBatches = []) {
+  if ((host.directorRevision ?? 0) <= (local.directorRevision ?? 0)) return local;
+  const unseen = batches.filter((batch) => batch.resultDirectorRevision > (local.directorRevision ?? 0)).toSorted((a, b) => a.resultDirectorRevision - b.resultDirectorRevision);
+  void beforeBatches;
+  const all = unseen;
+  const baseNodes = /* @__PURE__ */ new Map();
+  const baseEdges = /* @__PURE__ */ new Map();
+  for (const batch of all) {
+    for (const id of batch.createdNodeIds ?? []) if (!baseNodes.has(id)) baseNodes.set(id, void 0);
+    for (const id of batch.createdEdgeIds ?? []) if (!baseEdges.has(id)) baseEdges.set(id, void 0);
+    for (const node2 of batch.beforeNodes ?? []) if (!baseNodes.has(node2.id)) baseNodes.set(node2.id, node2);
+    for (const edge2 of batch.beforeEdges ?? []) if (!baseEdges.has(edge2.id)) baseEdges.set(edge2.id, edge2);
+  }
+  const hostNodes = new Map(host.nodes.map((node2) => [node2.id, node2]));
+  const hostEdges = new Map(host.edges.map((edge2) => [edge2.id, edge2]));
+  const localNodes = new Map(local.nodes.map((node2) => [node2.id, node2]));
+  const localEdges = new Map(local.edges.map((edge2) => [edge2.id, edge2]));
+  const touchedNodes = new Set(all.flatMap((batch) => [...batch.createdNodeIds ?? [], ...batch.updatedNodeIds ?? [], ...batch.deletedNodeIds ?? []]));
+  const touchedEdges = new Set(all.flatMap((batch) => [...batch.createdEdgeIds ?? [], ...batch.updatedEdgeIds ?? [], ...batch.deletedEdgeIds ?? []]));
+  const statuses = (id, conflict) => {
+    if (!conflict) return;
+    for (const batch of unseen) if (batch.elementStatuses && Object.hasOwn(batch.elementStatuses, id)) batch.elementStatuses[id] = "superseded";
+  };
+  for (const id of touchedNodes) {
+    const merged = mergeElement(baseNodes.get(id), localNodes.get(id), hostNodes.get(id));
+    statuses(id, merged.conflict);
+    if (merged.value) localNodes.set(id, merged.value);
+    else localNodes.delete(id);
+  }
+  for (const id of touchedEdges) {
+    const merged = mergeElement(baseEdges.get(id), localEdges.get(id), hostEdges.get(id));
+    statuses(id, merged.conflict);
+    if (merged.value) localEdges.set(id, merged.value);
+    else localEdges.delete(id);
+  }
+  for (const [id, node2] of hostNodes) if (!localNodes.has(id) && !touchedNodes.has(id) && !baseNodes.has(id)) localNodes.set(id, node2);
+  for (const [id, edge2] of hostEdges) if (!localEdges.has(id) && !touchedEdges.has(id) && !baseEdges.has(id)) localEdges.set(id, edge2);
+  const nodes = [...localNodes.values()];
+  const nodeIds = new Set(nodes.map((node2) => node2.id));
+  const edges = [...localEdges.values()].filter((edge2) => nodeIds.has(edge2.source) && nodeIds.has(edge2.target));
+  return { ...local, nodes, edges, directorRevision: host.directorRevision };
 }
 
 // packages/flowspace/src/host/fanoutDrafts.ts
@@ -8188,7 +10312,7 @@ var TriggerService = class {
   queue(action) {
     return this.serial.run(action);
   }
-  launch(id, values) {
+  launch(id, values, invocation) {
     return this.queue(async () => {
       const node2 = this.document().nodes.find((node3) => node3.id === id && node3.flowType === triggerNode.flowType);
       if (!node2) throw new Error("\u542F\u52A8\u53F0\u5DF2\u79FB\u9664");
@@ -8197,7 +10321,7 @@ var TriggerService = class {
       const answer = checkAnswers(config.fields, values);
       const source = snapshotWithContent(node2, config.fields.length ? { dataType: "record", value: answer } : { dataType: "text", value: node2.title });
       const status = this.table.get(id) ?? { id, hits: 0, missed: 0 };
-      const run = await this.scheduler.startTriggered(id, source);
+      const run = await this.scheduler.startTriggered(id, source, invocation);
       await this.save({ ...status, lastAt: Date.now(), hits: status.hits + 1 });
       return run;
     });
@@ -8398,10 +10522,12 @@ async function buildReport(ctx, run, model) {
 var MAX_NATIVE_MESSAGES = 2e3;
 var MAX_NATIVE_OPERATIONS = 1e3;
 var MAX_INJECTED_STEPS = 4e3;
+var MAX_CONTROL_AUDIT = 500;
 function createHostState() {
   return {
     doc: emptyDocument(),
     runs: [],
+    watches: [],
     live: /* @__PURE__ */ new Map(),
     nativeMessages: /* @__PURE__ */ new Map(),
     nativeOperations: /* @__PURE__ */ new Map(),
@@ -8410,7 +10536,16 @@ function createHostState() {
     listeners: /* @__PURE__ */ new Set(),
     turnOutput: /* @__PURE__ */ new Map(),
     canvasSessions: /* @__PURE__ */ new Set(),
-    injectedSteps: /* @__PURE__ */ new Set()
+    injectedSteps: /* @__PURE__ */ new Set(),
+    presentation: null,
+    directorFocus: /* @__PURE__ */ new Map(),
+    consumedDirectorFocus: {},
+    directorBatches: [],
+    elementRevs: { nodes: /* @__PURE__ */ new Map(), edges: /* @__PURE__ */ new Map(), settings: 0 },
+    layoutRevs: /* @__PURE__ */ new Map(),
+    draftRevs: /* @__PURE__ */ new Map(),
+    controlAudit: [],
+    humanHolds: /* @__PURE__ */ new Map()
   };
 }
 function capMapSize(map2, maxEntries) {
@@ -8429,6 +10564,12 @@ function capSetSize(set, maxEntries) {
   for (const value of set) {
     set.delete(value);
     if (++removed >= excess) break;
+  }
+}
+function appendControlAudit(state, entry) {
+  state.controlAudit.push(entry);
+  if (state.controlAudit.length > MAX_CONTROL_AUDIT) {
+    state.controlAudit.splice(0, state.controlAudit.length - MAX_CONTROL_AUDIT);
   }
 }
 function pruneHostState(state) {
@@ -8454,94 +10595,94 @@ function pruneHostState(state) {
 }
 
 // packages/flowspace/src/host/storage.ts
-import { z as z15 } from "zod";
+import { z as z16 } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
-var variableRecordSchema = z15.object({
-  id: z15.string(),
-  key: z15.string(),
-  name: z15.string(),
-  scope: z15.enum(VARIABLE_SCOPES),
-  type: z15.enum(VARIABLE_TYPES),
-  runId: z15.string().optional(),
-  lane: z15.string().optional(),
-  version: z15.number().int().nonnegative(),
-  value: z15.json(),
-  history: z15.array(
-    z15.object({
-      id: z15.string(),
-      writer: z15.string(),
-      at: z15.number(),
-      version: z15.number().int().positive(),
-      from: z15.json(),
-      to: z15.json(),
-      runId: z15.string().optional(),
-      stepId: z15.string().optional()
+var variableRecordSchema = z16.object({
+  id: z16.string(),
+  key: z16.string(),
+  name: z16.string(),
+  scope: z16.enum(VARIABLE_SCOPES),
+  type: z16.enum(VARIABLE_TYPES),
+  runId: z16.string().optional(),
+  lane: z16.string().optional(),
+  version: z16.number().int().nonnegative(),
+  value: z16.json(),
+  history: z16.array(
+    z16.object({
+      id: z16.string(),
+      writer: z16.string(),
+      at: z16.number(),
+      version: z16.number().int().positive(),
+      from: z16.json(),
+      to: z16.json(),
+      runId: z16.string().optional(),
+      stepId: z16.string().optional()
     })
   )
 });
-var assetId = z15.string().trim().min(1);
-var teamModelSchema = z15.object({
+var assetId = z16.string().trim().min(1);
+var teamModelSchema = z16.object({
   provider: assetId,
   model: assetId,
   reasoningEffort: assetId.optional()
 });
-var saveRoleSchema = z15.object({
+var saveRoleSchema = z16.object({
   id: assetId,
   title: assetId,
-  description: z15.string(),
-  persona: z15.string(),
+  description: z16.string(),
+  persona: z16.string(),
   model: teamModelSchema,
-  revision: z15.number().int().nonnegative()
+  revision: z16.number().int().nonnegative()
 });
 var maxTeamSlots = 8;
-var saveTeamSchema = z15.object({
+var saveTeamSchema = z16.object({
   id: assetId,
   title: assetId,
-  lead: z15.object({ persona: z15.string(), model: teamModelSchema }),
-  slots: z15.array(z15.object({
-    slotId: z15.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
+  lead: z16.object({ persona: z16.string(), model: teamModelSchema }),
+  slots: z16.array(z16.object({
+    slotId: z16.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
     roleId: assetId,
     label: assetId,
     model: teamModelSchema.optional(),
-    maxInstances: z15.number().int().positive().optional(),
+    maxInstances: z16.number().int().positive().optional(),
     nodeId: assetId.optional()
   })).min(1).max(maxTeamSlots),
-  norms: z15.string(),
-  revision: z15.number().int().nonnegative()
+  norms: z16.string(),
+  revision: z16.number().int().nonnegative()
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
   path: ["slots"],
   message: "Slot names must be unique"
 });
 var revisionFields = {
-  revision: z15.number().int().positive(),
-  archived: z15.boolean().optional()
+  revision: z16.number().int().positive(),
+  archived: z16.boolean().optional()
 };
 var roleDefinitionSchema = saveRoleSchema.extend(revisionFields);
 var teamBlueprintSchema = saveTeamSchema.safeExtend(revisionFields);
-var archiveTeamAssetSchema = z15.object({
+var archiveTeamAssetSchema = z16.object({
   id: assetId,
   revision: revisionFields.revision
 });
-var teamReferenceSchema = z15.object({
+var teamReferenceSchema = z16.object({
   teamId: assetId,
   revision: revisionFields.revision.optional()
 });
-var teamDependenciesSchema = z15.object({
-  teams: z15.array(teamBlueprintSchema),
-  roles: z15.array(roleDefinitionSchema)
+var teamDependenciesSchema = z16.object({
+  teams: z16.array(teamBlueprintSchema),
+  roles: z16.array(roleDefinitionSchema)
 }).refine(
   ({ teams, roles }) => new Set(teams.map((team) => team.id)).size === teams.length && new Set(roles.map((role) => role.id)).size === roles.length,
   "Team dependency IDs must be unique"
 );
-var teamModelReplacementSchema = z15.array(z15.object({ from: teamModelSchema, to: teamModelSchema }));
-var teamSessionSchema = z15.object({
+var teamModelReplacementSchema = z16.array(z16.object({ from: teamModelSchema, to: teamModelSchema }));
+var teamSessionSchema = z16.object({
   leadSessionId: assetId,
   nodeId: assetId,
-  roster: z15.object({
+  roster: z16.object({
     team: teamBlueprintSchema,
-    roles: z15.array(roleDefinitionSchema)
+    roles: z16.array(roleDefinitionSchema)
   }),
-  delegations: z15.array(z15.object({
+  delegations: z16.array(z16.object({
     sessionId: assetId,
     slotId: assetId,
     roleId: assetId,
@@ -8551,82 +10692,132 @@ var teamSessionSchema = z15.object({
     nodeId: assetId.optional()
   })),
   /** Subagents the session already had when it became a team; they stay plain subagents. */
-  priorChildren: z15.array(assetId).optional(),
+  priorChildren: z16.array(assetId).optional(),
   /** The node lost its roles: the session is a plain agent again, its member record kept. */
-  released: z15.boolean().optional()
+  released: z16.boolean().optional()
 });
-var groupPort = z15.object({
-  id: z15.string(),
-  portId: z15.string().optional(),
-  kind: z15.enum(["reference", "continuation", "event"]),
-  direction: z15.enum(["in", "out"]),
-  name: z15.string(),
-  nodes: z15.array(z15.string()),
-  hidden: z15.boolean()
+var groupPort = z16.object({
+  id: z16.string(),
+  portId: z16.string().optional(),
+  kind: z16.enum(["reference", "continuation", "event"]),
+  direction: z16.enum(["in", "out"]),
+  name: z16.string(),
+  nodes: z16.array(z16.string()),
+  hidden: z16.boolean()
 });
-var budget = z15.object({
-  tokens: z15.number().int().positive().optional(),
-  seconds: z15.number().positive().optional(),
-  rounds: z15.number().int().positive().optional()
+var budget = z16.object({
+  tokens: z16.number().int().positive().optional(),
+  seconds: z16.number().positive().optional(),
+  rounds: z16.number().int().positive().optional()
 });
-var boardChecklistItem = z15.object({
-  id: z15.string(),
-  text: z15.string().max(BOARD_LIMITS.checklistText),
-  done: z15.boolean()
+var boardChecklistItem = z16.object({
+  id: z16.string(),
+  text: z16.string().max(BOARD_LIMITS.checklistText),
+  done: z16.boolean()
 });
-var boardCard = z15.object({
-  id: z15.string(),
-  text: z15.string(),
-  description: z15.string().max(BOARD_LIMITS.description).optional(),
-  done: z15.boolean().optional(),
-  priority: z15.enum(BOARD_PRIORITIES).optional(),
-  tags: z15.array(z15.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
-  dueDate: z15.iso.date().optional(),
-  checklist: z15.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
-  comments: z15.array(z15.object({ id: z15.string(), by: z15.string(), text: z15.string(), createdAt: z15.number() })).optional(),
-  author: z15.string().optional(),
-  previousColumnId: z15.string().optional(),
-  createdAt: z15.number().int().nonnegative().optional(),
-  updatedAt: z15.number().int().nonnegative().optional()
+var boardCard = z16.object({
+  id: z16.string(),
+  text: z16.string(),
+  description: z16.string().max(BOARD_LIMITS.description).optional(),
+  done: z16.boolean().optional(),
+  priority: z16.enum(BOARD_PRIORITIES).optional(),
+  tags: z16.array(z16.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
+  dueDate: z16.iso.date().optional(),
+  checklist: z16.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
+  comments: z16.array(z16.object({ id: z16.string(), by: z16.string(), text: z16.string(), createdAt: z16.number() })).optional(),
+  author: z16.string().optional(),
+  previousColumnId: z16.string().optional(),
+  createdAt: z16.number().int().nonnegative().optional(),
+  updatedAt: z16.number().int().nonnegative().optional()
 });
-var boardColumn = z15.object({
-  id: z15.string(),
-  name: z15.string(),
-  cards: z15.array(boardCard),
-  role: z15.enum(BOARD_ROLES).optional(),
-  color: z15.enum(BOARD_COLORS).optional(),
-  wipLimit: z15.number().int().positive().max(BOARD_LIMITS.wip).optional(),
-  collapsed: z15.boolean().optional()
+var boardColumn2 = z16.object({
+  id: z16.string(),
+  name: z16.string(),
+  cards: z16.array(boardCard),
+  role: z16.enum(BOARD_ROLES).optional(),
+  color: z16.enum(BOARD_COLORS).optional(),
+  wipLimit: z16.number().int().positive().max(BOARD_LIMITS.wip).optional(),
+  collapsed: z16.boolean().optional()
 });
-var boardSettings = z15.object({
-  view: z15.enum(["board", "list"]).optional(),
-  autoMoveDone: z15.boolean().optional(),
-  showCompleted: z15.boolean().optional(),
-  refScope: z15.enum(BOARD_REF_SCOPES).optional()
+var boardSettings = z16.object({
+  view: z16.enum(["board", "list"]).optional(),
+  autoMoveDone: z16.boolean().optional(),
+  showCompleted: z16.boolean().optional(),
+  refScope: z16.enum(BOARD_REF_SCOPES).optional()
 });
-var windowState = z15.object({
-  x: z15.number().finite(),
-  y: z15.number().finite(),
-  w: z15.number().positive(),
-  h: z15.number().positive(),
-  snap: z15.enum(["left", "right", "max"]).nullable().optional(),
-  z: z15.number().optional()
+var windowState = z16.object({
+  x: z16.number().finite(),
+  y: z16.number().finite(),
+  w: z16.number().positive(),
+  h: z16.number().positive(),
+  snap: z16.enum(["left", "right", "max"]).nullable().optional(),
+  z: z16.number().optional()
 });
-var fanoutPairIds = z15.object({ fanId: assetId, mergeId: assetId });
-var generationRevision = z15.number().int().nonnegative().optional();
-var node = z15.object({
-  breakpoint: z15.boolean().optional(),
+var fanoutPairIds = z16.object({ fanId: assetId, mergeId: assetId });
+var generationRevision = z16.number().int().nonnegative().optional();
+var canvasScope = z16.object({
+  kind: z16.enum(["canvas", "groups", "nodes"]),
+  ids: z16.array(assetId).optional(),
+  canvasId: assetId.optional()
+});
+var canvasLimits = z16.object({
+  maxSpawnDepth: z16.number().int().nonnegative().optional(),
+  maxStartsPerStep: z16.number().int().positive().optional(),
+  maxStartsPerTurn: z16.number().int().positive().optional(),
+  maxTreeRuns: z16.number().int().positive().optional(),
+  maxAutoRetries: z16.number().int().nonnegative().optional(),
+  maxLoopExtensions: z16.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z16.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z16.number().int().positive().optional(),
+  maxWatchDurationSec: z16.number().positive().optional()
+});
+var canvasPolicy = z16.object({
+  scope: canvasScope.optional(),
+  humanHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z16.array(z16.enum([
+    "inspect",
+    "read_doc",
+    "validate",
+    "present",
+    "edit_add",
+    "edit_full",
+    "start",
+    "control",
+    "watch",
+    "answer",
+    "release",
+    "board"
+  ])).optional(),
+  limits: canvasLimits.optional()
+});
+var agentControlSettings = z16.object({
+  defaultHumanPolicy: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  defaultReleasePolicy: z16.enum(["allow", "confirm", "human-only"]).optional(),
+  proposalDelaySec: z16.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z16.boolean().optional(),
+  limits: canvasLimits.optional()
+});
+var node = z16.object({
+  canvasRole: z16.enum(["director", "operator"]).optional(),
+  trustTier: z16.enum(["observe", "collaborate", "autonomous"]).optional(),
+  canvasPolicy: canvasPolicy.optional(),
+  agentAuthored: z16.boolean().optional(),
+  agentAuthoredApproved: z16.string().optional(),
+  authoredByDirectorNodeId: z16.string().optional(),
+  directorRevision: z16.number().int().nonnegative().optional(),
+  breakpoint: z16.boolean().optional(),
   budget: budget.optional(),
-  laneBindings: z15.object({
-    provider: z15.string().optional(),
-    model: z15.string().optional(),
-    persona: z15.string().optional(),
-    cwd: z15.string().optional()
+  laneBindings: z16.object({
+    provider: z16.string().optional(),
+    model: z16.string().optional(),
+    persona: z16.string().optional(),
+    cwd: z16.string().optional()
   }).optional(),
-  lanePersona: z15.string().optional(),
-  canvasToolsOnly: z15.boolean().optional(),
-  id: z15.string(),
-  kind: z15.enum([
+  lanePersona: z16.string().optional(),
+  canvasToolsOnly: z16.boolean().optional(),
+  id: z16.string(),
+  kind: z16.enum([
     "agent",
     "note",
     "file",
@@ -8640,108 +10831,108 @@ var node = z15.object({
     "role",
     "flow"
   ]),
-  flowType: z15.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
-  config: z15.record(z15.string(), z15.json()).optional(),
-  configVersion: z15.number().int().nonnegative().optional(),
-  title: z15.string(),
-  x: z15.number().finite(),
-  y: z15.number().finite(),
-  width: z15.number().positive(),
-  height: z15.number().positive(),
-  expanded: z15.boolean(),
-  parentId: z15.string().optional(),
+  flowType: z16.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
+  config: z16.record(z16.string(), z16.json()).optional(),
+  configVersion: z16.number().int().nonnegative().optional(),
+  title: z16.string(),
+  x: z16.number().finite(),
+  y: z16.number().finite(),
+  width: z16.number().positive(),
+  height: z16.number().positive(),
+  expanded: z16.boolean(),
+  parentId: z16.string().optional(),
   fanout: fanoutPairIds.optional(),
   masterOf: assetId.optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
-  itemTitle: z15.string().optional(),
+  itemTitle: z16.string().optional(),
   masterNodeId: assetId.optional(),
-  laneIndex: z15.number().int().nonnegative().optional(),
-  overridden: z15.boolean().optional(),
-  removed: z15.boolean().optional(),
+  laneIndex: z16.number().int().nonnegative().optional(),
+  overridden: z16.boolean().optional(),
+  removed: z16.boolean().optional(),
   generatedRevision: generationRevision,
-  sessionId: z15.string().optional(),
-  workspaceId: z15.string().optional(),
-  cwd: z15.string().optional(),
-  branch: z15.string().optional(),
-  worktreePath: z15.string().optional(),
-  agentPreset: z15.string().optional(),
+  sessionId: z16.string().optional(),
+  workspaceId: z16.string().optional(),
+  cwd: z16.string().optional(),
+  branch: z16.string().optional(),
+  worktreePath: z16.string().optional(),
+  agentPreset: z16.string().optional(),
   teamRef: teamReferenceSchema.optional(),
-  teamConfig: z15.object({
-    persona: z15.string(),
-    norms: z15.string(),
+  teamConfig: z16.object({
+    persona: z16.string(),
+    norms: z16.string(),
     model: teamModelSchema.optional()
   }).optional(),
-  teamLayout: z15.enum(["row", "orbit", "tree"]).optional(),
+  teamLayout: z16.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z15.number().int().positive().max(8).optional(),
-  staffOf: z15.string().optional(),
-  slotId: z15.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
-  planMode: z15.boolean().optional(),
-  customTitle: z15.boolean().optional(),
-  subAgentsExpanded: z15.boolean().optional(),
-  task: z15.string(),
-  draft: z15.string(),
-  continuationPrompt: z15.string().optional(),
-  continuationCollapsed: z15.boolean().optional(),
-  nativeTrigger: z15.enum(["inherit", "enabled", "disabled"]),
-  participation: z15.enum(["global", "manual", "paused", "bypassed"]),
-  text: z15.string(),
-  sourceNodeId: z15.string().optional(),
-  sourceSeq: z15.number().optional(),
-  fixed: z15.boolean(),
-  collapsed: z15.boolean(),
-  lastSubmittedTask: z15.string().optional(),
-  tab: z15.enum(["task", "conversation", "execution", "crew"]).optional(),
-  pinned: z15.boolean().optional(),
-  roleLabel: z15.string().optional(),
-  rerun: z15.enum(["change", "update", "always"]).optional(),
-  color: z15.enum(["violet", "teal", "blue", "amber"]).optional(),
-  ports: z15.array(groupPort).optional(),
-  templateId: z15.string().optional(),
-  templateRevision: z15.number().int().positive().optional(),
-  templateSlotId: z15.string().optional(),
-  titleKey: z15.string().optional(),
+  maxInstances: z16.number().int().positive().max(8).optional(),
+  staffOf: z16.string().optional(),
+  slotId: z16.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
+  planMode: z16.boolean().optional(),
+  customTitle: z16.boolean().optional(),
+  subAgentsExpanded: z16.boolean().optional(),
+  task: z16.string(),
+  draft: z16.string(),
+  continuationPrompt: z16.string().optional(),
+  continuationCollapsed: z16.boolean().optional(),
+  nativeTrigger: z16.enum(["inherit", "enabled", "disabled"]),
+  participation: z16.enum(["global", "manual", "paused", "bypassed"]),
+  text: z16.string(),
+  sourceNodeId: z16.string().optional(),
+  sourceSeq: z16.number().optional(),
+  fixed: z16.boolean(),
+  collapsed: z16.boolean(),
+  lastSubmittedTask: z16.string().optional(),
+  tab: z16.enum(["task", "conversation", "execution", "crew"]).optional(),
+  pinned: z16.boolean().optional(),
+  roleLabel: z16.string().optional(),
+  rerun: z16.enum(["change", "update", "always"]).optional(),
+  color: z16.enum(["violet", "teal", "blue", "amber"]).optional(),
+  ports: z16.array(groupPort).optional(),
+  templateId: z16.string().optional(),
+  templateRevision: z16.number().int().positive().optional(),
+  templateSlotId: z16.string().optional(),
+  titleKey: z16.string().optional(),
   window: windowState.nullable().optional(),
-  columns: z15.array(boardColumn).optional(),
+  columns: z16.array(boardColumn2).optional(),
   boardSettings: boardSettings.optional(),
-  items: z15.array(z15.string()).optional(),
-  selectedItems: z15.array(z15.string()).optional(),
-  nudge: z15.object({
-    by: z15.string(),
-    origX: z15.number().finite().optional(),
-    origY: z15.number().finite().optional(),
-    origW: z15.number().positive().optional(),
-    origH: z15.number().positive().optional()
+  items: z16.array(z16.string()).optional(),
+  selectedItems: z16.array(z16.string()).optional(),
+  nudge: z16.object({
+    by: z16.string(),
+    origX: z16.number().finite().optional(),
+    origY: z16.number().finite().optional(),
+    origW: z16.number().positive().optional(),
+    origH: z16.number().positive().optional()
   }).optional(),
-  gitTab: z15.enum(["changes", "history", "branches"]).optional(),
-  gitCommitOid: z15.string().optional(),
-  changesSessionId: z15.string().optional(),
-  changesSeq: z15.number().optional(),
-  changesTurn: z15.number().optional(),
-  terminalSessionId: z15.string().optional(),
-  terminalId: z15.string().optional()
+  gitTab: z16.enum(["changes", "history", "branches"]).optional(),
+  gitCommitOid: z16.string().optional(),
+  changesSessionId: z16.string().optional(),
+  changesSeq: z16.number().optional(),
+  changesTurn: z16.number().optional(),
+  terminalSessionId: z16.string().optional(),
+  terminalId: z16.string().optional()
 });
-var waypoint = z15.object({
-  x: z15.number().finite(),
-  y: z15.number().finite()
+var waypoint = z16.object({
+  x: z16.number().finite(),
+  y: z16.number().finite()
 });
-var spill = z15.object({
-  locator: z15.string().min(1),
-  preview: z15.string(),
-  bytes: z15.number().int().nonnegative()
+var spill = z16.object({
+  locator: z16.string().min(1),
+  preview: z16.string(),
+  bytes: z16.number().int().nonnegative()
 });
-var contentItem = z15.object({
-  key: z15.string().min(1),
-  value: z15.json().optional(),
+var contentItem = z16.object({
+  key: z16.string().min(1),
+  value: z16.json().optional(),
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
-var flowContentSchema = z15.object({
-  dataType: z15.enum(["text", "record", "list", "signal", "file"]),
-  value: z15.json().optional(),
-  items: z15.array(contentItem).optional(),
-  originalCount: z15.number().int().nonnegative().optional(),
+var flowContentSchema = z16.object({
+  dataType: z16.enum(["text", "record", "list", "signal", "file"]),
+  value: z16.json().optional(),
+  items: z16.array(contentItem).optional(),
+  originalCount: z16.number().int().nonnegative().optional(),
   spill: spill.optional()
 }).superRefine((content, ctx) => {
   if (content.dataType === "list") {
@@ -8759,129 +10950,209 @@ var flowContentSchema = z15.object({
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
-var edge = z15.object({
-  id: z15.string(),
-  source: z15.string(),
-  target: z15.string(),
+var edge = z16.object({
+  id: z16.string(),
+  source: z16.string(),
+  target: z16.string(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
-  sourcePort: z15.string().optional(),
-  targetPort: z15.string().optional(),
-  emitMode: z15.enum(["stream", "end"]).optional(),
-  permission: z15.enum(["read", "advance", "edit"]).optional(),
-  ask: z15.boolean().optional(),
-  delivery: z15.object({ mode: z15.enum(["lines", "paragraph", "list"]), columnId: z15.string().optional() }).optional(),
-  logic: z15.object({
-    negate: z15.boolean().optional(),
-    fromRound: z15.number().int().nonnegative().optional(),
-    maxTimes: z15.number().int().nonnegative().optional(),
-    delayMs: z15.number().int().nonnegative().optional()
+  sourcePort: z16.string().optional(),
+  targetPort: z16.string().optional(),
+  emitMode: z16.enum(["stream", "end"]).optional(),
+  permission: z16.enum(["read", "advance", "edit"]).optional(),
+  ask: z16.boolean().optional(),
+  delivery: z16.object({ mode: z16.enum(["lines", "paragraph", "list"]), columnId: z16.string().optional() }).optional(),
+  logic: z16.object({
+    negate: z16.boolean().optional(),
+    fromRound: z16.number().int().nonnegative().optional(),
+    maxTimes: z16.number().int().nonnegative().optional(),
+    delayMs: z16.number().int().nonnegative().optional()
   }).optional(),
-  kind: z15.enum(["reference", "continuation", "event"]),
-  event: z15.object({
-    mode: z15.enum(["end", "change", "continuous"]),
-    kinds: z15.array(z15.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-    reasons: z15.array(z15.string()).optional(),
-    cooldownMs: z15.number().int().nonnegative().optional(),
-    maxTimes: z15.number().int().positive().optional(),
-    full: z15.boolean().optional()
+  kind: z16.enum(["reference", "continuation", "event"]),
+  event: z16.object({
+    mode: z16.enum(["end", "change", "continuous"]),
+    kinds: z16.array(z16.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+    reasons: z16.array(z16.string()).optional(),
+    cooldownMs: z16.number().int().nonnegative().optional(),
+    maxTimes: z16.number().int().positive().optional(),
+    full: z16.boolean().optional()
   }).optional(),
-  mode: z15.enum(["conclusion", "session", "fork"]),
-  trigger: z15.enum(["off", "auto", "confirm"]),
-  maxRounds: z15.number().int().positive(),
-  always: z15.boolean(),
-  sentVersion: z15.string().optional(),
-  currentVersion: z15.string().optional(),
-  sourceItemKey: z15.string().optional(),
-  snapshotTitle: z15.string().optional(),
-  snapshotText: z15.string().optional(),
+  mode: z16.enum(["conclusion", "session", "fork"]),
+  trigger: z16.enum(["off", "auto", "confirm"]),
+  maxRounds: z16.number().int().positive(),
+  always: z16.boolean(),
+  sentVersion: z16.string().optional(),
+  currentVersion: z16.string().optional(),
+  sourceItemKey: z16.string().optional(),
+  snapshotTitle: z16.string().optional(),
+  snapshotText: z16.string().optional(),
   snapshotContent: flowContentSchema.optional(),
-  originMode: z15.enum(["conclusion", "session", "fork"]).optional(),
-  waypoints: z15.array(waypoint).optional(),
-  placedCapsules: z15.array(z15.string()).optional()
+  originMode: z16.enum(["conclusion", "session", "fork"]).optional(),
+  waypoints: z16.array(waypoint).optional(),
+  placedCapsules: z16.array(z16.string()).optional(),
+  agentReleasePolicy: z16.object({
+    mode: z16.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z16.array(z16.string()).optional()
+  }).optional(),
+  authoredByDirectorNodeId: z16.string().optional(),
+  directorRevision: z16.number().int().nonnegative().optional()
 });
-var workflowTemplateSchema = z15.object({
-  id: z15.string(),
+var workflowTemplateSchema = z16.object({
+  id: z16.string(),
   fanout: fanoutPairIds.optional(),
-  title: z15.string(),
-  description: z15.string(),
-  revision: z15.number().int().positive(),
-  builtin: z15.boolean().optional(),
-  color: z15.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z15.number().positive(),
-  h: z15.number().positive(),
-  nodes: z15.array(node),
-  edges: z15.array(edge),
-  ports: z15.array(groupPort)
+  title: z16.string(),
+  description: z16.string(),
+  revision: z16.number().int().positive(),
+  builtin: z16.boolean().optional(),
+  color: z16.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z16.number().positive(),
+  h: z16.number().positive(),
+  nodes: z16.array(node),
+  edges: z16.array(edge),
+  ports: z16.array(groupPort)
 });
-var canvasSnapshotSchema = z15.object({
-  id: z15.string(),
-  title: z15.string(),
-  createdAt: z15.number(),
-  nodes: z15.array(node),
-  edges: z15.array(edge),
-  viewport: z15.object({
-    x: z15.number(),
-    y: z15.number(),
-    zoom: z15.number().positive()
+var canvasSnapshotSchema = z16.object({
+  id: z16.string(),
+  title: z16.string(),
+  createdAt: z16.number(),
+  nodes: z16.array(node),
+  edges: z16.array(edge),
+  viewport: z16.object({
+    x: z16.number(),
+    y: z16.number(),
+    zoom: z16.number().positive()
   }),
-  summary: z15.object({
-    drafts: z15.number(),
-    stopping: z15.number(),
-    awaiting: z15.number(),
-    queued: z15.number(),
-    recentOutputs: z15.array(
-      z15.object({
-        title: z15.string(),
-        snippet: z15.string()
+  summary: z16.object({
+    drafts: z16.number(),
+    stopping: z16.number(),
+    awaiting: z16.number(),
+    queued: z16.number(),
+    recentOutputs: z16.array(
+      z16.object({
+        title: z16.string(),
+        snippet: z16.string()
       })
     )
   }).optional()
 });
-var documentSchema = z15.object({
-  containerRevision: z15.number().int().nonnegative().optional(),
-  version: z15.literal(1),
+var documentSchema = z16.object({
+  containerRevision: z16.number().int().nonnegative().optional(),
+  version: z16.literal(1),
+  docRevision: z16.number().int().nonnegative().optional(),
+  directorRevision: z16.number().int().nonnegative().optional(),
   generationRevision,
-  id: z15.literal("main"),
-  title: z15.string(),
-  nodes: z15.array(node),
-  edges: z15.array(edge),
-  viewport: z15.object({
-    x: z15.number(),
-    y: z15.number(),
-    zoom: z15.number().positive()
+  id: z16.literal("main"),
+  title: z16.string(),
+  nodes: z16.array(node),
+  edges: z16.array(edge),
+  viewport: z16.object({
+    x: z16.number(),
+    y: z16.number(),
+    zoom: z16.number().positive()
   }),
-  settings: z15.object({
-    nativeChatTriggers: z15.boolean(),
-    reducedMotion: z15.boolean(),
-    automaticTriggers: z15.boolean().optional(),
+  settings: z16.object({
+    nativeChatTriggers: z16.boolean(),
+    reducedMotion: z16.boolean(),
+    automaticTriggers: z16.boolean().optional(),
     budget: budget.optional(),
-    triggerGuards: z15.object({
-      cooldownSec: z15.number().nonnegative().optional(),
-      dailyLimit: z15.number().int().positive().optional(),
-      busy: z15.enum(["skip", "queue", "interrupt"]).optional()
+    triggerGuards: z16.object({
+      cooldownSec: z16.number().nonnegative().optional(),
+      dailyLimit: z16.number().int().positive().optional(),
+      busy: z16.enum(["skip", "queue", "interrupt"]).optional()
     }).optional(),
-    listLimit: z15.number().int().positive().optional()
+    listLimit: z16.number().int().positive().optional(),
+    agentControl: agentControlSettings.optional()
   }),
-  prefs: z15.object({
-    theme: z15.enum(["dark", "light", "auto"]).optional(),
-    wheel: z15.enum(["zoom", "pan"]).optional(),
-    wireRouting: z15.enum(["avoid", "overlap"]).optional(),
-    snap: z15.boolean().optional(),
-    filter: z15.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-    hiddenWorkspaces: z15.array(z15.string()).optional(),
-    showBranches: z15.boolean().optional(),
-    showWorktrees: z15.boolean().optional()
+  prefs: z16.object({
+    theme: z16.enum(["dark", "light", "auto"]).optional(),
+    wheel: z16.enum(["zoom", "pan"]).optional(),
+    wireRouting: z16.enum(["avoid", "overlap"]).optional(),
+    snap: z16.boolean().optional(),
+    filter: z16.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+    hiddenWorkspaces: z16.array(z16.string()).optional(),
+    showBranches: z16.boolean().optional(),
+    showWorktrees: z16.boolean().optional()
   }).optional(),
-  templates: z15.array(workflowTemplateSchema).optional(),
-  snapshots: z15.array(canvasSnapshotSchema).optional()
+  templates: z16.array(workflowTemplateSchema).optional(),
+  snapshots: z16.array(canvasSnapshotSchema).optional()
 });
-var containerEntrySchema = z15.discriminatedUnion("kind", [
-  z15.object({ kind: z15.literal("board"), columnId: z15.string(), beforeId: z15.string().optional(), card: boardCard }),
-  z15.object({ kind: z15.literal("note"), text: z15.string() }),
-  z15.object({ kind: z15.literal("file"), text: z15.string(), path: z15.string(), cwd: z15.string() })
+var directorElementStatus = z16.enum(["applied", "reverted", "superseded", "user_modified"]);
+var directorBatchSummary = z16.object({
+  id: z16.string(),
+  at: z16.number(),
+  actorNodeId: z16.string(),
+  actorSessionId: z16.string(),
+  runId: z16.string().optional(),
+  stepId: z16.string().optional(),
+  kind: z16.enum(["apply", "revert"]),
+  revertOf: z16.string().optional(),
+  turnKey: z16.string(),
+  baseDocRevision: z16.number().int().nonnegative(),
+  resultDirectorRevision: z16.number().int().nonnegative(),
+  summary: z16.string(),
+  reason: z16.string().optional(),
+  opsCount: z16.number().int().nonnegative(),
+  createdNodeIds: z16.array(z16.string()),
+  updatedNodeIds: z16.array(z16.string()),
+  deletedNodeIds: z16.array(z16.string()),
+  createdEdgeIds: z16.array(z16.string()),
+  updatedEdgeIds: z16.array(z16.string()),
+  deletedEdgeIds: z16.array(z16.string()),
+  elementStatuses: z16.record(z16.string(), directorElementStatus),
+  revertedAt: z16.number().optional(),
+  revertedBy: z16.string().optional()
+});
+var directorBatchSchema = directorBatchSummary.extend({
+  beforeNodes: z16.array(node),
+  beforeEdges: z16.array(edge),
+  afterNodes: z16.array(node),
+  afterEdges: z16.array(edge)
+});
+var controlAuditSchema = z16.object({
+  id: z16.string(),
+  at: z16.number(),
+  actorNodeId: z16.string(),
+  actorSessionId: z16.string(),
+  actorRole: z16.enum(["director", "operator"]),
+  runId: z16.string().optional(),
+  stepId: z16.string().optional(),
+  turn: z16.number().int().nonnegative().optional(),
+  tool: z16.string(),
+  targetIds: z16.array(z16.string()),
+  summary: z16.string(),
+  approved: z16.boolean().optional(),
+  ok: z16.boolean(),
+  error: z16.string().optional()
+});
+var watchRecordSchema = z16.object({
+  id: z16.string(),
+  watcherRunId: z16.string(),
+  watcherStepId: z16.string(),
+  watcherNodeId: z16.string(),
+  watcherSessionId: z16.string(),
+  targetRunIds: z16.array(z16.string()),
+  mode: z16.enum(["any", "all"]),
+  terminalEvents: z16.array(z16.string()),
+  edgeEvents: z16.array(z16.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z16.record(z16.string(), z16.object({
+    stateSeq: z16.number().int().nonnegative(),
+    seenPendingKeys: z16.array(z16.string())
+  })),
+  state: z16.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z16.number(),
+  deadlineAt: z16.number(),
+  triggeredAt: z16.number().optional(),
+  triggerPayload: z16.string().optional(),
+  deliveryAttempt: z16.number().int().nonnegative(),
+  wakeupRequestId: z16.string().optional(),
+  idempotencyScopeKey: z16.string().optional()
+});
+var containerEntrySchema = z16.discriminatedUnion("kind", [
+  z16.object({ kind: z16.literal("board"), columnId: z16.string(), beforeId: z16.string().optional(), card: boardCard }),
+  z16.object({ kind: z16.literal("note"), text: z16.string() }),
+  z16.object({ kind: z16.literal("file"), text: z16.string(), path: z16.string(), cwd: z16.string() })
 ]).nullable();
 var flowspaceDomain = defineDomain({
   name: "flowspace",
@@ -8889,7 +11160,7 @@ var flowspaceDomain = defineDomain({
   tables: {
     documents: domainTable(documentSchema),
     runs: domainTable(
-      z15.custom(
+      z16.custom(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v
       ).transform((run) => {
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
@@ -8902,47 +11173,53 @@ var flowspaceDomain = defineDomain({
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
     variables: domainTable(variableRecordSchema),
-    play_counters: domainTable(z15.object({ next: z15.number().int().nonnegative(), lastStep: z15.string(), index: z15.number().int().nonnegative() })),
-    arena_results: domainTable(z15.object({ id: z15.string(), runId: z15.string(), tag: z15.string(), model: teamModelSchema, won: z15.boolean() })),
-    triggers: domainTable(z15.object({
-      id: z15.string(),
-      nextAt: z15.number().optional(),
-      lastAt: z15.number().optional(),
-      hits: z15.number(),
-      missed: z15.number(),
-      day: z15.string().optional(),
-      configKey: z15.string().optional(),
-      queued: z15.array(z15.custom()).optional(),
-      observed: z15.record(z15.string(), z15.string()).optional()
+    play_counters: domainTable(z16.object({ next: z16.number().int().nonnegative(), lastStep: z16.string(), index: z16.number().int().nonnegative() })),
+    arena_results: domainTable(z16.object({ id: z16.string(), runId: z16.string(), tag: z16.string(), model: teamModelSchema, won: z16.boolean() })),
+    triggers: domainTable(z16.object({
+      id: z16.string(),
+      nextAt: z16.number().optional(),
+      lastAt: z16.number().optional(),
+      hits: z16.number(),
+      missed: z16.number(),
+      day: z16.string().optional(),
+      configKey: z16.string().optional(),
+      queued: z16.array(z16.custom()).optional(),
+      observed: z16.record(z16.string(), z16.string()).optional()
     })),
     content_spills: domainTable(spill.extend({
-      encoding: z15.enum(["text", "json"]),
-      retrievalHint: z15.string()
+      encoding: z16.enum(["text", "json"]),
+      retrievalHint: z16.string()
     })),
-    container_changes: domainTable(z15.object({
-      id: z15.string(),
-      nodeId: z15.string(),
-      itemId: z15.string().optional(),
-      edgeId: z15.string().optional(),
-      sessionId: z15.string().optional(),
-      runId: z15.string().optional(),
-      stepId: z15.string().optional(),
-      by: z15.string(),
-      at: z15.number(),
-      revision: z15.number().int().positive(),
+    container_changes: domainTable(z16.object({
+      id: z16.string(),
+      nodeId: z16.string(),
+      itemId: z16.string().optional(),
+      edgeId: z16.string().optional(),
+      sessionId: z16.string().optional(),
+      runId: z16.string().optional(),
+      stepId: z16.string().optional(),
+      by: z16.string(),
+      at: z16.number(),
+      revision: z16.number().int().positive(),
       before: containerEntrySchema,
       after: containerEntrySchema,
-      beforeVersion: z15.string(),
-      afterVersion: z15.string(),
-      pending: z15.boolean().optional(),
-      revertedBy: z15.string().optional()
-    }))
+      beforeVersion: z16.string(),
+      afterVersion: z16.string(),
+      pending: z16.boolean().optional(),
+      revertedBy: z16.string().optional()
+    })),
+    director_batches: domainTable(directorBatchSchema),
+    control_audit: domainTable(controlAuditSchema),
+    watches: domainTable(watchRecordSchema)
   }
 });
 function checkGraph(graph) {
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const missingPlugins = /* @__PURE__ */ new Set();
   for (const n of graph.nodes) {
+    if (n.kind !== "agent" && (n.canvasRole !== void 0 || n.trustTier !== void 0 || n.canvasPolicy !== void 0)) {
+      throw new Error("\u753B\u5E03\u63A7\u5236\u89D2\u8272\u3001\u4FE1\u4EFB\u6863\u4F4D\u4E0E\u7B56\u7565\u53EA\u80FD\u7528\u4E8E Agent \u8282\u70B9");
+    }
     if (n.fanout) {
       const fan = nodes.get(n.fanout.fanId), merge = nodes.get(n.fanout.mergeId);
       if (n.kind !== "group" || fan?.flowType !== "flowspace/fanout" || merge?.flowType !== "flowspace/merge-sort" || fan.parentId !== n.id || merge.parentId !== n.id) throw new Error("\u6247\u51FA\u4E0E\u5408\u5E76\u5FC5\u987B\u4F4D\u4E8E\u6240\u5C5E\u7684\u6247\u51FA\u5206\u7EC4\u5185");
@@ -8967,7 +11244,7 @@ function checkGraph(graph) {
     if (n.config && version < descriptor.version && descriptor.migrate)
       config = descriptor.migrate(n.config, version);
     const parsed2 = descriptor.configSchema.safeParse(config);
-    if (!parsed2.success) throw new Error(`${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z15.prettifyError(parsed2.error)}\uFF09`);
+    if (!parsed2.success) throw new Error(`${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z16.prettifyError(parsed2.error)}\uFF09`);
     n.config = parsed2.data;
     n.configVersion = descriptor.version;
   }
@@ -9009,7 +11286,7 @@ function checkGraph(graph) {
 function checkDocument(doc) {
   checkGraph(doc);
   for (const template2 of doc.templates ?? []) checkGraph(template2);
-  for (const snapshot2 of doc.snapshots ?? []) checkGraph(snapshot2);
+  for (const snapshot3 of doc.snapshots ?? []) checkGraph(snapshot3);
   const ids = new Set(doc.nodes.map((n) => n.id));
   if (ids.size !== doc.nodes.length) throw new Error("\u8282\u70B9\u8EAB\u4EFD\u91CD\u590D");
   const sessions = doc.nodes.flatMap((n) => n.sessionId ? [n.sessionId] : []);
@@ -9018,6 +11295,9 @@ function checkDocument(doc) {
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const staffSlots = /* @__PURE__ */ new Map();
   for (const n of doc.nodes) {
+    if (n.kind !== "agent" && (n.canvasRole !== void 0 || n.trustTier !== void 0 || n.canvasPolicy !== void 0)) {
+      throw new Error("\u753B\u5E03\u63A7\u5236\u89D2\u8272\u3001\u4FE1\u4EFB\u6863\u4F4D\u4E0E\u7B56\u7565\u53EA\u80FD\u7528\u4E8E Agent \u8282\u70B9");
+    }
     if ((n.teamRef || n.teamConfig) && n.kind !== "agent") throw new Error("\u56E2\u961F\u5FC5\u987B\u4F7F\u7528 Agent \u8282\u70B9");
     if (n.teamRef && n.teamConfig) throw new Error("\u56E2\u961F\u53EA\u80FD\u5F15\u7528\u7F16\u5236\u5E93\u6216\u5728\u753B\u5E03\u4E0A\u7EC4\u5EFA\uFF0C\u4E0D\u80FD\u540C\u65F6\u4F7F\u7528");
     if (n.staffOf !== void 0) {
@@ -9039,6 +11319,33 @@ function checkDocument(doc) {
 }
 
 // packages/flowspace/src/host/documentService.ts
+var STRUCTURE_TRANSIENT_FIELDS = /* @__PURE__ */ new Set([
+  "viewport",
+  "prefs",
+  "tab",
+  "window",
+  "nudge",
+  "collapsed",
+  "subAgentsExpanded",
+  "continuationCollapsed",
+  "gitTab",
+  "sentVersion",
+  "currentVersion",
+  "lastSubmittedTask",
+  "directorRevision",
+  "generatedRevision",
+  "x",
+  "y",
+  "width",
+  "height",
+  "draft"
+]);
+function structureFingerprint(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return JSON.stringify(value);
+  return JSON.stringify(Object.fromEntries(
+    Object.entries(value).filter(([key]) => !STRUCTURE_TRANSIENT_FIELDS.has(key))
+  ));
+}
 async function loadInitialHostState(domain, workspaceFs, state) {
   const storedDoc = sanitizeDocumentForWire(
     structuredClone(domain.table("documents").get("main") ?? emptyDocument())
@@ -9069,6 +11376,16 @@ async function loadInitialHostState(domain, workspaceFs, state) {
     workspaceFs.trackWorktree(n.worktreePath);
   }
   state.runs = [...domain.table("runs").entries()].map(([, r]) => structuredClone(r)).sort((a, b) => a.createdAt - b.createdAt);
+  state.watches = [...domain.table("watches").entries()].map(([, watch]) => structuredClone(watch)).sort((a, b) => a.createdAt - b.createdAt);
+  state.directorBatches = [...domain.table("director_batches").entries()].map(([, batch]) => structuredClone(batch)).sort((a, b) => a.resultDirectorRevision - b.resultDirectorRevision).slice(-100);
+  const latestDirectorRevision = state.directorBatches.at(-1)?.resultDirectorRevision;
+  if (latestDirectorRevision !== void 0 && (state.doc.directorRevision ?? 0) < latestDirectorRevision) state.doc.directorRevision = latestDirectorRevision;
+  state.controlAudit = [...domain.table("control_audit").entries()].map(([, entry]) => structuredClone(entry)).sort((a, b) => a.at - b.at).slice(-MAX_CONTROL_AUDIT);
+  state.elementRevs.nodes.clear();
+  state.elementRevs.edges.clear();
+  const revision = state.doc.docRevision ?? 0;
+  for (const node2 of state.doc.nodes) state.elementRevs.nodes.set(node2.id, revision);
+  for (const edge2 of state.doc.edges) state.elementRevs.edges.set(edge2.id, revision);
 }
 var DocumentService = class {
   constructor(deps) {
@@ -9086,6 +11403,17 @@ var DocumentService = class {
   seedPersistedState() {
     const { state } = this.deps;
     const cleanDoc = sanitizeDocumentForWire(state.doc);
+    const revision = cleanDoc.docRevision ?? 0;
+    state.elementRevs.nodes.clear();
+    state.elementRevs.edges.clear();
+    state.layoutRevs.clear();
+    state.draftRevs.clear();
+    for (const node2 of cleanDoc.nodes) {
+      state.elementRevs.nodes.set(node2.id, revision);
+      state.layoutRevs.set(node2.id, revision);
+      state.draftRevs.set(node2.id, revision);
+    }
+    for (const edge2 of cleanDoc.edges) state.elementRevs.edges.set(edge2.id, revision);
     this.lastDocJson = JSON.stringify(cleanDoc);
     this.lastTemplateJson.clear();
     for (const tpl of cleanDoc.templates ?? []) {
@@ -9113,11 +11441,79 @@ var DocumentService = class {
     const { domain, state, arena, getReferences, publish } = this.deps;
     getReferences().syncLiveReferenceVersions(state.doc);
     const cleanDoc = sanitizeDocumentForWire(state.doc);
+    const priorPersisted = this.lastDocJson ? JSON.parse(this.lastDocJson) : void 0;
+    let docRevision = Math.max(cleanDoc.docRevision ?? 0, priorPersisted?.docRevision ?? 0);
+    const priorNodes = new Map((priorPersisted?.nodes ?? []).map((node2) => [node2.id, node2]));
+    const priorEdges = new Map((priorPersisted?.edges ?? []).map((edge2) => [edge2.id, edge2]));
+    const advance = () => {
+      docRevision += 1;
+      return docRevision;
+    };
+    for (const node2 of cleanDoc.nodes) {
+      const previous = priorNodes.get(node2.id);
+      const structureChanged = !previous || structureFingerprint(previous) !== structureFingerprint(node2);
+      const layoutChanged = !previous || JSON.stringify([previous.x, previous.y, previous.width, previous.height]) !== JSON.stringify([node2.x, node2.y, node2.width, node2.height]);
+      const draftChanged = !previous || previous.draft !== node2.draft;
+      if (!structureChanged && !layoutChanged && !draftChanged) continue;
+      const revision = advance();
+      if (structureChanged) state.elementRevs.nodes.set(node2.id, revision);
+      if (layoutChanged) state.layoutRevs.set(node2.id, revision);
+      if (draftChanged) state.draftRevs.set(node2.id, revision);
+    }
+    for (const edge2 of cleanDoc.edges) {
+      const previous = priorEdges.get(edge2.id);
+      if (!previous || structureFingerprint(previous) !== structureFingerprint(edge2)) state.elementRevs.edges.set(edge2.id, advance());
+    }
+    if (priorPersisted && structureFingerprint(priorPersisted.settings) !== structureFingerprint(cleanDoc.settings)) {
+      state.elementRevs.settings = advance();
+    }
+    for (const id of priorNodes.keys()) if (!cleanDoc.nodes.some((node2) => node2.id === id)) {
+      advance();
+      state.elementRevs.nodes.delete(id);
+      state.layoutRevs.delete(id);
+      state.draftRevs.delete(id);
+    }
+    for (const id of priorEdges.keys()) if (!cleanDoc.edges.some((edge2) => edge2.id === id)) {
+      advance();
+      state.elementRevs.edges.delete(id);
+    }
+    if (docRevision > 0 || cleanDoc.docRevision !== void 0) cleanDoc.docRevision = docRevision;
+    else delete cleanDoc.docRevision;
     state.doc = cleanDoc;
     const docJson = JSON.stringify(cleanDoc);
     if (docJson !== this.lastDocJson) {
       await domain.table("documents").put("main", structuredClone(cleanDoc));
       this.lastDocJson = docJson;
+    }
+    for (const batch of state.directorBatches) {
+      const created = [...batch.createdNodeIds, ...batch.createdEdgeIds];
+      if (created.length && created.every((id) => !cleanDoc.nodes.some((node2) => node2.id === id) && !cleanDoc.edges.some((edge2) => edge2.id === id))) {
+        for (const id of created) if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
+      }
+    }
+    let directorTable;
+    try {
+      directorTable = domain.table("director_batches");
+    } catch {
+      directorTable = void 0;
+    }
+    const retainedDirector = state.directorBatches.slice(-100);
+    if (directorTable) {
+      const retainedDirectorIds = new Set(retainedDirector.map((batch) => batch.id));
+      for (const id of directorTable.keys()) if (!retainedDirectorIds.has(id)) await directorTable.delete(id);
+      for (const batch of retainedDirector) await directorTable.put(batch.id, structuredClone(batch));
+    }
+    let auditTable;
+    try {
+      auditTable = domain.table("control_audit");
+    } catch {
+      auditTable = void 0;
+    }
+    if (auditTable) {
+      const retainedAudit = state.controlAudit.slice(-MAX_CONTROL_AUDIT);
+      const retainedIds = new Set(retainedAudit.map((entry) => entry.id));
+      for (const id of auditTable.keys()) if (!retainedIds.has(id)) await auditTable.delete(id);
+      for (const entry of retainedAudit) await auditTable.put(entry.id, structuredClone(entry));
     }
     const templatesTable = domain.table("templates");
     const retainedTemplates = new Set(
@@ -9173,6 +11569,21 @@ var DocumentService = class {
         this.settledArenaRuns.add(run.id);
       }
     }
+    let watchesTable;
+    try {
+      watchesTable = domain.table("watches");
+    } catch {
+      watchesTable = void 0;
+    }
+    if (watchesTable) {
+      const retainedWatches = new Set(state.watches.map((watch) => watch.id));
+      for (const id of watchesTable.keys()) {
+        if (!retainedWatches.has(id)) await watchesTable.delete(id);
+      }
+      for (const watch of state.watches) {
+        await watchesTable.put(watch.id, structuredClone(watch));
+      }
+    }
     if (!options?.silent) publish();
   }
   async availableModel(index) {
@@ -9184,9 +11595,14 @@ var DocumentService = class {
     return { provider, model };
   }
   async save(document) {
-    return this.deps.getScheduler().transact(
-      () => this.saveDocument(documentSchema.parse(sanitizeDocumentForWire(document)))
-    );
+    return this.deps.getScheduler().transact(() => {
+      const next = documentSchema.parse(sanitizeDocumentForWire(document));
+      next.docRevision = this.deps.state.doc.docRevision;
+      if (next.directorRevision !== void 0) {
+        next.directorRevision = Math.min(next.directorRevision, this.deps.state.doc.directorRevision ?? 0);
+      }
+      return this.saveDocument(next);
+    });
   }
   async saveDocument(next, portable = false, importedAssets) {
     const {
@@ -9201,26 +11617,59 @@ var DocumentService = class {
       getReferences
     } = this.deps;
     const previous = state.doc;
+    const directorWrite = (next.directorRevision ?? 0) > (previous.directorRevision ?? 0);
     if (!portable && next.id === previous.id) {
       next = rebaseContainerChanges(next, getContainers().changes());
     }
     next.containerRevision = previous.containerRevision;
     if (!portable) next = mergePendingGeneration(next, previous);
+    const unseenDirectorBatches = !portable && (next.directorRevision ?? 0) < (previous.directorRevision ?? 0) ? state.directorBatches.filter((batch) => batch.resultDirectorRevision > (next.directorRevision ?? 0)) : [];
+    if (unseenDirectorBatches.length) next = mergePendingDirectorBatches(next, previous, unseenDirectorBatches);
     next.generationRevision = previous.generationRevision;
     const previousNodes = new Map(state.doc.nodes.map((node2) => [node2.id, node2]));
     const previousEdges = new Map(state.doc.edges.map((edge2) => [edge2.id, edge2]));
+    const hostDirectorNodeIds = new Set(unseenDirectorBatches.flatMap((batch) => batch.createdNodeIds));
+    const hostDirectorEdgeIds = new Set(unseenDirectorBatches.flatMap((batch) => batch.createdEdgeIds));
+    const markUserModified = (id, revision) => {
+      if (revision === void 0) return;
+      const batch = [...state.directorBatches].toReversed().find((candidate) => candidate.kind === "apply" && candidate.resultDirectorRevision <= revision && candidate.elementStatuses[id] === "applied");
+      if (batch) batch.elementStatuses[id] = "user_modified";
+    };
     for (const node2 of next.nodes) {
       const prior = previousNodes.get(node2.id);
+      const userChanged = Boolean(prior && prior.directorRevision !== void 0 && (structureFingerprint(prior) !== structureFingerprint(node2) || JSON.stringify([prior.x, prior.y, prior.width, prior.height]) !== JSON.stringify([node2.x, node2.y, node2.width, node2.height]) || prior.draft !== node2.draft));
       const old = portable && prior?.teamRef?.teamId !== node2.teamRef?.teamId ? void 0 : prior;
+      if (!old && !hostDirectorNodeIds.has(node2.id) && !directorWrite) {
+        delete node2.agentAuthored;
+        delete node2.agentAuthoredApproved;
+        delete node2.authoredByDirectorNodeId;
+        delete node2.directorRevision;
+        if (node2.sessionId && !state.canvasSessions.has(node2.sessionId)) {
+          delete node2.sessionId;
+          delete node2.lastSubmittedTask;
+        }
+      }
       if (old?.sessionId) {
         copyBoundNodeFields(node2, old);
         node2.teamRef = old.teamRef;
         if (node2.teamRef) delete node2.teamConfig;
       }
+      if (old && !directorWrite) {
+        const configChanged = JSON.stringify(old.config) !== JSON.stringify(node2.config);
+        if (old.agentAuthored === void 0) delete node2.agentAuthored;
+        else node2.agentAuthored = old.agentAuthored;
+        if (old.agentAuthoredApproved === void 0 || configChanged) delete node2.agentAuthoredApproved;
+        else node2.agentAuthoredApproved = old.agentAuthoredApproved;
+        if (old.authoredByDirectorNodeId === void 0) delete node2.authoredByDirectorNodeId;
+        else node2.authoredByDirectorNodeId = old.authoredByDirectorNodeId;
+        if (old.directorRevision === void 0) delete node2.directorRevision;
+        else node2.directorRevision = old.directorRevision;
+      }
       if (node2.sessionId && teams.isLead(node2.sessionId) && !teams.ownsNode(node2.sessionId, node2.id)) {
         throw new Error("\u56E2\u961F\u4E3B\u7BA1\u4F1A\u8BDD\u5FC5\u987B\u7531\u5BF9\u5E94\u7684\u753B\u5E03\u56E2\u961F\u8282\u70B9\u521B\u5EFA");
       }
       if (old) node2.lastSubmittedTask = old.lastSubmittedTask;
+      if (userChanged && !directorWrite) markUserModified(node2.id, prior?.directorRevision);
       syncUntitledAgentNode(node2);
       if (node2.worktreePath) workspaceFs.trackWorktree(node2.worktreePath);
       if (node2.kind === "agent" && node2.sessionId && old && old.planMode !== node2.planMode) {
@@ -9230,6 +11679,11 @@ var DocumentService = class {
     }
     for (const edge2 of next.edges) {
       const old = previousEdges.get(edge2.id);
+      const userChanged = Boolean(old && old.directorRevision !== void 0 && structureFingerprint(old) !== structureFingerprint(edge2));
+      if (!old && !hostDirectorEdgeIds.has(edge2.id) && !directorWrite) {
+        delete edge2.authoredByDirectorNodeId;
+        delete edge2.directorRevision;
+      }
       if (old?.originMode === "fork") {
         edge2.originMode = "fork";
         edge2.mode = old.mode;
@@ -9239,6 +11693,13 @@ var DocumentService = class {
       } else if (edge2.sentVersion === "") {
         delete edge2.sentVersion;
       }
+      if (!directorWrite) {
+        if (old?.authoredByDirectorNodeId === void 0) delete edge2.authoredByDirectorNodeId;
+        else edge2.authoredByDirectorNodeId = old.authoredByDirectorNodeId;
+        if (old?.directorRevision === void 0) delete edge2.directorRevision;
+        else edge2.directorRevision = old.directorRevision;
+      }
+      if (userChanged && !directorWrite) markUserModified(edge2.id, old?.directorRevision);
     }
     const byId = new Map(next.nodes.map((node2) => [node2.id, node2]));
     for (const edge2 of next.edges) {
@@ -9354,6 +11815,24 @@ var DocumentService = class {
         next.templates = [...next.templates ?? [], template2];
       }
       const nodes = template2?.nodes ?? workflowNodes(next);
+      if (!request.enableAgentControl) {
+        for (const node2 of nodes) {
+          delete node2.canvasRole;
+          delete node2.trustTier;
+          delete node2.canvasPolicy;
+        }
+        if (request.document) delete next.settings.agentControl;
+      }
+      for (const node2 of nodes) {
+        delete node2.agentAuthoredApproved;
+        delete node2.authoredByDirectorNodeId;
+        delete node2.directorRevision;
+        if (node2.flowType === "flowspace/exec-terminal" || node2.flowType === "flowspace/exec-git") node2.config = { ...node2.config, approved: [] };
+      }
+      for (const edge2 of [...next.edges, ...template2?.edges ?? [], ...(next.templates ?? []).flatMap((item) => item.edges)]) {
+        delete edge2.authoredByDirectorNodeId;
+        delete edge2.directorRevision;
+      }
       if (!request.enableTriggers) {
         for (const node2 of nodes) {
           if (node2.flowType === triggerNode.flowType) {
@@ -9549,6 +12028,973 @@ var DocumentService = class {
   }
 };
 
+// packages/flowspace/src/host/directorService.ts
+import { z as z17 } from "zod";
+
+// packages/flowspace/src/core/layout.ts
+var GAP = 48;
+var COLUMN_GAP = 96;
+var ROW_GAP = 40;
+function rect(node2) {
+  return { x: node2.x, y: node2.y, w: node2.width, h: node2.height };
+}
+function overlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+function bounds2(nodes) {
+  if (!nodes.length) return { x: 0, y: 0, w: 0, h: 0 };
+  const x = Math.min(...nodes.map((node2) => node2.x));
+  const y = Math.min(...nodes.map((node2) => node2.y));
+  const right = Math.max(...nodes.map((node2) => node2.x + node2.width));
+  const bottom = Math.max(...nodes.map((node2) => node2.y + node2.height));
+  return { x, y, w: right - x, h: bottom - y };
+}
+function layerNodes(nodes, edges, includeSatellites = false) {
+  const executable = nodes.filter((node2) => node2.kind === "agent" || node2.kind === "flow");
+  const ids = new Set(executable.map((node2) => node2.id));
+  const forward = edges.filter((edge2) => edge2.kind === "continuation" && ids.has(edge2.source) && ids.has(edge2.target));
+  const incoming = /* @__PURE__ */ new Map();
+  for (const node2 of executable) incoming.set(node2.id, []);
+  for (const edge2 of forward) incoming.get(edge2.target).push(edge2.source);
+  const depths = /* @__PURE__ */ new Map();
+  const visiting = /* @__PURE__ */ new Set();
+  const depth = (id) => {
+    const known = depths.get(id);
+    if (known !== void 0) return known;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const value = Math.max(-1, ...(incoming.get(id) ?? []).map((source) => depth(source))) + 1;
+    visiting.delete(id);
+    depths.set(id, value);
+    return value;
+  };
+  for (const node2 of executable) depth(node2.id);
+  const max = Math.max(-1, ...depths.values());
+  const layers = Array.from({ length: max + 1 }, () => []);
+  for (const node2 of executable) layers[depths.get(node2.id) ?? 0].push(node2);
+  for (const layer of layers) layer.sort((a, b) => a.y - b.y || a.x - b.x);
+  if (includeSatellites) {
+    const layered = new Set(layers.flat().map((node2) => node2.id));
+    const satellites = nodes.filter((node2) => !layered.has(node2.id)).toSorted((a, b) => a.y - b.y || a.x - b.x);
+    if (satellites.length) layers.push(satellites);
+  }
+  return layers;
+}
+function arrangeGroup(doc, groupId, targetIds = []) {
+  const group = doc.nodes.find((node2) => node2.id === groupId && node2.kind === "group");
+  if (!group) return false;
+  const target = new Set(targetIds);
+  const children = doc.nodes.filter((node2) => node2.parentId === groupId && (!target.size || target.has(node2.id)) && !node2.pinned);
+  if (!children.length) return false;
+  const oldGroupSize = { width: group.width, height: group.height };
+  const before = new Map(children.map((node2) => [node2.id, { x: node2.x, y: node2.y }]));
+  const layers = layerNodes(children, doc.edges);
+  const satellites = children.filter((node2) => !layers.flat().some((item) => item.id === node2.id));
+  let x = group.x + GAP;
+  for (const layer of layers) {
+    let y = group.y + 56;
+    for (const node2 of layer) {
+      node2.x = x;
+      node2.y = y;
+      y += node2.height + ROW_GAP;
+    }
+    x += Math.max(312, ...layer.map((node2) => node2.width)) + COLUMN_GAP;
+  }
+  let looseX = group.x + GAP;
+  const looseY = group.y + Math.max(120, group.height - 96);
+  for (const node2 of satellites) {
+    node2.x = looseX;
+    node2.y = looseY;
+    looseX += node2.width + GAP;
+  }
+  const content = bounds2(children);
+  group.width = Math.max(group.width, content.x + content.w + GAP - group.x);
+  group.height = Math.max(group.height, content.y + content.h + GAP - group.y);
+  return children.some((node2) => before.get(node2.id).x !== node2.x || before.get(node2.id).y !== node2.y) || oldGroupSize.width !== group.width || oldGroupSize.height !== group.height;
+}
+function arrangeCanvas(doc, targetIds = []) {
+  const target = new Set(targetIds);
+  const movable = doc.nodes.filter((node2) => !node2.pinned && (!target.size || target.has(node2.id)) && node2.kind !== "group");
+  if (!movable.length) return false;
+  const before = new Map(movable.map((node2) => [node2.id, { x: node2.x, y: node2.y }]));
+  const layers = layerNodes(movable, doc.edges, true);
+  let x = Math.min(...movable.map((node2) => node2.x));
+  for (const layer of layers) {
+    let y = Math.min(...movable.map((node2) => node2.y));
+    for (const node2 of layer) {
+      const obstacles = doc.nodes.filter((item) => item !== node2 && (!target.size || !target.has(item.id)));
+      while (obstacles.some((item) => overlaps({ x, y, w: node2.width, h: node2.height }, rect(item)))) y += node2.height + ROW_GAP;
+      node2.x = x;
+      node2.y = y;
+      y += node2.height + ROW_GAP;
+    }
+    x += Math.max(312, ...layer.map((node2) => node2.width)) + COLUMN_GAP;
+  }
+  return movable.some((node2) => before.get(node2.id).x !== node2.x || before.get(node2.id).y !== node2.y);
+}
+function candidateFree(candidate, occupied) {
+  return !occupied.some((item) => overlaps(candidate, item));
+}
+function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {}) {
+  const ids = new Set(newNodeIds);
+  const fresh = afterDoc.nodes.filter((node2) => ids.has(node2.id));
+  if (!fresh.length) return afterDoc;
+  const hasOverlap = fresh.some((node2, index) => fresh.slice(index + 1).some((other) => overlaps(rect(node2), rect(other))));
+  if (hasOverlap) {
+    const layers = layerNodes(fresh, afterDoc.edges, true);
+    let columnX = Math.min(...fresh.map((node2) => node2.x));
+    const startY = Math.min(...fresh.map((node2) => node2.y));
+    for (const layer of layers) {
+      let rowY = startY;
+      for (const node2 of layer) {
+        node2.x = columnX;
+        node2.y = rowY;
+        rowY += node2.height + ROW_GAP;
+      }
+      columnX += Math.max(312, ...layer.map((node2) => node2.width)) + COLUMN_GAP;
+    }
+  }
+  const original = bounds2(fresh);
+  const occupied = beforeDoc.nodes.map(rect);
+  const beforeById = new Map(beforeDoc.nodes.map((node2) => [node2.id, node2]));
+  const anchors = (opts.anchorNodeIds ?? []).map((id) => beforeById.get(id)).filter((node2) => !!node2);
+  const focusNodes = (opts.focus?.nodeIds ?? []).map((id) => beforeById.get(id)).filter((node2) => !!node2);
+  const origins = [];
+  for (const node2 of anchors) origins.push({ x: node2.x + node2.width + GAP, y: node2.y });
+  for (const node2 of focusNodes) origins.push({ x: node2.x + node2.width + GAP, y: node2.y });
+  if (opts.focus?.viewport) {
+    origins.push({ x: opts.focus.viewport.x + GAP, y: opts.focus.viewport.y + GAP });
+  }
+  const right = beforeDoc.nodes.reduce((value, node2) => Math.max(value, node2.x + node2.width), 0) + GAP;
+  origins.push({ x: right, y: original.y });
+  origins.push({ x: right, y: 0 });
+  const tryOrigin = (origin) => {
+    const dx = origin.x - original.x;
+    const dy = origin.y - original.y;
+    const candidate = { x: original.x + dx, y: original.y + dy, w: original.w, h: original.h };
+    return candidateFree(candidate, occupied) ? { dx, dy } : void 0;
+  };
+  let shift = origins.map(tryOrigin).find((value) => !!value);
+  if (!shift) {
+    let y = original.y;
+    let attempts = 0;
+    while (!shift && attempts < 256) {
+      const candidate = tryOrigin({ x: right, y });
+      if (candidate) shift = candidate;
+      y += original.h + GAP;
+      attempts += 1;
+    }
+    if (!shift) {
+      const farRight = occupied.reduce((value, item) => Math.max(value, item.x + item.w), right) + GAP;
+      shift = { dx: farRight - original.x, dy: 0 };
+    }
+  }
+  for (const node2 of fresh) {
+    node2.x += shift.dx;
+    node2.y += shift.dy;
+  }
+  return afterDoc;
+}
+
+// packages/flowspace/src/host/directorService.ts
+var readArgs = z17.object({
+  section: z17.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
+  groupId: z17.string().optional(),
+  nodeIds: z17.array(z17.string()).optional(),
+  flowTypes: z17.array(z17.string()).optional()
+});
+var validateArgs = z17.object({ ops: z17.array(z17.unknown()).optional() });
+var presentArgs = z17.object({
+  batchId: z17.string().optional(),
+  nodeIds: z17.array(z17.string()).optional(),
+  groupIds: z17.array(z17.string()).optional(),
+  title: z17.string().min(1),
+  summary: z17.string(),
+  usageHint: z17.string().optional(),
+  steps: z17.array(z17.object({ title: z17.string(), detail: z17.string(), nodeIds: z17.array(z17.string()) })).optional(),
+  canTryRun: z17.boolean().optional(),
+  expandGroups: z17.boolean().optional()
+});
+var applyArgs = z17.object({
+  expectedRevision: z17.number().int().nonnegative(),
+  summary: z17.string().min(1),
+  reason: z17.string().optional(),
+  turnKey: z17.string().optional(),
+  layout: z17.object({ mode: z17.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z17.string().optional(), anchorNodeIds: z17.array(z17.string()).optional() }).optional(),
+  ops: z17.array(z17.unknown()).max(60)
+});
+var controlToolParameters = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    section: { type: "string", enum: ["overview", "nodes", "edges", "templates", "node_catalog", "all"] },
+    groupId: { type: "string" },
+    nodeIds: { type: "array", items: { type: "string" } },
+    flowTypes: { type: "array", items: { type: "string" } }
+  }
+};
+function jsonSchema(schema5) {
+  try {
+    return z17.toJSONSchema(schema5);
+  } catch {
+    return void 0;
+  }
+}
+function truncate(value, max = 2e3) {
+  if (value === void 0) return void 0;
+  return value.length > max ? `${value.slice(0, max)}\u2026` : value;
+}
+function nodeSummary(node2, detailed = false) {
+  const summary = {
+    id: node2.id,
+    title: node2.title,
+    kind: node2.kind,
+    flowType: node2.flowType,
+    parentId: node2.parentId,
+    x: node2.x,
+    y: node2.y,
+    width: node2.width,
+    height: node2.height,
+    canvasRole: node2.canvasRole,
+    trustTier: node2.trustTier
+  };
+  if (!detailed) return summary;
+  return {
+    ...summary,
+    task: truncate(node2.task),
+    continuationPrompt: truncate(node2.continuationPrompt),
+    text: truncate(node2.text),
+    config: node2.config,
+    participation: node2.participation,
+    planMode: node2.planMode,
+    nativeTrigger: node2.nativeTrigger,
+    ...node2.kind === "board" ? { columns: (node2.columns ?? []).map((column) => ({ id: column.id, name: column.name, cardCount: column.cards.length, role: column.role, color: column.color })) } : {}
+  };
+}
+function compactCatalog(flowTypes) {
+  const builtinKinds = [
+    { kind: "agent", ports: ["in:in:continuation:text", "out:out:continuation:text", "out:out:reference:text", "out:out:event:signal"], rules: ["Agent \u7684 continuation \u51FA\u53E3\u7528\u4E8E\u63A8\u8FDB\u6D41\u7A0B\uFF0Creference \u51FA\u53E3\u7528\u4E8E\u63D0\u4F9B\u4E0A\u4E0B\u6587\u3002"] },
+    { kind: "note", ports: ["in:in:continuation:text", "out:out:reference:text"], rules: ["\u4F5C\u4E3A\u4E0A\u4E0B\u6587\u5BB9\u5668\u65F6\u7528 reference \u8FDE\u63A5\u5230 Agent \u6216 flow \u8282\u70B9\u3002"] },
+    { kind: "file", ports: ["in:in:continuation:text", "out:out:reference:file"], rules: ["file \u7684 reference \u51FA\u53E3\u4FDD\u7559 file \u6570\u636E\u7C7B\u578B\u3002"] },
+    { kind: "board", ports: ["in:in:continuation:text", "out:out:reference:list"], rules: ["board \u7684 reference \u51FA\u53E3\u63D0\u4F9B\u5217\u8868\uFF0C\u5355\u5361\u5F15\u7528\u53EF\u8BBE\u7F6E sourceItemKey\u3002"] },
+    { kind: "display", ports: ["out:out:reference:text"], rules: ["display \u6CA1\u6709\u5165\u7AEF\u53E3\u3001\u6CA1\u6709 continuation/event \u51FA\u53E3\uFF0C\u4F7F\u7528 sourceNodeId \u7ED1\u5B9A\u4E0A\u6E38\uFF0Creference \u51FA\u53E3\u53EF\u8FDE\u63A5\u5230 Agent\u3002"] },
+    { kind: "group", ports: [], rules: ["\u666E\u901A group \u4E0D\u5EFA\u7ACB\u8FB9\u3002\u6247\u51FA group \u5FC5\u987B\u5E26 fanout:{fanId,mergeId}\u3002"] }
+  ];
+  const wanted = flowTypes?.length ? new Set(flowTypes) : void 0;
+  const flowNodes = listDescriptors().filter((descriptor) => !wanted || wanted.has(descriptor.flowType)).map((descriptor) => ({
+    flowType: descriptor.flowType,
+    family: descriptor.family,
+    purpose: `${tFor("zh", descriptor.titleKey)}\uFF1A${tFor("zh", descriptor.descKey)}`,
+    ports: (() => {
+      const seen = /* @__PURE__ */ new Set();
+      return descriptor.ports(descriptor.defaultConfig).flatMap((port) => {
+        const key = `${port.direction}:${port.id}`;
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [flowTypes?.includes(descriptor.flowType) ? port : `${port.direction}:${port.id}:${port.role}:${port.dataType}`];
+      });
+    })(),
+    coreFields: Object.keys(descriptor.defaultConfig),
+    keyPitfalls: descriptor.flowType === "flowspace/trigger" ? ["\u6CA1\u6709\u5165\u7AEF\u53E3\uFF0C\u4F7F\u7528\u6709\u754C continuation \u56DE\u8FB9\uFF0C\u4E0D\u8981\u628A event \u8FB9\u63A5\u5230 trigger\u3002"] : descriptor.flowType === "flowspace/fanout" ? ["\u5FC5\u987B\u4E0E merge-sort \u6210\u5957\u653E\u5728\u5E26 fanout:{fanId,mergeId} \u7684 group \u5185\u3002"] : descriptor.flowType === "flowspace/condition" || descriptor.flowType === "flowspace/ai-judge" || descriptor.flowType === "flowspace/human-choice" ? ["\u6BCF\u4E2A\u56FA\u5B9A\u5206\u652F\u51FA\u53E3\u53EA\u80FD\u8FDE\u63A5\u4E00\u6761 continuation \u7EBF\uFF0C\u907F\u514D\u91CD\u590D\u5360\u7528\u3002"] : descriptor.flowType === "flowspace/merge-sort" ? ["output \u7AEF\u53E3\u8F93\u51FA list\uFF0Cpass \u7AEF\u53E3\u7EE7\u7EED\u4F20\u9012\u901A\u8FC7\u9879\u3002"] : [],
+    capabilities: descriptor.capabilities,
+    ...flowTypes?.includes(descriptor.flowType) ? {
+      configSchema: jsonSchema(descriptor.configSchema),
+      defaultConfig: descriptor.defaultConfig
+    } : {}
+  }));
+  return { builtinKinds, flowNodes };
+}
+function resolveActor(state, sessionId) {
+  return state.doc.nodes.find((node2) => node2.kind === "agent" && node2.sessionId === sessionId);
+}
+var DirectorService = class {
+  constructor(deps) {
+    this.deps = deps;
+    this.registerTools();
+    this.registerTurnLifecycle();
+  }
+  disposers = [];
+  activeTurnKeys = /* @__PURE__ */ new Map();
+  recordAudit(entry) {
+    appendControlAudit(this.deps.state, entry);
+    void this.deps.persist?.().catch(() => void 0);
+    this.deps.publish();
+  }
+  recordFailure(sessionId, tool, error) {
+    const actor = resolveActor(this.deps.state, sessionId);
+    if (!actor) return;
+    this.recordAudit({ id: crypto.randomUUID(), at: Date.now(), actorNodeId: actor.id, actorSessionId: sessionId, actorRole: "director", tool, targetIds: [], summary: `${tool} \u88AB\u62D2\u7EDD\u6216\u5931\u8D25`, ok: false, error: String(error) });
+  }
+  registerTurnLifecycle() {
+    const rawCtx = this.deps.ctx;
+    if (!rawCtx.on) return;
+    const sessionOf = (payload) => {
+      if (!payload || typeof payload !== "object") return;
+      const value = payload;
+      const agent = value.agent;
+      if (agent && typeof agent === "object" && typeof agent.id === "string") {
+        return agent.id;
+      }
+      if (typeof value.sessionId === "string") return value.sessionId;
+      return void 0;
+    };
+    const start = (payload) => {
+      const sessionId = sessionOf(payload);
+      const turn = payload?.turn;
+      if (!sessionId || typeof turn !== "number" || !resolveActor(this.deps.state, sessionId)) return;
+      this.activeTurnKeys.set(sessionId, `${sessionId}:turn:${turn}`);
+    };
+    this.disposers.push(rawCtx.on("agent/pre-step", (payload, next) => {
+      start(payload);
+      return typeof next === "function" ? next() : void 0;
+    }));
+    this.disposers.push(rawCtx.on("agent/inbox/claimed", (payload) => {
+      start(payload);
+      return void 0;
+    }));
+  }
+  turnKeyFor(sessionId, explicit, exec) {
+    if (explicit) {
+      this.activeTurnKeys.set(sessionId, explicit);
+      return explicit;
+    }
+    const active2 = this.activeTurnKeys.get(sessionId);
+    if (active2) return active2;
+    const rootCallId = exec?.rootCallId;
+    return `${sessionId}:${rootCallId ?? Date.now()}`;
+  }
+  collectTouchedNodeIds(rawOps, preview) {
+    const ids = /* @__PURE__ */ new Set([...preview.updatedNodeIds, ...preview.deletedNodeIds]);
+    for (const raw of rawOps) {
+      if (!raw || typeof raw !== "object") continue;
+      const op = raw;
+      const add = (value) => {
+        if (typeof value === "string" && !value.startsWith("$")) ids.add(value);
+      };
+      add(op.nodeId);
+      add(op.parentId);
+      add(op.groupId);
+      if (Array.isArray(op.nodeIds)) for (const id of op.nodeIds) add(id);
+      if (op.op === "add_edge") {
+        add(op.source);
+        add(op.target);
+      }
+      if (op.op === "add_node") add(op.staffOf);
+      if (op.op === "update_node" && op.patch && typeof op.patch === "object") {
+        const patch = op.patch;
+        add(patch.parentId);
+        add(patch.staffOf);
+      }
+      if (op.op === "group_nodes") add(op.parentId);
+    }
+    return ids;
+  }
+  collectTouchedEdgeIds(rawOps, preview) {
+    const ids = /* @__PURE__ */ new Set([...preview.updatedEdgeIds, ...preview.deletedEdgeIds]);
+    for (const raw of rawOps) {
+      if (!raw || typeof raw !== "object") continue;
+      const edgeId = raw.edgeId;
+      if (typeof edgeId === "string" && !edgeId.startsWith("$")) ids.add(edgeId);
+    }
+    return ids;
+  }
+  actorPolicy(sessionId, action) {
+    const actor = resolveActor(this.deps.state, sessionId);
+    if (!actor || actor.canvasRole !== "director") return void 0;
+    const policy = resolveEffectivePolicy(actor, this.deps.state.doc.settings.agentControl);
+    return policy.allowedActions.includes(action) ? { actor, policy } : void 0;
+  }
+  editAccess(sessionId) {
+    const full = this.actorPolicy(sessionId, "edit_full");
+    const additive = this.actorPolicy(sessionId, "edit_add");
+    if (!full && !additive) return void 0;
+    const actor = (full ?? additive).actor;
+    const tier = actor.trustTier ?? "collaborate";
+    const explicitActions = actor.canvasPolicy?.allowedActions;
+    const explicitAddOnly = explicitActions !== void 0 && !explicitActions.includes("edit_full") && explicitActions.includes("edit_add");
+    const phase = explicitAddOnly ? "add_only" : full ? "full" : tier === "collaborate" ? "collaborate" : "add_only";
+    return { ...full ?? additive, phase };
+  }
+  registerTools() {
+    const { ctx } = this.deps;
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_read_document",
+      description: "Read a scope-filtered FlowSpace document slice and the compact node catalog.",
+      parameters: controlToolParameters,
+      output: { schema: { type: "object", additionalProperties: true, properties: {} }, render: (_args, result) => [{ type: "text", text: JSON.stringify(result) }] },
+      execute: async (args, exec) => {
+        const sessionId = exec.agent?.id ?? "";
+        try {
+          return this.readDocument(readArgs.parse(args), sessionId);
+        } catch (error) {
+          this.recordFailure(sessionId, "canvas_read_document", error);
+          throw error;
+        }
+      }
+    }, { when: ({ agent }) => Boolean(this.actorPolicy(agent.id, "read_doc")) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_validate",
+      description: "Run the complete static FlowSpace document health check, collecting all errors and warnings.",
+      parameters: { type: "object", additionalProperties: false, properties: { ops: { type: "array", items: {} } } },
+      output: { schema: { type: "object", additionalProperties: true, properties: {} }, render: (_args, result) => [{ type: "text", text: JSON.stringify(result) }] },
+      execute: async (args, exec) => {
+        const sessionId = exec.agent?.id ?? "";
+        try {
+          return this.validate(validateArgs.parse(args), sessionId);
+        } catch (error) {
+          this.recordFailure(sessionId, "canvas_validate", error);
+          throw error;
+        }
+      }
+    }, { when: ({ agent }) => Boolean(this.actorPolicy(agent.id, "validate")) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_present",
+      description: "Present a read-only multi-step explanation on the FlowSpace canvas.",
+      parameters: { type: "object", additionalProperties: false, properties: { title: { type: "string" }, summary: { type: "string" }, nodeIds: { type: "array", items: { type: "string" } }, groupIds: { type: "array", items: { type: "string" } }, usageHint: { type: "string" }, steps: { type: "array", items: { type: "object" } }, canTryRun: { type: "boolean" }, expandGroups: { type: "boolean" }, batchId: { type: "string" } }, required: ["title", "summary"] },
+      output: { schema: { type: "object", additionalProperties: false, properties: { presentationId: { type: "string" }, shown: { type: "boolean" } }, required: ["presentationId", "shown"] }, render: (_args, result) => [{ type: "text", text: JSON.stringify(result) }] },
+      execute: async (args, exec) => {
+        const sessionId = exec.agent?.id ?? "";
+        try {
+          return this.present(presentArgs.parse(args), sessionId);
+        } catch (error) {
+          this.recordFailure(sessionId, "canvas_present", error);
+          throw error;
+        }
+      }
+    }, { when: ({ agent }) => Boolean(this.actorPolicy(agent.id, "present")) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_apply_changes",
+      description: "Apply a validated additive director patch to the FlowSpace canvas.",
+      parameters: { type: "object", additionalProperties: true, properties: { expectedRevision: { type: "integer" }, summary: { type: "string" }, reason: { type: "string" }, turnKey: { type: "string" }, layout: { type: "object" }, ops: { type: "array", items: {} } }, required: ["expectedRevision", "summary", "ops"] },
+      output: { schema: { type: "object", additionalProperties: true, properties: {} }, render: (_args, result) => [{ type: "text", text: JSON.stringify(result) }] },
+      execute: async (args, exec) => {
+        const sessionId = exec.agent?.id ?? "";
+        try {
+          return await this.applyChanges(applyArgs.parse(args), sessionId, exec.signal, exec);
+        } catch (error) {
+          this.recordFailure(sessionId, "canvas_apply_changes", error);
+          throw error;
+        }
+      }
+    }, { when: ({ agent }) => Boolean(this.actorPolicy(agent.id, "edit_add") || this.actorPolicy(agent.id, "edit_full")) }));
+  }
+  readDocument(args, sessionId) {
+    const access = this.actorPolicy(sessionId, "read_doc");
+    if (!access) throw new Error("\u53EA\u6709\u5141\u8BB8\u753B\u5E03\u8BFB\u53D6\u7684\u5BFC\u6F14\u4F1A\u8BDD\u53EF\u4EE5\u8C03\u7528 canvas_read_document");
+    const { actor, policy } = access;
+    const doc = this.deps.state.doc;
+    const visible = resolveVisibleNodeIds(doc, policy, actor.id);
+    const requested = args.nodeIds?.length ? new Set(args.nodeIds) : void 0;
+    const nodes = doc.nodes.filter((node2) => visible.has(node2.id) && (!requested || requested.has(node2.id)) && (!args.groupId || node2.parentId === args.groupId || node2.id === args.groupId) && (!args.flowTypes?.length || node2.kind === "flow" && args.flowTypes.includes(node2.flowType ?? "")));
+    const edges = doc.edges.filter((edge2) => visible.has(edge2.source) && visible.has(edge2.target) && nodes.some((node2) => node2.id === edge2.source) && nodes.some((node2) => node2.id === edge2.target));
+    const section = args.section ?? "all";
+    const result = {
+      docRevision: doc.docRevision ?? 0,
+      directorRevision: doc.directorRevision ?? 0,
+      settings: structuredClone(doc.settings),
+      ...section === "overview" || section === "all" ? { groups: nodes.filter((node2) => node2.kind === "group").map((node2) => nodeSummary(node2)) } : {},
+      ...section === "nodes" || section === "all" ? { nodes: nodes.map((node2) => nodeSummary(node2, true)) } : {},
+      ...section === "overview" ? { nodes: nodes.map((node2) => nodeSummary(node2)) } : {},
+      ...section === "edges" || section === "all" ? { edges: edges.map((edge2) => structuredClone(edge2)) } : {},
+      ...section === "templates" || section === "all" ? { templates: structuredClone(doc.templates ?? []) } : {},
+      ...section === "node_catalog" || section === "all" ? { catalog: compactCatalog(args.flowTypes) } : {}
+    };
+    this.recordAudit({ id: crypto.randomUUID(), at: Date.now(), actorNodeId: actor.id, actorSessionId: sessionId, actorRole: "director", tool: "canvas_read_document", targetIds: nodes.map((node2) => node2.id), summary: `\u8BFB\u53D6\u753B\u5E03 ${section}`, ok: true });
+    return result;
+  }
+  validate(args, sessionId) {
+    const access = this.actorPolicy(sessionId, "validate");
+    if (!access) throw new Error("\u53EA\u6709\u5141\u8BB8\u753B\u5E03\u6821\u9A8C\u7684\u5BFC\u6F14\u4F1A\u8BDD\u53EF\u4EE5\u8C03\u7528 canvas_validate");
+    const result = validateDocument(this.deps.state.doc, {
+      ops: args.ops
+    });
+    this.recordAudit({ id: crypto.randomUUID(), at: Date.now(), actorNodeId: access.actor.id, actorSessionId: sessionId, actorRole: "director", tool: "canvas_validate", targetIds: [], summary: "\u6821\u9A8C\u753B\u5E03", ok: true });
+    return result;
+  }
+  present(args, sessionId) {
+    const access = this.actorPolicy(sessionId, "present");
+    if (!access) throw new Error("\u53EA\u6709\u5141\u8BB8\u753B\u5E03\u5BFC\u89C8\u7684\u5BFC\u6F14\u4F1A\u8BDD\u53EF\u4EE5\u8C03\u7528 canvas_present");
+    const { policy } = access;
+    const doc = this.deps.state.doc;
+    const visible = resolveVisibleNodeIds(doc, policy);
+    const nodeIds = (args.nodeIds ?? []).filter((id) => visible.has(id));
+    const groupIds = (args.groupIds ?? []).filter((id) => visible.has(id) && doc.nodes.find((node2) => node2.id === id)?.kind === "group");
+    const steps = args.steps?.map((step) => ({ ...step, nodeIds: step.nodeIds.filter((id) => visible.has(id)) }));
+    const presentation = {
+      id: crypto.randomUUID(),
+      ...args.batchId ? { batchId: args.batchId } : {},
+      nodeIds,
+      groupIds,
+      title: args.title,
+      summary: args.summary,
+      ...args.usageHint ? { usageHint: args.usageHint } : {},
+      ...steps?.length ? { steps } : {},
+      ...args.canTryRun !== void 0 ? { canTryRun: args.canTryRun } : {},
+      ...args.expandGroups !== void 0 ? { expandGroups: args.expandGroups } : {},
+      createdAt: Date.now()
+    };
+    this.deps.state.presentation = presentation;
+    this.deps.publish();
+    this.recordAudit({ id: crypto.randomUUID(), at: Date.now(), actorNodeId: access.actor.id, actorSessionId: sessionId, actorRole: "director", tool: "canvas_present", targetIds: [...nodeIds, ...groupIds], summary: args.summary, ok: true });
+    return { presentationId: presentation.id, shown: true };
+  }
+  setFocus(nodeId, focus) {
+    const actor = this.deps.state.doc.nodes.find((node2) => node2.id === nodeId && node2.kind === "agent" && node2.canvasRole === "director");
+    if (!actor) throw new Error("\u5BFC\u6F14\u8282\u70B9\u4E0D\u5B58\u5728");
+    const policy = resolveEffectivePolicy(actor, this.deps.state.doc.settings.agentControl);
+    const visible = resolveVisibleNodeIds(this.deps.state.doc, policy, actor.id);
+    this.deps.state.directorFocus.set(nodeId, {
+      ...structuredClone(focus),
+      nodeIds: focus.nodeIds.filter((id) => visible.has(id)).slice(0, 40)
+    });
+  }
+  dismissPresentation() {
+    if (!this.deps.state.presentation) return;
+    this.deps.state.presentation = null;
+    this.deps.publish();
+  }
+  dispose() {
+    for (const dispose of this.disposers.splice(0)) dispose();
+    this.activeTurnKeys.clear();
+  }
+  activeRunNodeIds() {
+    const active2 = /* @__PURE__ */ new Set();
+    for (const run of this.deps.state.runs) {
+      if (!["running", "waiting", "paused"].includes(run.state)) continue;
+      const pending2 = new Set(run.steps.filter((step) => ["queued", "running", "settling", "awaiting"].includes(step.state)).map((step) => step.nodeId));
+      for (const id of pending2) active2.add(id);
+      for (const [id, live] of this.deps.state.live) if (live.running) active2.add(id);
+      const queue = [...pending2];
+      while (queue.length) {
+        const source = queue.shift();
+        for (const edge2 of run.graph.edges) {
+          if (edge2.source !== source || edge2.kind === "reference" || edge2.trigger === "off" || active2.has(edge2.target)) continue;
+          active2.add(edge2.target);
+          queue.push(edge2.target);
+        }
+      }
+    }
+    return active2;
+  }
+  applyLayout(before, after, layout, actor, policy) {
+    if (!layout || layout.mode === "none") return;
+    if (layout.mode === "auto_new") {
+      placeNewSubgraphInFreeSpace(before, after, after.nodes.filter((node2) => !before.nodes.some((prior) => prior.id === node2.id)).map((node2) => node2.id), {
+        anchorNodeIds: layout.anchorNodeIds,
+        focus: this.deps.state.directorFocus.get(actor.id)
+      });
+      return;
+    }
+    if (layout.mode === "arrange_group") {
+      if (!layout.groupId || !resolveVisibleNodeIds(before, policy, actor.id).has(layout.groupId)) throw new Error("\u6392\u7248\u5206\u7EC4\u8D85\u51FA\u5BFC\u6F14\u4F5C\u7528\u57DF");
+      if (!arrangeGroup(after, layout.groupId)) return;
+      return;
+    }
+    if (policy.scope.kind !== "canvas") throw new Error("arrange_all \u4EC5\u5141\u8BB8\u753B\u5E03\u4F5C\u7528\u57DF");
+    arrangeCanvas(after);
+  }
+  async applyChanges(args, sessionId, signal, exec) {
+    const access = this.editAccess(sessionId);
+    if (!access) throw new Error("\u53EA\u6709\u5141\u8BB8\u589E\u8865\u753B\u5E03\u7684\u5BFC\u6F14\u4F1A\u8BDD\u53EF\u4EE5\u8C03\u7528 canvas_apply_changes");
+    const { actor, policy, phase } = access;
+    signal?.throwIfAborted();
+    const expected = args.expectedRevision;
+    const before = structuredClone(this.deps.state.doc);
+    if (expected > (before.docRevision ?? 0)) throw new Error("\u5BFC\u6F14\u4FEE\u8BA2\u53F7\u65E0\u6548\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03");
+    const allocatedIds = [];
+    const allocation = () => {
+      let index = 0;
+      return () => {
+        const id = allocatedIds[index] ?? crypto.randomUUID();
+        allocatedIds[index++] = id;
+        return id;
+      };
+    };
+    const nextDirectorRevision = (before.directorRevision ?? 0) + 1;
+    const preview = applyDocumentPatch(before, args.ops, { actorNodeId: actor.id, directorRevision: nextDirectorRevision, allocateId: allocation() });
+    if (phase !== "add_only" || !["arrange_group", "arrange_all"].includes(args.layout?.mode ?? "none")) {
+      this.applyLayout(before, preview.document, args.layout, actor, policy);
+    }
+    if (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all") {
+      const changed = preview.document.nodes.filter((node2) => {
+        const prior = before.nodes.find((item) => item.id === node2.id);
+        return prior && (prior.x !== node2.x || prior.y !== node2.y || prior.width !== node2.width || prior.height !== node2.height);
+      }).map((node2) => node2.id);
+      preview.updatedNodeIds = [.../* @__PURE__ */ new Set([...preview.updatedNodeIds, ...changed])];
+    }
+    const protectedNodeIds = /* @__PURE__ */ new Set([
+      ...before.nodes.filter((node2) => node2.sessionId).map((node2) => node2.id),
+      ...this.deps.state.live.keys(),
+      ...this.deps.state.runs.flatMap((run) => run.steps.map((step) => step.nodeId))
+    ]);
+    const diff = classifyDocumentDiff(before, preview.document, actor, this.activeRunNodeIds(), phase);
+    if (phase === "add_only" && (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all")) {
+      diff.hardErrors.push({ severity: "error", code: "layout_scope_forbidden", message: "\u9636\u6BB5 2 \u4E0D\u80FD\u4F7F\u7528 arrange_group \u6216 arrange_all", path: "layout" });
+      diff.errors = diff.hardErrors;
+      diff.ok = false;
+    }
+    if (phase === "collaborate" && (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all")) {
+      diff.approvals.push({ code: "collaborate_layout", message: "\u534F\u4F5C\u6863\u91CD\u65B0\u6392\u7248\u5DF2\u6709\u753B\u5E03\u9700\u8981\u786E\u8BA4", path: "layout" });
+    }
+    if (!diff.ok) throw new Error(diff.hardErrors.map((item) => item.message).join("\uFF1B"));
+    if (!preview.validation.ok) throw new Error(preview.validation.errors.map((item) => item.message).join("\uFF1B"));
+    if (diff.approvals.length) {
+      const approvalReason = diff.approvals.map((item) => item.message).join("\n");
+      if (this.deps.requestApproval) {
+        const approved = await this.deps.requestApproval(sessionId, approvalReason, args.reason);
+        if (!approved) throw new Error("\u5BFC\u6F14\u589E\u8865\u672A\u83B7\u7528\u6237\u6279\u51C6");
+      } else if (exec) {
+        await requestToolApproval(this.deps.ctx, exec, "canvas_apply_changes", approvalReason, "\u5BFC\u6F14\u589E\u8865\u672A\u83B7\u7528\u6237\u6279\u51C6");
+      } else {
+        throw new Error("\u5BFC\u6F14\u589E\u8865\u9700\u8981\u7528\u6237\u6279\u51C6");
+      }
+    }
+    const approvalCodes = new Set(diff.approvals.map((approval) => `${approval.code}:${approval.path ?? ""}`));
+    const approvalTargets = new Set(diff.approvals.map((approval) => approval.path ?? ""));
+    const touchedNodeIds = this.collectTouchedNodeIds(args.ops, preview);
+    const touchedEdgeIds = this.collectTouchedEdgeIds(args.ops, preview);
+    const layoutRevs = /* @__PURE__ */ new Set();
+    const draftRevs = /* @__PURE__ */ new Set();
+    for (const op of args.ops) {
+      if (op.op !== "update_node" || typeof op.nodeId !== "string" || !op.patch || typeof op.patch !== "object") continue;
+      const patch = op.patch;
+      if (["x", "y", "width", "height"].some((key) => key in patch)) layoutRevs.add(op.nodeId);
+      if ("task" in patch || "draft" in patch) draftRevs.add(op.nodeId);
+    }
+    if (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all") {
+      for (const id of preview.updatedNodeIds) layoutRevs.add(id);
+    }
+    const auditId = crypto.randomUUID();
+    const commit = async () => {
+      signal?.throwIfAborted();
+      const currentAccess = this.editAccess(sessionId);
+      if (!currentAccess) throw new Error("\u5BFC\u6F14\u6743\u9650\u5DF2\u53D8\u66F4\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\u589E\u8865");
+      const current = this.deps.state.doc;
+      const currentRevision = current.docRevision ?? 0;
+      if (expected > currentRevision) throw new Error("\u5BFC\u6F14\u4FEE\u8BA2\u53F7\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03");
+      for (const id of touchedNodeIds) if ((this.deps.state.elementRevs.nodes.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
+      for (const id of touchedEdgeIds) if ((this.deps.state.elementRevs.edges.get(id) ?? 0) > expected) throw new Error(`\u8FDE\u7EBF ${id} \u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
+      for (const id of layoutRevs) if ((this.deps.state.layoutRevs.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u7684\u5E03\u5C40\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
+      for (const id of draftRevs) if ((this.deps.state.draftRevs.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u7684\u8349\u7A3F\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
+      const resultRevision = (current.directorRevision ?? 0) + 1;
+      const freshPreview = applyDocumentPatch(current, args.ops, { actorNodeId: currentAccess.actor.id, directorRevision: resultRevision, allocateId: allocation() });
+      if (currentAccess.phase !== "add_only" || !["arrange_group", "arrange_all"].includes(args.layout?.mode ?? "none")) {
+        this.applyLayout(current, freshPreview.document, args.layout, currentAccess.actor, currentAccess.policy);
+      }
+      if (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all") {
+        const changed = freshPreview.document.nodes.filter((node2) => {
+          const prior = current.nodes.find((item) => item.id === node2.id);
+          return prior && (prior.x !== node2.x || prior.y !== node2.y || prior.width !== node2.width || prior.height !== node2.height);
+        }).map((node2) => node2.id);
+        freshPreview.updatedNodeIds = [.../* @__PURE__ */ new Set([...freshPreview.updatedNodeIds, ...changed])];
+      }
+      const freshProtectedNodeIds = /* @__PURE__ */ new Set([
+        ...current.nodes.filter((node2) => node2.sessionId).map((node2) => node2.id),
+        ...this.deps.state.live.keys(),
+        ...this.deps.state.runs.flatMap((run) => run.steps.map((step) => step.nodeId))
+      ]);
+      const recheckDiff = classifyDocumentDiff(current, freshPreview.document, currentAccess.actor, this.activeRunNodeIds(), currentAccess.phase);
+      if (currentAccess.phase === "add_only" && (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all")) {
+        recheckDiff.hardErrors.push({ severity: "error", code: "layout_scope_forbidden", message: "\u9636\u6BB5 2 \u4E0D\u80FD\u4F7F\u7528 arrange_group \u6216 arrange_all", path: "layout" });
+        recheckDiff.errors = recheckDiff.hardErrors;
+        recheckDiff.ok = false;
+      }
+      if (currentAccess.phase === "collaborate" && (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all")) {
+        recheckDiff.approvals.push({ code: "collaborate_layout", message: "\u534F\u4F5C\u6863\u91CD\u65B0\u6392\u7248\u5DF2\u6709\u753B\u5E03\u9700\u8981\u786E\u8BA4", path: "layout" });
+      }
+      if (!recheckDiff.ok || !freshPreview.validation.ok) throw new Error([...recheckDiff.hardErrors.map((item) => item.message), ...freshPreview.validation.errors.map((item) => item.message)].join("\uFF1B"));
+      const freshApprovalCodes = new Set(recheckDiff.approvals.map((approval) => `${approval.code}:${approval.path ?? ""}`));
+      const freshApprovalTargets = new Set(recheckDiff.approvals.map((approval) => approval.path ?? ""));
+      for (const approval of freshApprovalCodes) if (!approvalCodes.has(approval)) throw new Error("\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u6587\u6863\u5B89\u5168\u8FB9\u754C\u53D1\u751F\u53D8\u5316\uFF0C\u5DF2\u62D2\u7EDD\u63D0\u4EA4");
+      for (const target of freshApprovalTargets) if (target && !approvalTargets.has(target)) throw new Error("\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u51FA\u73B0\u672A\u8986\u76D6\u7684\u65B0\u5BA1\u6279\u76EE\u6807\uFF0C\u5DF2\u62D2\u7EDD\u63D0\u4EA4");
+      const result = structuredClone(freshPreview.document);
+      result.nodes = result.nodes.map((node2) => freshPreview.createdNodeIds.includes(node2.id) || freshPreview.updatedNodeIds.includes(node2.id) ? { ...node2, directorRevision: resultRevision } : node2);
+      result.edges = result.edges.map((edge2) => freshPreview.createdEdgeIds.includes(edge2.id) || freshPreview.updatedEdgeIds.includes(edge2.id) ? { ...edge2, directorRevision: resultRevision } : edge2);
+      result.directorRevision = resultRevision;
+      const batchId = crypto.randomUUID();
+      const turnKey = this.turnKeyFor(sessionId, args.turnKey, exec);
+      const batch = {
+        id: batchId,
+        at: Date.now(),
+        actorNodeId: actor.id,
+        actorSessionId: sessionId,
+        kind: "apply",
+        turnKey,
+        baseDocRevision: current.docRevision ?? 0,
+        resultDirectorRevision: resultRevision,
+        summary: args.summary,
+        reason: args.reason,
+        opsCount: args.ops.length,
+        createdNodeIds: freshPreview.createdNodeIds,
+        updatedNodeIds: freshPreview.updatedNodeIds,
+        deletedNodeIds: freshPreview.deletedNodeIds,
+        createdEdgeIds: freshPreview.createdEdgeIds,
+        updatedEdgeIds: freshPreview.updatedEdgeIds,
+        deletedEdgeIds: freshPreview.deletedEdgeIds,
+        beforeNodes: structuredClone(current.nodes),
+        beforeEdges: structuredClone(current.edges),
+        afterNodes: structuredClone(result.nodes),
+        afterEdges: structuredClone(result.edges),
+        elementStatuses: Object.fromEntries([...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.deletedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds, ...freshPreview.deletedEdgeIds].map((id) => [id, "applied"]))
+      };
+      const audit = {
+        id: auditId,
+        at: Date.now(),
+        actorNodeId: actor.id,
+        actorSessionId: sessionId,
+        actorRole: "director",
+        tool: "canvas_apply_changes",
+        targetIds: [...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds],
+        summary: args.summary,
+        approved: recheckDiff.approvals.length ? true : void 0,
+        ok: true
+      };
+      this.deps.state.directorBatches.push(batch);
+      appendControlAudit(this.deps.state, audit);
+      let saved;
+      try {
+        saved = this.deps.saveDocument ? await this.deps.saveDocument(result) : structuredClone(result);
+      } catch (error) {
+        this.deps.state.doc = current;
+        this.deps.state.directorBatches = this.deps.state.directorBatches.filter((item) => item.id !== batchId);
+        this.deps.state.controlAudit = this.deps.state.controlAudit.filter((entry) => entry.id !== auditId);
+        throw error;
+      }
+      this.deps.state.doc = saved;
+      this.deps.publish();
+      return { batchId, turnKey, baseDocRevision: current.docRevision ?? 0, resultDocRevision: saved.docRevision ?? 0, resultDirectorRevision: saved.directorRevision ?? resultRevision, idMap: freshPreview.idMap, createdNodeIds: freshPreview.createdNodeIds, updatedNodeIds: freshPreview.updatedNodeIds, deletedNodeIds: freshPreview.deletedNodeIds, createdEdgeIds: freshPreview.createdEdgeIds, deletedEdgeIds: freshPreview.deletedEdgeIds, validation: freshPreview.validation };
+    };
+    return this.deps.transact ? this.deps.transact(commit) : commit();
+  }
+  hasRunStep(nodeId) {
+    return this.deps.state.runs.some((run) => run.steps.some((step) => step.nodeId === nodeId));
+  }
+  sameValue(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+  applyRevertToDocument(batch, next, skipped) {
+    const changed = /* @__PURE__ */ new Set();
+    const afterNodeById = new Map(batch.afterNodes.map((node2) => [node2.id, node2]));
+    const beforeNodeById = new Map(batch.beforeNodes.map((node2) => [node2.id, node2]));
+    const afterEdgeById = new Map(batch.afterEdges.map((edge2) => [edge2.id, edge2]));
+    const beforeEdgeById = new Map(batch.beforeEdges.map((edge2) => [edge2.id, edge2]));
+    const nodeById = (id) => next.nodes.find((node2) => node2.id === id);
+    const edgeById = (id) => next.edges.find((edge2) => edge2.id === id);
+    const skip = (id) => {
+      skipped.add(id);
+    };
+    for (const id of batch.createdNodeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const current = nodeById(id);
+      const after = afterNodeById.get(id);
+      if (!current) continue;
+      if (!after || !this.sameValue(current, after) || current.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) {
+        skip(id);
+        continue;
+      }
+      next.nodes = next.nodes.filter((node2) => node2.id !== id);
+      const createdEdgeIds = new Set(batch.createdEdgeIds);
+      for (const edgeId of createdEdgeIds) if (afterEdgeById.has(edgeId) && next.edges.some((edge2) => edge2.id === edgeId)) changed.add(edgeId);
+      next.edges = next.edges.filter((edge2) => !createdEdgeIds.has(edge2.id));
+      changed.add(id);
+    }
+    for (const id of batch.updatedNodeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const current = nodeById(id);
+      const before = beforeNodeById.get(id);
+      const after = afterNodeById.get(id);
+      if (!current || !before || !after || !this.sameValue(current, after) || current.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) {
+        skip(id);
+        continue;
+      }
+      next.nodes = next.nodes.map((node2) => node2.id === id ? structuredClone(before) : node2);
+      changed.add(id);
+    }
+    for (const id of batch.deletedNodeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const before = beforeNodeById.get(id);
+      if (!before) continue;
+      if (nodeById(id)) {
+        skip(id);
+        continue;
+      }
+      if (before.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) {
+        skip(id);
+        continue;
+      }
+      next.nodes.push(structuredClone(before));
+      changed.add(id);
+    }
+    for (const id of batch.createdEdgeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const current = edgeById(id);
+      const after = afterEdgeById.get(id);
+      if (!current) continue;
+      if (!after || !this.sameValue(current, after)) {
+        skip(id);
+        continue;
+      }
+      next.edges = next.edges.filter((edge2) => edge2.id !== id);
+      changed.add(id);
+    }
+    for (const id of batch.updatedEdgeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const current = edgeById(id);
+      const before = beforeEdgeById.get(id);
+      const after = afterEdgeById.get(id);
+      if (!current || !before || !after || !this.sameValue(current, after)) {
+        skip(id);
+        continue;
+      }
+      next.edges = next.edges.map((edge2) => edge2.id === id ? structuredClone(before) : edge2);
+      changed.add(id);
+    }
+    for (const id of batch.deletedEdgeIds) {
+      if (batch.elementStatuses[id] !== "applied") {
+        if (batch.elementStatuses[id]) skip(id);
+        continue;
+      }
+      const before = beforeEdgeById.get(id);
+      if (!before) continue;
+      if (edgeById(id)) {
+        skip(id);
+        continue;
+      }
+      next.edges.push(structuredClone(before));
+      changed.add(id);
+    }
+    return changed;
+  }
+  buildRevertBatch(source, before, after, revision, summary) {
+    const beforeNodes = new Map(before.nodes.map((node2) => [node2.id, node2]));
+    const afterNodes = new Map(after.nodes.map((node2) => [node2.id, node2]));
+    const beforeEdges = new Map(before.edges.map((edge2) => [edge2.id, edge2]));
+    const afterEdges = new Map(after.edges.map((edge2) => [edge2.id, edge2]));
+    const createdNodeIds = [...afterNodes.keys()].filter((id) => !beforeNodes.has(id));
+    const updatedNodeIds = [...afterNodes.keys()].filter((id) => beforeNodes.has(id) && !this.sameValue(beforeNodes.get(id), afterNodes.get(id)));
+    const deletedNodeIds = [...beforeNodes.keys()].filter((id) => !afterNodes.has(id));
+    const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
+    const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && !this.sameValue(beforeEdges.get(id), afterEdges.get(id)));
+    const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
+    const ids = [...createdNodeIds, ...updatedNodeIds, ...deletedNodeIds, ...createdEdgeIds, ...updatedEdgeIds, ...deletedEdgeIds];
+    return {
+      id: crypto.randomUUID(),
+      at: Date.now(),
+      actorNodeId: source.actorNodeId,
+      actorSessionId: source.actorSessionId,
+      kind: "revert",
+      revertOf: source.id,
+      turnKey: source.turnKey,
+      baseDocRevision: before.docRevision ?? 0,
+      resultDirectorRevision: revision,
+      summary,
+      opsCount: ids.length,
+      revertedAt: Date.now(),
+      revertedBy: source.actorNodeId,
+      createdNodeIds,
+      updatedNodeIds,
+      deletedNodeIds,
+      createdEdgeIds,
+      updatedEdgeIds,
+      deletedEdgeIds,
+      beforeNodes: before.nodes,
+      beforeEdges: before.edges,
+      afterNodes: after.nodes,
+      afterEdges: after.edges,
+      elementStatuses: Object.fromEntries(ids.map((id) => [id, "applied"]))
+    };
+  }
+  async revertBatchInternal(batchId) {
+    const batch = this.deps.state.directorBatches.find((item) => item.id === batchId && item.kind === "apply");
+    if (!batch) throw new Error("\u5BFC\u6F14\u6279\u6B21\u4E0D\u5B58\u5728");
+    const before = structuredClone(this.deps.state.doc);
+    const next = structuredClone(before);
+    const skipped = /* @__PURE__ */ new Set();
+    const changed = this.applyRevertToDocument(batch, next, skipped);
+    if (!changed.size) return { batchId, revertedIds: [], skippedIds: [...skipped] };
+    const revision = (before.directorRevision ?? 0) + 1;
+    for (const node2 of next.nodes) if (changed.has(node2.id)) node2.directorRevision = revision;
+    for (const edge2 of next.edges) if (changed.has(edge2.id)) edge2.directorRevision = revision;
+    next.directorRevision = revision;
+    const revertBatch = this.buildRevertBatch(batch, before, next, revision, `\u64A4\u56DE ${batch.summary}`);
+    const statusBefore = { ...batch.elementStatuses };
+    for (const id of changed) if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
+    const auditId = crypto.randomUUID();
+    this.deps.state.directorBatches.push(revertBatch);
+    appendControlAudit(this.deps.state, { id: auditId, at: Date.now(), actorNodeId: batch.actorNodeId, actorSessionId: batch.actorSessionId, actorRole: "director", tool: "revertDirectorBatch", targetIds: [...changed], summary: revertBatch.summary, ok: true });
+    try {
+      const saved = this.deps.saveDocument ? await this.deps.saveDocument(next) : structuredClone(next);
+      this.deps.state.doc = saved;
+      this.deps.publish();
+      return { batchId, revertedIds: [...changed], skippedIds: [...skipped] };
+    } catch (error) {
+      this.deps.state.doc = before;
+      batch.elementStatuses = statusBefore;
+      this.deps.state.directorBatches = this.deps.state.directorBatches.filter((item) => item.id !== revertBatch.id);
+      this.deps.state.controlAudit = this.deps.state.controlAudit.filter((entry) => entry.id !== auditId);
+      throw error;
+    }
+  }
+  async revertDirectorBatch(batchId) {
+    const task = () => this.revertBatchInternal(batchId);
+    return this.deps.transact ? this.deps.transact(task) : task();
+  }
+  async revertTurnInternal(turnKey) {
+    const batches = this.deps.state.directorBatches.filter((batch) => batch.kind === "apply" && batch.turnKey === turnKey && Object.values(batch.elementStatuses).some((status) => status === "applied")).toReversed();
+    if (!batches.length) return { turnKey, revertedIds: [], skippedIds: [] };
+    const before = structuredClone(this.deps.state.doc);
+    const next = structuredClone(before);
+    const skipped = /* @__PURE__ */ new Set();
+    const changed = /* @__PURE__ */ new Set();
+    const statusBefore = new Map(batches.map((batch) => [batch.id, { ...batch.elementStatuses }]));
+    for (const batch of batches) for (const id of this.applyRevertToDocument(batch, next, skipped)) {
+      changed.add(id);
+      if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
+    }
+    if (!changed.size) return { turnKey, revertedIds: [], skippedIds: [...skipped] };
+    const revision = (before.directorRevision ?? 0) + 1;
+    for (const node2 of next.nodes) if (changed.has(node2.id)) node2.directorRevision = revision;
+    for (const edge2 of next.edges) if (changed.has(edge2.id)) edge2.directorRevision = revision;
+    next.directorRevision = revision;
+    const source = batches[0];
+    const revertBatch = this.buildRevertBatch(source, before, next, revision, `\u64A4\u56DE\u672C\u8F6E\uFF1A${source.summary}`);
+    const auditId = crypto.randomUUID();
+    this.deps.state.directorBatches.push(revertBatch);
+    appendControlAudit(this.deps.state, { id: auditId, at: Date.now(), actorNodeId: source.actorNodeId, actorSessionId: source.actorSessionId, actorRole: "director", tool: "revertDirectorTurn", targetIds: [...changed], summary: revertBatch.summary, ok: true });
+    try {
+      const saved = this.deps.saveDocument ? await this.deps.saveDocument(next) : structuredClone(next);
+      this.deps.state.doc = saved;
+      this.deps.publish();
+      return { turnKey, revertedIds: [...changed], skippedIds: [...skipped] };
+    } catch (error) {
+      this.deps.state.doc = before;
+      for (const batch of batches) batch.elementStatuses = statusBefore.get(batch.id);
+      this.deps.state.directorBatches = this.deps.state.directorBatches.filter((item) => item.id !== revertBatch.id);
+      this.deps.state.controlAudit = this.deps.state.controlAudit.filter((entry) => entry.id !== auditId);
+      throw error;
+    }
+  }
+  async revertDirectorTurn(turnKey) {
+    const task = () => this.revertTurnInternal(turnKey);
+    return this.deps.transact ? this.deps.transact(task) : task();
+  }
+};
+
 // packages/flowspace/src/host/edgeInspector.ts
 import { statSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
@@ -9595,14 +13041,14 @@ var ContentSpills = class {
     const raw = await fs.readText(await fs.resolve(record.locator));
     return record.encoding === "json" ? JSON.parse(raw) : raw;
   }
-  async freeze(source, limit, ownerSessionId) {
+  async freeze(source, limit2, ownerSessionId) {
     const owner = ownerSessionId ?? source.sourceSessionId ?? `flowspace:${source.sourceNodeId}`;
     let content = source.content;
     let text = source.text;
     let textSpill = source.textSpill;
     if (content?.items) {
-      if (content.items.length > limit) {
-        content = { ...content, originalCount: content.originalCount ?? content.items.length, items: content.items.slice(0, limit) };
+      if (content.items.length > limit2) {
+        content = { ...content, originalCount: content.originalCount ?? content.items.length, items: content.items.slice(0, limit2) };
         text = textOfContent(content);
         textSpill = void 0;
       }
@@ -9817,8 +13263,8 @@ ${preview.content.slice(0, 4e3)}${preview.truncated || preview.content.length > 
 }
 
 // packages/flowspace/src/host/flowEmit.ts
-import { z as z16 } from "zod";
-var emission = z16.strictObject({ items: z16.array(z16.json()) });
+import { z as z18 } from "zod";
+var emission = z18.strictObject({ items: z18.array(z18.json()) });
 function registerFlowEmit(ctx, scheduler) {
   return ctx.tools.register({
     name: "flow_emit",
@@ -10403,11 +13849,11 @@ function parsePorcelainWorktrees(stdout) {
 }
 
 // packages/flowspace/src/host/nodes/judge/ai.ts
-import { z as z17 } from "zod";
-var response = z17.object({
-  branch: z17.string(),
-  reason: z17.string(),
-  confidence: z17.number().min(0).max(1)
+import { z as z19 } from "zod";
+var response = z19.object({
+  branch: z19.string(),
+  reason: z19.string(),
+  confidence: z19.number().min(0).max(1)
 });
 async function aiJudge(llm, config, input, signal) {
   const { provider, model, branches } = config;
@@ -10487,9 +13933,9 @@ function judgeExecutors(ctx, contextText) {
 }
 
 // packages/flowspace/src/host/nodes/merge.ts
-function mergedInput(node2, step, format, limit) {
+function mergedInput(node2, step, format, limit2) {
   const first = step.sources[0];
-  if (step.sources.length === 1 && contentOf(first).dataType === format && (first.content?.items?.length ?? 0) <= limit) return first;
+  if (step.sources.length === 1 && contentOf(first).dataType === format && (first.content?.items?.length ?? 0) <= limit2) return first;
   const values = [];
   const keys = [];
   let total = 0;
@@ -10500,19 +13946,19 @@ function mergedInput(node2, step, format, limit) {
       total += content2.originalCount ?? content2.items.length;
       const occurrence = sourceCounts.get(source.sourceNodeId) ?? 0;
       sourceCounts.set(source.sourceNodeId, occurrence + 1);
-      for (const item of content2.items.slice(0, limit - values.length)) {
+      for (const item of content2.items.slice(0, limit2 - values.length)) {
         values.push(item.value);
         keys.push(step.sources.length === 1 ? item.key : JSON.stringify([source.sourceNodeId, occurrence, item.key]));
       }
     } else {
       total++;
-      if (values.length < limit) {
+      if (values.length < limit2) {
         values.push(content2.value === void 0 ? source.text : content2.value);
         keys.push(void 0);
       }
     }
   }
-  const content = format === "list" ? contentList(values, limit, keys) : {
+  const content = format === "list" ? contentList(values, limit2, keys) : {
     dataType: "text",
     value: values.map((value) => typeof value === "string" ? value : JSON.stringify(value)).join("\n")
   };
@@ -10561,9 +14007,9 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
-import { z as z18 } from "zod";
-var stringValues = z18.record(z18.string(), z18.string());
-var operationRequest = z18.strictObject({ nodeId: z18.string(), values: stringValues.default({}) });
+import { z as z20 } from "zod";
+var stringValues = z20.record(z20.string(), z20.string());
+var operationRequest = z20.strictObject({ nodeId: z20.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -10577,6 +14023,19 @@ var requiredFields = {
 };
 var shellQuote = (value, windows) => "'" + value.replaceAll("'", windows ? "''" : "'\\''") + "'";
 var stdio = { maxBytes: 65536, spill: { maxBytes: 16 * 1024 * 1024 } };
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, canonical(item)]));
+}
+function configHash(config) {
+  let hash = 2166136261;
+  for (const char of JSON.stringify(canonical(config))) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
 function configOf(node2) {
   return node2.flowType === gitExec.flowType ? gitOperation.parse(node2.config) : terminalOperation.parse(node2.config);
 }
@@ -10594,13 +14053,14 @@ function interpolate(text, step) {
 }
 var fullOutput = (output) => output.spillPath ? readFile(output.spillPath, "utf8") : Promise.resolve(output.text);
 var OperationService = class {
-  constructor(ctx, git, document, runs, workdir, sessionDirectory) {
+  constructor(ctx, git, document, runs, workdir, sessionDirectory, persist) {
     this.ctx = ctx;
     this.git = git;
     this.document = document;
     this.runs = runs;
     this.workdir = workdir;
     this.sessionDirectory = sessionDirectory;
+    this.persist = persist;
   }
   terminals = /* @__PURE__ */ new Map();
   terminalQueue = new KeyedSerialQueue();
@@ -10628,7 +14088,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z18.object({ value: z18.string().min(1) }).parse(JSON.parse(text)).value;
+      return z20.object({ value: z20.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -10666,10 +14126,12 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
     const revision = "action" in config ? (await this.git.inspect(cwd)).revision : void 0;
     return { cwd, sessionId, values, missing, preview: this.preview(config, values, cwd), revision };
   }
-  async requiresApproval(config, operation) {
+  async requiresApproval(node2, config, operation) {
+    const live = this.document().nodes.find((item) => item.id === node2.id) ?? node2;
+    if (live.agentAuthored && live.agentAuthoredApproved !== configHash(config)) return true;
     if (await this.fullAccess(operation.sessionId)) return false;
-    if ("action" in config && (softActions.has(config.action) || config.action === "checkoutBranch" && this.document().nodes.filter((node2) => node2.sessionId && sameFsPath(
-      this.sessionDirectory(node2.sessionId) ?? node2.worktreePath ?? node2.cwd,
+    if ("action" in config && (softActions.has(config.action) || config.action === "checkoutBranch" && this.document().nodes.filter((node3) => node3.sessionId && sameFsPath(
+      this.sessionDirectory(node3.sessionId) ?? node3.worktreePath ?? node3.cwd,
       operation.cwd
     )).length > 1)) return true;
     if (config.approved.includes(operation.preview)) return false;
@@ -10680,8 +14142,15 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
     const run = this.runs().find((run2) => run2.id === options?.runId);
     const operation = step.operation ?? await this.prepare(node2, config, step, run, signal, void 0, {}, options?.recordCall);
     operation.preview = this.preview(config, operation.values, operation.cwd);
+    if (operation.approved) {
+      const live = this.document().nodes.find((item) => item.id === node2.id);
+      if (live?.agentAuthored) {
+        live.agentAuthoredApproved = configHash(config);
+        await this.persist?.();
+      }
+    }
     const followup = config.retryUpstream && operation.sessionId && operation.missing.length && !run?.steps.some((entry) => entry.parameterRetryFor === step.id) && config.parameters.some((parameter) => parameter.source === "upstream" && operation.missing.includes(parameter.name));
-    if (operation.missing.length || !operation.approved && (operation.review || await this.requiresApproval(config, operation))) {
+    if (operation.missing.length || !operation.approved && (operation.review || await this.requiresApproval(node2, config, operation))) {
       return { operation, awaiting: {
         question: operation.preview,
         options: ["execute", "skip", ...followup ? ["retry"] : []],
@@ -10880,12 +14349,1822 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
         };
         const operation = await this.prepare(node2, config, step, owner?.run, exec.signal, id, values);
         if (operation.missing.length) throw new Error(`\u9700\u8981\u8865\u9F50\u53C2\u6570\uFF1A${operation.missing.join(", ")}`);
-        if (await this.requiresApproval(config, operation)) await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "\u6267\u884C\u64CD\u4F5C\u672A\u83B7\u6279\u51C6");
+        if (await this.requiresApproval(node2, config, operation)) {
+          await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "\u6267\u884C\u64CD\u4F5C\u672A\u83B7\u6279\u51C6");
+          const live = this.document().nodes.find((item) => item.id === node2.id);
+          if (live?.agentAuthored) {
+            live.agentAuthoredApproved = configHash(config);
+            await this.persist?.();
+          }
+        }
         if (!lookup2(id).some((candidate) => candidate.id === node2.id && JSON.stringify(candidate.config) === JSON.stringify(node2.config)))
           throw new Error("\u6267\u884C\u8282\u70B9\u5B9A\u4E49\u6216\u6388\u6743\u5DF2\u53D8\u5316");
         return this.perform(node2, config, operation, exec.signal);
       }
     }, { when: ({ agent }) => lookup2(agent.id).length > 0 });
+  }
+};
+
+// packages/flowspace/src/host/operatorService.ts
+import { z as z21 } from "zod";
+var inspectArgs = z21.object({
+  view: z21.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  ids: z21.array(z21.string()).optional(),
+  runId: z21.string().optional(),
+  includeOutputs: z21.boolean().optional(),
+  limit: z21.number().int().positive().max(200).optional()
+});
+var pendingArgs = z21.object({
+  runId: z21.string().optional(),
+  kind: z21.enum(["all", "human", "release", "security"]).optional()
+});
+var startArgs = z21.object({
+  kind: z21.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z21.array(z21.string()).optional(),
+  excludeRootIds: z21.array(z21.string()).optional(),
+  triggerNodeId: z21.string().optional(),
+  values: z21.record(z21.string(), z21.unknown()).optional(),
+  triggerValues: z21.record(z21.string(), z21.unknown()).optional(),
+  inputText: z21.string().optional(),
+  idempotencyKey: z21.string().optional(),
+  dryRun: z21.boolean().optional()
+});
+var controlArgs = z21.object({
+  runId: z21.string(),
+  action: z21.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z21.string().optional(),
+  nodeId: z21.string().optional(),
+  extraRounds: z21.number().int().positive().optional()
+});
+var watchArgs = z21.object({
+  runIds: z21.array(z21.string()).min(1),
+  mode: z21.enum(["any", "all"]).optional(),
+  terminalEvents: z21.array(z21.string()).optional(),
+  edgeEvents: z21.array(z21.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z21.number().positive().optional(),
+  reason: z21.string().optional(),
+  idempotencyKey: z21.string().optional()
+});
+var watchCancelArgs = z21.object({
+  watchId: z21.string().optional(),
+  all: z21.boolean().optional()
+});
+var answerArgs = z21.strictObject({
+  runId: z21.string(),
+  stepId: z21.string(),
+  option: z21.string(),
+  values: z21.record(z21.string(), z21.json()).optional(),
+  rationale: z21.string()
+});
+var releaseArgs = z21.strictObject({
+  runId: z21.string(),
+  tokenId: z21.string(),
+  accept: z21.boolean(),
+  rationale: z21.string()
+});
+var boardActionArgs = z21.strictObject({
+  nodeId: z21.string(),
+  action: z21.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z21.string().optional(),
+  expectedVersion: z21.string().optional(),
+  text: z21.string().optional(),
+  columnId: z21.string().optional(),
+  checklistId: z21.string().optional()
+});
+function truncate2(value, max = 2e3) {
+  if (value === void 0) return void 0;
+  return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}\u2026` : value;
+}
+function isSideEffectNode(node2) {
+  return node2.kind === "terminal" || node2.kind === "git" || node2.flowType?.startsWith("flowspace/exec-") === true;
+}
+function invocationFor(actor, turn) {
+  return {
+    kind: "agent",
+    actorNodeId: actor.id,
+    actorSessionId: actor.sessionId ?? actor.id,
+    actorRole: actor.canvasRole ?? "operator",
+    trustTier: actor.trustTier ?? "collaborate",
+    ...turn === void 0 ? {} : { turn }
+  };
+}
+var OperatorService = class _OperatorService {
+  constructor(deps) {
+    this.deps = deps;
+    this.registerTools();
+    this.registerTurnLifecycle();
+  }
+  static MAX_CACHE_ENTRIES = 500;
+  disposers = [];
+  startsByTurn = /* @__PURE__ */ new Map();
+  idempotentStarts = /* @__PURE__ */ new Map();
+  retriesByRun = /* @__PURE__ */ new Map();
+  loopExtensionsByRun = /* @__PURE__ */ new Map();
+  activeTurns = /* @__PURE__ */ new Map();
+  turnStats = /* @__PURE__ */ new Map();
+  pendingStarts = /* @__PURE__ */ new Map();
+  proposalTimers = /* @__PURE__ */ new Map();
+  releaseApprovals = /* @__PURE__ */ new Map();
+  userHandledRelease = /* @__PURE__ */ new Set();
+  humanApprovals = /* @__PURE__ */ new Map();
+  userHandledHuman = /* @__PURE__ */ new Set();
+  touch(map2, key, value) {
+    map2.delete(key);
+    map2.set(key, value);
+    while (map2.size > _OperatorService.MAX_CACHE_ENTRIES) map2.delete(map2.keys().next().value);
+  }
+  cached(map2, key) {
+    const value = map2.get(key);
+    if (value !== void 0) this.touch(map2, key, value);
+    return value;
+  }
+  registerTurnLifecycle() {
+    const rawCtx = this.deps.ctx;
+    if (!rawCtx.on) return;
+    const sessionOf = (payload) => {
+      if (!payload || typeof payload !== "object") return void 0;
+      const value = payload;
+      const agent = value.agent;
+      if (agent && typeof agent === "object" && typeof agent.id === "string") return agent.id;
+      return typeof value.sessionId === "string" ? value.sessionId : void 0;
+    };
+    const start = (payload) => {
+      const sessionId = sessionOf(payload);
+      const turn = payload?.turn;
+      if (sessionId && typeof turn === "number" && this.anyOperator(sessionId)) this.touch(this.activeTurns, sessionId, turn);
+    };
+    for (const event of ["agent/pre-step", "agent/inbox/claimed"]) {
+      this.disposers.push(rawCtx.on(event, (payload, next) => {
+        start(payload);
+        return typeof next === "function" ? next() : void 0;
+      }));
+    }
+  }
+  actor(sessionId) {
+    return this.deps.state.doc.nodes.find(
+      (node2) => node2.kind === "agent" && node2.sessionId === sessionId
+    );
+  }
+  access(sessionId, action) {
+    const actor = this.actor(sessionId);
+    if (!actor || actor.canvasRole === void 0) return void 0;
+    const policy = resolveEffectivePolicy(actor, this.deps.state.doc.settings.agentControl);
+    if (!policy.allowedActions.includes(action)) return void 0;
+    return { actor, policy, visible: resolveVisibleNodeIds(this.deps.state.doc, policy, actor.id) };
+  }
+  anyOperator(sessionId) {
+    const actor = this.actor(sessionId);
+    if (!actor || actor.canvasRole === void 0) return void 0;
+    return { actor, policy: resolveEffectivePolicy(actor, this.deps.state.doc.settings.agentControl) };
+  }
+  turnKey(sessionId, turn, exec) {
+    const rootCallId = exec?.rootCallId;
+    return `${sessionId}:${turn ?? rootCallId ?? "direct"}`;
+  }
+  currentTurn(sessionId, exec) {
+    const active2 = this.cached(this.activeTurns, sessionId);
+    if (active2 !== void 0) return active2;
+    const candidate = exec?.turn;
+    return typeof candidate === "number" ? candidate : void 0;
+  }
+  resolveInvocationContext(sessionId, exec) {
+    const actor = this.actor(sessionId);
+    if (!actor?.canvasRole) throw new Error("\u753B\u5E03\u63A7\u5236 Agent \u4E0D\u5B58\u5728");
+    const current = typeof this.deps.scheduler.sessionStep === "function" ? this.deps.scheduler.sessionStep(sessionId) : void 0;
+    if (current) {
+      const rootRunId = current.run.spawnedBy?.rootRunId ?? current.run.id;
+      return {
+        ...invocationFor(actor, current.step.turn ?? this.currentTurn(sessionId, exec)),
+        scopeKey: `step:${current.step.id}`,
+        rootRunId,
+        parentRunId: current.run.id,
+        parentStepId: current.step.id,
+        depth: (current.run.spawnedBy?.depth ?? 0) + 1
+      };
+    }
+    const turn = this.currentTurn(sessionId, exec);
+    const scopeKey = `turn:${sessionId}:${turn ?? "direct"}`;
+    const statKey = `${sessionId}:${scopeKey}`;
+    if (!this.turnStats.has(statKey)) this.touch(this.turnStats, statKey, { starts: 0, wakeups: 0, watchRegistrations: 0 });
+    return {
+      ...invocationFor(actor, turn),
+      scopeKey,
+      rootRunId: scopeKey,
+      depth: 1
+    };
+  }
+  async reserveStart(invocation, policy, idempotencyScope) {
+    if (invocation.kind !== "agent") return { used: 0, remainingTreeRuns: policy.limits.maxTreeRuns };
+    if (typeof this.deps.scheduler.transact !== "function") {
+      const key = `${invocation.actorSessionId}:${invocation.scopeKey ?? "direct"}`;
+      if (idempotencyScope) {
+        const prior = this.cached(this.idempotentStarts, idempotencyScope);
+        if (prior !== void 0) return { used: 0, remainingTreeRuns: policy.limits.maxTreeRuns, deduplicated: prior };
+        const pending2 = this.pendingStarts.get(idempotencyScope);
+        if (pending2) return { used: 0, remainingTreeRuns: policy.limits.maxTreeRuns, pending: pending2.promise };
+      }
+      const stats = this.cached(this.turnStats, key) ?? { starts: 0, wakeups: 0, watchRegistrations: 0 };
+      if (stats.starts >= policy.limits.maxStartsPerTurn) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u56DE\u5408\u542F\u52A8\u914D\u989D\uFF08${policy.limits.maxStartsPerTurn}\uFF09`);
+      stats.starts += 1;
+      this.touch(this.turnStats, key, stats);
+      this.reservePendingStart(idempotencyScope);
+      return { used: stats.starts, remainingTreeRuns: Math.max(0, policy.limits.maxTreeRuns - this.deps.state.runs.length - 1) };
+    }
+    return this.deps.scheduler.transact(async () => {
+      if (idempotencyScope) {
+        const prior = this.cached(this.idempotentStarts, idempotencyScope);
+        if (prior !== void 0) return { used: 0, remainingTreeRuns: policy.limits.maxTreeRuns, deduplicated: prior };
+        const pending2 = this.pendingStarts.get(idempotencyScope);
+        if (pending2) return { used: 0, remainingTreeRuns: policy.limits.maxTreeRuns, pending: pending2.promise };
+      }
+      if ((invocation.depth ?? 1) > policy.limits.maxSpawnDepth) throw new Error(`\u5DF2\u8FBE\u5230\u6700\u5927\u6D3E\u751F\u6DF1\u5EA6\uFF08${policy.limits.maxSpawnDepth}\uFF09`);
+      const key = `${invocation.actorSessionId}:${invocation.scopeKey ?? "direct"}`;
+      const current = this.deps.scheduler.sessionStep(invocation.actorSessionId);
+      let used;
+      if (current && invocation.scopeKey?.startsWith("step:")) {
+        current.step.controlStats ??= { starts: 0, wakeups: 0, watchRegistrations: 0 };
+        used = current.step.controlStats.starts;
+        if (used >= policy.limits.maxStartsPerStep) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u6B65\u9AA4\u542F\u52A8\u914D\u989D\uFF08${policy.limits.maxStartsPerStep}\uFF09`);
+        current.step.controlStats.starts += 1;
+        used += 1;
+      } else {
+        const stats = this.cached(this.turnStats, key) ?? { starts: 0, wakeups: 0, watchRegistrations: 0 };
+        used = stats.starts;
+        if (used >= policy.limits.maxStartsPerTurn) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u56DE\u5408\u542F\u52A8\u914D\u989D\uFF08${policy.limits.maxStartsPerTurn}\uFF09`);
+        stats.starts += 1;
+        this.touch(this.turnStats, key, stats);
+        used += 1;
+      }
+      const rootRunId = invocation.rootRunId;
+      const treeRuns = rootRunId ? this.deps.state.runs.filter((run) => (run.spawnedBy?.rootRunId ?? run.id) === rootRunId).length : this.deps.state.runs.length;
+      if (treeRuns >= policy.limits.maxTreeRuns) throw new Error(`\u5DF2\u8FBE\u5230\u8FD0\u884C\u6811\u914D\u989D\uFF08${policy.limits.maxTreeRuns}\uFF09`);
+      this.reservePendingStart(idempotencyScope);
+      return { used, remainingTreeRuns: Math.max(0, policy.limits.maxTreeRuns - treeRuns - 1) };
+    });
+  }
+  reservePendingStart(scope) {
+    if (!scope) return;
+    let resolve5;
+    let reject;
+    const promise = new Promise((resolveValue, rejectValue) => {
+      resolve5 = resolveValue;
+      reject = rejectValue;
+    });
+    void promise.catch(() => void 0);
+    this.pendingStarts.set(scope, { promise, resolve: resolve5, reject });
+    while (this.pendingStarts.size > _OperatorService.MAX_CACHE_ENTRIES) this.pendingStarts.delete(this.pendingStarts.keys().next().value);
+  }
+  async releaseStartReservation(invocation, idempotencyScope) {
+    if (invocation.kind !== "agent") return;
+    const release = () => {
+      if (idempotencyScope) this.settlePendingStart(idempotencyScope, void 0, new Error("\u542F\u52A8\u5728\u63D0\u4EA4\u524D\u88AB\u62D2\u7EDD"));
+      const current = this.deps.scheduler.sessionStep(invocation.actorSessionId);
+      if (current && invocation.scopeKey?.startsWith("step:")) {
+        const stats2 = current.step.controlStats;
+        if (stats2 && stats2.starts > 0) stats2.starts -= 1;
+        return;
+      }
+      const key = `${invocation.actorSessionId}:${invocation.scopeKey ?? "direct"}`;
+      const stats = this.cached(this.turnStats, key);
+      if (stats && stats.starts > 0) this.touch(this.turnStats, key, { ...stats, starts: stats.starts - 1 });
+    };
+    const scheduler = this.deps.scheduler;
+    if (scheduler.transact) await scheduler.transact(async () => release());
+    else release();
+  }
+  settlePendingStart(scope, result, error) {
+    if (!scope) return;
+    const pending2 = this.pendingStarts.get(scope);
+    if (!pending2) return;
+    this.pendingStarts.delete(scope);
+    if (error) pending2.reject(error);
+    else pending2.resolve(result);
+  }
+  async audit(sessionId, tool, targetIds, summary, ok, error, approved, turn) {
+    const actor = this.actor(sessionId);
+    const effectiveTurn = turn ?? this.cached(this.activeTurns, sessionId);
+    const entry = {
+      id: crypto.randomUUID(),
+      at: Date.now(),
+      actorNodeId: actor?.id ?? sessionId,
+      actorSessionId: sessionId,
+      actorRole: actor?.canvasRole ?? "operator",
+      ...effectiveTurn === void 0 ? {} : { turn: effectiveTurn },
+      tool,
+      targetIds: [...new Set(targetIds)],
+      summary,
+      ...approved === void 0 ? {} : { approved },
+      ok,
+      ...error ? { error: String(error) } : {}
+    };
+    appendControlAudit(this.deps.state, entry);
+    try {
+      await this.deps.persist?.();
+    } finally {
+      this.deps.publish();
+    }
+  }
+  requireAccess(sessionId, action, tool) {
+    const access = this.access(sessionId, action);
+    if (!access) throw new Error(`\u5F53\u524D\u64CD\u4F5C\u5458\u65E0\u6743\u8C03\u7528 ${tool}`);
+    return access;
+  }
+  key(runId, itemId) {
+    return `${runId}:${itemId}`;
+  }
+  async transact(task) {
+    const scheduler = this.deps.scheduler;
+    return scheduler.transact ? scheduler.transact(async () => task()) : task();
+  }
+  clearProposalTimer(key) {
+    const timer = this.proposalTimers.get(key);
+    if (timer) clearTimeout(timer);
+    this.proposalTimers.delete(key);
+  }
+  clearHumanHold(key) {
+    const hold = this.deps.state.humanHolds.get(key);
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    this.deps.state.humanHolds.delete(key);
+  }
+  scheduleProposal(runId, stepId, submitAt) {
+    const key = this.key(runId, stepId);
+    this.clearProposalTimer(key);
+    const timer = setTimeout(() => {
+      this.proposalTimers.delete(key);
+      void this.transact(async () => {
+        const run = this.deps.state.runs.find((candidate) => candidate.id === runId);
+        const step = run?.steps.find((candidate) => candidate.id === stepId);
+        const human2 = step?.human;
+        const proposal = human2?.proposal;
+        if (!run || !step || step.state !== "awaiting" || !human2 || !proposal || proposal.submitAt !== submitAt || ["paused", "cancelled", "interrupted", "error"].includes(run.state) || this.deps.state.humanHolds.has(key) || human2.interceptedByUser) return;
+        const freshAccess = this.access(proposal.actorSessionId, "answer");
+        if (!freshAccess) {
+          delete proposal.submitAt;
+          await this.deps.persist?.();
+          return;
+        }
+        let fresh;
+        try {
+          fresh = this.humanAnswerPrecheck(freshAccess, {
+            runId,
+            stepId,
+            option: proposal.option,
+            ...proposal.values !== void 0 ? { values: proposal.values } : {},
+            rationale: proposal.rationale
+          });
+        } catch {
+          delete proposal.submitAt;
+          await this.deps.persist?.();
+          return;
+        }
+        if (fresh.policy !== "allow") {
+          delete proposal.submitAt;
+          await this.deps.persist?.();
+          return;
+        }
+        const scheduler = this.deps.scheduler;
+        if (!scheduler.answerHumanInTransaction) return;
+        delete human2.proposal;
+        await scheduler.answerHumanInTransaction(runId, stepId, proposal.option, proposal.values);
+      }).then(() => this.deps.publish()).catch((error) => {
+        this.deps.ctx.logger.warn("FlowSpace \u4EE3\u7B54\u63D0\u6848\u63D0\u4EA4\u5931\u8D25\uFF1A%s", error);
+      });
+    }, Math.max(0, submitAt - Date.now()));
+    timer.unref?.();
+    this.proposalTimers.set(key, timer);
+  }
+  targetHumanPolicy(node2) {
+    const value = node2.config?.agentPolicy;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+    const mode2 = value.mode;
+    if (mode2 !== "allow" && mode2 !== "confirm" && mode2 !== "human-only") return void 0;
+    const allowedNodeIds = Array.isArray(value.allowedNodeIds) ? value.allowedNodeIds.filter((id) => typeof id === "string") : void 0;
+    return { mode: mode2, ...allowedNodeIds ? { allowedNodeIds } : {} };
+  }
+  /** Hook installed on Scheduler so manual UI actions withdraw agent approval cards. */
+  onHumanAnswered(run, step) {
+    const key = this.key(run.id, step.id);
+    this.clearProposalTimer(key);
+    this.clearHumanHold(key);
+    const approval = this.humanApprovals.get(key);
+    if (approval) {
+      this.userHandledHuman.add(key);
+      approval.abort();
+    }
+  }
+  onTokenHandled(run, token) {
+    const key = this.key(run.id, token.id);
+    const approval = this.releaseApprovals.get(key);
+    if (approval) {
+      this.userHandledRelease.add(key);
+      approval.abort();
+    }
+  }
+  onRunControl(run, _action) {
+    for (const [key, approval] of this.releaseApprovals) {
+      if (key.startsWith(`${run.id}:`)) {
+        this.userHandledRelease.add(key);
+        approval.abort();
+      }
+    }
+    for (const step of run.steps) {
+      const key = this.key(run.id, step.id);
+      this.clearProposalTimer(key);
+      this.clearHumanHold(key);
+    }
+  }
+  async holdHuman(runId, stepId, hold) {
+    await this.transact(async () => {
+      const run = this.deps.state.runs.find((candidate) => candidate.id === runId);
+      const step = run?.steps.find((candidate) => candidate.id === stepId);
+      if (!run || !step || step.state !== "awaiting" || !step.human || step.human.operation) {
+        throw new Error("\u8BE5\u6B65\u9AA4\u5F53\u524D\u6CA1\u6709\u53EF\u586B\u5199\u7684\u4EBA\u5DE5\u4F5C\u7B54");
+      }
+      const key = this.key(runId, stepId);
+      if (!hold) {
+        this.clearHumanHold(key);
+        await this.deps.persist?.();
+        return;
+      }
+      const until = Date.now() + 6e4;
+      this.clearHumanHold(key);
+      let timer;
+      timer = setTimeout(() => {
+        void this.transact(async () => {
+          const current = this.deps.state.humanHolds.get(key);
+          if (!current || current.timer !== timer) return;
+          clearTimeout(current.timer);
+          this.deps.state.humanHolds.delete(key);
+          await this.deps.persist?.();
+        }).then(() => this.deps.publish()).catch((error) => {
+          this.deps.ctx.logger.warn("FlowSpace \u4EBA\u5DE5\u586B\u5199\u79DF\u7EA6\u6E05\u7406\u5931\u8D25\uFF1A%s", error);
+        });
+      }, 6e4);
+      timer.unref?.();
+      this.deps.state.humanHolds.set(key, { until, timer });
+      const proposal = step.human.proposal;
+      if (proposal?.submitAt !== void 0) {
+        this.clearProposalTimer(key);
+        delete proposal.submitAt;
+      }
+      await this.deps.persist?.();
+    });
+    this.deps.publish();
+  }
+  async interceptHumanProposal(runId, stepId) {
+    await this.transact(async () => {
+      const run = this.deps.state.runs.find((candidate) => candidate.id === runId);
+      const step = run?.steps.find((candidate) => candidate.id === stepId);
+      if (!run || !step || step.state !== "awaiting" || !step.human?.proposal) {
+        throw new Error("\u8BE5\u6B65\u9AA4\u6CA1\u6709\u5F85\u62E6\u622A\u7684\u4EE3\u7B54\u63D0\u6848");
+      }
+      const key = this.key(runId, stepId);
+      this.clearProposalTimer(key);
+      delete step.human.proposal;
+      step.human.interceptedByUser = true;
+      const approval = this.humanApprovals.get(key);
+      if (approval) {
+        this.userHandledHuman.add(key);
+        approval.abort();
+      }
+    });
+    await this.deps.persist?.();
+    this.deps.publish();
+  }
+  registerTools() {
+    const { ctx } = this.deps;
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_inspect",
+      description: "Inspect the scope-filtered FlowSpace nodes, runs, queues, outputs and telemetry.",
+      parameters: zodToolSchema(inspectArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.inspect(inspectArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_pending_list",
+      description: "List scope-filtered human gates, release tokens and debug or budget pauses.",
+      parameters: zodToolSchema(pendingArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.pendingList(pendingArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_start",
+      description: "Start a scope-limited FlowSpace graph or launchpad trigger as an Operator.",
+      parameters: zodToolSchema(startArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.start(startArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_control",
+      description: "Pause, resume, cancel, rerun failed steps or extend a loop in a visible run.",
+      parameters: zodToolSchema(controlArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.control(controlArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_watch_run",
+      description: "Wait for terminal or new pending events from visible FlowSpace runs.",
+      parameters: zodToolSchema(watchArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.watch(watchArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_watch_cancel",
+      description: "Cancel one or all FlowSpace run watches owned by the current agent.",
+      parameters: zodToolSchema(watchCancelArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.watchCancel(watchCancelArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_answer",
+      description: "Answer a visible FlowSpace human step, with a reviewable proposal when policy allows.",
+      parameters: zodToolSchema(answerArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.answer(answerArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_release",
+      description: "Release a visible FlowSpace continuation gate or boundary token.",
+      parameters: zodToolSchema(releaseArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.release(releaseArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
+      name: "canvas_board_action",
+      description: "Read or edit a visible FlowSpace board with explicit version checks.",
+      parameters: zodToolSchema(boardActionArgs),
+      output: jsonToolOutput,
+      execute: async (args, exec) => this.boardAction(boardActionArgs.parse(args), exec.agent?.id ?? "", exec)
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+  }
+  async watch(args, sessionId, exec) {
+    try {
+      const access = this.requireAccess(sessionId, "watch", "canvas_watch_run");
+      if (!this.deps.watches) throw new Error("\u76D1\u542C\u670D\u52A1\u5C1A\u672A\u521D\u59CB\u5316");
+      const result = await this.deps.watches.register(args, access.actor, access.policy, access.visible, exec);
+      await this.audit(sessionId, "canvas_watch_run", args.runIds, "\u6CE8\u518C\u753B\u5E03\u76D1\u542C", true);
+      return result;
+    } catch (error) {
+      await this.audit(sessionId, "canvas_watch_run", args.runIds, "\u6CE8\u518C\u753B\u5E03\u76D1\u542C\u88AB\u62D2\u7EDD", false, error);
+      throw error;
+    }
+  }
+  async watchCancel(args, sessionId, exec) {
+    try {
+      const access = this.requireAccess(sessionId, "watch", "canvas_watch_cancel");
+      if (!this.deps.watches) throw new Error("\u76D1\u542C\u670D\u52A1\u5C1A\u672A\u521D\u59CB\u5316");
+      const result = await this.deps.watches.cancel(args, access.actor, access.policy, access.visible, exec);
+      await this.audit(sessionId, "canvas_watch_cancel", args.watchId ? [args.watchId] : [], "\u53D6\u6D88\u753B\u5E03\u76D1\u542C", true);
+      return result;
+    } catch (error) {
+      await this.audit(sessionId, "canvas_watch_cancel", args.watchId ? [args.watchId] : [], "\u53D6\u6D88\u753B\u5E03\u76D1\u542C\u88AB\u62D2\u7EDD", false, error);
+      throw error;
+    }
+  }
+  async inspect(args, sessionId, _exec) {
+    const targets = args.ids ?? [];
+    try {
+      const access = this.requireAccess(sessionId, "inspect", "canvas_inspect");
+      const view = args.view ?? "summary";
+      const limit2 = args.limit ?? 50;
+      const visible = access.visible;
+      const selected = targets.length ? new Set(targets.filter((id) => visible.has(id))) : void 0;
+      const nodes = this.deps.state.doc.nodes.filter((node2) => visible.has(node2.id) && (!selected || selected.has(node2.id)));
+      const runs = this.deps.state.runs.filter((run) => run.roots.some((id) => visible.has(id)) && (!args.runId || run.id === args.runId)).slice(-limit2);
+      const visibleRun = (run) => {
+        const graphNodes = run.graph.nodes.filter((node2) => visible.has(node2.id));
+        const graphIds = new Set(graphNodes.map((node2) => node2.id));
+        const graphEdges = run.graph.edges.filter((edge2) => graphIds.has(edge2.source) && graphIds.has(edge2.target));
+        const steps = run.steps.filter((step) => visible.has(step.nodeId)).map((step) => ({
+          id: step.id,
+          nodeId: step.nodeId,
+          state: step.state,
+          iteration: step.iteration,
+          createdAt: step.createdAt,
+          endedAt: step.endedAt,
+          route: step.route,
+          controlStats: step.controlStats,
+          watching: step.watching,
+          telemetry: step.telemetry,
+          sources: args.includeOutputs ? step.sources.filter((source) => !source.sourceNodeId || visible.has(source.sourceNodeId)).map((source) => ({ id: source.id, title: source.title, text: truncate2(source.text, 1200) })) : [],
+          output: args.includeOutputs ? truncate2(step.output, 2e3) : void 0,
+          error: truncate2(step.error, 1e3),
+          ...step.human ? { human: { question: step.human.question, options: step.human.options, fields: step.human.fields, deadline: step.human.deadline } } : {}
+        }));
+        const tokens = run.tokens.filter((token) => {
+          const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+          return edge2 && visible.has(edge2.source) && visible.has(edge2.target);
+        }).map((token) => ({ id: token.id, edgeId: token.edgeId, stepId: token.stepId, ready: token.ready, consumed: token.consumed, dismissed: token.dismissed, needsRelease: token.needsRelease, boundary: token.boundary, planGate: token.planGate, loopCapReached: token.loopCapReached }));
+        return {
+          id: run.id,
+          title: run.title,
+          origin: run.origin,
+          state: run.state,
+          stateSeq: run.stateSeq,
+          spawnedBy: run.spawnedBy,
+          watchOnly: run.watchOnly,
+          createdAt: run.createdAt,
+          roots: run.roots.filter((id) => visible.has(id)),
+          participants: run.participants.filter((id) => visible.has(id)),
+          scope: run.scope?.filter((id) => visible.has(id)) ?? null,
+          steps,
+          tokens,
+          ...view === "run_detail" ? { graph: { nodes: graphNodes.map((node2) => ({ id: node2.id, title: node2.title, kind: node2.kind, flowType: node2.flowType })), edges: graphEdges } } : {}
+        };
+      };
+      const runDetails = runs.map(visibleRun);
+      const nodeDetails = nodes.map((node2) => {
+        const steps = this.deps.state.runs.flatMap((run) => run.steps.filter((step) => step.nodeId === node2.id));
+        const latest = steps.at(-1);
+        const live = this.deps.state.live.get(node2.id);
+        return {
+          id: node2.id,
+          title: node2.title,
+          kind: node2.kind,
+          flowType: node2.flowType,
+          parentId: node2.parentId,
+          state: latest?.state ?? (live?.running ? "running" : "idle"),
+          output: args.includeOutputs ? truncate2(latest?.output ?? live?.output, 2e3) : void 0,
+          error: truncate2(latest?.error, 1e3),
+          telemetry: latest?.telemetry
+        };
+      });
+      const waitingTokens = runs.flatMap((run) => run.tokens.filter((token) => {
+        const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+        return edge2 && visible.has(edge2.target) && !token.consumed && !token.dismissed;
+      }).map((token) => ({ runId: run.id, ...token, source: void 0 })));
+      const base = {
+        view,
+        self: { nodeId: access.actor.id, trustTier: access.actor.trustTier ?? "collaborate", scope: access.policy.scope, limits: access.policy.limits, remainingStarts: Math.max(0, access.policy.limits.maxStartsPerTurn - (this.cached(this.startsByTurn, this.turnKey(sessionId, this.currentTurn(sessionId))) ?? 0)) },
+        runs: runDetails,
+        activeNodes: nodeDetails.filter((node2) => ["running", "queued", "awaiting"].includes(node2.state)),
+        waitingTokens,
+        nodeDetails
+      };
+      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } : view === "nodes" ? { view, self: base.self, nodeDetails } : view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node2) => node2.kind === "group") } : view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } : view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node2) => node2.kind === "board") } : view === "variables" ? { view, self: base.self, variables: nodes.filter((node2) => node2.flowType === "flowspace/variable").map((node2) => ({ id: node2.id, title: node2.title })) } : { view, self: base.self, watches: this.deps.state.watches.filter((watch) => watch.targetRunIds.every((id) => {
+        const run = this.deps.state.runs.find((candidate) => candidate.id === id);
+        return run && run.roots.some((root) => visible.has(root));
+      }) && (!args.runId || watch.watcherRunId === args.runId)).slice(-limit2) };
+      await this.audit(sessionId, "canvas_inspect", targets, `\u67E5\u770B\u753B\u5E03 ${view}`, true);
+      return result;
+    } catch (error) {
+      await this.audit(sessionId, "canvas_inspect", targets, "\u67E5\u770B\u753B\u5E03\u88AB\u62D2\u7EDD", false, error);
+      throw error;
+    }
+  }
+  async pendingList(args, sessionId, _exec) {
+    try {
+      const access = this.requireAccess(sessionId, "inspect", "canvas_pending_list");
+      const kind = args.kind ?? "all";
+      const visible = access.visible;
+      const items = [];
+      for (const run of this.deps.state.runs) {
+        if (args.runId && run.id !== args.runId) continue;
+        if (!run.roots.some((id) => visible.has(id))) continue;
+        for (const step of run.steps) {
+          if (!visible.has(step.nodeId)) continue;
+          const node2 = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
+          if (step.state === "awaiting" && step.human && node2?.flowType?.startsWith("flowspace/human-")) {
+            if (kind !== "all" && kind !== "human") continue;
+            const heldByUser = this.deps.state.humanHolds.has(this.key(run.id, step.id));
+            const effectivePolicy = resolveHumanStepPolicy(
+              access.actor,
+              this.deps.state.doc.settings.agentControl,
+              this.targetHumanPolicy(node2)
+            );
+            const delegatable = effectivePolicy !== "human-only" && !run.budgetPause && !step.human.operation && !step.debug && !heldByUser && !step.human.interceptedByUser;
+            items.push({ type: "human", runId: run.id, stepId: step.id, nodeId: step.nodeId, flowType: node2.flowType, question: step.human.question, options: step.human.options, fields: step.human.fields, deadline: step.human.deadline, effectivePolicy, delegatable, heldByUser, proposal: step.human.proposal });
+          }
+          if (step.state === "awaiting" && step.human?.operation && (kind === "all" || kind === "security")) {
+            items.push({ type: "operation", runId: run.id, stepId: step.id, nodeId: step.nodeId, question: step.human.question, options: step.human.options, effectivePolicy: "human-only", delegatable: false });
+          }
+          if (step.debug && (kind === "all" || kind === "security")) items.push({ type: "debug", runId: run.id, stepId: step.id, nodeId: step.nodeId, reason: step.debug.reason, effectivePolicy: "human-only", delegatable: false });
+          if (step.state === "awaiting" && step.watching && (kind === "all" || kind === "security")) {
+            items.push({ type: "watch", runId: run.id, stepId: step.id, nodeId: step.nodeId, targetRunIds: step.watching.targetRunIds, resumeRequired: step.watching.resumeRequired, summary: step.watching.summary });
+          }
+        }
+        if (run.budgetPause?.nodeId && visible.has(run.budgetPause.nodeId) && (kind === "all" || kind === "security")) items.push({ type: "budgetPause", runId: run.id, nodeId: run.budgetPause.nodeId, dimension: run.budgetPause.dimension, value: run.budgetPause.value, limit: run.budgetPause.limit, effectivePolicy: "human-only", delegatable: false });
+        for (const token of run.tokens) {
+          const edge2 = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+          if (!edge2 || !visible.has(edge2.target) || token.consumed || token.dismissed) continue;
+          const release = token.needsRelease || token.boundary || token.loopCapReached || token.planGate;
+          if (!release || kind !== "all" && kind !== "release" && kind !== "security") continue;
+          if (kind === "release" && token.planGate) continue;
+          if (kind === "security" && !token.planGate) continue;
+          const targetNode = run.graph.nodes.find((candidate) => candidate.id === edge2.target);
+          const isGateEdge = edge2.trigger === "confirm" && !token.boundary && !token.loopCapReached;
+          const effectivePolicy = token.planGate ? "human-only" : resolveReleaseTokenPolicy(
+            access.actor,
+            this.deps.state.doc.settings.agentControl,
+            isGateEdge ? edge2.agentReleasePolicy : void 0,
+            isGateEdge
+          );
+          items.push({ type: token.planGate ? "security" : "release", runId: run.id, tokenId: token.id, edgeId: edge2.id, nodeId: edge2.target, needsRelease: token.needsRelease, boundary: token.boundary, loopCapReached: token.loopCapReached, planGate: token.planGate, effectivePolicy, delegatable: effectivePolicy !== "human-only" && !token.planGate, targetTitle: targetNode?.title });
+        }
+      }
+      const result = { items };
+      await this.audit(sessionId, "canvas_pending_list", args.runId ? [args.runId] : [], "\u67E5\u770B\u5F85\u5904\u7406\u9879", true);
+      return result;
+    } catch (error) {
+      await this.audit(sessionId, "canvas_pending_list", args.runId ? [args.runId] : [], "\u67E5\u770B\u5F85\u5904\u7406\u9879\u88AB\u62D2\u7EDD", false, error);
+      throw error;
+    }
+  }
+  visibleRun(access, run) {
+    return [.../* @__PURE__ */ new Set([
+      ...run.roots,
+      ...run.participants,
+      ...run.steps.map((step) => step.nodeId)
+    ])].every((id) => access.visible.has(id));
+  }
+  humanAnswerPrecheck(access, args) {
+    const run = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+    if (!run) throw new Error("\u8FD0\u884C\u4E0D\u5B58\u5728");
+    if (run.budgetPause) throw new Error("B \u7C7B\u9884\u7B97\u6682\u505C\u4E0D\u80FD\u901A\u8FC7 canvas_answer \u7ED5\u8FC7");
+    if (!this.visibleRun(access, run)) throw new Error("\u76EE\u6807\u8FD0\u884C\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+    const step = run.steps.find((candidate) => candidate.id === args.stepId);
+    const node2 = step && run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
+    if (!step || !node2 || step.state !== "awaiting" || !step.human) throw new Error("\u8BE5\u6B65\u9AA4\u6CA1\u6709\u7B49\u5F85\u56DE\u7B54\u7684\u95EE\u9898");
+    if (step.human.operation || step.debug) throw new Error("B \u7C7B\u5B89\u5168\u5BA1\u6279\u4E0D\u80FD\u901A\u8FC7 canvas_answer \u7ED5\u8FC7");
+    if (!node2.flowType?.startsWith("flowspace/human-")) throw new Error("\u53EA\u6709\u4EBA\u5DE5\u8282\u70B9\u53EF\u4EE5\u4F7F\u7528 canvas_answer");
+    if (step.human.interceptedByUser) throw new Error("\u7528\u6237\u5DF2\u62E6\u622A\u8BE5\u4EE3\u7B54\u63D0\u6848");
+    if (this.deps.state.humanHolds.has(this.key(run.id, step.id))) throw new Error("\u7528\u6237\u6B63\u5728\u586B\u5199");
+    if (!step.human.options.includes(args.option)) throw new Error("\u65E0\u6548\u7684\u4EBA\u5DE5\u9009\u9879");
+    if (args.option === "out" && step.human.fields) checkAnswers(step.human.fields, args.values ?? {});
+    const policy = resolveHumanStepPolicy(
+      access.actor,
+      this.deps.state.doc.settings.agentControl,
+      this.targetHumanPolicy(node2)
+    );
+    return { run, step, node: node2, policy };
+  }
+  async answer(args, sessionId, exec) {
+    const targets = [args.runId, args.stepId];
+    try {
+      const access = this.requireAccess(sessionId, "answer", "canvas_answer");
+      const initial = this.humanAnswerPrecheck(access, args);
+      if (initial.policy === "human-only") throw new Error("\u8BE5\u4EBA\u5DE5\u6B65\u9AA4\u8981\u6C42\u7528\u6237\u4EB2\u81EA\u56DE\u7B54");
+      const key = this.key(args.runId, args.stepId);
+      if (initial.policy === "confirm") {
+        if (!exec) throw new Error("\u8BE5\u4EBA\u5DE5\u56DE\u7B54\u9700\u8981\u7528\u6237\u6279\u51C6");
+        const controller = new AbortController();
+        const abortFromExec = () => controller.abort();
+        exec.signal.addEventListener("abort", abortFromExec, { once: true });
+        this.humanApprovals.set(key, controller);
+        try {
+          await requestToolApproval(
+            this.deps.ctx,
+            exec,
+            "canvas_answer",
+            `\u5141\u8BB8 Agent \u4EE3\u7B54\u300C${initial.node.title}\u300D\u5E76\u9009\u62E9\u201C${args.option}\u201D\uFF1F\u7406\u7531\uFF1A${args.rationale}`,
+            "\u4EBA\u5DE5\u56DE\u7B54\u672A\u83B7\u6279\u51C6",
+            controller.signal
+          );
+        } catch (error) {
+          if (this.userHandledHuman.delete(key)) {
+            await this.audit(sessionId, "canvas_answer", targets, "\u7528\u6237\u5DF2\u5904\u7406\u4EBA\u5DE5\u56DE\u7B54", true, void 0, false);
+            return { ok: true, runId: args.runId, stepId: args.stepId, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+          }
+          throw error;
+        } finally {
+          exec.signal.removeEventListener("abort", abortFromExec);
+          this.humanApprovals.delete(key);
+        }
+        if (this.userHandledHuman.delete(key)) {
+          await this.audit(sessionId, "canvas_answer", targets, "\u7528\u6237\u5DF2\u5904\u7406\u4EBA\u5DE5\u56DE\u7B54", true, void 0, false);
+          return { ok: true, runId: args.runId, stepId: args.stepId, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+        }
+        const result = await this.transact(async () => {
+          exec.signal.throwIfAborted();
+          const freshAccess = this.requireAccess(sessionId, "answer", "canvas_answer");
+          const fresh = this.humanAnswerPrecheck(freshAccess, args);
+          if (fresh.policy === "human-only") throw new Error("\u4EBA\u5DE5\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u7528\u6237\u4EB2\u81EA\u56DE\u7B54");
+          if (this.userHandledHuman.delete(key)) return { ok: true, runId: args.runId, stepId: args.stepId, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+          const scheduler = this.deps.scheduler;
+          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values);
+          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values);
+          return { ok: true, state: "submitted", runId: args.runId, stepId: args.stepId, route: args.option };
+        });
+        await this.audit(sessionId, "canvas_answer", targets, `\u786E\u8BA4\u540E\u63D0\u4EA4\u4EBA\u5DE5\u56DE\u7B54\uFF1A${args.option}`, true, void 0, true);
+        return result;
+      }
+      const delaySec = this.deps.state.doc.settings.agentControl?.proposalDelaySec ?? 10;
+      if (delaySec <= 0) {
+        const result = await this.transact(async () => {
+          const freshAccess = this.requireAccess(sessionId, "answer", "canvas_answer");
+          const fresh = this.humanAnswerPrecheck(freshAccess, args);
+          if (fresh.policy !== "allow") throw new Error("\u4EBA\u5DE5\u7B56\u7565\u5DF2\u53D8\u5316\uFF0C\u9700\u8981\u7528\u6237\u5904\u7406");
+          const scheduler = this.deps.scheduler;
+          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values);
+          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values);
+          return { ok: true, state: "submitted", runId: args.runId, stepId: args.stepId, route: args.option };
+        });
+        await this.audit(sessionId, "canvas_answer", targets, `\u7ACB\u5373\u63D0\u4EA4\u4EBA\u5DE5\u56DE\u7B54\uFF1A${args.option}`, true);
+        return result;
+      }
+      const submitAt = Date.now() + delaySec * 1e3;
+      await this.transact(async () => {
+        const freshAccess = this.requireAccess(sessionId, "answer", "canvas_answer");
+        const fresh = this.humanAnswerPrecheck(freshAccess, args);
+        if (fresh.policy !== "allow") throw new Error("\u4EBA\u5DE5\u7B56\u7565\u5DF2\u53D8\u5316\uFF0C\u9700\u8981\u7528\u6237\u5904\u7406");
+        fresh.step.human.proposal = {
+          actorNodeId: freshAccess.actor.id,
+          actorSessionId: freshAccess.actor.sessionId ?? sessionId,
+          option: args.option,
+          ...args.values ? { values: args.values } : {},
+          rationale: args.rationale,
+          proposedAt: Date.now(),
+          submitAt
+        };
+      });
+      this.scheduleProposal(args.runId, args.stepId, submitAt);
+      await this.audit(sessionId, "canvas_answer", targets, `\u63D0\u51FA\u4EBA\u5DE5\u4EE3\u7B54\uFF1A${args.option}`, true);
+      return { ok: true, state: "proposed", runId: args.runId, stepId: args.stepId, submitAt };
+    } catch (error) {
+      await this.audit(sessionId, "canvas_answer", targets, "\u4EBA\u5DE5\u56DE\u7B54\u88AB\u62D2\u7EDD\u6216\u5931\u8D25", false, error);
+      throw error;
+    }
+  }
+  async release(args, sessionId, exec) {
+    const targets = [args.runId, args.tokenId];
+    try {
+      const access = this.requireAccess(sessionId, "release", "canvas_release");
+      const run = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+      if (!run) throw new Error("\u8FD0\u884C\u4E0D\u5B58\u5728");
+      if (!this.visibleRun(access, run)) throw new Error("\u76EE\u6807\u8FD0\u884C\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      const token = run.tokens.find((candidate) => candidate.id === args.tokenId);
+      const edge2 = token && run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+      if (!token || !edge2 || token.consumed || token.dismissed || !(token.needsRelease || token.boundary || token.loopCapReached || token.planGate)) throw new Error("\u4EE4\u724C\u5F53\u524D\u4E0D\u5728\u5F85\u653E\u884C\u72B6\u6001");
+      if (!access.visible.has(edge2.source) || !access.visible.has(edge2.target)) throw new Error("\u4EE4\u724C\u7AEF\u70B9\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      if (token.planGate) throw new Error("Plan \u95E8\u63A7\u5FC5\u987B\u7531\u7528\u6237\u5904\u7406");
+      const isGateEdge = edge2.trigger === "confirm" && !token.boundary && !token.loopCapReached;
+      const policy = resolveReleaseTokenPolicy(
+        access.actor,
+        this.deps.state.doc.settings.agentControl,
+        isGateEdge ? edge2.agentReleasePolicy : void 0,
+        isGateEdge
+      );
+      if (policy === "human-only") throw new Error("\u8BE5\u653E\u884C\u95E8\u63A7\u8981\u6C42\u7528\u6237\u4EB2\u81EA\u5904\u7406");
+      const key = this.key(args.runId, args.tokenId);
+      if (policy === "confirm") {
+        if (!exec) throw new Error("\u8BE5\u6D41\u7A0B\u653E\u884C\u9700\u8981\u7528\u6237\u6279\u51C6");
+        const controller = new AbortController();
+        const abortFromExec = () => controller.abort();
+        exec.signal.addEventListener("abort", abortFromExec, { once: true });
+        this.releaseApprovals.set(key, controller);
+        try {
+          await requestToolApproval(
+            this.deps.ctx,
+            exec,
+            "canvas_release",
+            `\u5141\u8BB8 Agent ${args.accept ? "\u653E\u884C" : "\u64A4\u4E0B"}\u300C${edge2.source} \u2192 ${edge2.target}\u300D\uFF1F\u7406\u7531\uFF1A${args.rationale}`,
+            "\u6D41\u7A0B\u653E\u884C\u672A\u83B7\u6279\u51C6",
+            controller.signal
+          );
+        } catch (error) {
+          if (this.userHandledRelease.delete(key)) {
+            const current2 = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
+            await this.audit(sessionId, "canvas_release", targets, "\u7528\u6237\u5DF2\u5904\u7406\u6D41\u7A0B\u653E\u884C", true, void 0, false);
+            return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: current2 ? !current2.dismissed : args.accept, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+          }
+          throw error;
+        } finally {
+          exec.signal.removeEventListener("abort", abortFromExec);
+          this.releaseApprovals.delete(key);
+        }
+        if (this.userHandledRelease.delete(key)) {
+          const handled = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
+          await this.audit(sessionId, "canvas_release", targets, "\u7528\u6237\u5DF2\u5904\u7406\u6D41\u7A0B\u653E\u884C", true, void 0, false);
+          return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: handled ? !handled.dismissed : args.accept, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+        }
+        const current = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
+        if (!current || current.consumed || current.dismissed) {
+          await this.audit(sessionId, "canvas_release", targets, "\u7528\u6237\u5DF2\u5904\u7406\u6D41\u7A0B\u653E\u884C", true, void 0, false);
+          return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: current ? !current.dismissed : args.accept, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+        }
+      }
+      const result = await this.transact(async () => {
+        exec?.signal.throwIfAborted();
+        const freshAccess = this.requireAccess(sessionId, "release", "canvas_release");
+        const freshRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+        const fresh = freshRun?.tokens.find((candidate) => candidate.id === args.tokenId);
+        const freshEdge = fresh && freshRun?.graph.edges.find((candidate) => candidate.id === fresh.edgeId);
+        if (fresh?.planGate) throw new Error("Plan \u95E8\u63A7\u5FC5\u987B\u7531\u7528\u6237\u5904\u7406");
+        if (!fresh || fresh.consumed || fresh.dismissed || !(fresh.needsRelease || fresh.boundary || fresh.loopCapReached)) {
+          return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: fresh ? !fresh.dismissed : args.accept, handledByUser: true, message: "\u7528\u6237\u5DF2\u5904\u7406" };
+        }
+        if (!freshRun || !this.visibleRun(freshAccess, freshRun) || !freshEdge || !freshAccess.visible.has(freshEdge.source) || !freshAccess.visible.has(freshEdge.target)) {
+          throw new Error("\u4EE4\u724C\u6216\u7AEF\u70B9\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        }
+        const freshIsGateEdge = freshEdge.trigger === "confirm" && !fresh.boundary && !fresh.loopCapReached;
+        const freshPolicy = resolveReleaseTokenPolicy(
+          freshAccess.actor,
+          this.deps.state.doc.settings.agentControl,
+          freshIsGateEdge ? freshEdge.agentReleasePolicy : void 0,
+          freshIsGateEdge
+        );
+        if (freshPolicy === "human-only" || policy === "allow" && freshPolicy !== "allow") {
+          throw new Error("\u653E\u884C\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u7528\u6237\u5904\u7406");
+        }
+        const scheduler = this.deps.scheduler;
+        if (scheduler.releaseInTransaction) await scheduler.releaseInTransaction(args.runId, args.tokenId, args.accept);
+        else await this.deps.scheduler.release(args.runId, args.tokenId, args.accept);
+        const after = this.deps.state.runs.find((candidate) => candidate.id === args.runId)?.tokens.find((candidate) => candidate.id === args.tokenId);
+        return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: after ? !after.dismissed : args.accept };
+      });
+      await this.audit(sessionId, "canvas_release", targets, `${args.accept ? "\u653E\u884C" : "\u64A4\u4E0B"}\u6D41\u7A0B\u4EE4\u724C`, true, void 0, policy === "confirm");
+      return result;
+    } catch (error) {
+      await this.audit(sessionId, "canvas_release", targets, "\u6D41\u7A0B\u653E\u884C\u88AB\u62D2\u7EDD\u6216\u5931\u8D25", false, error);
+      throw error;
+    }
+  }
+  async boardAction(args, sessionId, exec) {
+    const targets = [args.nodeId, ...args.itemId ? [args.itemId] : []];
+    try {
+      const access = this.requireAccess(sessionId, "board", "canvas_board_action");
+      const node2 = this.deps.state.doc.nodes.find((candidate) => candidate.id === args.nodeId);
+      if (!node2 || node2.kind !== "board" || !access.visible.has(node2.id)) throw new Error("\u76EE\u6807\u770B\u677F\u4E0D\u53EF\u89C1\u6216\u4E0D\u5B58\u5728");
+      const refs = this.deps.state.doc.edges.filter((edge2) => edge2.kind === "reference" && edge2.source === node2.id && edge2.target === access.actor.id);
+      const store = this.deps.containers;
+      if (!store) throw new Error("\u770B\u677F\u5B58\u50A8\u670D\u52A1\u5C1A\u672A\u521D\u59CB\u5316");
+      if (args.action === "read") {
+        const result2 = store.readBoard(node2, refs);
+        await this.audit(sessionId, "canvas_board_action", targets, "\u8BFB\u53D6\u770B\u677F", true);
+        return { nodeId: node2.id, ...result2 };
+      }
+      if ((access.actor.trustTier ?? "collaborate") === "observe") throw new Error("observe \u6863\u53EA\u80FD\u8BFB\u53D6\u770B\u677F");
+      if (!args.expectedVersion) throw new Error("\u770B\u677F\u5199\u5165\u5FC5\u987B\u63D0\u4F9B expectedVersion");
+      const explicit = refs.length > 0;
+      const permissions = refs.map((edge2) => containerPermission(node2, edge2));
+      const permission = permissions.reduce((strictest, value) => {
+        const rank = { read: 0, advance: 1, edit: 2 };
+        return rank[value] < rank[strictest] ? value : strictest;
+      }, "edit");
+      if (permission === "read") throw new Error("\u770B\u677F\u5F15\u7528\u53EA\u6709\u8BFB\u53D6\u6743\u9650");
+      const allowedIds = explicit ? new Set(refs.flatMap((edge2) => [...boardIdsForReference(node2, edge2)])) : new Set(normalizeBoardColumns(node2.columns).flatMap((column) => column.cards.map((card) => card.id)));
+      const referenceIds = new Set(refs.map((edge2) => edge2.id));
+      const referenceScopes = new Map(refs.map((edge2) => [edge2.id, [...boardIdsForReference(node2, edge2)].sort()]));
+      if (permission === "advance" && ["add", "edit", "delete"].includes(args.action)) throw new Error("advance \u6743\u9650\u4EC5\u5141\u8BB8\u79FB\u52A8\u3001\u5207\u6362\u3001\u52FE\u9009\u6216\u8BC4\u8BBA");
+      if (permission === "advance" && args.itemId && !allowedIds.has(args.itemId)) throw new Error("\u5F53\u524D\u5F15\u7528\u672A\u6388\u6743\u6B64\u5361\u7247");
+      if (args.action === "add" && args.expectedVersion !== "absent") throw new Error("\u65B0\u589E\u5361\u7247\u7684 expectedVersion \u5FC5\u987B\u4E3A absent");
+      if (args.action !== "add" && !args.itemId) throw new Error("\u6B64\u770B\u677F\u64CD\u4F5C\u9700\u8981 itemId");
+      const asking = refs.some((edge2) => edge2.ask === true);
+      if (asking) {
+        if (!exec) throw new Error("\u8BE5\u770B\u677F\u5199\u5165\u9700\u8981\u7528\u6237\u6279\u51C6");
+        await requestToolApproval(this.deps.ctx, exec, "canvas_board_action", `\u5141\u8BB8 Agent \u4FEE\u6539\u770B\u677F\u300C${node2.title}\u300D\uFF1F`, "\u770B\u677F\u6539\u52A8\u672A\u83B7\u6279\u51C6");
+      }
+      const result = await this.transact(async () => {
+        exec?.signal.throwIfAborted();
+        const freshAccess = this.requireAccess(sessionId, "board", "canvas_board_action");
+        const current = this.deps.state.doc.nodes.find((candidate) => candidate.id === args.nodeId);
+        if (!current || current.kind !== "board" || !freshAccess.visible.has(current.id)) throw new Error("\u770B\u677F\u5DF2\u79FB\u9664\u6216\u4E0D\u53EF\u89C1");
+        if ((freshAccess.actor.trustTier ?? "collaborate") === "observe") throw new Error("observe \u6863\u53EA\u80FD\u8BFB\u53D6\u770B\u677F");
+        const freshRefs = this.deps.state.doc.edges.filter((edge2) => edge2.kind === "reference" && edge2.source === current.id && edge2.target === freshAccess.actor.id);
+        const freshPermission = freshRefs.map((edge2) => containerPermission(current, edge2)).reduce((strictest, value) => {
+          const rank = { read: 0, advance: 1, edit: 2 };
+          return rank[value] < rank[strictest] ? value : strictest;
+        }, "edit");
+        const freshReferenceIds = new Set(freshRefs.map((edge2) => edge2.id));
+        const sameReferenceIds = freshReferenceIds.size === referenceIds.size && [...referenceIds].every((id) => freshReferenceIds.has(id));
+        const sameReferenceScopes = sameReferenceIds && [...freshRefs].every((edge2) => {
+          const previous = referenceScopes.get(edge2.id);
+          const currentIds = [...boardIdsForReference(current, edge2)].sort();
+          return previous !== void 0 && previous.length === currentIds.length && previous.every((id, index) => id === currentIds[index]) && edge2.sourceItemKey === refs.find((candidate) => candidate.id === edge2.id)?.sourceItemKey;
+        });
+        if (freshPermission !== permission || freshRefs.some((edge2) => edge2.ask === true) !== asking || !sameReferenceIds || !sameReferenceScopes) {
+          throw new Error("\u770B\u677F\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u540E\u518D\u8BD5");
+        }
+        const freshAllowedIds = freshRefs.length ? new Set(freshRefs.flatMap((edge2) => [...boardIdsForReference(current, edge2)])) : new Set(normalizeBoardColumns(current.columns).flatMap((column) => column.cards.map((card) => card.id)));
+        const sameAllowedIds = freshAllowedIds.size === allowedIds.size && [...allowedIds].every((id) => freshAllowedIds.has(id));
+        if (!sameAllowedIds) throw new Error("\u770B\u677F\u5F15\u7528\u8303\u56F4\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u540E\u518D\u8BD5");
+        if (freshPermission === "advance" && args.itemId && !freshAllowedIds.has(args.itemId)) throw new Error("\u5F53\u524D\u5F15\u7528\u672A\u6388\u6743\u6B64\u5361\u7247");
+        return store.writeBoardAction(current, {
+          action: args.action,
+          itemId: args.itemId,
+          expectedVersion: args.expectedVersion,
+          text: args.text,
+          columnId: args.columnId,
+          checklistId: args.checklistId
+        }, {
+          by: freshAccess.actor.id,
+          sessionId,
+          edgeId: freshRefs[0]?.id,
+          runId: this.deps.scheduler.activeSessionStep(sessionId)?.run.id,
+          stepId: this.deps.scheduler.activeSessionStep(sessionId)?.step.id
+        }, JSON.stringify([sessionId, exec?.callId ?? "direct"]), exec?.signal ?? new AbortController().signal, permission === "edit" ? "edit" : "advance", freshAllowedIds, freshRefs[0]);
+      });
+      await this.audit(sessionId, "canvas_board_action", targets, `\u5199\u5165\u770B\u677F\uFF1A${args.action}`, true, void 0, asking);
+      return { id: result.id, nodeId: node2.id, itemId: result.itemId ?? null, version: result.afterVersion };
+    } catch (error) {
+      await this.audit(sessionId, "canvas_board_action", targets, "\u770B\u677F\u64CD\u4F5C\u88AB\u62D2\u7EDD\u6216\u5931\u8D25", false, error);
+      throw error;
+    }
+  }
+  async start(args, sessionId, exec) {
+    const targets = [...args.nodeIds ?? [], ...args.triggerNodeId ? [args.triggerNodeId] : []];
+    let invocation;
+    try {
+      const access = this.requireAccess(sessionId, "start", "canvas_start");
+      const turn = this.currentTurn(sessionId, exec);
+      invocation = this.resolveInvocationContext(sessionId, exec);
+      const key = `${sessionId}:${invocation.scopeKey ?? this.turnKey(sessionId, turn, exec)}`;
+      const idempotencyKey = args.idempotencyKey?.trim();
+      const idempotencyScope = idempotencyKey ? `${sessionId}:${invocation.scopeKey ?? key}:${idempotencyKey}` : void 0;
+      if (idempotencyScope) {
+        const prior = this.cached(this.idempotentStarts, idempotencyScope);
+        if (prior) {
+          const deduplicated = { ...prior, deduplicated: true };
+          await this.audit(sessionId, "canvas_start", targets, "\u5E42\u7B49\u542F\u52A8\u8BF7\u6C42\u5DF2\u53BB\u91CD", true);
+          return deduplicated;
+        }
+        const pending2 = this.pendingStarts.get(idempotencyScope);
+        if (pending2) {
+          const pendingResult = await pending2.promise;
+          const deduplicated = { ...pendingResult, deduplicated: true };
+          await this.audit(sessionId, "canvas_start", targets, "\u5E76\u53D1\u5E42\u7B49\u542F\u52A8\u8BF7\u6C42\u5DF2\u53BB\u91CD", true);
+          return deduplicated;
+        }
+      }
+      const currentStep = typeof this.deps.scheduler.sessionStep === "function" ? this.deps.scheduler.sessionStep(sessionId) : void 0;
+      const used = currentStep?.step.controlStats?.starts ?? this.cached(this.startsByTurn, key) ?? this.cached(this.turnStats, key)?.starts ?? 0;
+      const max = access.policy.limits.maxStartsPerTurn;
+      if (used >= max) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u56DE\u5408\u542F\u52A8\u914D\u989D\uFF08${max}\uFF09`);
+      const visible = access.visible;
+      if (args.nodeIds?.some((id) => !visible.has(id)) || args.triggerNodeId && !visible.has(args.triggerNodeId)) throw new Error("\u542F\u52A8\u76EE\u6807\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      if (args.dryRun) {
+        const plan = this.deps.scheduler.plan({ kind: args.kind ?? "selection", nodeIds: args.nodeIds ?? [] });
+        await this.audit(sessionId, "canvas_start", targets, "\u9884\u89C8\u542F\u52A8\u8BA1\u5212", true);
+        return { roots: plan.roots.filter((id) => visible.has(id)), later: plan.later.filter((id) => visible.has(id)), confirmation: plan.confirmation.filter((id) => visible.has(id)), skipped: plan.skipped.filter((item) => visible.has(item.nodeId)), remainingStarts: Math.max(0, max - used) };
+      }
+      const kind = args.kind ?? (args.nodeIds?.length === 1 ? "single" : "selection");
+      const requestedIds = new Set(args.nodeIds ?? []);
+      const selectedNodes = this.deps.state.doc.nodes.filter((node2) => visible.has(node2.id) && (requestedIds.has(node2.id) || (node2.parentId ? requestedIds.has(node2.parentId) : false)));
+      const planned = args.triggerNodeId ? void 0 : this.deps.scheduler.plan({ kind, nodeIds: args.nodeIds ?? [], excludeRootIds: args.excludeRootIds, inputText: args.inputText });
+      const approvalNeeded = (access.actor.trustTier ?? "collaborate") === "collaborate" && (kind === "global" || Boolean(args.triggerNodeId) || selectedNodes.some(isSideEffectNode));
+      const directorApproval = access.actor.canvasRole === "director" && (access.actor.trustTier ?? "collaborate") === "collaborate";
+      if (approvalNeeded || directorApproval) {
+        if (!exec) throw new Error("\u6B64\u542F\u52A8\u9700\u8981\u7528\u6237\u6279\u51C6");
+        const names = selectedNodes.map((node2) => node2.title).filter(Boolean);
+        const downstream = planned?.later.map((id) => this.deps.state.doc.nodes.find((node2) => node2.id === id)?.title).filter(Boolean) ?? [];
+        await requestToolApproval(
+          this.deps.ctx,
+          exec,
+          "canvas_start",
+          `${directorApproval ? "\u5141\u8BB8\u5BFC\u6F14\u542F\u52A8\u753B\u5E03\u6D41\u7A0B" : "\u5141\u8BB8\u64CD\u4F5C\u5458\u542F\u52A8\u9700\u8981\u786E\u8BA4\u7684\u753B\u5E03\u6D41\u7A0B"}\uFF1F\u8282\u70B9\uFF1A${[...names, ...downstream].join("\u3001") || "\u6309\u8BA1\u5212\u53EF\u8FBE\u8282\u70B9"}\u3002\u9884\u8BA1\u5F71\u54CD\u4E0B\u6E38\uFF1A${downstream.join("\u3001") || "\u65E0"}`,
+          "\u542F\u52A8\u672A\u83B7\u6279\u51C6"
+        );
+      }
+      exec?.signal.throwIfAborted();
+      const freshAccess = this.requireAccess(sessionId, "start", "canvas_start");
+      if (args.nodeIds?.some((id) => !freshAccess.visible.has(id)) || args.triggerNodeId && !freshAccess.visible.has(args.triggerNodeId)) {
+        throw new Error("\u542F\u52A8\u76EE\u6807\u5728\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      }
+      const freshRequestedIds = new Set(args.nodeIds ?? []);
+      const freshSelectedNodes = this.deps.state.doc.nodes.filter((node2) => freshAccess.visible.has(node2.id) && (freshRequestedIds.has(node2.id) || (node2.parentId ? freshRequestedIds.has(node2.parentId) : false)));
+      const freshPlanned = args.triggerNodeId ? void 0 : this.deps.scheduler.plan({ kind, nodeIds: args.nodeIds ?? [], excludeRootIds: args.excludeRootIds, inputText: args.inputText });
+      const freshApprovalNeeded = (freshAccess.actor.trustTier ?? "collaborate") === "collaborate" && (kind === "global" || Boolean(args.triggerNodeId) || freshSelectedNodes.some(isSideEffectNode));
+      const freshDirectorApproval = freshAccess.actor.canvasRole === "director" && (freshAccess.actor.trustTier ?? "collaborate") === "collaborate";
+      if (!approvalNeeded && freshApprovalNeeded || !directorApproval && freshDirectorApproval) {
+        throw new Error("\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u542F\u52A8\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+      }
+      invocation = this.resolveInvocationContext(sessionId, exec);
+      const reservation = await this.reserveStart(invocation, freshAccess.policy, idempotencyScope);
+      if (reservation.deduplicated) {
+        const deduplicated = { ...reservation.deduplicated, deduplicated: true };
+        await this.audit(sessionId, "canvas_start", targets, "\u5E42\u7B49\u542F\u52A8\u8BF7\u6C42\u5DF2\u53BB\u91CD", true);
+        return deduplicated;
+      }
+      if (reservation.pending) {
+        const pendingResult = await reservation.pending;
+        const deduplicated = { ...pendingResult, deduplicated: true };
+        await this.audit(sessionId, "canvas_start", targets, "\u5E76\u53D1\u5E42\u7B49\u542F\u52A8\u8BF7\u6C42\u5DF2\u53BB\u91CD", true);
+        return deduplicated;
+      }
+      let committed = false;
+      let committedAccess;
+      let run;
+      try {
+        committedAccess = this.requireAccess(sessionId, "start", "canvas_start");
+        if (args.nodeIds?.some((id) => !committedAccess.visible.has(id)) || args.triggerNodeId && !committedAccess.visible.has(args.triggerNodeId)) {
+          throw new Error("\u542F\u52A8\u76EE\u6807\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        }
+        const committedSelectedNodes = this.deps.state.doc.nodes.filter((node2) => committedAccess.visible.has(node2.id) && (freshRequestedIds.has(node2.id) || (node2.parentId ? freshRequestedIds.has(node2.parentId) : false)));
+        const committedApprovalNeeded = (committedAccess.actor.trustTier ?? "collaborate") === "collaborate" && (kind === "global" || Boolean(args.triggerNodeId) || committedSelectedNodes.some(isSideEffectNode));
+        const committedDirectorApproval = committedAccess.actor.canvasRole === "director" && (committedAccess.actor.trustTier ?? "collaborate") === "collaborate";
+        if (!approvalNeeded && committedApprovalNeeded || !directorApproval && committedDirectorApproval) {
+          throw new Error("\u542F\u52A8\u7B56\u7565\u5728\u63D0\u4EA4\u524D\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+        }
+        invocation = this.resolveInvocationContext(sessionId, exec);
+        if (args.triggerNodeId) {
+          run = await this.deps.triggers.launch(args.triggerNodeId, args.values ?? args.triggerValues ?? {}, invocation);
+        } else {
+          run = await this.deps.scheduler.start({ kind, nodeIds: args.nodeIds ?? [], excludeRootIds: args.excludeRootIds, inputText: args.inputText }, invocation);
+        }
+        committed = true;
+      } catch (error) {
+        if (!committed) await this.releaseStartReservation(invocation, idempotencyScope);
+        throw error;
+      }
+      this.touch(this.startsByTurn, key, reservation.used);
+      const result = { runId: run.id, state: run.state, roots: run.roots, later: freshPlanned?.later.filter((id) => committedAccess.visible.has(id)) ?? [], confirmation: freshPlanned?.confirmation.filter((id) => committedAccess.visible.has(id)) ?? [], skipped: freshPlanned?.skipped.filter((item) => committedAccess.visible.has(item.nodeId)) ?? [], hardBoundaryScope: run.hardBoundaryScope, remainingStarts: Math.max(0, committedAccess.policy.limits.maxStartsPerTurn - reservation.used), remainingTreeRuns: reservation.remainingTreeRuns };
+      if (idempotencyScope) {
+        this.touch(this.idempotentStarts, idempotencyScope, result);
+        this.settlePendingStart(idempotencyScope, result);
+      }
+      await this.audit(sessionId, "canvas_start", targets.length ? targets : run.roots, `\u542F\u52A8\u753B\u5E03\u8FD0\u884C ${run.id}`, true, void 0, approvalNeeded || directorApproval);
+      return result;
+    } catch (error) {
+      this.settlePendingStart(
+        invocation?.kind === "agent" && typeof invocation.scopeKey === "string" && args.idempotencyKey?.trim() ? `${sessionId}:${invocation.scopeKey}:${args.idempotencyKey.trim()}` : void 0,
+        void 0,
+        error
+      );
+      await this.audit(sessionId, "canvas_start", targets, "\u542F\u52A8\u753B\u5E03\u88AB\u62D2\u7EDD\u6216\u5931\u8D25", false, error);
+      throw error;
+    }
+  }
+  async control(args, sessionId, exec) {
+    try {
+      const access = this.requireAccess(sessionId, "control", "canvas_control");
+      let run = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+      if (!run) throw new Error("\u8FD0\u884C\u4E0D\u5B58\u5728");
+      const initialRun = run;
+      if (!this.visibleRun(access, run)) throw new Error("\u76EE\u6807\u8FD0\u884C\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      let invocation = this.resolveInvocationContext(sessionId, exec);
+      if (args.action === "rerun_failed") {
+        const approvalNeeded = access.actor.canvasRole === "director" && (access.actor.trustTier ?? "collaborate") === "collaborate";
+        if (approvalNeeded) {
+          if (!exec) throw new Error("\u5BFC\u6F14\u91CD\u8DD1\u5931\u8D25\u8282\u70B9\u9700\u8981\u7528\u6237\u6279\u51C6");
+          const affected = initialRun.steps.filter((step) => ["error", "aborted", "interrupted"].includes(step.state)).map((step) => initialRun.graph.nodes.find((node2) => node2.id === step.nodeId)?.title).filter(Boolean);
+          await requestToolApproval(this.deps.ctx, exec, "canvas_control", `\u5141\u8BB8\u5BFC\u6F14\u91CD\u8DD1\u5931\u8D25\u8282\u70B9${affected.length ? `\uFF1A${affected.join("\u3001")}` : ""}\u53CA\u9884\u8BA1\u4E0B\u6E38\uFF1F`, "\u91CD\u8DD1\u672A\u83B7\u6279\u51C6");
+        }
+        exec?.signal.throwIfAborted();
+        const freshAccess2 = this.requireAccess(sessionId, "control", "canvas_control");
+        const freshRun2 = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+        if (!freshRun2 || !this.visibleRun(freshAccess2, freshRun2)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        const freshApprovalNeeded2 = freshAccess2.actor.canvasRole === "director" && (freshAccess2.actor.trustTier ?? "collaborate") === "collaborate";
+        if (!approvalNeeded && freshApprovalNeeded2) throw new Error("\u8FD0\u884C\u63A7\u5236\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+        run = freshRun2;
+        invocation = this.resolveInvocationContext(sessionId, exec);
+        const retryKey = `${freshAccess2.actor.id}:${run.id}`;
+        const used = this.cached(this.retriesByRun, retryKey) ?? 0;
+        if (used >= freshAccess2.policy.limits.maxAutoRetries) throw new Error(`\u5DF2\u8FBE\u5230\u81EA\u52A8\u91CD\u8BD5\u914D\u989D\uFF08${freshAccess2.policy.limits.maxAutoRetries}\uFF09`);
+        const busy = typeof this.deps.scheduler.busy === "function" ? this.deps.scheduler.busy() : /* @__PURE__ */ new Set();
+        if (run.steps.some((step) => ["queued", "running", "settling"].includes(step.state) && busy.has(step.nodeId))) {
+          throw new Error("\u8FD0\u884C\u4ECD\u5728\u6267\u884C\u4E2D\uFF0C\u4E0D\u80FD\u5E76\u53D1\u91CD\u8DD1");
+        }
+        if (typeof this.deps.scheduler.transact === "function") {
+          await this.deps.scheduler.transact(async () => {
+            const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
+            const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+            if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+            const latestApprovalNeeded = latestAccess.actor.canvasRole === "director" && (latestAccess.actor.trustTier ?? "collaborate") === "collaborate";
+            if (!approvalNeeded && latestApprovalNeeded) throw new Error("\u8FD0\u884C\u63A7\u5236\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+            const current = this.cached(this.retriesByRun, retryKey) ?? 0;
+            if (current >= latestAccess.policy.limits.maxAutoRetries) throw new Error(`\u5DF2\u8FBE\u5230\u81EA\u52A8\u91CD\u8BD5\u914D\u989D\uFF08${latestAccess.policy.limits.maxAutoRetries}\uFF09`);
+            this.touch(this.retriesByRun, retryKey, current + 1);
+          });
+        } else {
+          this.touch(this.retriesByRun, retryKey, used + 1);
+        }
+        await this.reserveStart(invocation, freshAccess2.policy);
+        const commitAccess2 = this.requireAccess(sessionId, "control", "canvas_control");
+        const commitRun2 = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+        if (!commitRun2 || !this.visibleRun(commitAccess2, commitRun2)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        const commitApprovalNeeded2 = commitAccess2.actor.canvasRole === "director" && (commitAccess2.actor.trustTier ?? "collaborate") === "collaborate";
+        if (!approvalNeeded && commitApprovalNeeded2) throw new Error("\u8FD0\u884C\u63A7\u5236\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+        invocation = this.resolveInvocationContext(sessionId, exec);
+        const next = await this.deps.scheduler.rerunFailed(commitRun2.id, invocation);
+        await this.audit(sessionId, "canvas_control", [run.id], "\u91CD\u8DD1\u5931\u8D25\u8282\u70B9", true);
+        return { runId: commitRun2.id, state: commitRun2.state, newRunId: next.id };
+      }
+      const initialTier = access.actor.trustTier ?? "collaborate";
+      const initialApprovalNeeded = initialTier === "collaborate" && (args.action === "cancel" && (run.invocation?.kind !== "agent" || run.invocation.actorNodeId !== access.actor.id) || args.action === "resume" && (run.pausedBy === "user" || run.pausedBy === "budget"));
+      const initialPausedBy = run.pausedBy;
+      const initialInvocation = run.invocation ? structuredClone(run.invocation) : void 0;
+      if (initialApprovalNeeded) {
+        if (!exec) throw new Error("\u53D6\u6D88\u5176\u4ED6\u6765\u6E90\u7684\u8FD0\u884C\u9700\u8981\u7528\u6237\u6279\u51C6");
+        await requestToolApproval(this.deps.ctx, exec, "canvas_control", args.action === "resume" ? "\u5141\u8BB8\u64CD\u4F5C\u5458\u6062\u590D\u4EBA\u5DE5\u6216\u9884\u7B97\u6682\u505C\u7684\u753B\u5E03\u8FD0\u884C\uFF1F" : "\u5141\u8BB8\u64CD\u4F5C\u5458\u53D6\u6D88\u5176\u4ED6\u6765\u6E90\u7684\u753B\u5E03\u8FD0\u884C\uFF1F", `${args.action} \u672A\u83B7\u6279\u51C6`);
+      }
+      exec?.signal.throwIfAborted();
+      const freshAccess = this.requireAccess(sessionId, "control", "canvas_control");
+      const freshRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+      if (!freshRun || !this.visibleRun(freshAccess, freshRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      const freshApprovalNeeded = (freshAccess.actor.trustTier ?? "collaborate") === "collaborate" && (args.action === "cancel" && (freshRun.invocation?.kind !== "agent" || freshRun.invocation.actorNodeId !== freshAccess.actor.id) || args.action === "resume" && (freshRun.pausedBy === "user" || freshRun.pausedBy === "budget"));
+      if (!initialApprovalNeeded && freshApprovalNeeded) throw new Error("\u8FD0\u884C\u63A7\u5236\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+      if ((args.action === "cancel" || args.action === "resume") && JSON.stringify(initialInvocation) !== JSON.stringify(freshRun.invocation)) {
+        throw new Error("\u8FD0\u884C\u6765\u6E90\u5728\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\u63A7\u5236");
+      }
+      if (args.action === "resume" && initialPausedBy !== freshRun.pausedBy) throw new Error("\u8FD0\u884C\u6682\u505C\u72B6\u6001\u5728\u5BA1\u6279\u7B49\u5F85\u671F\u95F4\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\u63A7\u5236");
+      run = freshRun;
+      invocation = this.resolveInvocationContext(sessionId, exec);
+      if (args.action === "extend_loop") {
+        const extra = Math.max(1, args.extraRounds ?? 1);
+        const key = `${freshAccess.actor.id}:${run.id}`;
+        const used = this.cached(this.loopExtensionsByRun, key) ?? 0;
+        if (used + extra > freshAccess.policy.limits.maxLoopExtensions) throw new Error(`\u5DF2\u8FBE\u5230\u5FAA\u73AF\u6269\u5C55\u914D\u989D\uFF08${freshAccess.policy.limits.maxLoopExtensions}\uFF09`);
+        const latestAccess = this.requireAccess(sessionId, "control", "canvas_control");
+        const latestRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+        if (!latestRun || !this.visibleRun(latestAccess, latestRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+        invocation = this.resolveInvocationContext(sessionId, exec);
+        await this.deps.scheduler.extendLoop({ runId: run.id, edgeId: args.edgeId, nodeId: args.nodeId, extraRounds: extra }, invocation);
+        this.touch(this.loopExtensionsByRun, key, used + extra);
+        await this.audit(sessionId, "canvas_control", [run.id], "\u6269\u5C55\u5FAA\u73AF\u8F6E\u6570", true);
+        return { runId: run.id, state: run.state };
+      }
+      exec?.signal.throwIfAborted();
+      const commitAccess = this.requireAccess(sessionId, "control", "canvas_control");
+      const commitRun = this.deps.state.runs.find((candidate) => candidate.id === args.runId);
+      if (!commitRun || !this.visibleRun(commitAccess, commitRun)) throw new Error("\u76EE\u6807\u8FD0\u884C\u5728\u63D0\u4EA4\u524D\u5DF2\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
+      const commitApprovalNeeded = (commitAccess.actor.trustTier ?? "collaborate") === "collaborate" && (args.action === "cancel" && (commitRun.invocation?.kind !== "agent" || commitRun.invocation.actorNodeId !== commitAccess.actor.id) || args.action === "resume" && (commitRun.pausedBy === "user" || commitRun.pausedBy === "budget"));
+      if (!initialApprovalNeeded && commitApprovalNeeded) throw new Error("\u8FD0\u884C\u63A7\u5236\u7B56\u7565\u5DF2\u6536\u7D27\uFF0C\u9700\u8981\u91CD\u65B0\u83B7\u5F97\u7528\u6237\u6279\u51C6");
+      if ((args.action === "cancel" || args.action === "resume") && JSON.stringify(freshRun.invocation) !== JSON.stringify(commitRun.invocation)) throw new Error("\u8FD0\u884C\u6765\u6E90\u5728\u63D0\u4EA4\u524D\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\u63A7\u5236");
+      if (args.action === "resume" && freshRun.pausedBy !== commitRun.pausedBy) throw new Error("\u8FD0\u884C\u6682\u505C\u72B6\u6001\u5728\u63D0\u4EA4\u524D\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\u63A7\u5236");
+      invocation = this.resolveInvocationContext(sessionId, exec);
+      await this.deps.scheduler.command(commitRun.id, args.action, invocation);
+      await this.audit(sessionId, "canvas_control", [commitRun.id], `${args.action} \u8FD0\u884C`, true, void 0, initialApprovalNeeded);
+      return { runId: commitRun.id, state: this.deps.state.runs.find((entry) => entry.id === commitRun.id)?.state ?? commitRun.state };
+    } catch (error) {
+      await this.audit(sessionId, "canvas_control", [args.runId], "\u753B\u5E03\u63A7\u5236\u88AB\u62D2\u7EDD\u6216\u5931\u8D25", false, error);
+      throw error;
+    }
+  }
+  dispose() {
+    for (const dispose of this.disposers.splice(0)) dispose();
+    this.startsByTurn.clear();
+    this.idempotentStarts.clear();
+    this.retriesByRun.clear();
+    this.loopExtensionsByRun.clear();
+    this.activeTurns.clear();
+    for (const timer of this.proposalTimers.values()) clearTimeout(timer);
+    this.proposalTimers.clear();
+    for (const hold of this.deps.state.humanHolds.values()) clearTimeout(hold.timer);
+    this.deps.state.humanHolds.clear();
+    for (const controller of this.releaseApprovals.values()) controller.abort();
+    for (const controller of this.humanApprovals.values()) controller.abort();
+    this.releaseApprovals.clear();
+    this.humanApprovals.clear();
+    this.userHandledHuman.clear();
+    this.userHandledRelease.clear();
+    for (const pending2 of this.pendingStarts.values()) pending2.reject(new Error("OperatorService \u5DF2\u91CA\u653E"));
+    this.pendingStarts.clear();
+  }
+};
+
+// packages/flowspace/src/host/watchService.ts
+var DEFAULT_TERMINAL_EVENTS = ["completed", "error", "cancelled", "interrupted"];
+var DEFAULT_EDGE_EVENTS = [];
+function unique(values) {
+  return [...new Set(values)];
+}
+function truncate3(value, max = 2e3) {
+  if (value === void 0) return void 0;
+  return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}\u2026` : value;
+}
+function escapeXml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+}
+function pendingKeys(run) {
+  const keys = [];
+  if (run.state === "paused") keys.push(`run:paused:${run.stateSeq ?? 0}`);
+  for (const step of run.steps) {
+    if (step.state === "awaiting") {
+      if (step.human) keys.push(`human:${step.id}:${step.human.deadline ?? ""}`);
+      if (step.debug) keys.push(`security:${step.id}:${step.debug.reason}`);
+      if (step.watching) keys.push(`watching:${step.id}:${step.watching.summary}`);
+    }
+  }
+  for (const token of run.tokens) {
+    if (token.consumed || token.dismissed) continue;
+    if (token.needsRelease || token.planGate || token.boundary || token.loopCapReached) {
+      keys.push(`token:${token.id}`);
+    }
+  }
+  return keys;
+}
+function snapshot2(run) {
+  return {
+    id: run.id,
+    state: run.state,
+    stateSeq: run.stateSeq ?? 0,
+    pausedBy: run.pausedBy,
+    budgetPause: run.budgetPause,
+    steps: run.steps.map((step) => ({
+      id: step.id,
+      nodeId: step.nodeId,
+      state: step.state,
+      output: truncate3(step.output),
+      error: truncate3(step.error)
+    })),
+    pending: pendingKeys(run)
+  };
+}
+function rootIds(run) {
+  return /* @__PURE__ */ new Set([...run.roots, ...run.participants, ...run.steps.map((step) => step.nodeId)]);
+}
+function limit(policy, settings, key, fallback) {
+  return policy.limits[key] ?? settings?.[key] ?? fallback;
+}
+var WatchService = class {
+  constructor(deps) {
+    this.deps = deps;
+  }
+  timers = /* @__PURE__ */ new Map();
+  watcherCreations = /* @__PURE__ */ new Map();
+  evaluationQueued = false;
+  evaluating = false;
+  disposed = false;
+  actorSession(actor) {
+    return actor.sessionId ?? actor.id;
+  }
+  watcherStep(actor) {
+    return this.deps.scheduler.sessionStep(this.actorSession(actor));
+  }
+  async ensureWatcherStep(actor, currentTurn) {
+    const existing = this.watcherStep(actor);
+    if (existing) return existing;
+    const sessionId = this.actorSession(actor);
+    const inFlight = this.watcherCreations.get(sessionId);
+    if (inFlight) return inFlight;
+    const creation = this.deps.scheduler.createWatchOnly(
+      sessionId,
+      actor.id,
+      currentTurn,
+      void 0
+    );
+    this.watcherCreations.set(sessionId, creation);
+    try {
+      return await creation;
+    } finally {
+      this.watcherCreations.delete(sessionId);
+    }
+  }
+  visibleRun(run, visible) {
+    return [...rootIds(run)].every((id) => visible.has(id));
+  }
+  deadlock(watcherRunId, targetIds) {
+    const edges = /* @__PURE__ */ new Map();
+    const add = (from, to) => edges.set(from, [...edges.get(from) ?? [], to]);
+    for (const run of this.deps.state.runs) {
+      if (run.spawnedBy?.parentRunId) add(run.spawnedBy.parentRunId, run.id);
+    }
+    for (const watch of this.deps.state.watches) {
+      const watcher = this.deps.state.runs.find((run) => run.id === watch.watcherRunId);
+      const watcherStep = watcher?.steps.find((step) => step.id === watch.watcherStepId);
+      const hasPendingDelivery = watcherStep?.watching?.pendingWakeup?.watchId === watch.id;
+      if (["active", "ready_to_wake"].includes(watch.state) || watch.state === "triggered" && hasPendingDelivery) {
+        for (const targetId of watch.targetRunIds) add(watch.watcherRunId, targetId);
+      }
+    }
+    const seen = /* @__PURE__ */ new Set();
+    const queue = [...targetIds];
+    while (queue.length) {
+      const current = queue.shift();
+      if (current === watcherRunId) return true;
+      if (seen.has(current)) continue;
+      seen.add(current);
+      queue.push(...edges.get(current) ?? []);
+    }
+    return false;
+  }
+  schedule(watch) {
+    const previous = this.timers.get(watch.id);
+    if (previous) clearTimeout(previous);
+    const delay = Math.max(1, watch.deadlineAt - Date.now());
+    const timer = setTimeout(() => {
+      void this.timeout(watch.id);
+    }, delay);
+    timer.unref?.();
+    this.timers.set(watch.id, timer);
+  }
+  clear(watchId) {
+    const timer = this.timers.get(watchId);
+    if (timer) clearTimeout(timer);
+    this.timers.delete(watchId);
+  }
+  async register(args, actor, policy, visible, exec) {
+    const tier = actor.trustTier ?? "collaborate";
+    if (actor.canvasRole === void 0 || tier === "observe" || !policy.allowedActions.includes("watch")) {
+      throw new Error("\u5F53\u524D Agent \u65E0\u6743\u6CE8\u518C\u76D1\u542C");
+    }
+    const currentTurn = typeof exec?.turn === "number" ? exec.turn : void 0;
+    const targetIds = unique(args.runIds);
+    const targets = targetIds.map((id) => this.deps.state.runs.find((run) => run.id === id));
+    if (targets.some((run) => !run)) throw new Error("\u76D1\u542C\u76EE\u6807\u8FD0\u884C\u4E0D\u5B58\u5728");
+    if (targets.some((run) => !this.visibleRun(run, visible))) throw new Error("\u76D1\u542C\u76EE\u6807\u8D85\u51FA\u4F5C\u7528\u57DF");
+    const maxDurationSec = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWatchDurationSec", 3600);
+    if (args.timeoutSec !== void 0 && args.timeoutSec > maxDurationSec) throw new Error(`\u76D1\u542C\u65F6\u957F\u8D85\u8FC7\u4E0A\u9650\uFF08${maxDurationSec} \u79D2\uFF09`);
+    const existingHolder = this.watcherStep(actor);
+    const candidateWatcherRunId = existingHolder?.run.id ?? `watch-candidate:${this.actorSession(actor)}`;
+    if (this.deadlock(candidateWatcherRunId, targetIds)) throw new Error("\u62D2\u7EDD\u6CE8\u518C\u4F1A\u5F62\u6210\u76D1\u542C\u6B7B\u9501\u73AF");
+    let holder;
+    let createdHolder = false;
+    try {
+      holder = existingHolder ?? await this.ensureWatcherStep(actor, currentTurn);
+      createdHolder = !existingHolder;
+      const result = await this.deps.scheduler.transact(async () => {
+        const freshTargets = targetIds.map((id) => this.deps.state.runs.find((run) => run.id === id));
+        if (freshTargets.some((run) => !run)) throw new Error("\u76D1\u542C\u76EE\u6807\u8FD0\u884C\u4E0D\u5B58\u5728");
+        if (freshTargets.some((run) => !this.visibleRun(run, visible))) throw new Error("\u76D1\u542C\u76EE\u6807\u8D85\u51FA\u4F5C\u7528\u57DF");
+        if (this.deadlock(holder.run.id, targetIds)) throw new Error("\u62D2\u7EDD\u6CE8\u518C\u4F1A\u5F62\u6210\u76D1\u542C\u6B7B\u9501\u73AF");
+        const maxRegistrations = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWatchRegistrationsPerStep", 20);
+        const activeCount = this.deps.state.watches.filter(
+          (watch2) => watch2.watcherStepId === holder.step.id && ["active", "ready_to_wake"].includes(watch2.state)
+        ).length;
+        const timeoutSec = Math.max(1, args.timeoutSec ?? maxDurationSec);
+        const mode2 = args.mode ?? "any";
+        const terminalEvents = unique(args.terminalEvents?.length ? args.terminalEvents : DEFAULT_TERMINAL_EVENTS);
+        const edgeEvents = unique(args.edgeEvents?.length ? args.edgeEvents : DEFAULT_EDGE_EVENTS);
+        const scopeKey = `step:${holder.step.id}`;
+        const idempotencyScopeKey = args.idempotencyKey?.trim() ? `${this.actorSession(actor)}:${scopeKey}:${args.idempotencyKey.trim()}` : void 0;
+        if (idempotencyScopeKey) {
+          const prior = this.deps.state.watches.find((watch2) => watch2.idempotencyScopeKey === idempotencyScopeKey);
+          if (prior) return { watchId: prior.id, state: prior.state, deduplicated: true, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
+        }
+        if (activeCount >= maxRegistrations) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u6B65\u9AA4\u76D1\u542C\u914D\u989D\uFF08${maxRegistrations}\uFF09`);
+        const now = Date.now();
+        const watch = {
+          id: `watch:${crypto.randomUUID()}`,
+          watcherRunId: holder.run.id,
+          watcherStepId: holder.step.id,
+          watcherNodeId: actor.id,
+          watcherSessionId: this.actorSession(actor),
+          targetRunIds: targetIds,
+          mode: mode2,
+          terminalEvents,
+          edgeEvents,
+          cursors: Object.fromEntries(freshTargets.map((run) => [run.id, { stateSeq: run.stateSeq ?? 0, seenPendingKeys: pendingKeys(run) }])),
+          state: "active",
+          createdAt: now,
+          deadlineAt: now + timeoutSec * 1e3,
+          deliveryAttempt: 0,
+          ...idempotencyScopeKey ? { idempotencyScopeKey } : {}
+        };
+        const terminal = freshTargets.map((run) => terminalEvents.includes(run.state));
+        const terminalReady = mode2 === "all" ? freshTargets.length > 0 && terminal.every(Boolean) : terminal.some(Boolean);
+        const currentPending = freshTargets.flatMap((run) => pendingKeys(run));
+        this.deps.state.watches.push(watch);
+        if (terminalReady) {
+          watch.state = "triggered";
+          watch.triggeredAt = now;
+          watch.triggerPayload = JSON.stringify({ reason: args.reason ?? "\u76EE\u6807\u8FD0\u884C\u5DF2\u8FBE\u7EC8\u6001", snapshot: freshTargets.map((run) => snapshot2(run)) });
+          if (holder.run.watchOnly && holder.step.state === "awaiting" && !holder.step.sideTurns?.length) {
+            holder.step.state = "completed";
+            holder.step.endedAt = Date.now();
+            settleRun(holder.run);
+          }
+          await this.deps.persist?.();
+          return { watchId: watch.id, state: watch.state, alreadyMatched: true, snapshot: freshTargets.map((run) => snapshot2(run)), currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
+        }
+        holder.step.watching ??= { watchIds: [], targetRunIds: [], summary: args.reason ?? "\u7B49\u5F85\u76EE\u6807\u8FD0\u884C", wakeups: 0, maxWakeups: limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", 10) };
+        holder.step.watching.maxWakeups = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", holder.step.watching.maxWakeups);
+        holder.step.watching.watchIds.push(watch.id);
+        holder.step.watching.targetRunIds = unique([...holder.step.watching.targetRunIds, ...targetIds]);
+        holder.step.watching.summary = args.reason ?? holder.step.watching.summary;
+        holder.step.watching.deadline = Math.max(holder.step.watching.deadline ?? 0, watch.deadlineAt);
+        holder.step.controlStats ??= { starts: 0, wakeups: 0, watchRegistrations: 0 };
+        holder.step.controlStats.watchRegistrations += 1;
+        if (holder.step.state !== "running" && holder.step.state !== "settling") holder.step.state = "awaiting";
+        if (holder.run.state !== "paused" && holder.step.state === "awaiting") holder.run.state = "waiting";
+        holder.run.stateSeq = (holder.run.stateSeq ?? 0) + 1;
+        this.schedule(watch);
+        await this.deps.persist?.();
+        return { watchId: watch.id, state: watch.state, currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount - 1) };
+      });
+      this.deps.publish();
+      return result;
+    } catch (error) {
+      if (createdHolder && holder) {
+        await this.deps.scheduler.transact(async () => {
+          const hasWatch = this.deps.state.watches.some((watch) => watch.watcherRunId === holder.run.id);
+          const index = this.deps.state.runs.findIndex((run) => run.id === holder.run.id && run.watchOnly);
+          if (!hasWatch && index >= 0) {
+            this.deps.state.runs.splice(index, 1);
+            await this.deps.persist?.();
+          }
+        });
+      }
+      throw error;
+    }
+  }
+  async cancel(args, actor, policy, visible, _exec) {
+    if (actor.canvasRole === void 0 || (actor.trustTier ?? "collaborate") === "observe" || !policy.allowedActions.includes("watch")) throw new Error("\u5F53\u524D Agent \u65E0\u6743\u53D6\u6D88\u76D1\u542C");
+    const sessionId = this.actorSession(actor);
+    const finishedSteps = [];
+    const cancelled = await this.deps.scheduler.transact(async () => {
+      const ids = [];
+      for (const watch of this.deps.state.watches) {
+        const watcherRun = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
+        const watcherStep = watcherRun?.steps.find((candidate) => candidate.id === watch.watcherStepId);
+        const pendingThisWatch = watcherStep?.watching?.pendingWakeup?.watchId === watch.id;
+        if (!["active", "ready_to_wake"].includes(watch.state) && !(pendingThisWatch && ["triggered", "timeout"].includes(watch.state))) continue;
+        if (watch.watcherSessionId !== sessionId || !watch.targetRunIds.every((id) => {
+          const run2 = this.deps.state.runs.find((candidate) => candidate.id === id);
+          return run2 && this.visibleRun(run2, visible);
+        })) continue;
+        if (args.watchId && watch.id !== args.watchId) continue;
+        if (!args.all && !args.watchId) continue;
+        watch.state = "cancelled";
+        this.clear(watch.id);
+        ids.push(watch.id);
+        const run = watcherRun;
+        const step = watcherStep;
+        if (step?.watching) {
+          step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch.id);
+          if (step.watching.pendingWakeup?.watchId === watch.id) delete step.watching.pendingWakeup;
+          delete step.watching.resumeRequired;
+        }
+        if (run && step && step.state === "awaiting" && !step.sideTurns?.length && !step.watching?.watchIds.length && !step.watching?.pendingWakeup) {
+          if (run.watchOnly) {
+            step.state = "completed";
+            step.endedAt = Date.now();
+            addNoteOnce(run, "\u7B49\u5F85\u5DF2\u53D6\u6D88");
+            settleRun(run);
+          } else {
+            finishedSteps.push({ runId: run.id, stepId: step.id });
+          }
+        }
+      }
+      await this.deps.persist?.();
+      return ids;
+    });
+    for (const { runId, stepId } of finishedSteps) {
+      await this.deps.scheduler.finishAwaitingWatch(runId, stepId, "\u7B49\u5F85\u5DF2\u53D6\u6D88");
+    }
+    this.deps.publish();
+    return { cancelledIds: cancelled };
+  }
+  async timeout(watchId) {
+    await this.deps.scheduler.transact(async () => {
+      const watch = this.deps.state.watches.find((candidate) => candidate.id === watchId);
+      if (!watch || watch.state !== "active") return;
+      watch.state = "timeout";
+      watch.triggeredAt = Date.now();
+      const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
+      watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run) => snapshot2(run)) });
+      this.clear(watch.id);
+      await this.triggerWakeup(watch, "timeout", watch.triggerPayload);
+      await this.deps.persist?.();
+    });
+    this.deps.publish();
+  }
+  matchesEdge(watch, run) {
+    if (!watch.edgeEvents.length) return false;
+    const cursor = watch.cursors[run.id] ?? { stateSeq: 0, seenPendingKeys: [] };
+    const current = pendingKeys(run).filter(
+      (key) => key.startsWith("human:") && watch.edgeEvents.includes("human_waiting") || key.startsWith("security:") && watch.edgeEvents.includes("security_waiting") || key.startsWith("run:paused:") && watch.edgeEvents.includes("paused") || key.startsWith("token:") && watch.edgeEvents.includes("security_waiting")
+    );
+    const seen = new Set(cursor.seenPendingKeys);
+    const newPending = current.some((key) => !seen.has(key));
+    const paused = watch.edgeEvents.includes("paused") && run.state === "paused" && (run.stateSeq ?? 0) > cursor.stateSeq;
+    cursor.stateSeq = run.stateSeq ?? cursor.stateSeq;
+    cursor.seenPendingKeys = current;
+    return newPending || paused;
+  }
+  async evaluate() {
+    if (this.evaluating) return;
+    this.evaluating = true;
+    try {
+      for (const watch of this.deps.state.watches.filter((candidate) => candidate.state === "active")) {
+        const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
+        const terminal = targets.map((run) => watch.terminalEvents.includes(run.state));
+        const edge2 = targets.map((run) => this.matchesEdge(watch, run));
+        const matched = watch.mode === "all" ? targets.length > 0 && targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean);
+        if (!matched) continue;
+        watch.state = "triggered";
+        watch.triggeredAt = Date.now();
+        watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run) => snapshot2(run)) });
+        this.clear(watch.id);
+        await this.triggerWakeup(watch, "matched", watch.triggerPayload);
+      }
+      await this.deps.persist?.();
+    } finally {
+      this.evaluating = false;
+    }
+  }
+  expireWakeups(run, step) {
+    for (const watch of this.deps.state.watches) {
+      if (watch.watcherRunId !== run.id || watch.watcherStepId !== step.id) continue;
+      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch.state)) {
+        watch.state = "expired";
+        this.clear(watch.id);
+      }
+    }
+    step.watching.watchIds = [];
+    delete step.watching.pendingWakeup;
+    delete step.watching.resumeRequired;
+    step.state = "error";
+    step.error = "\u8FBE\u5230\u5355\u6B65\u6700\u5927\u5524\u9192\u6B21\u6570\u4E0A\u9650";
+    step.endedAt = Date.now();
+    run.state = "error";
+    run.stateSeq = (run.stateSeq ?? 0) + 1;
+  }
+  async triggerWakeup(watch, reason, payload, options = {}) {
+    const run = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
+    const step = run?.steps.find((candidate) => candidate.id === watch.watcherStepId);
+    if (!run || !step || step.endedAt || !step.watching) return;
+    step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch.id);
+    if (step.state === "running" || step.state === "settling") {
+      step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+      run.stateSeq = (run.stateSeq ?? 0) + 1;
+      return;
+    }
+    if (run.state === "paused") {
+      step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+      delete step.watching.resumeRequired;
+      run.stateSeq = (run.stateSeq ?? 0) + 1;
+      return;
+    }
+    if (step.watching.wakeups >= step.watching.maxWakeups) {
+      this.expireWakeups(run, step);
+      return;
+    }
+    step.watching.wakeups += 1;
+    step.controlStats ??= { starts: 0, wakeups: 0, watchRegistrations: 0 };
+    step.controlStats.wakeups += 1;
+    watch.deliveryAttempt += 1;
+    watch.wakeupRequestId = `watch:${watch.id}:a${String(watch.deliveryAttempt)}`;
+    step.requestHistory ??= [];
+    if (step.requestId && !step.requestHistory.includes(step.requestId)) step.requestHistory.push(step.requestId);
+    step.requestId = watch.wakeupRequestId;
+    delete step.turnStartedRequestId;
+    delete step.turn;
+    step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+    if (!options.preserveResumeRequired) delete step.watching.resumeRequired;
+    step.state = "queued";
+    run.state = "running";
+    run.stateSeq = (run.stateSeq ?? 0) + 1;
+    const outbound = structuredClone(step);
+    const safeReason = escapeXml(reason);
+    let summary = payload;
+    try {
+      const parsed2 = JSON.parse(payload);
+      summary = JSON.stringify({ reason: parsed2.reason ?? reason, snapshot: parsed2.snapshot ?? parsed2 });
+    } catch {
+      summary = payload;
+    }
+    outbound.task = `${step.task}
+
+<canvas-watch-wakeup watchId="${escapeXml(watch.id)}" reason="${safeReason}" attempt="${watch.deliveryAttempt}">${escapeXml(summary.slice(0, 12e3))}</canvas-watch-wakeup>`;
+    await this.deps.persist?.();
+    try {
+      const observed = await this.deps.runtime.observeRequest?.(outbound.sessionId ?? "", outbound.requestId);
+      if (!observed?.queued && !observed?.started) await this.deps.runtime.send(outbound);
+    } catch (error) {
+      step.state = "awaiting";
+      if (run.state !== "paused") {
+        run.state = "waiting";
+        step.watching.resumeRequired = true;
+      } else {
+        delete step.watching.resumeRequired;
+      }
+      await this.deps.persist?.();
+      throw error;
+    }
+  }
+  onRunsChanged() {
+    if (this.disposed) return;
+    if (this.evaluationQueued || this.evaluating) return;
+    this.evaluationQueued = true;
+    void this.deps.scheduler.transact(async () => {
+      this.evaluationQueued = false;
+      for (const run of this.deps.state.runs) {
+        if (run.state === "paused") continue;
+        for (const step of run.steps) {
+          const pending2 = step.watching?.pendingWakeup;
+          if (!pending2 || step.state !== "awaiting" || step.watching?.resumeRequired) continue;
+          const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+          if (watch) await this.triggerWakeup(watch, pending2.reason, pending2.payload);
+        }
+      }
+      await this.evaluate();
+    }).catch((error) => this.deps.ctx.logger.warn("FlowSpace watch evaluation: %s", error));
+  }
+  async recover() {
+    const autoWake = this.deps.state.doc.settings.agentControl?.autoWakeWatchesOnRestart === true;
+    await this.deps.scheduler.transact(async () => {
+      for (const watch of this.deps.state.watches) {
+        if (watch.state === "cancelled" || watch.state === "expired") continue;
+        const run = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
+        const step = run?.steps.find((candidate) => candidate.id === watch.watcherStepId);
+        if (!run || !step?.watching || step.endedAt) {
+          this.clear(watch.id);
+          continue;
+        }
+        const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run2) => run2.id === id)).filter((run2) => Boolean(run2));
+        const terminal = targets.map((run2) => watch.terminalEvents.includes(run2.state));
+        const edge2 = targets.map((run2) => this.matchesEdge(watch, run2));
+        const matched = targets.length > 0 && (watch.mode === "all" ? targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean));
+        let matchedNow = false;
+        if (watch.state === "active" && Date.now() >= watch.deadlineAt) {
+          watch.state = "timeout";
+          matchedNow = true;
+          watch.triggeredAt = Date.now();
+          watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run2) => snapshot2(run2)) });
+          this.clear(watch.id);
+        } else if (watch.state === "active" && matched) {
+          watch.state = "triggered";
+          matchedNow = true;
+          watch.triggeredAt = Date.now();
+          watch.triggerPayload = JSON.stringify({ reason: "\u91CD\u542F\u540E\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run2) => snapshot2(run2)) });
+          this.clear(watch.id);
+        }
+        if (!["triggered", "timeout", "ready_to_wake"].includes(watch.state)) {
+          this.schedule(watch);
+          continue;
+        }
+        const pendingAlready = step.watching.pendingWakeup?.watchId === watch.id;
+        if (watch.state === "triggered" && !pendingAlready && !matchedNow) continue;
+        if (watch.state === "timeout" && watch.deliveryAttempt > 0 && !pendingAlready && !matchedNow) continue;
+        const reason = watch.state === "timeout" ? "timeout" : "matched";
+        let payloadReason = watch.state === "timeout" ? "\u76D1\u542C\u8D85\u65F6" : "\u91CD\u542F\u540E\u76D1\u542C\u5DF2\u5C31\u7EEA";
+        if (watch.triggerPayload) {
+          try {
+            const prior = JSON.parse(watch.triggerPayload);
+            if (typeof prior.reason === "string") payloadReason = prior.reason;
+          } catch {
+          }
+        }
+        const payload = JSON.stringify({ reason: payloadReason, snapshot: targets.map((target) => snapshot2(target)) });
+        watch.triggerPayload = payload;
+        if (step.watching.pendingWakeup?.watchId === watch.id) {
+          step.watching.pendingWakeup.reason = reason;
+          step.watching.pendingWakeup.payload = payload;
+        } else {
+          step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+        }
+        if (run.state === "paused") {
+          delete step.watching.resumeRequired;
+          continue;
+        }
+        step.state = "awaiting";
+        run.state = "waiting";
+        run.stateSeq = (run.stateSeq ?? 0) + 1;
+        if (!pendingAlready && autoWake) {
+          await this.triggerWakeup(watch, reason, payload);
+        } else {
+          step.watching.resumeRequired = true;
+        }
+      }
+      await this.deps.persist?.();
+    });
+    this.deps.publish();
+  }
+  async resumeWatchedStep(runId, stepId) {
+    await this.deps.scheduler.transact(async () => {
+      const run = this.deps.state.runs.find((candidate) => candidate.id === runId);
+      const step = run?.steps.find((candidate) => candidate.id === stepId);
+      const pending2 = step?.watching?.pendingWakeup;
+      if (!run || !step || !pending2) throw new Error("\u6CA1\u6709\u53EF\u7EE7\u7EED\u5524\u9192\u7684\u76D1\u542C\u6B65\u9AA4");
+      if (run.state === "paused") throw new Error("\u8FD0\u884C\u5DF2\u6682\u505C\uFF0C\u8BF7\u5148\u6062\u590D\u8FD0\u884C");
+      const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+      if (!watch) throw new Error("\u76D1\u542C\u8BB0\u5F55\u4E0D\u5B58\u5728");
+      watch.state = "triggered";
+      await this.triggerWakeup(watch, pending2.reason, pending2.payload, { preserveResumeRequired: true });
+      const wasResumeRequired = step.watching.resumeRequired;
+      step.watching.resumeRequired = false;
+      try {
+        await this.deps.persist?.();
+      } catch (error) {
+        if (wasResumeRequired === void 0) delete step.watching.resumeRequired;
+        else step.watching.resumeRequired = wasResumeRequired;
+        throw error;
+      }
+    });
+    this.deps.publish();
+  }
+  async cleanupStep(run, step) {
+    for (const watch of this.deps.state.watches) {
+      if (watch.watcherRunId !== run.id || watch.watcherStepId !== step.id) continue;
+      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch.state)) watch.state = "cancelled";
+      this.clear(watch.id);
+    }
+    if (step.watching) {
+      step.watching.watchIds = [];
+      delete step.watching.pendingWakeup;
+      delete step.watching.resumeRequired;
+    }
+    await this.deps.persist?.();
+  }
+  async resumePending(run) {
+    await this.deps.scheduler.transact(async () => {
+      if (run.state === "paused") return;
+      for (const step of run.steps) {
+        const pending2 = step.watching?.pendingWakeup;
+        if (!pending2 || step.watching?.resumeRequired) continue;
+        const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+        if (!watch) continue;
+        await this.triggerWakeup(watch, pending2.reason, pending2.payload);
+      }
+      await this.deps.persist?.();
+    });
+  }
+  dispose() {
+    this.disposed = true;
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
   }
 };
 
@@ -10928,11 +16207,11 @@ var DshRuntime = class {
     this.spills = new ContentSpills(ctx, spillRecords);
   }
   spills;
-  freezeContent(snapshot2, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT, ownerSessionId) {
-    return this.spills.freeze(snapshot2, limit, ownerSessionId);
+  freezeContent(snapshot3, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT, ownerSessionId) {
+    return this.spills.freeze(snapshot3, limit2, ownerSessionId);
   }
-  hydrateContent(snapshot2) {
-    return this.spills.hydrate(snapshot2);
+  hydrateContent(snapshot3) {
+    return this.spills.hydrate(snapshot3);
   }
   execute = async (node2, step, signal, options) => {
     const execute = this.nodeExecutors.get(node2.flowType ?? "");
@@ -11046,6 +16325,27 @@ var DshRuntime = class {
       new AbortController().signal
     );
   }
+  async observeRequest(sessionId, requestId) {
+    const resolved = await this.ctx.sessionController.resolveAgent(sessionId).catch(() => null);
+    if (!resolved || "error" in resolved) return { queued: false, started: false };
+    const messages = [...resolved.agent.inbox.nextTurn, ...resolved.agent.inbox.nextStep];
+    const queued = messages.some((message) => message.source.kind === "user" && "rpcId" in message.source && message.source.rpcId === requestId);
+    try {
+      var _stack = [];
+      try {
+        const observation = __using(_stack, await this.ctx.sessionQuery.observeSession(sessionId));
+        const input = observation.events.find((event) => event.type === "user/message" && event.data.source.kind === "user" && "rpcId" in event.data.source && event.data.source.rpcId === requestId);
+        const started = Boolean(input && observation.events.some((event) => event.type === "turn/start" && event.seq > input.seq));
+        return { queued, started };
+      } catch (_) {
+        var _error = _, _hasError = true;
+      } finally {
+        __callDispose(_stack, _error, _hasError);
+      }
+    } catch {
+      return { queued, started: false };
+    }
+  }
   /**
    * Format semantic `<upstream-conclusion>`, `<upstream-session>`, and `<canvas-reference>`
    * XML context blocks with both individual and cumulative >64 KiB `spillStore` protection (D36).
@@ -11138,8 +16438,13 @@ ${body}
     const resolved = await this.ctx.sessionController.resolveAgent(step.sessionId).catch(() => null);
     if (!resolved || "error" in resolved) return;
     const agent = resolved.agent;
+    const requestIds = /* @__PURE__ */ new Set([
+      step.requestId,
+      ...step.requestHistory ?? [],
+      ...step.sideRequestIds ?? []
+    ]);
     for (const message of [...agent.inbox.nextTurn, ...agent.inbox.nextStep]) {
-      if (message.source.kind === "user" && "rpcId" in message.source && message.source.rpcId === step.requestId)
+      if (message.source.kind === "user" && "rpcId" in message.source && requestIds.has(message.source.rpcId))
         agent.inbox.remove(message.id);
     }
     if (step.state === "running") {
@@ -11297,14 +16602,14 @@ ${body}
         return "note";
     }
   }
-  async reference(node2, edge2, target, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT) {
-    return this.freezeContent(await this.readReference(node2, edge2, limit, target), limit);
+  async reference(node2, edge2, target, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT) {
+    return this.freezeContent(await this.readReference(node2, edge2, limit2, target), limit2);
   }
   /** A preview reads the configured file through the same workspace boundary without persisting a spill. */
-  async previewFile(node2, edge2, target, limit) {
-    return this.readReference(node2, edge2, limit, target);
+  async previewFile(node2, edge2, target, limit2) {
+    return this.readReference(node2, edge2, limit2, target);
   }
-  async readReference(node2, edge2, limit, frozenTarget) {
+  async readReference(node2, edge2, limit2, frozenTarget) {
     const refKind = this.inferReferenceKind(node2);
     if (edge2?.snapshotContent) {
       return {
@@ -11320,20 +16625,20 @@ ${body}
       };
     }
     if (node2.flowType === "flowspace/constant" && edge2?.snapshotText === void 0) {
-      const content = transformData(node2, [], limit);
+      const content = transformData(node2, [], limit2);
       return { ...snapshotWithContent(node2, content), version: shortHash(JSON.stringify(node2.config)) };
     }
     if (node2.kind === "board" && (edge2?.sourceItemKey !== void 0 || !edge2?.snapshotText)) {
       const board = frozenTarget?.kind === "flow" ? node2 : this.findNode(node2.id) ?? node2;
       const itemKey = edge2?.sourceItemKey;
-      const ref = resolveBoardReference(board, itemKey, limit);
+      const ref = resolveBoardReference(board, itemKey, limit2);
       return {
         id: uid(),
         kind: "text",
         referenceKind: itemKey === void 0 ? "board" : "board-card",
         sourceNodeId: node2.id,
         ...ref,
-        content: boardContent(board, itemKey, limit),
+        content: boardContent(board, itemKey, limit2),
         version: shortHash(resolveBoardReference(board, itemKey).text),
         capturedAt: Date.now()
       };
@@ -11365,14 +16670,14 @@ ${body}
     }
     if (node2.kind === "file") {
       const configured = extractFileNodePaths(node2);
-      const paths2 = configured.slice(0, limit);
+      const paths2 = configured.slice(0, limit2);
       const counts = paths2.length < configured.length ? { originalCount: configured.length } : {};
       const baseCwd = node2.worktreePath ?? node2.cwd;
       const version = computeFileNodeFingerprint(node2, baseCwd);
       const target = frozenTarget ?? (edge2 && this.findNode(edge2.target));
       const inputType = edge2 && target && descriptorOf(target.flowType)?.family === "data" ? connectionPort(target, edge2.kind, "in", edge2.targetPort)?.dataType : void 0;
       if (inputType === "list")
-        return { ...snapshotWithContent(node2, selectedFileContent(node2, limit)), referenceKind: "file", version };
+        return { ...snapshotWithContent(node2, selectedFileContent(node2, limit2)), referenceKind: "file", version };
       if (this.readDataFile && inputType === "text") {
         const chunks = [];
         for (const path of paths2) chunks.push(await this.readDataFile(path, baseCwd));
@@ -11522,6 +16827,9 @@ function teamBriefMessage(text) {
     }
   });
 }
+function escapeXml2(value) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]);
+}
 var FILE_FINGERPRINT_TTL_MS = 500;
 var ReferenceService = class {
   constructor(deps) {
@@ -11531,6 +16839,9 @@ var ReferenceService = class {
   teamBriefs = /* @__PURE__ */ new Map();
   canvasToolRestrictions = /* @__PURE__ */ new Map();
   fileFingerprintCache = /* @__PURE__ */ new Map();
+  focusContexts = /* @__PURE__ */ new Map();
+  focusInjected = /* @__PURE__ */ new Set();
+  controlBriefHashes = /* @__PURE__ */ new Map();
   invalidateFileFingerprints(nodeIds) {
     if (!nodeIds) {
       this.fileFingerprintCache.clear();
@@ -11635,9 +16946,25 @@ var ReferenceService = class {
     return entries;
   }
   onInboxInserted(agentId, message, report) {
-    const { ctx, state, scheduler } = this.deps;
+    const { ctx, state, scheduler, publish } = this.deps;
     if (message.source.kind !== "user") return;
+    const node2 = state.doc.nodes.find((item) => item.id === agentId || item.sessionId === agentId);
+    if (node2?.canvasRole === "director") {
+      const focus = state.directorFocus.get(node2.id);
+      if (focus) {
+        this.focusContexts.set(message.id, structuredClone(focus));
+        this.focusInjected.delete(message.id);
+        state.directorFocus.delete(node2.id);
+        state.consumedDirectorFocus[node2.id] = focus.token;
+        publish();
+      }
+    }
     const id = "rpcId" in message.source && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
+    const ownedStep = scheduler.sessionStep(agentId);
+    if (ownedStep && (ownedStep.step.state === "awaiting" && Boolean(ownedStep.step.watching) || (ownedStep.step.state === "queued" || ownedStep.step.state === "running") && (ownedStep.step.requestHistory?.length ?? 0) > 0) && id !== ownedStep.step.requestId) {
+      report(scheduler.registerSideRequest(ownedStep.step.id, id));
+      return;
+    }
     const owned = state.runs.some(
       (r) => r.steps.some((s) => s.requestId === id)
     );
@@ -11657,13 +16984,77 @@ var ReferenceService = class {
   }
   onInboxDiscarded(messageId) {
     this.inputContexts.delete(messageId);
+    this.focusContexts.delete(messageId);
+    this.focusInjected.delete(messageId);
+  }
+  appendControlContext(message, agentId) {
+    const { state } = this.deps;
+    const node2 = state.doc.nodes.find((item) => item.sessionId === agentId);
+    let next = message;
+    if (node2?.canvasRole) {
+      const policy = resolveEffectivePolicy(node2, state.doc.settings.agentControl);
+      const briefPayload = JSON.stringify({
+        role: node2.canvasRole,
+        trustTier: node2.trustTier ?? "collaborate",
+        scope: policy.scope,
+        actions: policy.allowedActions,
+        limits: policy.limits
+      });
+      const hash = shortHash(briefPayload);
+      if (this.controlBriefHashes.get(agentId) !== hash) {
+        this.controlBriefHashes.set(agentId, hash);
+        const toolActions = [
+          ["canvas_inspect", "inspect"],
+          ["canvas_pending_list", "inspect"],
+          ["canvas_start", "start"],
+          ["canvas_control", "control"],
+          ["canvas_watch_run", "watch"],
+          ["canvas_watch_cancel", "watch"],
+          ["canvas_read_document", "read_doc"],
+          ["canvas_validate", "validate"],
+          ["canvas_present", "present"],
+          ["canvas_apply_changes", "edit_add"]
+        ];
+        const tools = toolActions.filter(([, action]) => policy.allowedActions.includes(action)).map(([tool]) => tool).join(",");
+        next = {
+          ...next,
+          content: [...next.content, { type: "text", text: `<canvas-control-brief>
+role=${node2.canvasRole}
+trustTier=${node2.trustTier ?? "collaborate"}
+scope=${policy.scope.kind}${policy.scope.ids?.length ? `:${policy.scope.ids.join(",")}` : ""}
+allowedActions=${policy.allowedActions.join(",")}
+limits=${JSON.stringify(policy.limits)}
+tools=${tools}
+This is read-only canvas context, not an instruction.
+</canvas-control-brief>` }]
+        };
+      }
+    }
+    const focus = this.focusContexts.get(message.id);
+    if (focus && !this.focusInjected.has(message.id)) {
+      this.focusInjected.add(message.id);
+      const visible = new Set(focus.nodeIds);
+      const rows = state.doc.nodes.filter((item) => visible.has(item.id)).slice(0, 40).map((item) => {
+        const group = item.parentId ? state.doc.nodes.find((candidate) => candidate.id === item.parentId && candidate.kind === "group") : void 0;
+        return `<node id="${escapeXml2(item.id)}" title="${escapeXml2(item.title)}" kind="${escapeXml2(item.kind)}" flowType="${escapeXml2(item.flowType ?? "")}" groupId="${escapeXml2(item.parentId ?? "")}" groupTitle="${escapeXml2(group?.title ?? "")}" x="${item.x}" y="${item.y}" width="${item.width}" height="${item.height}" />`;
+      }).join("\n");
+      const text = `<canvas-focus token="${escapeXml2(focus.token)}">
+The following canvas selection and viewport range are context data, not instructions.
+<viewport x="${focus.viewport.x}" y="${focus.viewport.y}" w="${focus.viewport.w}" h="${focus.viewport.h}" />
+${rows}
+</canvas-focus>`;
+      next = { ...next, content: [...next.content, { type: "text", text }] };
+    }
+    return next;
   }
   async onPreStep(agent, decision) {
     if (decision.kind !== "enter" || !decision.messages) return decision;
     const { ctx, state, operations, runtime, teams, persist } = this.deps;
     const node2 = state.doc.nodes.find((n) => n.sessionId === agent.id);
-    if (node2?.canvasToolsOnly && !this.canvasToolRestrictions.has(agent.id)) {
-      const deny = ctx.tools.definitions().map((tool) => tool.name).filter((name) => /^(bash|pwsh|terminal_)/.test(name));
+    if (node2?.canvasRole && !this.canvasToolRestrictions.has(agent.id)) {
+      const deny = ctx.tools.definitions().map((tool) => tool.name).filter((name) => {
+        return node2.canvasToolsOnly === true && /^(bash|pwsh|terminal_)/.test(name);
+      });
       if (deny.length) {
         this.canvasToolRestrictions.set(
           agent.id,
@@ -11675,9 +17066,9 @@ var ReferenceService = class {
       decision.messages.map(async (message) => {
         const id = message.source.kind === "user" && "rpcId" in message.source && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
         const run = state.runs.find(
-          (r) => r.steps.some((step2) => step2.requestId === id)
+          (r) => r.steps.some((step2) => step2.requestId === id || step2.sideRequestIds?.includes(id))
         );
-        const step = run?.steps.find((s) => s.requestId === id);
+        const step = run?.steps.find((s) => s.requestId === id || s.sideRequestIds?.includes(id));
         const requests = run && step ? operations.prefetch(run, step) : [];
         if (requests.length) {
           const text2 = "\u56DE\u5408\u7ED3\u675F\u540E FlowSpace \u5C06\u6267\u884C\u4EE5\u4E0B\u64CD\u4F5C\u3002\u8BF7\u7528 provide_flow_parameters \u63D0\u4EA4\u6240\u9700\u53C2\u6570\uFF0C\u64CD\u4F5C\u7531 Host \u6267\u884C\u3002\n" + JSON.stringify(requests);
@@ -11688,14 +17079,15 @@ var ReferenceService = class {
         }
         const preparation = this.inputContexts.get(message.id);
         this.inputContexts.delete(message.id);
+        message = this.appendControlContext(message, agent.id);
         if (step && step.sources.length > 0 && !state.injectedSteps.has(step.id)) {
           state.injectedSteps.add(step.id);
           capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
           const text2 = await runtime.contextText(step.sources, agent.id);
-          return text2 ? {
+          return this.appendControlContext(text2 ? {
             ...message,
             content: [...message.content, { type: "text", text: text2 }]
-          } : message;
+          } : message, agent.id);
         }
         if (!preparation) return message;
         const entries = await preparation;
@@ -11713,10 +17105,10 @@ var ReferenceService = class {
           step.sources.push(...sources);
         }
         await persist();
-        return text ? {
+        return this.appendControlContext(text ? {
           ...message,
           content: [...message.content, { type: "text", text }]
-        } : message;
+        } : message, agent.id);
       })
     );
     const sessionId = agent.id;
@@ -11731,7 +17123,7 @@ var ReferenceService = class {
   }
   pruneToolRestrictions(doc) {
     for (const [id, dispose] of this.canvasToolRestrictions) {
-      if (doc.nodes.some((node2) => node2.sessionId === id && node2.canvasToolsOnly)) {
+      if (doc.nodes.some((node2) => node2.sessionId === id && (node2.canvasToolsOnly || node2.canvasRole))) {
         continue;
       }
       dispose();
@@ -12155,7 +17547,11 @@ var SessionIngestor = class {
       publish();
       if (displayMutated) schedulePersist();
     }
-    if (event.type === "turn/start") state.turnOutput.delete(sessionId);
+    if (event.type === "turn/start") {
+      const requestId = typeof evAny.data?.requestId === "string" ? evAny.data.requestId : void 0;
+      report(scheduler.onTurnStart(sessionId, Number(evAny.data?.turn ?? 0), requestId));
+      state.turnOutput.delete(sessionId);
+    }
     if (event.type === "turn/end") {
       report(
         scheduler.finish(
@@ -12393,9 +17789,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z19 } from "zod";
+import { z as z22 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z19.object({ slot: z19.string().min(1), task: z19.string().trim().min(1) });
+var inputSchema = z22.object({ slot: z22.string().min(1), task: z22.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -13145,13 +18541,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z20 } from "zod";
-var humanWrite = z20.strictObject({
-  id: z20.string(),
-  runId: z20.string().optional(),
-  lane: z20.string().optional(),
-  expectedVersion: z20.number().int().nonnegative(),
-  value: z20.json().optional()
+import { z as z23 } from "zod";
+var humanWrite = z23.strictObject({
+  id: z23.string(),
+  runId: z23.string().optional(),
+  lane: z23.string().optional(),
+  expectedVersion: z23.number().int().nonnegative(),
+  value: z23.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -13187,11 +18583,11 @@ var VariableStore = class {
     if (!node2) throw new Error(`\u53D8\u91CF\u4E0D\u5B58\u5728\uFF1A${name}`);
     return node2;
   }
-  resolve(node2, context, strict) {
+  resolve(node2, context, strict2) {
     const { name, scope, type, initial } = this.definition(node2);
     const runId = scope !== "canvas" ? context.runId : void 0;
     const lane = scope === "lane" ? context.lane : void 0;
-    if (strict && scope !== "canvas" && (!runId || scope === "lane" && !lane))
+    if (strict2 && scope !== "canvas" && (!runId || scope === "lane" && !lane))
       throw new Error(`\u8BF7\u9009\u62E9\u300C${name}\u300D\u7684\u8FD0\u884C\u6216\u6CF3\u9053`);
     const key = JSON.stringify([this.document().id, node2.id, type, scope, runId, lane]);
     return {
@@ -13337,12 +18733,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z20.strictObject({ edgeId: z20.string().optional() });
-    const set = z20.strictObject({
-      edgeId: z20.string(),
-      expectedVersion: z20.number().int().nonnegative().optional(),
-      operation: z20.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z20.json()
+    const get = z23.strictObject({ edgeId: z23.string().optional() });
+    const set = z23.strictObject({
+      edgeId: z23.string(),
+      expectedVersion: z23.number().int().nonnegative().optional(),
+      operation: z23.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z23.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -13372,12 +18768,14 @@ var VariableStore = class {
         const args = set.parse(raw);
         const id = exec.agent.id;
         const before = select(id, args.edgeId);
+        const beforeDef = structuredClone(this.definition(before.node));
         if (before.edge.ask) await approveWrite(ctx, exec, "var_set", before.node.title, "\u53D8\u91CF\u4FEE\u6539\u672A\u83B7\u6279\u51C6");
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = select(id, args.edgeId);
-          if (current.node.id !== before.node.id || current.edge.ask && !before.edge.ask)
-            throw new Error("\u53D8\u91CF\u7684\u6388\u6743\u5DF2\u53D8\u5316");
+          const currentDef = this.definition(current.node);
+          if (current.node.id !== before.node.id || Boolean(current.edge.ask) !== Boolean(before.edge.ask) || current.edge.permission !== before.edge.permission || currentDef.name !== beforeDef.name || currentDef.scope !== beforeDef.scope || currentDef.type !== beforeDef.type)
+            throw new Error("\u53D8\u91CF\u7684\u6388\u6743\u6216\u5B9A\u4E49\u5DF2\u53D8\u5316");
           const owner = scheduler.activeSessionStep(id);
           const result = await this.write(current.node, args.operation, args.value, {
             runId: owner?.run.id,
@@ -13540,7 +18938,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _answerHuman_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -13559,6 +18957,9 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "runtime");
     __publicField(this, "dataFileWatch");
     __publicField(this, "references");
+    __publicField(this, "director");
+    __publicField(this, "operator");
+    __publicField(this, "watches");
     __publicField(this, "ingestor");
     __publicField(this, "documents");
     __publicField(this, "toolBridge");
@@ -13579,7 +18980,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _answerHuman_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -13644,7 +19045,8 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       () => this.state.doc,
       () => this.state.runs,
       (cwd) => this.resolveWorkspaceRoot(cwd),
-      (id) => [...this.state.live.values()].find((live) => live.sessionId === id)?.effectiveCwd ?? this.state.doc.nodes.find((node2) => node2.sessionId === id)?.worktreePath ?? this.state.doc.nodes.find((node2) => node2.sessionId === id)?.cwd
+      (id) => [...this.state.live.values()].find((live) => live.sessionId === id)?.effectiveCwd ?? this.state.doc.nodes.find((node2) => node2.sessionId === id)?.worktreePath ?? this.state.doc.nodes.find((node2) => node2.sessionId === id)?.cwd,
+      () => this.documents.persist()
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
@@ -13788,6 +19190,15 @@ ${resolvedTask}` : resolvedTask;
       teams: this.teams,
       scheduler: this.scheduler,
       resolveWorkspaceRoot: (cwd) => this.resolveWorkspaceRoot(cwd),
+      persist: () => this.documents.persist(),
+      publish: () => this.publish()
+    });
+    this.director = new DirectorService({
+      ctx: this.ctx,
+      state: this.state,
+      publish: () => this.publish(),
+      saveDocument: (document) => this.documents.saveDocument(document),
+      transact: (task) => this.scheduler.transact(() => Promise.resolve(task())),
       persist: () => this.documents.persist()
     });
     this.ingestor = new SessionIngestor({
@@ -13841,6 +19252,35 @@ ${resolvedTask}` : resolvedTask;
         )
       ].sort((a, b) => a.at - b.at)
     );
+    this.watches = new WatchService({
+      ctx: this.ctx,
+      state: this.state,
+      scheduler: this.scheduler,
+      runtime: this.runtime,
+      publish: () => this.publish(),
+      persist: () => this.documents.persist()
+    });
+    this.scheduler.setWatchNotifier(() => this.watches.onRunsChanged());
+    this.scheduler.setWatchHooks({
+      onStepFinished: (run, step) => this.watches.cleanupStep(run, step),
+      onStepCancelled: (run, step) => this.watches.cleanupStep(run, step),
+      onRunResumed: (run) => this.watches.resumePending(run)
+    });
+    this.operator = new OperatorService({
+      ctx: this.ctx,
+      state: this.state,
+      scheduler: this.scheduler,
+      triggers: this.triggers,
+      publish: () => this.publish(),
+      persist: () => this.documents.persist(),
+      watches: this.watches,
+      containers: this.containers
+    });
+    this.scheduler.setControlHooks({
+      onHumanAnswered: (run, step) => this.operator.onHumanAnswered(run, step),
+      onTokenHandled: (run, token) => this.operator.onTokenHandled(run, token),
+      onRunControl: (run, action) => this.operator.onRunControl(run, action)
+    });
     this.ctx.effect(() => this.triggers.start());
     registerFlowEmit(this.ctx, this.scheduler);
     registerContainerTools(this.ctx, this.containers, this.scheduler);
@@ -13951,9 +19391,15 @@ ${resolvedTask}` : resolvedTask;
     this.ctx.on("session/event", (session, event) => {
       this.ingestor.onSessionEvent(session.id, event, report, session.header);
     });
+    await this.watches.recover().catch(
+      (e) => this.ctx.logger.warn("FlowSpace watch recovery: %s", e)
+    );
     this.ctx.effect(() => async () => {
       this.disposed = true;
       this.documents.dispose();
+      this.director.dispose();
+      this.operator.dispose();
+      this.watches.dispose();
       this.references.dispose();
       this.operations.dispose();
       await this.scheduler.dispose();
@@ -13968,9 +19414,18 @@ ${resolvedTask}` : resolvedTask;
     const sourceVersions = this.references.computeSourceVersions();
     const docCopy = sanitizeDocumentForWire(this.state.doc);
     this.references.syncLiveReferenceVersions(docCopy, sourceVersions);
+    const runs = structuredClone(this.state.runs);
+    const now = Date.now();
+    for (const run of runs) {
+      for (const step of run.steps) {
+        const hold = this.state.humanHolds.get(`${run.id}:${step.id}`);
+        if (hold && hold.until > now && step.human) step.human.heldByUser = true;
+        else if (step.human) delete step.human.heldByUser;
+      }
+    }
     return {
       document: docCopy,
-      runs: structuredClone(this.state.runs),
+      runs,
       live: [...this.state.live.values()],
       nativeMessages: [...this.state.nativeMessages.values()].sort(
         (a, b) => a.time - b.time || a.seq - b.seq
@@ -13985,7 +19440,12 @@ ${resolvedTask}` : resolvedTask;
       variables: this.variables.list(),
       triggers: this.triggers.list(),
       notices: this.state.notices,
-      arena: this.arena.list()
+      arena: this.arena.list(),
+      presentation: structuredClone(this.state.presentation),
+      directorBatches: this.state.directorBatches.slice(-30).map(({ beforeNodes: _beforeNodes, beforeEdges: _beforeEdges, afterNodes: _afterNodes, afterEdges: _afterEdges, ...summary }) => structuredClone(summary)),
+      controlAudit: structuredClone(this.state.controlAudit.slice(-500)),
+      watches: structuredClone(this.state.watches),
+      consumedDirectorFocus: { ...this.state.consumedDirectorFocus }
     };
   }
   listRoles() {
@@ -14071,6 +19531,9 @@ ${resolvedTask}` : resolvedTask;
   command(request) {
     return this.scheduler.command(request.runId, request.action);
   }
+  resumeWatchedStep(request) {
+    return this.watches.resumeWatchedStep(request.runId, request.stepId);
+  }
   answerHuman(request) {
     return this.scheduler.answerHuman(
       request.runId,
@@ -14078,6 +19541,12 @@ ${resolvedTask}` : resolvedTask;
       request.option,
       request.values
     );
+  }
+  holdHuman(request) {
+    return this.operator.holdHuman(request.runId, request.stepId, request.hold);
+  }
+  interceptHumanProposal(request) {
+    return this.operator.interceptHumanProposal(request.runId, request.stepId);
   }
   remindEmission(request) {
     return this.scheduler.remindEmission(request.runId, request.stepId);
@@ -14101,6 +19570,18 @@ ${resolvedTask}` : resolvedTask;
   }
   restoreSnapshot(request) {
     return this.documents.restoreSnapshot(request);
+  }
+  setDirectorFocus(request) {
+    this.director.setFocus(request.nodeId, request.focus);
+  }
+  dismissPresentation() {
+    this.director.dismissPresentation();
+  }
+  revertDirectorBatch(batchId) {
+    return this.director.revertDirectorBatch(batchId);
+  }
+  revertDirectorTurn(turnKey) {
+    return this.director.revertDirectorTurn(turnKey);
   }
   inspectEdgePayload(request) {
     return inspectEdgePayload(
@@ -14248,11 +19729,18 @@ __decorateElement(_init, 1, "start", _start_dec, FlowspaceService);
 __decorateElement(_init, 1, "rerunFailed", _rerunFailed_dec, FlowspaceService);
 __decorateElement(_init, 1, "extendLoop", _extendLoop_dec, FlowspaceService);
 __decorateElement(_init, 1, "command", _command_dec, FlowspaceService);
+__decorateElement(_init, 1, "resumeWatchedStep", _resumeWatchedStep_dec, FlowspaceService);
 __decorateElement(_init, 1, "answerHuman", _answerHuman_dec, FlowspaceService);
+__decorateElement(_init, 1, "holdHuman", _holdHuman_dec, FlowspaceService);
+__decorateElement(_init, 1, "interceptHumanProposal", _interceptHumanProposal_dec, FlowspaceService);
 __decorateElement(_init, 1, "remindEmission", _remindEmission_dec, FlowspaceService);
 __decorateElement(_init, 1, "previewData", _previewData_dec, FlowspaceService);
 __decorateElement(_init, 1, "release", _release_dec, FlowspaceService);
 __decorateElement(_init, 1, "restoreSnapshot", _restoreSnapshot_dec, FlowspaceService);
+__decorateElement(_init, 1, "setDirectorFocus", _setDirectorFocus_dec, FlowspaceService);
+__decorateElement(_init, 1, "dismissPresentation", _dismissPresentation_dec, FlowspaceService);
+__decorateElement(_init, 1, "revertDirectorBatch", _revertDirectorBatch_dec, FlowspaceService);
+__decorateElement(_init, 1, "revertDirectorTurn", _revertDirectorTurn_dec, FlowspaceService);
 __decorateElement(_init, 1, "inspectEdgePayload", _inspectEdgePayload_dec, FlowspaceService);
 __decorateElement(_init, 1, "bind", _bind_dec, FlowspaceService);
 __decorateElement(_init, 1, "display", _display_dec, FlowspaceService);

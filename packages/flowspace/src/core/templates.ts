@@ -23,6 +23,9 @@ import {
   stripEdgeForPortableTemplate,
   stripForFreshInstance,
   stripForPortableTemplate,
+  remapAgentReleasePolicy,
+  remapCanvasPolicyScope,
+  remapNodeAgentPolicy,
   syncTemplateAuthoredFields,
 } from "./nodeFields.ts";
 import { inferGroupPorts } from "./geometry.ts";
@@ -1186,6 +1189,8 @@ export function captureTemplate(
       if (clone.teamRef && revision !== undefined) clone.teamRef.revision = revision;
       /* Strip all machine/session-bound state so exported templates stay portable */
       stripForPortableTemplate(clone);
+      remapCanvasPolicyScope(clone, slotOf);
+      remapNodeAgentPolicy(clone, slotOf);
       return {
         ...clone,
         id: slot,
@@ -1210,6 +1215,7 @@ export function captureTemplate(
     .filter((e) => !e.generatedBy && inside.has(e.source) && inside.has(e.target))
     .map((e) => {
       const clone = stripEdgeForPortableTemplate(structuredClone(e));
+      remapAgentReleasePolicy(clone, slotOf);
       return {
         ...clone,
         id: uid(),
@@ -1279,9 +1285,11 @@ export function instantiateTemplate(
   y: number,
   displayTitle: string,
   placement?: { workspaceId?: string; cwd?: string },
+  allocateId: () => string = uid,
 ): FlowNode {
   const group: FlowNode = {
     ...newNode("group", x, y, displayTitle),
+    id: allocateId(),
     color: template.color ?? "blue",
     width: template.w,
     height: template.h,
@@ -1293,7 +1301,7 @@ export function instantiateTemplate(
 
   const idMap = new Map<string, string>();
   for (const n of template.nodes) {
-    idMap.set(n.templateSlotId ?? n.id, uid());
+    idMap.set(n.templateSlotId ?? n.id, allocateId());
     idMap.set(n.id, idMap.get(n.templateSlotId ?? n.id)!);
   }
   if (template.fanout) group.fanout = remapFanout(template.fanout, idMap);
@@ -1302,6 +1310,8 @@ export function instantiateTemplate(
     const clone = structuredClone(n);
     remapLaneNode(clone, idMap);
     if (clone.ports) clone.ports = remapGroupPorts(clone.ports, idMap);
+    remapCanvasPolicyScope(clone, idMap);
+    remapNodeAgentPolicy(clone, idMap);
     stripForFreshInstance(clone);
     const slotKey = n.templateSlotId ?? n.id;
     return {
@@ -1333,13 +1343,17 @@ export function instantiateTemplate(
 
   const createdEdges: FlowEdge[] = template.edges
     .filter((e) => idMap.has(e.source) && idMap.has(e.target))
-    .map((e) => ({
-      ...structuredClone(e),
-      id: uid(),
-      source: idMap.get(e.source)!,
-      target: idMap.get(e.target)!,
-      waypoints: e.waypoints?.map((p) => ({ x: x + p.x, y: y + p.y })),
-    }));
+    .map((e) => {
+      const clone = {
+        ...structuredClone(e),
+        id: allocateId(),
+        source: idMap.get(e.source)!,
+        target: idMap.get(e.target)!,
+        waypoints: e.waypoints?.map((p) => ({ x: x + p.x, y: y + p.y })),
+      };
+      remapAgentReleasePolicy(clone, idMap);
+      return clone;
+    });
 
   group.ports = remapGroupPorts(template.ports, idMap);
 
@@ -1465,6 +1479,8 @@ export function synchronizeTemplate(
       }
       if (!keepTasks && !existing.sessionId) {
         syncTemplateAuthoredFields(existing, src);
+        remapCanvasPolicyScope(existing, slotToNodeId);
+        remapNodeAgentPolicy(existing, slotToNodeId);
         existing.staffOf = src.staffOf ? slotToNodeId.get(src.staffOf) : undefined;
       }
     } else {
@@ -1472,6 +1488,8 @@ export function synchronizeTemplate(
       const clone = structuredClone(src);
       remapLaneNode(clone, slotToNodeId);
       if (clone.ports) clone.ports = remapGroupPorts(clone.ports, slotToNodeId);
+      remapCanvasPolicyScope(clone, slotToNodeId);
+      remapNodeAgentPolicy(clone, slotToNodeId);
       if (clone.staffOf) clone.staffOf = slotToNodeId.get(clone.staffOf);
       stripForFreshInstance(clone);
       doc.nodes.push({
@@ -1534,7 +1552,7 @@ export function synchronizeTemplate(
       (o) => o.source === source && o.target === target && o.kind === e.kind &&
         o.sourcePort === e.sourcePort && o.targetPort === e.targetPort,
     );
-    doc.edges.push({
+    const clone = {
       ...structuredClone(e),
       id: prev?.id ?? uid(),
       source,
@@ -1545,7 +1563,9 @@ export function synchronizeTemplate(
       waypoints:
         prev?.waypoints ??
         e.waypoints?.map((p) => ({ x: group.x + p.x, y: group.y + p.y })),
-    });
+    };
+    remapAgentReleasePolicy(clone, slotToNodeId);
+    doc.edges.push(clone);
   }
 
   group.ports = remapGroupPorts(template.ports, slotToNodeId, group.ports, keepTasks);

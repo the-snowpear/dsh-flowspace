@@ -261,6 +261,23 @@ export class DshRuntime implements RuntimeAdapter {
     );
   }
 
+  async observeRequest(sessionId: string, requestId: string): Promise<{ queued: boolean; started: boolean }> {
+    const resolved = await this.ctx.sessionController
+      .resolveAgent(sessionId as SessionId)
+      .catch(() => null);
+    if (!resolved || "error" in resolved) return { queued: false, started: false };
+    const messages = [...resolved.agent.inbox.nextTurn, ...resolved.agent.inbox.nextStep];
+    const queued = messages.some((message) => message.source.kind === "user" && "rpcId" in message.source && message.source.rpcId === requestId);
+    try {
+      using observation = await this.ctx.sessionQuery.observeSession(sessionId as SessionId);
+      const input = observation.events.find((event) => event.type === "user/message" && event.data.source.kind === "user" && "rpcId" in event.data.source && event.data.source.rpcId === requestId);
+      const started = Boolean(input && observation.events.some((event) => event.type === "turn/start" && event.seq > input.seq));
+      return { queued, started };
+    } catch {
+      return { queued, started: false };
+    }
+  }
+
   /**
    * Format semantic `<upstream-conclusion>`, `<upstream-session>`, and `<canvas-reference>`
    * XML context blocks with both individual and cumulative >64 KiB `spillStore` protection (D36).
@@ -364,11 +381,16 @@ export class DshRuntime implements RuntimeAdapter {
       .catch(() => null);
     if (!resolved || "error" in resolved) return;
     const agent = resolved.agent;
+    const requestIds = new Set([
+      step.requestId,
+      ...(step.requestHistory ?? []),
+      ...(step.sideRequestIds ?? []),
+    ]);
     for (const message of [...agent.inbox.nextTurn, ...agent.inbox.nextStep]) {
       if (
         message.source.kind === "user" &&
         "rpcId" in message.source &&
-        message.source.rpcId === step.requestId
+        requestIds.has(message.source.rpcId)
       )
         agent.inbox.remove(message.id);
     }

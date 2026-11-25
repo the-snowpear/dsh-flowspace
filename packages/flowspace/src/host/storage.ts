@@ -8,7 +8,15 @@ import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_R
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
 import { SLOT_ID } from "../core/team.ts";
 import type {
+  AgentHumanPolicy,
+  CanvasAgentControlSettings,
+  CanvasControlLimits,
+  CanvasControlPolicy,
+  CanvasControlScope,
+  CanvasWatchRecord,
   CanvasSnapshot,
+  DirectorBatch,
+  DirectorElementStatus,
   FlowContent,
   FlowspaceDocument,
   FlowspaceRun,
@@ -190,7 +198,47 @@ const windowState = z.object({
 
 const fanoutPairIds = z.object({ fanId: assetId, mergeId: assetId });
 const generationRevision = z.number().int().nonnegative().optional();
+const canvasScope: z.ZodType<CanvasControlScope> = z.object({
+  kind: z.enum(["canvas", "groups", "nodes"]),
+  ids: z.array(assetId).optional(),
+  canvasId: assetId.optional(),
+});
+const canvasLimits: z.ZodType<CanvasControlLimits> = z.object({
+  maxSpawnDepth: z.number().int().nonnegative().optional(),
+  maxStartsPerStep: z.number().int().positive().optional(),
+  maxStartsPerTurn: z.number().int().positive().optional(),
+  maxTreeRuns: z.number().int().positive().optional(),
+  maxAutoRetries: z.number().int().nonnegative().optional(),
+  maxLoopExtensions: z.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z.number().int().positive().optional(),
+  maxWatchDurationSec: z.number().positive().optional(),
+});
+const canvasPolicy: z.ZodType<CanvasControlPolicy> = z.object({
+  scope: canvasScope.optional(),
+  humanHandling: z.enum(["allow", "confirm", "human-only"] satisfies [AgentHumanPolicy, ...AgentHumanPolicy[]]).optional(),
+  releaseHandling: z.enum(["allow", "confirm", "human-only"] satisfies [AgentHumanPolicy, ...AgentHumanPolicy[]]).optional(),
+  allowedActions: z.array(z.enum([
+    "inspect", "read_doc", "validate", "present", "edit_add", "edit_full",
+    "start", "control", "watch", "answer", "release", "board",
+  ])).optional(),
+  limits: canvasLimits.optional(),
+});
+const agentControlSettings: z.ZodType<CanvasAgentControlSettings> = z.object({
+  defaultHumanPolicy: z.enum(["allow", "confirm", "human-only"] satisfies [AgentHumanPolicy, ...AgentHumanPolicy[]]).optional(),
+  defaultReleasePolicy: z.enum(["allow", "confirm", "human-only"] satisfies [AgentHumanPolicy, ...AgentHumanPolicy[]]).optional(),
+  proposalDelaySec: z.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z.boolean().optional(),
+  limits: canvasLimits.optional(),
+});
 const node = z.object({
+  canvasRole: z.enum(["director", "operator"]).optional(),
+  trustTier: z.enum(["observe", "collaborate", "autonomous"]).optional(),
+  canvasPolicy: canvasPolicy.optional(),
+  agentAuthored: z.boolean().optional(),
+  agentAuthoredApproved: z.string().optional(),
+  authoredByDirectorNodeId: z.string().optional(),
+  directorRevision: z.number().int().nonnegative().optional(),
   breakpoint: z.boolean().optional(),
   budget: budget.optional(),
   laneBindings: z.object({ provider: z.string().optional(), model: z.string().optional(),
@@ -379,6 +427,12 @@ const edge = z.object({
   originMode: z.enum(["conclusion", "session", "fork"]).optional(),
   waypoints: z.array(waypoint).optional(),
   placedCapsules: z.array(z.string()).optional(),
+  agentReleasePolicy: z.object({
+    mode: z.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z.array(z.string()).optional(),
+  }).optional(),
+  authoredByDirectorNodeId: z.string().optional(),
+  directorRevision: z.number().int().nonnegative().optional(),
 });
 
 export const workflowTemplateSchema: z.ZodType<WorkflowTemplate> = z.object({
@@ -426,6 +480,8 @@ export const canvasSnapshotSchema: z.ZodType<CanvasSnapshot> = z.object({
 export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
   containerRevision: z.number().int().nonnegative().optional(),
   version: z.literal(1),
+  docRevision: z.number().int().nonnegative().optional(),
+  directorRevision: z.number().int().nonnegative().optional(),
   generationRevision,
   id: z.literal("main"),
   title: z.string(),
@@ -446,6 +502,7 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
       busy: z.enum(["skip", "queue", "interrupt"]).optional(),
     }).optional(),
     listLimit: z.number().int().positive().optional(),
+    agentControl: agentControlSettings.optional(),
   }),
   prefs: z
     .object({
@@ -461,6 +518,78 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
     .optional(),
   templates: z.array(workflowTemplateSchema).optional(),
   snapshots: z.array(canvasSnapshotSchema).optional(),
+});
+
+const directorElementStatus = z.enum(["applied", "reverted", "superseded", "user_modified"] satisfies [DirectorElementStatus, ...DirectorElementStatus[]]);
+const directorBatchSummary = z.object({
+  id: z.string(),
+  at: z.number(),
+  actorNodeId: z.string(),
+  actorSessionId: z.string(),
+  runId: z.string().optional(),
+  stepId: z.string().optional(),
+  kind: z.enum(["apply", "revert"]),
+  revertOf: z.string().optional(),
+  turnKey: z.string(),
+  baseDocRevision: z.number().int().nonnegative(),
+  resultDirectorRevision: z.number().int().nonnegative(),
+  summary: z.string(),
+  reason: z.string().optional(),
+  opsCount: z.number().int().nonnegative(),
+  createdNodeIds: z.array(z.string()),
+  updatedNodeIds: z.array(z.string()),
+  deletedNodeIds: z.array(z.string()),
+  createdEdgeIds: z.array(z.string()),
+  updatedEdgeIds: z.array(z.string()),
+  deletedEdgeIds: z.array(z.string()),
+  elementStatuses: z.record(z.string(), directorElementStatus),
+  revertedAt: z.number().optional(),
+  revertedBy: z.string().optional(),
+});
+const directorBatchSchema: z.ZodType<DirectorBatch> = directorBatchSummary.extend({
+  beforeNodes: z.array(node),
+  beforeEdges: z.array(edge),
+  afterNodes: z.array(node),
+  afterEdges: z.array(edge),
+});
+const controlAuditSchema = z.object({
+  id: z.string(),
+  at: z.number(),
+  actorNodeId: z.string(),
+  actorSessionId: z.string(),
+  actorRole: z.enum(["director", "operator"]),
+  runId: z.string().optional(),
+  stepId: z.string().optional(),
+  turn: z.number().int().nonnegative().optional(),
+  tool: z.string(),
+  targetIds: z.array(z.string()),
+  summary: z.string(),
+  approved: z.boolean().optional(),
+  ok: z.boolean(),
+  error: z.string().optional(),
+});
+const watchRecordSchema: z.ZodType<CanvasWatchRecord> = z.object({
+  id: z.string(),
+  watcherRunId: z.string(),
+  watcherStepId: z.string(),
+  watcherNodeId: z.string(),
+  watcherSessionId: z.string(),
+  targetRunIds: z.array(z.string()),
+  mode: z.enum(["any", "all"]),
+  terminalEvents: z.array(z.string()),
+  edgeEvents: z.array(z.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z.record(z.string(), z.object({
+    stateSeq: z.number().int().nonnegative(),
+    seenPendingKeys: z.array(z.string()),
+  })),
+  state: z.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z.number(),
+  deadlineAt: z.number(),
+  triggeredAt: z.number().optional(),
+  triggerPayload: z.string().optional(),
+  deliveryAttempt: z.number().int().nonnegative(),
+  wakeupRequestId: z.string().optional(),
+  idempotencyScopeKey: z.string().optional(),
 });
 
 const containerEntrySchema = z.discriminatedUnion("kind", [
@@ -509,6 +638,9 @@ export const flowspaceDomain = defineDomain({
       beforeVersion: z.string(), afterVersion: z.string(),
       pending: z.boolean().optional(), revertedBy: z.string().optional(),
     })),
+    director_batches: domainTable(directorBatchSchema),
+    control_audit: domainTable(controlAuditSchema),
+    watches: domainTable(watchRecordSchema),
   },
 });
 
@@ -516,6 +648,9 @@ function checkGraph(graph: Pick<FlowspaceDocument, "nodes" | "edges">): void {
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const missingPlugins = new Set<string>();
   for (const n of graph.nodes) {
+    if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
+      throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
+    }
     if (n.fanout) {
       const fan = nodes.get(n.fanout.fanId), merge = nodes.get(n.fanout.mergeId);
       if (n.kind !== "group" || fan?.flowType !== "flowspace/fanout" || merge?.flowType !== "flowspace/merge-sort" ||
@@ -594,6 +729,9 @@ export function checkDocument(doc: FlowspaceDocument): void {
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const staffSlots = new Map<string, Set<string>>();
   for (const n of doc.nodes) {
+    if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
+      throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
+    }
     if ((n.teamRef || n.teamConfig) && n.kind !== "agent") throw new Error("团队必须使用 Agent 节点");
     if (n.teamRef && n.teamConfig) throw new Error("团队只能引用编制库或在画布上组建，不能同时使用");
     if (n.staffOf !== undefined) {

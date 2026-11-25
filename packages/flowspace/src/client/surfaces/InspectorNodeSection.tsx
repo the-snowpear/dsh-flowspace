@@ -1,4 +1,7 @@
 import type {
+  AgentHumanPolicy,
+  CanvasControlAction,
+  CanvasTrustTier,
   FlowNode,
   FlowspaceDocument,
   FlowspaceSnapshot,
@@ -52,6 +55,12 @@ export function InspectorNodeSection({
   onForkHypothesis,
   onStopNode,
 }: InspectorNodeSectionProps) {
+      const controlPolicy = selectedNode.canvasPolicy ?? {};
+      const updateControlPolicy = (patch: Partial<NonNullable<FlowNode["canvasPolicy"]>>) => onEditNode(selectedNode.id, {
+        canvasPolicy: { ...controlPolicy, ...patch },
+      });
+      const controlActions: CanvasControlAction[] = ["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"];
+      const limitKeys = ["maxSpawnDepth", "maxStartsPerTurn", "maxTreeRuns", "maxWakeupsPerStep", "maxWatchRegistrationsPerStep", "maxWatchDurationSec"] as const;
       const state = nodeStatusOf(snapshot, selectedNode.id);
       const descriptor = selectedNode.kind === "flow" ? descriptorOf(selectedNode.flowType) : undefined;
       const canRunPartial = Boolean(
@@ -68,6 +77,93 @@ export function InspectorNodeSection({
               {t(state)}
             </span>
           )}
+
+          {selectedNode.kind === "agent" && selectedNode.canvasRole && (
+            <section className={`fs-control-inspector fs-control-${selectedNode.canvasRole}`}>
+              <div className="fs-control-inspector-title">
+                <span>{selectedNode.canvasRole === "director" ? t("control_director") : t("control_operator")}</span>
+                <span className="fs-director-badge">{t(`ctrl_${selectedNode.trustTier ?? "collaborate"}`)}</span>
+              </div>
+              <div className="fs-control-tier-switch" role="radiogroup" aria-label={t("ctrl_focus")}>
+                {(["observe", "collaborate", "autonomous"] as const).map((tier: CanvasTrustTier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    className={(selectedNode.trustTier ?? "collaborate") === tier ? "selected" : ""}
+                    aria-pressed={(selectedNode.trustTier ?? "collaborate") === tier}
+                    onClick={() => onEditNode(selectedNode.id, { trustTier: tier })}
+                  >
+                    {t(`ctrl_${tier}`)}
+                  </button>
+                ))}
+              </div>
+              <details className="fs-control-advanced">
+                <summary>{t("ctrl_advanced")}</summary>
+                <label className="field-label">{t("ctrl_scope")}
+                  <select
+                    className="select-field"
+                    value={selectedNode.canvasPolicy?.scope?.kind ?? "canvas"}
+                    onChange={(event) => onEditNode(selectedNode.id, {
+                      canvasPolicy: {
+                        ...selectedNode.canvasPolicy,
+                        scope: {
+                          kind: event.target.value as "canvas" | "groups" | "nodes",
+                          ...(selectedNode.canvasPolicy?.scope?.ids ? { ids: selectedNode.canvasPolicy.scope.ids } : {}),
+                        },
+                      },
+                    })}
+                  >
+                    <option value="canvas">canvas</option>
+                    <option value="groups">groups</option>
+                    <option value="nodes">nodes</option>
+                  </select>
+                </label>
+                {controlPolicy.scope?.kind !== "canvas" && <label className="field-label">{t("ctrl_scope_targets")}
+                  <select multiple className="select-field" value={controlPolicy.scope?.ids ?? []}
+                    onChange={event => updateControlPolicy({ scope: { kind: controlPolicy.scope?.kind ?? "nodes", ids: Array.from(event.target.selectedOptions, option => option.value) } })}>
+                    {doc.nodes.map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
+                  </select>
+                </label>}
+                <label className="field-label">{t("ctrl_human_handling")}
+                  <select className="select-field" value={controlPolicy.humanHandling ?? "allow"}
+                    onChange={event => updateControlPolicy({ humanHandling: event.target.value as AgentHumanPolicy })}>
+                    {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">{t("ctrl_release_handling")}
+                  <select className="select-field" value={controlPolicy.releaseHandling ?? "confirm"}
+                    onChange={event => updateControlPolicy({ releaseHandling: event.target.value as AgentHumanPolicy })}>
+                    {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <div className="fs-control-action-grid">
+                  {controlActions.map(action => <label className="switch-row" key={action}><span>{action}</span>
+                    <input type="checkbox" checked={controlPolicy.allowedActions?.includes(action) ?? false}
+                      onChange={event => updateControlPolicy({ allowedActions: event.target.checked
+                        ? [...new Set([...(controlPolicy.allowedActions ?? []), action])]
+                        : (controlPolicy.allowedActions ?? []).filter(value => value !== action) })} />
+                  </label>)}
+                </div>
+                <div className="fs-control-limits">
+                  {limitKeys.map(key => <label className="field-label" key={key}>{key}
+                    <input type="number" className="text-field" min={0}
+                      value={controlPolicy.limits?.[key] ?? ""}
+                      onChange={event => updateControlPolicy({ limits: { ...controlPolicy.limits, [key]: event.target.value === "" ? undefined : Number(event.target.value) } })} />
+                  </label>)}
+                </div>
+              </details>
+            </section>
+          )}
+          {selectedNode.canvasRole === "director" && <details className="fs-control-history">
+            <summary>{t("ctrl_history")}</summary>
+            <div className="fs-control-history-list">
+              {(snapshot?.directorBatches ?? []).filter(batch => batch.actorNodeId === selectedNode.id).toReversed().map(batch => <div className="fs-control-history-row" key={batch.id}>
+                <div><b>{batch.summary}</b><small>{new Date(batch.at).toLocaleString()}</small></div>
+                <span className={`fs-control-status fs-control-status-${batch.kind === "revert" ? "reverted" : "applied"}`}>{t(batch.kind === "revert" ? "ctrl_reverted" : "ctrl_applied")}</span>
+                {batch.kind === "apply" && bridge && <button type="button" className="button-quiet" onClick={() => void bridge.revertDirectorBatch(batch.id)}>{t("ctrl_revert_batch")}</button>}
+              </div>)}
+            </div>
+          </details>}
 
           <label className="field-label">{t("name")}</label>
           <input
@@ -88,6 +184,32 @@ export function InspectorNodeSection({
               ...(edge.target === selectedNode.id ? [{ id: edge.targetPort ?? "in", direction: "in" as const }] : []),
             ])}
             apply={config => onApplyConfig(selectedNode.id, config, descriptor.version)} />}
+          {selectedNode.flowType?.startsWith("flowspace/human-") && <details className="fs-control-advanced">
+            <summary>{t("ctrl_agent_policy")}</summary>
+            <label className="field-label">{t("ctrl_policy_mode")}
+              <select className="select-field" value={String((selectedNode.config?.agentPolicy as { mode?: string } | undefined)?.mode ?? "allow")}
+                onChange={event => onApplyConfig(selectedNode.id, {
+                  ...(selectedNode.config ?? {}),
+                  agentPolicy: { ...((selectedNode.config?.agentPolicy as object | undefined) ?? {}), mode: event.target.value },
+                }, descriptor?.version ?? selectedNode.configVersion ?? 1)}>
+                {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="field-label">{t("ctrl_policy_allowed_nodes")}
+              <select multiple className="select-field"
+                value={((selectedNode.config?.agentPolicy as { allowedNodeIds?: string[] } | undefined)?.allowedNodeIds ?? [])}
+                onChange={event => onApplyConfig(selectedNode.id, {
+                  ...(selectedNode.config ?? {}),
+                  agentPolicy: {
+                    ...((selectedNode.config?.agentPolicy as object | undefined) ?? {}),
+                    mode: (selectedNode.config?.agentPolicy as { mode?: string } | undefined)?.mode ?? "allow",
+                    allowedNodeIds: Array.from(event.target.selectedOptions, option => option.value),
+                  },
+                }, descriptor?.version ?? selectedNode.configVersion ?? 1)}>
+                {doc.nodes.filter(node => node.kind === "agent").map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
+              </select>
+            </label>
+          </details>}
           {selectedNode.flowType === "flowspace/exec-terminal" && selectedNode.config?.mode === "interactive" &&
             <label className="field-label">{t("flow_exec_terminal_owner")}
               <select className="select-field" value={selectedNode.terminalSessionId ?? ""}

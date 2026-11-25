@@ -378,7 +378,8 @@ export function CanvasWorld(props: CanvasWorldProps) {
         </div>
 
         <TemporaryWireLayer connecting={connecting} prefs={prefs} routingBoxes={routingBoxes}
-          staffDrag={staffDrag} staffTip={staffTip} staffTarget={staffTarget} />
+          staffDrag={staffDrag} staffTip={staffTip} staffTarget={staffTarget}
+          snapshot={snapshot} nodesById={nodesById} />
         <MarqueeOverlay />
         <OverviewActiveOverlay
           lod={lod} connecting={connecting} nodesById={nodesById} keepExpandedIds={keepExpandedIds}

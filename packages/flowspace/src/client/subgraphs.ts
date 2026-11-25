@@ -5,7 +5,7 @@ import type {
   GroupPort,
 } from "../types.ts";
 import { groupDescendants, uid } from "../core/document.ts";
-import { stripForFreshInstance } from "../core/nodeFields.ts";
+import { remapAgentReleasePolicy, remapCanvasPolicyScope, remapNodeAgentPolicy, stripEdgeForPortableTemplate, stripForFreshInstance } from "../core/nodeFields.ts";
 import { bounds, expandedGroupBox, groupBox, nodeBox, type Box } from "./geometry.ts";
 import { authoredPairHeight, remapLaneNode } from "./laneIds.ts";
 
@@ -96,6 +96,8 @@ function sanitizeClonedEdge(
   delete clone.generatedRevision;
   delete clone.masterEdgeId;
   delete clone.itemKey;
+  delete clone.authoredByDirectorNodeId;
+  delete clone.directorRevision;
   if (clone.originMode === "fork") {
     clone.mode = "fork";
     delete clone.originMode;
@@ -155,7 +157,7 @@ export function serializeSubgraphClipboard(
   const b = bounds(boxes);
 
   const nodes = selectedNodes.map((n) => {
-    const clone = structuredClone(n);
+    const clone = stripForFreshInstance(structuredClone(n));
     if (clone.fanout) clone.height = authoredPairHeight(n, doc.nodes);
     delete clone.window;
     delete clone.nudge;
@@ -164,7 +166,7 @@ export function serializeSubgraphClipboard(
 
   const internalEdges = doc.edges
     .filter((e) => inside.has(e.source) && inside.has(e.target))
-    .map((e) => structuredClone(e));
+    .map((e) => stripEdgeForPortableTemplate(structuredClone(e)));
 
   const incomingRefEdges = doc.edges
     .filter(
@@ -173,11 +175,11 @@ export function serializeSubgraphClipboard(
         !inside.has(e.source) &&
         inside.has(e.target),
     )
-    .map((e) => structuredClone(e));
+    .map((e) => stripEdgeForPortableTemplate(structuredClone(e)));
   const pairBoundaryEdges = doc.edges.filter(edge => !edge.generatedBy &&
     (inside.has(edge.source) ? !inside.has(edge.target) && pairedMembers.has(edge.source) :
       edge.kind !== "reference" && inside.has(edge.target) && pairedMembers.has(edge.target)))
-    .map(edge => structuredClone(edge));
+    .map(edge => stripEdgeForPortableTemplate(structuredClone(edge)));
 
   return {
     kind: "flowspace-subgraph",
@@ -235,6 +237,8 @@ export function pasteSubgraphClipboard(
   const createdNodes: FlowNode[] = clipboard.nodes.map((orig) => {
     const freshId = idMap.get(orig.id)!;
     const clone = sanitizeClonedNode(orig, freshId, clonedAgentSessionIds);
+    remapCanvasPolicyScope(clone, idMap);
+    remapNodeAgentPolicy(clone, idMap);
     remapLaneNode(clone, idMap);
     clone.x = orig.x + dx;
     clone.y = orig.y + dy;
@@ -330,6 +334,7 @@ export function pasteSubgraphClipboard(
     return source && target ? [sanitizeClonedEdge(edge, source, target, 0, 0, false)] : [];
   });
   const createdEdges = [...createdInternalEdges, ...createdExternalRefs, ...boundaryCopies];
+  for (const edge of createdEdges) remapAgentReleasePolicy(edge, idMap);
   const copiedIds = new Set(idMap.values());
   doc.nodes.push(...createdNodes);
   doc.edges.push(...createdEdges);

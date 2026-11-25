@@ -84,9 +84,11 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
     if (shouldRenderDomInLod(n, props.keepExpandedIds)) continue;
     const box = nodeBox(n, true);
     const status = nodeStatusOf(props.snapshot, n.id);
+    const presentationFocus = props.snapshot?.presentation?.nodeIds.includes(n.id);
     add({ id: n.id, node: n, box, kind: "node", visual: {
       title: n.title, detail: `${t(n.kind === "flow" ? descriptorOf(n.flowType)?.titleKey ?? "flow_view_missing" : `nodeKind_${n.kind}`)} · ${t(status || "draft")}`,
       icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, participation: n.participation,
+      accent: presentationFocus || n.canvasRole === "director" ? "violet" : n.canvasRole === "operator" ? "teal" : undefined,
       width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex),
     } });
   }

@@ -14,6 +14,7 @@ import {
 } from "../core/document.ts";
 import { laneTitle } from "../core/fanout.ts";
 import { mergePendingGeneration, stampGeneratedBatch } from "../core/generation.ts";
+import { mergePendingDirectorBatches } from "../core/documentPatch.ts";
 import { copyBoundNodeFields } from "../core/nodeFields.ts";
 import { triggerNode } from "../core/nodes/interactions.ts";
 import type { Scheduler } from "../core/scheduler.ts";
@@ -41,7 +42,7 @@ import { ArenaStore, buildReport } from "./nodes/play.ts";
 import type { ReferenceService } from "./referenceService.ts";
 import type { DshRuntime } from "./runtime.ts";
 import type { SessionIngestor } from "./sessionIngestor.ts";
-import { pruneHostState, type FlowspaceHostState } from "./state.ts";
+import { MAX_CONTROL_AUDIT, pruneHostState, type FlowspaceHostState } from "./state.ts";
 import {
   checkDocument,
   documentSchema,
@@ -51,6 +52,18 @@ import {
 import type { TeamAssets } from "./teamAssets.ts";
 import type { TeamRuntime } from "./teamRuntime.ts";
 import type { WorkspaceFs } from "./workspaceFs.ts";
+
+const STRUCTURE_TRANSIENT_FIELDS = new Set([
+  "viewport", "prefs", "tab", "window", "nudge", "collapsed", "subAgentsExpanded",
+  "continuationCollapsed", "gitTab", "sentVersion", "currentVersion", "lastSubmittedTask",
+  "directorRevision", "generatedRevision", "x", "y", "width", "height", "draft",
+]);
+function structureFingerprint(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return JSON.stringify(value);
+  return JSON.stringify(Object.fromEntries(
+    Object.entries(value).filter(([key]) => !STRUCTURE_TRANSIENT_FIELDS.has(key)),
+  ));
+}
 
 /** Hydrates document, templates, snapshots, and runs from storage on startup. */
 export async function loadInitialHostState(
@@ -93,6 +106,24 @@ export async function loadInitialHostState(
   state.runs = [...domain.table("runs").entries()]
     .map(([, r]) => structuredClone(r))
     .sort((a, b) => a.createdAt - b.createdAt);
+  state.watches = [...domain.table("watches").entries()]
+    .map(([, watch]) => structuredClone(watch))
+    .sort((a, b) => a.createdAt - b.createdAt);
+  state.directorBatches = [...domain.table("director_batches").entries()]
+    .map(([, batch]) => structuredClone(batch))
+    .sort((a, b) => a.resultDirectorRevision - b.resultDirectorRevision)
+    .slice(-100);
+  const latestDirectorRevision = state.directorBatches.at(-1)?.resultDirectorRevision;
+  if (latestDirectorRevision !== undefined && (state.doc.directorRevision ?? 0) < latestDirectorRevision) state.doc.directorRevision = latestDirectorRevision;
+  state.controlAudit = [...domain.table("control_audit").entries()]
+    .map(([, entry]) => structuredClone(entry))
+    .sort((a, b) => a.at - b.at)
+    .slice(-MAX_CONTROL_AUDIT);
+  state.elementRevs.nodes.clear();
+  state.elementRevs.edges.clear();
+  const revision = state.doc.docRevision ?? 0;
+  for (const node of state.doc.nodes) state.elementRevs.nodes.set(node.id, revision);
+  for (const edge of state.doc.edges) state.elementRevs.edges.set(edge.id, revision);
 }
 
 export interface DocumentServiceDeps {
@@ -133,6 +164,17 @@ export class DocumentService {
   seedPersistedState(): void {
     const { state } = this.deps;
     const cleanDoc = sanitizeDocumentForWire(state.doc);
+    const revision = cleanDoc.docRevision ?? 0;
+    state.elementRevs.nodes.clear();
+    state.elementRevs.edges.clear();
+    state.layoutRevs.clear();
+    state.draftRevs.clear();
+    for (const node of cleanDoc.nodes) {
+      state.elementRevs.nodes.set(node.id, revision);
+      state.layoutRevs.set(node.id, revision);
+      state.draftRevs.set(node.id, revision);
+    }
+    for (const edge of cleanDoc.edges) state.elementRevs.edges.set(edge.id, revision);
     this.lastDocJson = JSON.stringify(cleanDoc);
     this.lastTemplateJson.clear();
     for (const tpl of cleanDoc.templates ?? []) {
@@ -162,12 +204,71 @@ export class DocumentService {
     const { domain, state, arena, getReferences, publish } = this.deps;
     getReferences().syncLiveReferenceVersions(state.doc);
     const cleanDoc = sanitizeDocumentForWire(state.doc);
+    const priorPersisted = this.lastDocJson ? JSON.parse(this.lastDocJson) as FlowspaceDocument : undefined;
+    let docRevision = Math.max(cleanDoc.docRevision ?? 0, priorPersisted?.docRevision ?? 0);
+    const priorNodes = new Map((priorPersisted?.nodes ?? []).map((node) => [node.id, node]));
+    const priorEdges = new Map((priorPersisted?.edges ?? []).map((edge) => [edge.id, edge]));
+    const advance = () => { docRevision += 1; return docRevision; };
+    for (const node of cleanDoc.nodes) {
+      const previous = priorNodes.get(node.id);
+      const structureChanged = !previous || structureFingerprint(previous) !== structureFingerprint(node);
+      const layoutChanged = !previous || JSON.stringify([previous.x, previous.y, previous.width, previous.height]) !== JSON.stringify([node.x, node.y, node.width, node.height]);
+      const draftChanged = !previous || previous.draft !== node.draft;
+      if (!structureChanged && !layoutChanged && !draftChanged) continue;
+      const revision = advance();
+      if (structureChanged) state.elementRevs.nodes.set(node.id, revision);
+      if (layoutChanged) state.layoutRevs.set(node.id, revision);
+      if (draftChanged) state.draftRevs.set(node.id, revision);
+    }
+    for (const edge of cleanDoc.edges) {
+      const previous = priorEdges.get(edge.id);
+      if (!previous || structureFingerprint(previous) !== structureFingerprint(edge)) state.elementRevs.edges.set(edge.id, advance());
+    }
+    if (priorPersisted && structureFingerprint(priorPersisted.settings) !== structureFingerprint(cleanDoc.settings)) {
+      state.elementRevs.settings = advance();
+    }
+    for (const id of priorNodes.keys()) if (!cleanDoc.nodes.some((node) => node.id === id)) {
+      advance();
+      state.elementRevs.nodes.delete(id);
+      state.layoutRevs.delete(id);
+      state.draftRevs.delete(id);
+    }
+    for (const id of priorEdges.keys()) if (!cleanDoc.edges.some((edge) => edge.id === id)) {
+      advance();
+      state.elementRevs.edges.delete(id);
+    }
+    if (docRevision > 0 || cleanDoc.docRevision !== undefined) cleanDoc.docRevision = docRevision;
+    else delete cleanDoc.docRevision;
     state.doc = cleanDoc;
 
     const docJson = JSON.stringify(cleanDoc);
     if (docJson !== this.lastDocJson) {
       await domain.table("documents").put("main", structuredClone(cleanDoc));
       this.lastDocJson = docJson;
+    }
+
+    for (const batch of state.directorBatches) {
+      const created = [...batch.createdNodeIds, ...batch.createdEdgeIds];
+      if (created.length && created.every((id) => !cleanDoc.nodes.some((node) => node.id === id) && !cleanDoc.edges.some((edge) => edge.id === id))) {
+        for (const id of created) if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
+      }
+    }
+
+    let directorTable: ReturnType<typeof domain.table> | undefined;
+    try { directorTable = domain.table("director_batches"); } catch { directorTable = undefined; }
+    const retainedDirector = state.directorBatches.slice(-100);
+    if (directorTable) {
+      const retainedDirectorIds = new Set(retainedDirector.map((batch) => batch.id));
+      for (const id of directorTable.keys()) if (!retainedDirectorIds.has(id)) await directorTable.delete(id);
+      for (const batch of retainedDirector) await directorTable.put(batch.id, structuredClone(batch));
+    }
+    let auditTable: ReturnType<typeof domain.table> | undefined;
+    try { auditTable = domain.table("control_audit"); } catch { auditTable = undefined; }
+    if (auditTable) {
+      const retainedAudit = state.controlAudit.slice(-MAX_CONTROL_AUDIT);
+      const retainedIds = new Set(retainedAudit.map((entry) => entry.id));
+      for (const id of auditTable.keys()) if (!retainedIds.has(id)) await auditTable.delete(id);
+      for (const entry of retainedAudit) await auditTable.put(entry.id, structuredClone(entry));
     }
 
     const templatesTable = domain.table("templates");
@@ -226,6 +327,17 @@ export class DocumentService {
         this.settledArenaRuns.add(run.id);
       }
     }
+    let watchesTable: ReturnType<typeof domain.table> | undefined;
+    try { watchesTable = domain.table("watches"); } catch { watchesTable = undefined; }
+    if (watchesTable) {
+      const retainedWatches = new Set(state.watches.map((watch) => watch.id));
+      for (const id of watchesTable.keys()) {
+        if (!retainedWatches.has(id)) await watchesTable.delete(id);
+      }
+      for (const watch of state.watches) {
+        await watchesTable.put(watch.id, structuredClone(watch));
+      }
+    }
     if (!options?.silent) publish();
   }
 
@@ -239,9 +351,14 @@ export class DocumentService {
   }
 
   async save(document: FlowspaceDocument): Promise<FlowspaceDocument> {
-    return this.deps.getScheduler().transact(() =>
-      this.saveDocument(documentSchema.parse(sanitizeDocumentForWire(document))),
-    );
+    return this.deps.getScheduler().transact(() => {
+      const next = documentSchema.parse(sanitizeDocumentForWire(document));
+      next.docRevision = this.deps.state.doc.docRevision;
+      if (next.directorRevision !== undefined) {
+        next.directorRevision = Math.min(next.directorRevision, this.deps.state.doc.directorRevision ?? 0);
+      }
+      return this.saveDocument(next);
+    });
   }
 
   async saveDocument(
@@ -261,24 +378,64 @@ export class DocumentService {
       getReferences,
     } = this.deps;
     const previous = state.doc;
+    const directorWrite = (next.directorRevision ?? 0) > (previous.directorRevision ?? 0);
     if (!portable && next.id === previous.id) {
       next = rebaseContainerChanges(next, getContainers().changes());
     }
     next.containerRevision = previous.containerRevision;
     if (!portable) next = mergePendingGeneration(next, previous);
+    const unseenDirectorBatches = !portable && (next.directorRevision ?? 0) < (previous.directorRevision ?? 0)
+      ? state.directorBatches.filter((batch) => batch.resultDirectorRevision > (next.directorRevision ?? 0))
+      : [];
+    if (unseenDirectorBatches.length) next = mergePendingDirectorBatches(next, previous, unseenDirectorBatches);
     next.generationRevision = previous.generationRevision;
     const previousNodes = new Map(state.doc.nodes.map((node) => [node.id, node]));
     const previousEdges = new Map(state.doc.edges.map((edge) => [edge.id, edge]));
+    const hostDirectorNodeIds = new Set(unseenDirectorBatches.flatMap((batch) => batch.createdNodeIds));
+    const hostDirectorEdgeIds = new Set(unseenDirectorBatches.flatMap((batch) => batch.createdEdgeIds));
+    const markUserModified = (id: string, revision: number | undefined) => {
+      if (revision === undefined) return;
+      const batch = [...state.directorBatches]
+        .toReversed()
+        .find((candidate) => candidate.kind === "apply" && candidate.resultDirectorRevision <= revision && candidate.elementStatuses[id] === "applied");
+      if (batch) batch.elementStatuses[id] = "user_modified" as never;
+    };
     for (const node of next.nodes) {
       const prior = previousNodes.get(node.id);
+      const userChanged = Boolean(prior && prior.directorRevision !== undefined && (
+        structureFingerprint(prior) !== structureFingerprint(node) ||
+        JSON.stringify([prior.x, prior.y, prior.width, prior.height]) !== JSON.stringify([node.x, node.y, node.width, node.height]) ||
+        prior.draft !== node.draft
+      ));
       const old =
         portable && prior?.teamRef?.teamId !== node.teamRef?.teamId
           ? undefined
           : prior;
+      if (!old && !hostDirectorNodeIds.has(node.id) && !directorWrite) {
+        delete node.agentAuthored;
+        delete node.agentAuthoredApproved;
+        delete node.authoredByDirectorNodeId;
+        delete node.directorRevision;
+        if (node.sessionId && !state.canvasSessions.has(node.sessionId)) {
+          delete node.sessionId;
+          delete node.lastSubmittedTask;
+        }
+      }
       if (old?.sessionId) {
         copyBoundNodeFields(node, old);
         node.teamRef = old.teamRef;
         if (node.teamRef) delete node.teamConfig;
+      }
+      if (old && !directorWrite) {
+        const configChanged = JSON.stringify(old.config) !== JSON.stringify(node.config);
+        if (old.agentAuthored === undefined) delete node.agentAuthored;
+        else node.agentAuthored = old.agentAuthored;
+        if (old.agentAuthoredApproved === undefined || configChanged) delete node.agentAuthoredApproved;
+        else node.agentAuthoredApproved = old.agentAuthoredApproved;
+        if (old.authoredByDirectorNodeId === undefined) delete node.authoredByDirectorNodeId;
+        else node.authoredByDirectorNodeId = old.authoredByDirectorNodeId;
+        if (old.directorRevision === undefined) delete node.directorRevision;
+        else node.directorRevision = old.directorRevision;
       }
       if (
         node.sessionId &&
@@ -288,6 +445,7 @@ export class DocumentService {
         throw new Error("团队主管会话必须由对应的画布团队节点创建");
       }
       if (old) node.lastSubmittedTask = old.lastSubmittedTask;
+      if (userChanged && !directorWrite) markUserModified(node.id, prior?.directorRevision);
       syncUntitledAgentNode(node);
       if (node.worktreePath) workspaceFs.trackWorktree(node.worktreePath);
       if (
@@ -301,6 +459,11 @@ export class DocumentService {
     }
     for (const edge of next.edges) {
       const old = previousEdges.get(edge.id);
+      const userChanged = Boolean(old && old.directorRevision !== undefined && structureFingerprint(old) !== structureFingerprint(edge));
+      if (!old && !hostDirectorEdgeIds.has(edge.id) && !directorWrite) {
+        delete edge.authoredByDirectorNodeId;
+        delete edge.directorRevision;
+      }
       if (old?.originMode === "fork") {
         edge.originMode = "fork";
         edge.mode = old.mode;
@@ -310,6 +473,13 @@ export class DocumentService {
       } else if (edge.sentVersion === "") {
         delete edge.sentVersion;
       }
+      if (!directorWrite) {
+        if (old?.authoredByDirectorNodeId === undefined) delete edge.authoredByDirectorNodeId;
+        else edge.authoredByDirectorNodeId = old.authoredByDirectorNodeId;
+        if (old?.directorRevision === undefined) delete edge.directorRevision;
+        else edge.directorRevision = old.directorRevision;
+      }
+      if (userChanged && !directorWrite) markUserModified(edge.id, old?.directorRevision);
     }
     const byId = new Map(next.nodes.map((node) => [node.id, node]));
     for (const edge of next.edges) {
@@ -453,6 +623,24 @@ export class DocumentService {
         next.templates = [...(next.templates ?? []), template];
       }
       const nodes = template?.nodes ?? workflowNodes(next);
+      if (!request.enableAgentControl) {
+        for (const node of nodes) {
+          delete node.canvasRole;
+          delete node.trustTier;
+          delete node.canvasPolicy;
+        }
+        if (request.document) delete next.settings.agentControl;
+      }
+      for (const node of nodes) {
+        delete node.agentAuthoredApproved;
+        delete node.authoredByDirectorNodeId;
+        delete node.directorRevision;
+        if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") node.config = { ...node.config, approved: [] };
+      }
+      for (const edge of [...next.edges, ...(template?.edges ?? []), ...(next.templates ?? []).flatMap((item) => item.edges)]) {
+        delete edge.authoredByDirectorNodeId;
+        delete edge.directorRevision;
+      }
       if (!request.enableTriggers) {
         for (const node of nodes) {
           if (node.flowType === triggerNode.flowType) {

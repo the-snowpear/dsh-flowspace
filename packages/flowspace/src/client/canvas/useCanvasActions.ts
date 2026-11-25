@@ -1162,6 +1162,7 @@ export function useCanvasActions({
             true,
           );
           restored.generationRevision = d.generationRevision;
+          restored.directorRevision = d.directorRevision;
           if (restored.prefs?.wireRouting !== d.prefs?.wireRouting) {
             restored.prefs = {
               ...restored.prefs,

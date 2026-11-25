@@ -14,6 +14,7 @@ import type {
   RunStep,
   StartRequest,
   TeamReference,
+  InvocationContext,
 } from "../types.ts";
 import { budgetHit } from "./budget.ts";
 import { DEFAULT_LIST_LIMIT } from "./content.ts";
@@ -32,10 +33,13 @@ import {
 import { staticFanoutContent } from "./fanout.ts";
 import {
   ancestorsOf,
+  graphOrder,
   isFanoutMaster,
   launchPlan,
   reachable,
+  reachableWithEvents,
 } from "./graph.ts";
+import { resolveEffectivePolicy, resolveVisibleNodeIds } from "./controlPolicy.ts";
 import {
   advanceGraph,
   applyExtendLoop,
@@ -60,7 +64,9 @@ import {
 import {
   isActiveStep as activeStep,
   type RuntimeAdapter,
+  type SchedulerControlHooks,
   type SchedulerStore,
+  type SchedulerWatchHooks,
 } from "./schedulerTypes.ts";
 import { staffedIds, teamIdOf } from "./team.ts";
 
@@ -78,6 +84,142 @@ export class Scheduler {
   private events: EventRouter;
   private emissions: EmissionController;
   private humanGate: HumanGateController;
+  private watchHooks?: SchedulerWatchHooks;
+  private controlHooks?: SchedulerControlHooks;
+  private watchNotifier?: (runs: FlowspaceRun[]) => void | Promise<void>;
+
+  private agentAccess(invocation: InvocationContext | undefined): { actor: FlowNode; visible: Set<string> } | undefined {
+    if (!invocation || invocation.kind !== "agent") return undefined;
+    const doc = this.store.document();
+    const actor = doc.nodes.find(
+      (node) =>
+        node.id === invocation.actorNodeId &&
+        node.kind === "agent" &&
+        node.canvasRole === invocation.actorRole,
+    );
+    if (!actor) throw new Error("操作员发起节点不存在或角色已变更");
+    const policy = resolveEffectivePolicy(actor, doc.settings.agentControl);
+    return { actor, visible: resolveVisibleNodeIds(doc, policy, actor.id) };
+  }
+
+  private expandedIds(doc: ReturnType<SchedulerStore["document"]>, ids: string[]): string[] {
+    return ids.flatMap((id) =>
+      doc.nodes.find((node) => node.id === id)?.kind === "group"
+        ? members(doc, id)
+        : [id],
+    );
+  }
+
+  private validateAgentRequest(request: StartRequest, invocation: InvocationContext | undefined): { visible?: Set<string> } {
+    const access = this.agentAccess(invocation);
+    if (!access) return {};
+    const doc = this.store.document();
+    const explicit = this.expandedIds(doc, request.nodeIds);
+    if (explicit.some((id) => !access.visible.has(id))) {
+      throw new Error("启动目标超出操作员作用域");
+    }
+    return { visible: access.visible };
+  }
+
+  private rejectAgentGateBypass(plan: { roots: string[]; hardBoundaryScope?: string[] }, invocation: InvocationContext | undefined): void {
+    if (!invocation || invocation.kind !== "agent") return;
+    const doc = this.store.document();
+    const links = doc.edges.filter((edge) => edge.kind === "continuation" && edge.trigger !== "off");
+    const access = this.agentAccess(invocation);
+    const hardBoundary = plan.hardBoundaryScope
+      ? new Set(plan.hardBoundaryScope)
+      : access?.visible;
+    const fullReachable = new Set(
+      reachableWithEvents(plan.roots, links, doc.nodes).filter((id) => !hardBoundary || hardBoundary.has(id)),
+    );
+    const roots = new Set(plan.roots);
+    const pendingNodes = new Set<string>();
+    const pendingGateSources = new Set<string>();
+    const pendingHumanNodes = new Set<string>();
+    for (const run of this.runs) {
+      if (!["running", "waiting", "paused"].includes(run.state)) continue;
+      for (const step of run.steps) {
+        if (step.state === "awaiting" || step.debug) pendingNodes.add(step.nodeId);
+        if (step.human?.operation) pendingHumanNodes.add(step.nodeId);
+        if (step.debug || (run.budgetPause?.nodeId && run.budgetPause.nodeId === step.nodeId)) pendingGateSources.add(step.nodeId);
+      }
+      for (const token of run.tokens) {
+        if (token.consumed || token.dismissed) continue;
+        if (!(token.needsRelease || token.boundary || token.planGate || token.loopCapReached)) continue;
+        const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+        if (edge) {
+          pendingNodes.add(edge.target);
+          pendingGateSources.add(edge.source);
+        }
+      }
+    }
+    for (const targetId of fullReachable) {
+      const ancestors = new Set(
+        ancestorsOf([targetId], links, doc.nodes).filter((id) => !hardBoundary || hardBoundary.has(id)),
+      );
+      for (const gateId of ancestors) {
+        if (roots.has(gateId)) continue;
+        const gate = doc.nodes.find((candidate) => candidate.id === gateId);
+        if (gate?.participation === "manual" || gate?.flowType?.startsWith("flowspace/human-")) {
+          throw new Error("上游存在人工门禁，不能绕过启动下游节点");
+        }
+      }
+      for (const edge of links) {
+        if (edge.trigger !== "confirm" || edge.target !== targetId) continue;
+        if (roots.has(edge.source) || !ancestors.has(edge.source)) continue;
+        throw new Error("上游存在未放行的确认门禁，不能绕过启动下游节点");
+      }
+      for (const nodeId of pendingNodes) {
+        if (!ancestors.has(nodeId) || roots.has(nodeId)) continue;
+        const node = doc.nodes.find((candidate) => candidate.id === nodeId);
+        if (node?.flowType?.startsWith("flowspace/human-") || pendingGateSources.has(nodeId) || pendingHumanNodes.has(nodeId)) {
+          throw new Error("上游存在等待中的人工门禁或暂停，不能绕过启动下游节点");
+        }
+      }
+    }
+  }
+
+  private validateRunBoundary(run: FlowspaceRun, invocation: InvocationContext | undefined): Set<string> | undefined {
+    const access = this.agentAccess(invocation);
+    if (!access) return undefined;
+    const affected = new Set([
+      ...run.roots,
+      ...run.participants,
+      ...run.steps.map((step) => step.nodeId),
+    ]);
+    if ([...affected].some((id) => !access.visible.has(id))) {
+      throw new Error("目标运行超出操作员作用域");
+    }
+    return access.visible;
+  }
+
+  private rejectSelfOrAncestorControl(run: FlowspaceRun, invocation: InvocationContext | undefined): void {
+    if (!invocation || invocation.kind !== "agent") return;
+    let current = invocation.parentRunId
+      ? this.runs.find((candidate) => candidate.id === invocation.parentRunId)
+      : this.sessionStep(invocation.actorSessionId)?.run;
+    while (current) {
+      if (current.id === run.id) throw new Error("不能暂停或取消调用方自身所属运行及其祖先");
+      current = current.spawnedBy?.parentRunId
+        ? this.runs.find((candidate) => candidate.id === current!.spawnedBy!.parentRunId)
+        : undefined;
+    }
+  }
+
+  private validateSelfReachability(
+    roots: string[],
+    invocation: InvocationContext | undefined,
+    hardBoundaryScope?: Iterable<string>,
+  ): void {
+    if (!invocation || invocation.kind !== "agent") return;
+    const doc = this.store.document();
+    const boundary = hardBoundaryScope ? new Set(hardBoundaryScope) : undefined;
+    const reachable = reachableWithEvents(roots, doc.edges, doc.nodes)
+      .filter((id) => !boundary || boundary.has(id));
+    if (reachable.includes(invocation.actorNodeId)) {
+      throw new Error("拒绝启动包含或可达操作员自身的子图，防止自递归重入");
+    }
+  }
 
   constructor(
     private runtime: RuntimeAdapter,
@@ -117,16 +259,59 @@ export class Scheduler {
     });
   }
 
+  setWatchHooks(hooks: SchedulerWatchHooks | undefined): void {
+    this.watchHooks = hooks;
+  }
+
+  setWatchNotifier(notifier: ((runs: FlowspaceRun[]) => void | Promise<void>) | undefined): void {
+    this.watchNotifier = notifier;
+  }
+
+  setControlHooks(hooks: SchedulerControlHooks | undefined): void {
+    this.controlHooks = hooks;
+  }
+
   transact<T>(action: () => Promise<T>): Promise<T> {
-    const next = this.serial.then(action);
+    const next = this.serial.then(async () => {
+      const before = new Map(this.runs.map((run) => [run.id, this.runStateSignature(run)]));
+      const result = await action();
+      let changed = this.runs.length !== before.size;
+      for (const run of this.runs) {
+        const prior = before.get(run.id);
+        if (prior !== this.runStateSignature(run)) {
+          run.stateSeq = (run.stateSeq ?? 0) + 1;
+          changed = true;
+        }
+      }
+      if (changed && this.watchNotifier) void this.watchNotifier(this.runs);
+      return result;
+    });
     this.serial = next.catch(() => undefined);
     return next;
+  }
+
+  private runStateSignature(run: FlowspaceRun): string {
+    return JSON.stringify({
+      state: run.state,
+      pausedBy: run.pausedBy,
+      budgetPause: run.budgetPause,
+      steps: run.steps.map((step) => ({
+        id: step.id,
+        state: step.state,
+        endedAt: step.endedAt,
+        watching: step.watching,
+        human: step.human,
+        debug: step.debug,
+      })),
+      tokens: run.tokens.map((token) => ({ id: token.id, ready: token.ready, consumed: token.consumed, dismissed: token.dismissed, needsRelease: token.needsRelease, planGate: token.planGate })),
+    });
   }
 
   busy(): Set<string> {
     const sessions = new Set(this.runtime.running?.() ?? []);
     return new Set([
       ...this.runs.flatMap((r) => r.steps.filter(activeStep).map((s) => s.nodeId)),
+      ...this.runs.flatMap((r) => r.steps.filter((s) => s.state === "awaiting" && Boolean(s.watching)).map((s) => s.nodeId)),
       ...this.store
         .document()
         .nodes.filter((n) => n.sessionId && sessions.has(n.sessionId))
@@ -162,17 +347,44 @@ export class Scheduler {
     );
   }
 
-  async start(request: StartRequest): Promise<FlowspaceRun> {
+  async start(request: StartRequest, invocation?: InvocationContext): Promise<FlowspaceRun> {
     return this.transact(async () => {
       const doc = this.store.document();
       syncUntitledAgentTitles(doc);
-      const plan =
-        request.kind === "single"
-          ? launchPlan(doc, request, new Set(), new Set())
-          : this.plan(request);
+      const access = this.agentAccess(invocation);
+      this.validateAgentRequest(request, invocation);
+      const planningDoc = access
+        ? {
+            ...doc,
+            nodes: doc.nodes.filter((node) => access.visible.has(node.id)),
+            edges: doc.edges.filter((edge) => access.visible.has(edge.source) && access.visible.has(edge.target)),
+          }
+        : doc;
+      const plan = launchPlan(
+        planningDoc,
+        request,
+        access ? new Set([...this.busy()].filter((id) => access.visible.has(id))) : request.kind === "single" ? new Set() : this.busy(),
+        access ? new Set([...this.waiting()].filter((id) => access.visible.has(id))) : request.kind === "single" ? new Set() : this.waiting(),
+      );
       plan.roots = plan.roots.filter(
         (id) => !request.excludeRootIds?.includes(id),
       );
+      const waitingNodeIds = new Set(
+        this.runs.flatMap((run) => run.steps
+          .filter((step) => step.state === "awaiting" && step.watching)
+          .map((step) => step.nodeId)),
+      );
+      if (plan.roots.some((id) => waitingNodeIds.has(id))) {
+        throw new Error("该节点正在等待监听，请先取消等待");
+      }
+      if (access) {
+        plan.roots = plan.roots.filter((id) => access.visible.has(id));
+        plan.later = plan.later.filter((id) => access.visible.has(id));
+        plan.confirmation = plan.confirmation.filter((id) => access.visible.has(id));
+        plan.skipped = plan.skipped.filter((entry) => access.visible.has(entry.nodeId));
+        this.validateSelfReachability(plan.roots, invocation, access?.visible);
+        this.rejectAgentGateBypass({ ...plan, hardBoundaryScope: access ? [...access.visible] : undefined }, invocation);
+      }
       if (!plan.roots.length) throw new Error("没有可启动的 Agent 或静态输入节点");
 
       const expandIds = (ids: string[]) =>
@@ -182,7 +394,7 @@ export class Scheduler {
             : [id],
         );
 
-      const scope =
+      let scope =
         request.kind === "global" || request.kind === "single"
           ? null
           : request.kind === "from-node"
@@ -205,7 +417,13 @@ export class Scheduler {
         ? groupTitles.join(" · ")
         : undefined;
 
-      const run = this.create(plan.roots, scope, "canvas", customTitle);
+      const hardBoundaryScope = access ? [...access.visible] : undefined;
+      if (access) {
+        const permitted = new Set(access.visible);
+        scope = scope ? [...new Set(scope.filter((id) => permitted.has(id)))] : [...permitted];
+      }
+      const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope);
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       await this.store.changed();
 
       for (const id of run.roots) {
@@ -242,7 +460,7 @@ export class Scheduler {
             treatAsContinuation = true;
           }
         }
-        await this.enqueue(run, id, sources, treatAsContinuation);
+        await this.enqueue(run, id, sources, treatAsContinuation, undefined, {}, false, request.inputText);
       }
       if (run.fanouts?.length) await this.advance(run);
       settleRun(run);
@@ -251,15 +469,30 @@ export class Scheduler {
     });
   }
 
-  startTriggered(nodeId: string, input: ContextSnapshot): Promise<FlowspaceRun> {
+  startTriggered(
+    nodeId: string,
+    input: ContextSnapshot,
+    invocation?: InvocationContext,
+  ): Promise<FlowspaceRun> {
     return this.transact(async () => {
-      const node = this.store
-        .document()
+      const doc = this.store.document();
+      const access = this.agentAccess(invocation);
+      if (access && !access.visible.has(nodeId)) throw new Error("触发器超出操作员作用域");
+      this.validateSelfReachability([nodeId], invocation, access?.visible);
+      const node = doc
         .nodes.find(
           (n) => n.id === nodeId && n.flowType === triggerNode.flowType,
         );
       if (!node) throw new Error("触发器已移除");
-      const run = this.create([nodeId], null, "trigger", node.title);
+      const run = this.create(
+        [nodeId],
+        access ? [...access.visible] : null,
+        "trigger",
+        node.title,
+        invocation,
+        access ? [...access.visible] : undefined,
+      );
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
       const now = Date.now();
       const step: RunStep = {
@@ -377,9 +610,10 @@ export class Scheduler {
   }
 
   /** Rerun failed/interrupted nodes of a run and their affected downstream while reusing completed upstream snapshots (R5). */
-  async rerunFailed(runId: string): Promise<FlowspaceRun> {
+  async rerunFailed(runId: string, invocation?: InvocationContext): Promise<FlowspaceRun> {
     return this.transact(async () => {
       const prev = this.requireRun(runId);
+      const access = this.validateRunBoundary(prev, invocation);
       const latestByNode = new Map<string, RunStep>();
       for (const step of prev.steps) latestByNode.set(step.nodeId, step);
       const failedRoots = [...latestByNode.entries()]
@@ -392,19 +626,31 @@ export class Scheduler {
             .document()
             .nodes.some((n) => n.id === nodeId && isExecutable(n)),
         );
+      if (access && failedRoots.some((id) => !access.has(id))) {
+        throw new Error("失败节点超出操作员作用域");
+      }
+      const activeNodes = this.busy();
+      if (failedRoots.some((id) => activeNodes.has(id))) {
+        throw new Error("失败节点仍在运行中，不能并发重跑");
+      }
+      this.validateSelfReachability(failedRoots, invocation, access);
+      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : undefined }, invocation);
       if (!failedRoots.length) {
         throw new Error("该次运行没有可重跑的失败或中断节点");
       }
       const doc = this.store.document();
+      const reachableFailed = reachable(failedRoots, doc.edges, doc.nodes);
       const scope = prev.scope
-        ? [
-            ...new Set([
-              ...prev.scope,
-              ...reachable(failedRoots, doc.edges, doc.nodes),
-            ]),
-          ]
+        ? [...new Set([...prev.scope, ...reachableFailed])]
         : null;
-      const run = this.create(failedRoots, scope, "canvas");
+      const boundedScope = access
+        ? [...new Set([...(prev.hardBoundaryScope ?? access), ...access].filter((id) => access.has(id)))]
+        : prev.hardBoundaryScope;
+      const boundedRunScope = access
+        ? (scope ? scope.filter((id) => access.has(id)) : [...access])
+        : scope;
+      const run = this.create(failedRoots, boundedRunScope, "canvas", undefined, invocation, boundedScope);
+      if (access) run.participants = run.participants.filter((id) => access.has(id));
       run.notes.push(`自运行 ${prev.title} 局部重跑失败节点及下游`);
       await this.store.changed();
       for (const id of run.roots) {
@@ -431,10 +677,13 @@ export class Scheduler {
     scope: string[] | null,
     origin: FlowspaceRun["origin"],
     customTitle?: string,
+    invocation?: InvocationContext,
+    hardBoundaryScope?: string[] | null,
   ): FlowspaceRun {
     const doc = this.store.document();
+    const runId = uid();
     const run: FlowspaceRun = {
-      id: uid(),
+      id: runId,
       title:
         customTitle ||
         roots
@@ -446,10 +695,24 @@ export class Scheduler {
       state: "running",
       createdAt: Date.now(),
       scope,
+      ...(invocation ? { invocation: structuredClone(invocation) } : {}),
+      ...(invocation?.kind === "agent" ? {
+        spawnedBy: {
+          rootRunId: invocation.rootRunId ?? runId,
+          ...(invocation.parentRunId ? { parentRunId: invocation.parentRunId } : {}),
+          ...(invocation.parentStepId ? { parentStepId: invocation.parentStepId } : {}),
+          actorNodeId: invocation.actorNodeId,
+          ...(invocation.actorSessionId ? { actorSessionId: invocation.actorSessionId } : {}),
+          depth: invocation.depth ?? 1,
+          ...(invocation.idempotencyScopeKey ? { idempotencyScopeKey: invocation.idempotencyScopeKey } : {}),
+        },
+      } : {}),
+      ...(hardBoundaryScope !== undefined && hardBoundaryScope !== null ? { hardBoundaryScope: [...hardBoundaryScope] } : {}),
       roots,
       participants: reachable(roots, doc.edges, doc.nodes),
       graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
       listLimit: doc.settings.listLimit ?? DEFAULT_LIST_LIMIT,
+      stateSeq: 0,
       steps: [],
       tokens: [],
       notes: [],
@@ -494,6 +757,9 @@ export class Scheduler {
         node = doc.nodes.find(
           (n) => n.kind === "agent" && n.sessionId === sessionId,
         );
+      if (node?.canvasRole && node.nativeTrigger === "disabled") {
+        return;
+      }
       if (
         !node ||
         node.generatedBy ||
@@ -529,6 +795,108 @@ export class Scheduler {
     });
   }
 
+  createWatchOnly(
+    sessionId: string,
+    actorNodeId: string,
+    currentTurn?: number,
+    hardBoundaryScope?: string[],
+  ): Promise<{ run: FlowspaceRun; step: RunStep }> {
+    return this.transact(async () => {
+      const doc = this.store.document();
+      const run: FlowspaceRun = {
+        id: uid(),
+        title: "监听等待",
+        origin: "chat",
+        watchOnly: true,
+        state: "waiting",
+        stateSeq: 0,
+        createdAt: Date.now(),
+        scope: hardBoundaryScope ? [...hardBoundaryScope] : null,
+        hardBoundaryScope: hardBoundaryScope ? [...hardBoundaryScope] : undefined,
+        roots: [actorNodeId],
+        participants: [actorNodeId],
+        graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
+        listLimit: doc.settings.listLimit ?? DEFAULT_LIST_LIMIT,
+        steps: [],
+        tokens: [],
+        notes: [],
+        deliverables: [],
+      };
+      const step: RunStep = {
+        id: uid(),
+        nodeId: actorNodeId,
+        requestId: `watch-only:${sessionId}:${currentTurn ?? "direct"}`,
+        sessionId,
+        turn: currentTurn,
+        state: "awaiting",
+        iteration: 1,
+        task: "等待监听目标",
+        sources: [],
+        createdAt: Date.now(),
+        watching: { watchIds: [], targetRunIds: [], summary: "等待监听目标", wakeups: 0, maxWakeups: 10 },
+      };
+      run.steps.push(step);
+      this.runs.push(run);
+      await this.store.changed();
+      return { run, step };
+    });
+  }
+
+  registerSideRequest(stepId: string, requestId: string): Promise<boolean> {
+    return this.transact(async () => {
+      const step = this.runs.flatMap((run) => run.steps).find((candidate) => candidate.id === stepId);
+      if (!step || step.endedAt) return false;
+      step.sideRequestIds ??= [];
+      if (!step.sideRequestIds.includes(requestId)) step.sideRequestIds.push(requestId);
+      await this.store.changed();
+      return true;
+    });
+  }
+
+  /** Confirm a native turn after the session has emitted `turn/start`. */
+  onTurnStart(sessionId: string, turn: number, requestId?: string): Promise<void> {
+    return this.transact(async () => {
+      const candidates = this.runs
+        .filter((run) => !["cancelled", "interrupted"].includes(run.state))
+        .flatMap((run) => run.steps.map((step) => ({ run, step })))
+        .filter(({ step }) => step.sessionId === sessionId && !step.endedAt);
+      const owned = requestId
+        ? candidates.find(({ step }) => step.requestId === requestId)
+          ?? candidates.find(({ step }) => step.turn === turn && !step.sideTurns?.includes(turn))
+        : candidates.find(({ step }) => step.turn === turn && !step.sideTurns?.includes(turn))
+          ?? candidates.find(({ step }) => step.turn === undefined && step.watching?.pendingWakeup);
+      const pending = owned?.step.watching?.pendingWakeup;
+      const sideTurn = owned?.step.sideTurns?.includes(turn) === true;
+      if (!owned) return;
+      const { step } = owned;
+      const beforeWatching = step.watching ? structuredClone(step.watching) : undefined;
+      const beforeTurn = step.turn;
+      const beforeStartedRequestId = step.turnStartedRequestId;
+      const beforeState = step.state;
+      if (step.turn === undefined && !sideTurn) step.turn = turn;
+      if (!sideTurn && pending && (!requestId || requestId === step.requestId)) {
+        step.turnStartedRequestId = step.requestId;
+        delete step.watching!.pendingWakeup;
+        step.watching!.resumeRequired = false;
+      } else if (!sideTurn && step.turn === turn) {
+        step.turnStartedRequestId ??= step.requestId;
+      }
+      if (step.state === "queued") step.state = "running";
+      try {
+        await this.store.changed();
+      } catch (error) {
+        if (beforeWatching) step.watching = beforeWatching;
+        else delete step.watching;
+        if (beforeTurn === undefined) delete step.turn;
+        else step.turn = beforeTurn;
+        if (beforeStartedRequestId === undefined) delete step.turnStartedRequestId;
+        else step.turnStartedRequestId = beforeStartedRequestId;
+        step.state = beforeState;
+        throw error;
+      }
+    });
+  }
+
   claim(
     requestId: string,
     turn: number,
@@ -538,6 +906,15 @@ export class Scheduler {
       const step = this.runs
         .flatMap((r) => r.steps)
         .find((s) => s.requestId === requestId);
+      const sideStep = this.runs
+        .flatMap((r) => r.steps)
+        .find((s) => s.sideRequestIds?.includes(requestId) && !s.endedAt);
+      if (sideStep) {
+        sideStep.sideTurns ??= [];
+        if (!sideStep.sideTurns.includes(turn)) sideStep.sideTurns.push(turn);
+        await this.store.changed();
+        return;
+      }
       if (!step || step.endedAt) return;
       const existing = this.runs
         .flatMap((r) => r.steps)
@@ -549,12 +926,48 @@ export class Scheduler {
             !s.endedAt,
         );
       if (existing) {
-        existing.task += "\n\n" + step.task;
-        const owner = this.runs.find((r) => r.steps.includes(step))!;
-        owner.steps = owner.steps.filter((s) => s !== step);
-        if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
-        await this.store.changed();
-        return;
+        const owner = this.runs.find((r) => r.steps.includes(step));
+        const existingOwner = this.runs.find((r) => r.steps.includes(existing));
+        const stepIsChat = owner?.origin === "chat" && !owner.watchOnly;
+        const existingIsChat = existingOwner?.origin === "chat" && !existingOwner.watchOnly;
+        if (stepIsChat && existingIsChat && owner) {
+          existing.task += "\n\n" + step.task;
+          owner.steps = owner.steps.filter((candidate) => candidate !== step);
+          if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
+          await this.store.changed();
+          return;
+        }
+        if (stepIsChat && !existingIsChat && existingOwner) {
+          existing.task += "\n\n" + step.task;
+          if (owner) {
+            owner.steps = owner.steps.filter((candidate) => candidate !== step);
+            if (!owner.steps.length) this.runs.splice(this.runs.indexOf(owner), 1);
+          }
+          await this.store.changed();
+          return;
+        }
+        if (existingIsChat && !stepIsChat && owner) {
+          step.task += "\n\n" + existing.task;
+          if (existingOwner) {
+            existingOwner.steps = existingOwner.steps.filter((candidate) => candidate !== existing);
+            if (!existingOwner.steps.length) this.runs.splice(this.runs.indexOf(existingOwner), 1);
+          }
+        } else {
+          existing.task += "\n\n" + step.task;
+          existing.turn = turn;
+          step.turn = turn;
+          existing.state = "running";
+          step.state = "running";
+          if (teamRef) {
+            existing.teamRef = teamRef;
+            step.teamRef = teamRef;
+          }
+          const existingRun = existingOwner;
+          if (existingRun) await this.events.recordStatus(existingRun, existing, "running");
+          if (owner && owner !== existingRun) await this.events.recordStatus(owner, step, "running");
+          await this.store.changed();
+          return;
+        }
       }
       step.turn = turn;
       if (teamRef) step.teamRef = teamRef;
@@ -585,7 +998,7 @@ export class Scheduler {
           (s) =>
             s.sessionId === sessionId &&
             !s.endedAt &&
-            (s.turn === turn || s.turn === undefined || s.state === "settling"),
+            (s.turn === turn || s.sideTurns?.includes(turn) === true || s.turn === undefined || s.state === "settling"),
         );
       if (!step) return false;
       step.telemetry ??= { stepCount: 0, inputTokens: 0, outputTokens: 0 };
@@ -621,6 +1034,7 @@ export class Scheduler {
     if (!hit) return false;
     if (!run.budgetPause) {
       run.state = "paused";
+      run.pausedBy = "budget";
       const { key: _key, ...details } = hit;
       run.budgetPause = details;
       await this.events.recordStatus(
@@ -707,6 +1121,39 @@ export class Scheduler {
     }
   }
 
+  sessionStep(sessionId: string) {
+    let fallback: { run: FlowspaceRun; step: RunStep } | undefined;
+    for (const run of this.runs) {
+      if (["cancelled", "interrupted"].includes(run.state)) continue;
+      const step = run.steps.find((entry) =>
+        entry.sessionId === sessionId &&
+        !entry.endedAt &&
+        (activeStep(entry) || (entry.state === "awaiting" && Boolean(entry.watching))),
+      );
+      if (!step) continue;
+      const result = { run, step };
+      if (step.state === "awaiting" && step.watching) return result;
+      if ((step.requestHistory?.length ?? 0) > 0) return result;
+      if (run.origin !== "chat" || run.watchOnly) return result;
+      fallback ??= result;
+    }
+    return fallback;
+  }
+
+  finishAwaitingWatch(runId: string, stepId: string, note?: string): Promise<void> {
+    return this.transact(async () => {
+      const run = this.runs.find((candidate) => candidate.id === runId);
+      const step = run?.steps.find((candidate) => candidate.id === stepId);
+      if (!run || !step || step.state !== "awaiting" || step.watching?.watchIds.length || step.watching?.pendingWakeup) return;
+      if (note) addNoteOnce(run, note);
+      const node = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
+      if (!node) return;
+      await this.finishStep(run, step, step.sessionId ?? node.sessionId ?? "", "completed");
+      if (run.watchOnly && run.steps.every((candidate) => candidate.endedAt)) run.state = "completed";
+      await this.store.changed();
+    });
+  }
+
   canEmit(sessionId: string): boolean {
     return this.emissions.canEmit(sessionId);
   }
@@ -735,16 +1182,29 @@ export class Scheduler {
     return this.transact(async () => {
       const matches = (s: RunStep) =>
         s.sessionId === sessionId && !s.endedAt && s.turn === turn;
+      const sideMatches = (s: RunStep) =>
+        s.sessionId === sessionId && !s.endedAt && s.sideTurns?.includes(turn) === true;
       const settling = (s: RunStep) =>
         s.sessionId === sessionId && s.state === "settling";
       const run =
         this.runs.find((r) => r.steps.some(matches)) ??
+        this.runs.find((r) => r.steps.some(sideMatches)) ??
         (teamFollowup
           ? this.runs.findLast((r) => r.steps.some(settling))
           : undefined);
-      const step = run?.steps.find(matches) ?? run?.steps.findLast(settling);
+      const sideStep = run?.steps.find(sideMatches);
+      const step = run?.steps.find(matches) ?? sideStep ?? run?.steps.findLast(settling);
       if (!run || !step || seq <= (step.endSeq ?? -1)) return;
-      step.turn = turn;
+      if (sideStep) {
+        step.sideTurns = (step.sideTurns ?? []).filter((candidate) => candidate !== turn);
+        if (step.watching?.watchIds.length && ending === "completed") {
+          step.output = output || step.output;
+          await this.store.changed();
+          return;
+        }
+      } else {
+        step.turn = turn;
+      }
       step.endSeq = seq;
       if (output || step.output === undefined) step.output = output;
       if (step.teamRef && ending === "completed" && this.runtime.waitForTeam) {
@@ -753,6 +1213,12 @@ export class Scheduler {
         this.waitForTeam(run, step, sessionId);
       } else {
         await this.finishStep(run, step, sessionId, ending, error);
+        if (!sideStep) {
+          const shared = this.runs.flatMap((candidateRun) => candidateRun.steps
+            .filter((candidateStep) => candidateStep !== step && matches(candidateStep))
+            .map((candidateStep) => ({ run: candidateRun, step: candidateStep })));
+          for (const peer of shared) await this.finishStep(peer.run, peer.step, sessionId, ending, error);
+        }
       }
     });
   }
@@ -787,6 +1253,22 @@ export class Scheduler {
     ending: string,
     error?: string,
   ): Promise<void> {
+    if (ending !== "completed" && step.watching) {
+      await this.watchHooks?.onStepFinished?.(run, step, ending);
+    }
+    if (
+      ending === "completed" &&
+      step.watching &&
+      (step.watching.watchIds.length > 0 || Boolean(step.watching.pendingWakeup))
+    ) {
+      step.state = "awaiting";
+      run.state = "waiting";
+      if (run.watchOnly && step.watching.watchIds.length === 0 && !step.watching.pendingWakeup) {
+        step.endedAt = Date.now();
+      }
+      await this.store.changed();
+      return;
+    }
     step.endedAt = Date.now();
     step.telemetry ??= { stepCount: 1, inputTokens: 0, outputTokens: 0 };
     if (step.telemetry.stepCount === 0) step.telemetry.stepCount = 1;
@@ -850,7 +1332,7 @@ export class Scheduler {
       const planGateActive = Boolean(
         await this.runtime.isPlanModeActive?.(sessionId),
       );
-      await this.emissions.deliverAgentResult(run, step, node, planGateActive);
+      if (!run.watchOnly) await this.emissions.deliverAgentResult(run, step, node, planGateActive);
       await this.store.changed();
       if (run.state !== "error") await this.advance(run);
     } else {
@@ -889,6 +1371,7 @@ export class Scheduler {
       for (const run of this.runs) {
         for (const step of run.steps) {
           if (step.sessionId === sessionId && step.state === "settling") {
+            await this.watchHooks?.onStepCancelled?.(run, step);
             await this.finishStep(run, step, sessionId, "aborted");
           }
         }
@@ -1100,9 +1583,22 @@ export class Scheduler {
     option: string,
     values?: JsonObject,
   ): Promise<void> {
-    return this.transact(() =>
-      this.humanGate.answer(this.requireRun(runId), stepId, option, values),
-    );
+    return this.transact(async () => {
+      const run = this.requireRun(runId);
+      const step = run.steps.find((entry) => entry.id === stepId);
+      await this.humanGate.answer(run, stepId, option, values);
+      if (step) this.controlHooks?.onHumanAnswered?.(run, step);
+    });
+  }
+
+  /** Submit a human answer while the caller already owns the scheduler transaction. */
+  answerHumanInTransaction(
+    runId: string,
+    stepId: string,
+    option: string,
+    values?: JsonObject,
+  ): Promise<void> {
+    return this.humanGate.answer(this.requireRun(runId), stepId, option, values);
   }
 
   private async advance(run: FlowspaceRun): Promise<void> {
@@ -1266,11 +1762,35 @@ export class Scheduler {
   }
 
   /** Extend bounded-loop round budget (`+1 Round` gate) and immediately advance parked feedback tokens. */
-  extendLoop(request: ExtendLoopRequest): Promise<void> {
+  extendLoop(request: ExtendLoopRequest, invocation?: InvocationContext): Promise<void> {
     return this.transact(async () => {
       const run = this.requireRun(request.runId);
+      const access = this.validateRunBoundary(run, invocation);
+      if (access) {
+        const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+        const targetIds = request.edgeId
+          ? run.graph.edges.filter((edge) => edge.id === request.edgeId).flatMap((edge) => [edge.source, edge.target])
+          : request.nodeId
+            ? [request.nodeId]
+            : run.roots;
+        const compIds = new Set(targetIds.map((id) => order.component.get(id)).filter((id): id is number => id !== undefined));
+        const componentNodes = run.graph.nodes.filter((node) => compIds.has(order.component.get(node.id) ?? -1));
+        const componentEdges = run.graph.edges.filter((edge) => compIds.has(order.component.get(edge.source) ?? -1) || compIds.has(order.component.get(edge.target) ?? -1));
+        if (componentNodes.some((node) => !access.has(node.id)) || componentEdges.some((edge) => !access.has(edge.source) || !access.has(edge.target))) {
+          throw new Error("目标循环超出操作员作用域");
+        }
+        this.validateSelfReachability(componentNodes.map((node) => node.id), invocation, access);
+      }
       if (["cancelled", "interrupted"].includes(run.state)) return;
-      if (!applyExtendLoop(run, request)) return;
+      const handledLoopTokens = run.tokens.filter((token) => {
+        const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+        return !token.consumed && !token.dismissed && token.loopCapReached &&
+          (!request.edgeId || edge?.id === request.edgeId) &&
+          (!request.nodeId || edge?.target === request.nodeId);
+      });
+      const changed = applyExtendLoop(run, request);
+      if (!changed) return;
+      for (const token of handledLoopTokens) this.controlHooks?.onTokenHandled?.(run, token);
       await this.advance(run);
       settleRun(run);
       await this.store.changed();
@@ -1288,6 +1808,7 @@ export class Scheduler {
       "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds"
     > = {},
     reuseReferences = false,
+    overrideTask?: string,
   ): Promise<void> {
     const liveDoc = this.store.document();
     const liveNode = liveDoc.nodes.find((n) => n.id === nodeId);
@@ -1301,7 +1822,7 @@ export class Scheduler {
     syncUntitledAgentNode(node);
     if (liveNode) syncUntitledAgentNode(liveNode);
 
-    const task = reminder
+    const task = overrideTask?.trim() || (reminder
       ? `请调用 flow_emit 补交上一轮任务要求的结构化内容。\n\n${reminder.task}`
       : isContinuation
         ? (node.continuationPrompt ?? "").trim() ||
@@ -1310,7 +1831,7 @@ export class Scheduler {
             : node.draft.trim() || node.task.trim())
         : node.draft.trim() ||
           node.task.trim() ||
-          (node.continuationPrompt ?? "").trim();
+          (node.continuationPrompt ?? "").trim());
     if (!task && node.kind !== "flow") {
       run.notes.push(`${node.title}：尚未填写任务`);
       run.state = "error";
@@ -1547,6 +2068,12 @@ export class Scheduler {
 
   release(runId: string, tokenId: string, accept: boolean): Promise<void> {
     return this.transact(async () => {
+      await this.releaseInTransaction(runId, tokenId, accept);
+    });
+  }
+
+  /** Release a token while the caller already owns the scheduler transaction. */
+  async releaseInTransaction(runId: string, tokenId: string, accept: boolean): Promise<void> {
       const run = this.requireRun(runId),
         token = run.tokens.find((t) => t.id === tokenId);
       if (
@@ -1580,21 +2107,34 @@ export class Scheduler {
         }
         token.boundary = false;
       }
+      this.controlHooks?.onTokenHandled?.(run, token);
       if (run.state === "waiting") run.state = "running";
       await this.advance(run);
       settleRun(run);
       await this.store.changed();
-    });
   }
 
-  command(runId: string, action: "pause" | "resume" | "cancel"): Promise<void> {
-    return this.transact(async () => {
+  command(
+    runId: string,
+    action: "pause" | "resume" | "cancel",
+    invocation?: InvocationContext,
+  ): Promise<void> {
+    let resumed: FlowspaceRun | undefined;
+    const next = this.transact(async () => {
       const run = this.requireRun(runId);
+      this.validateRunBoundary(run, invocation);
+      if (action === "pause" || action === "cancel") this.rejectSelfOrAncestorControl(run, invocation);
       if (action === "pause") {
-        if (["running", "waiting"].includes(run.state)) run.state = "paused";
+        if (["running", "waiting"].includes(run.state)) {
+          run.state = "paused";
+          run.pausedBy = invocation?.kind === "agent" ? "agent" : "user";
+        }
       } else if (action === "resume") {
         if (!["paused", "interrupted"].includes(run.state)) return;
+        if (invocation?.kind === "agent" && run.budgetPause) throw new Error("B 类预算暂停必须由用户亲自恢复");
+        resumed = run;
         run.state = "running";
+        delete run.pausedBy;
         if (run.budgetPause) {
           const { nodeId, dimension } = run.budgetPause;
           (run.budgetAcknowledged ??= []).push(
@@ -1610,11 +2150,13 @@ export class Scheduler {
         settleRun(run);
       } else {
         run.state = "cancelled";
+        delete run.pausedBy;
         delete run.pendingEvents;
         for (const step of run.steps.filter(
           (s) => activeStep(s) || s.state === "awaiting",
         )) {
           await this.stopStep(step);
+          await this.watchHooks?.onStepCancelled?.(run, step);
           step.state = "aborted";
           step.endedAt = Date.now();
         }
@@ -1633,7 +2175,11 @@ export class Scheduler {
         }
         await this.wakeFanouts(run);
       }
+      this.controlHooks?.onRunControl?.(run, action);
       await this.store.changed();
+    });
+    return next.then(async () => {
+      if (resumed) await this.watchHooks?.onRunResumed?.(resumed);
     });
   }
 
@@ -1657,6 +2203,7 @@ export class Scheduler {
       for (const step of run.steps) {
         if (activeStep(step) || step.state === "awaiting") {
           await this.stopStep(step);
+          await this.watchHooks?.onStepCancelled?.(run, step);
           step.state = "interrupted";
           step.endedAt = Date.now();
         }
@@ -1691,6 +2238,32 @@ export class Scheduler {
           hasDurableWait(run) || (run.state === "paused" && !hadActiveSteps);
         if (!resumable) run.state = "interrupted";
         for (const step of run.steps) {
+          // C25 proposals are intentionally human-adopted after a Host restart.
+          if (step.state === "awaiting" && step.human?.proposal?.submitAt !== undefined) {
+            delete step.human.proposal.submitAt;
+          }
+          const pendingWakeup = step.watching?.pendingWakeup;
+          const wakeupStarted = Boolean(
+            pendingWakeup && step.turnStartedRequestId && step.turnStartedRequestId === step.requestId,
+          );
+          if (wakeupStarted) {
+            delete step.watching!.pendingWakeup;
+            delete step.watching!.resumeRequired;
+          }
+          if (
+            pendingWakeup &&
+            ["queued", "running", "awaiting"].includes(step.state) &&
+            !wakeupStarted
+          ) {
+            step.state = "awaiting";
+            if (run.state === "paused") {
+              delete step.watching!.resumeRequired;
+            } else {
+              step.watching!.resumeRequired = true;
+              run.state = "waiting";
+            }
+            continue;
+          }
           if (
             activeStep(step) ||
             (resumable &&
@@ -1723,12 +2296,14 @@ export class Scheduler {
                       )
                     : false;
                   step.route ??= "out";
-                  await this.emissions.deliverAgentResult(
-                    run,
-                    step,
-                    source,
-                    planGateActive,
-                  );
+                  if (!run.watchOnly) {
+                    await this.emissions.deliverAgentResult(
+                      run,
+                      step,
+                      source,
+                      planGateActive,
+                    );
+                  }
                 } catch (err) {
                   addNoteOnce(
                     run,
@@ -1774,6 +2349,15 @@ export class Scheduler {
           run.state = "interrupted";
         }
         for (const step of active) {
+          if (step.watching?.pendingWakeup && step.turn === undefined) {
+            step.state = "awaiting";
+            if (run.state === "paused") delete step.watching.resumeRequired;
+            else {
+              step.watching.resumeRequired = true;
+              run.state = "waiting";
+            }
+            continue;
+          }
           await this.stopStep(step);
           step.state = "interrupted";
           step.endedAt = Date.now();

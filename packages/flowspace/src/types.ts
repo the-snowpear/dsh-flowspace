@@ -24,6 +24,201 @@ export type VisualFilter = "auto" | "running" | "3d" | "7d" | "all";
 export type WireRoutingMode = "avoid" | "overlap";
 export type GitPanelTab = "changes" | "history" | "branches";
 
+export type CanvasAgentRole = "director" | "operator";
+export type CanvasTrustTier = "observe" | "collaborate" | "autonomous";
+/** Trust tier captured on an agent-initiated run for audit and boundary checks. */
+export type AgentTrustTier = CanvasTrustTier;
+export type AgentHumanPolicy = "allow" | "confirm" | "human-only";
+
+export type InvocationContext =
+  | { kind: "human" }
+  | {
+      kind: "agent";
+      actorNodeId: string;
+      actorSessionId: string;
+      actorRole: CanvasAgentRole;
+      trustTier: AgentTrustTier;
+      turn?: number;
+      scopeKey?: string;
+      rootRunId?: string;
+      parentRunId?: string;
+      parentStepId?: string;
+      depth?: number;
+      idempotencyScopeKey?: string;
+    };
+
+export interface RunSpawnOrigin {
+  rootRunId: string;
+  parentRunId?: string;
+  parentStepId?: string;
+  actorNodeId: string;
+  actorSessionId?: string;
+  depth: number;
+  idempotencyScopeKey?: string;
+}
+
+export interface CanvasWatchCursor {
+  stateSeq: number;
+  seenPendingKeys: string[];
+}
+
+export type CanvasWatchState =
+  | "active"
+  | "ready_to_wake"
+  | "triggered"
+  | "timeout"
+  | "cancelled"
+  | "expired";
+
+export interface CanvasWatchRecord {
+  id: string;
+  watcherRunId: string;
+  watcherStepId: string;
+  watcherNodeId: string;
+  watcherSessionId: string;
+  targetRunIds: string[];
+  mode: "any" | "all";
+  terminalEvents: string[];
+  edgeEvents: Array<"human_waiting" | "security_waiting" | "paused">;
+  cursors: Record<string, CanvasWatchCursor>;
+  state: CanvasWatchState;
+  createdAt: number;
+  deadlineAt: number;
+  triggeredAt?: number;
+  triggerPayload?: string;
+  deliveryAttempt: number;
+  wakeupRequestId?: string;
+  idempotencyScopeKey?: string;
+}
+
+export type CanvasControlAction =
+  | "inspect"
+  | "read_doc"
+  | "validate"
+  | "present"
+  | "edit_add"
+  | "edit_full"
+  | "start"
+  | "control"
+  | "watch"
+  | "answer"
+  | "release"
+  | "board";
+
+export interface CanvasControlScope {
+  kind: "canvas" | "groups" | "nodes";
+  ids?: string[];
+  canvasId?: string;
+}
+
+export interface CanvasControlLimits {
+  maxSpawnDepth?: number;
+  maxStartsPerStep?: number;
+  maxStartsPerTurn?: number;
+  maxTreeRuns?: number;
+  maxAutoRetries?: number;
+  maxLoopExtensions?: number;
+  maxWakeupsPerStep?: number;
+  maxWatchRegistrationsPerStep?: number;
+  maxWatchDurationSec?: number;
+}
+
+export interface CanvasControlPolicy {
+  scope?: CanvasControlScope;
+  humanHandling?: AgentHumanPolicy;
+  releaseHandling?: AgentHumanPolicy;
+  allowedActions?: CanvasControlAction[];
+  limits?: CanvasControlLimits;
+}
+
+export interface CanvasAgentControlSettings {
+  defaultHumanPolicy?: AgentHumanPolicy;
+  defaultReleasePolicy?: AgentHumanPolicy;
+  /** Delay before an A1 allow proposal is submitted automatically. */
+  proposalDelaySec?: number;
+  autoWakeWatchesOnRestart?: boolean;
+  limits?: CanvasControlLimits;
+}
+
+export interface DirectorPresentationStep {
+  title: string;
+  detail: string;
+  nodeIds: string[];
+}
+
+export interface DirectorPresentation {
+  id: string;
+  batchId?: string;
+  nodeIds: string[];
+  groupIds: string[];
+  title: string;
+  summary: string;
+  usageHint?: string;
+  steps?: DirectorPresentationStep[];
+  canTryRun?: boolean;
+  expandGroups?: boolean;
+  createdAt: number;
+}
+
+export interface DirectorFocus {
+  token: string;
+  nodeIds: string[];
+  viewport: { x: number; y: number; w: number; h: number };
+}
+
+export type DirectorElementStatus = "applied" | "reverted" | "superseded" | "user_modified";
+
+/** Lightweight director history entry sent to clients. Full before/after data stays in Host storage. */
+export interface DirectorBatchSummary {
+  id: string;
+  at: number;
+  actorNodeId: string;
+  actorSessionId: string;
+  runId?: string;
+  stepId?: string;
+  kind: "apply" | "revert";
+  revertOf?: string;
+  turnKey: string;
+  baseDocRevision: number;
+  resultDirectorRevision: number;
+  summary: string;
+  reason?: string;
+  opsCount: number;
+  createdNodeIds: string[];
+  updatedNodeIds: string[];
+  deletedNodeIds: string[];
+  createdEdgeIds: string[];
+  updatedEdgeIds: string[];
+  deletedEdgeIds: string[];
+  elementStatuses: Record<string, DirectorElementStatus>;
+}
+
+export interface DirectorBatch extends DirectorBatchSummary {
+  beforeNodes: FlowNode[];
+  beforeEdges: FlowEdge[];
+  afterNodes: FlowNode[];
+  afterEdges: FlowEdge[];
+  revertedAt?: number;
+  revertedBy?: string;
+}
+
+export interface ControlAuditEntry {
+  id: string;
+  at: number;
+  actorNodeId: string;
+  actorSessionId: string;
+  actorRole: CanvasAgentRole;
+  runId?: string;
+  stepId?: string;
+  turn?: number;
+  tool: string;
+  targetIds: string[];
+  summary: string;
+  approved?: boolean;
+  ok: boolean;
+  error?: string;
+}
+
 export interface TeamModel {
   provider: string;
   model: string;
@@ -104,6 +299,7 @@ export interface WorkflowImportRequest {
   copyAssets?: boolean;
   replacements?: TeamModelReplacement[];
   enableTriggers?: boolean;
+  enableAgentControl?: boolean;
 }
 
 export type WorkflowImportResult =
@@ -276,6 +472,13 @@ export interface FanoutPairIds {
 
 export interface FlowNode {
   id: string;
+  canvasRole?: CanvasAgentRole;
+  trustTier?: CanvasTrustTier;
+  canvasPolicy?: CanvasControlPolicy;
+  agentAuthored?: boolean;
+  agentAuthoredApproved?: string;
+  authoredByDirectorNodeId?: string;
+  directorRevision?: number;
   breakpoint?: boolean;
   budget?: BudgetLimits;
   laneBindings?: { provider?: string; model?: string; persona?: string; cwd?: string };
@@ -405,6 +608,9 @@ export interface FlowEdge {
   originMode?: ContextMode;
   waypoints?: Waypoint[];
   placedCapsules?: string[];
+  agentReleasePolicy?: { mode: AgentHumanPolicy; allowedNodeIds?: string[] };
+  authoredByDirectorNodeId?: string;
+  directorRevision?: number;
 }
 
 export type WireKind = "reference" | "continuation" | "event";
@@ -499,6 +705,8 @@ export interface CanvasPrefs {
 
 export interface FlowspaceDocument {
   version: 1;
+  docRevision?: number;
+  directorRevision?: number;
   generationRevision?: number;
   id: string;
   title: string;
@@ -506,7 +714,7 @@ export interface FlowspaceDocument {
   edges: FlowEdge[];
   viewport: { x: number; y: number; zoom: number };
   settings: { nativeChatTriggers: boolean; reducedMotion: boolean; listLimit?: number; automaticTriggers?: boolean;
-    triggerGuards?: TriggerGuards; budget?: BudgetLimits };
+    triggerGuards?: TriggerGuards; budget?: BudgetLimits; agentControl?: CanvasAgentControlSettings };
   containerRevision?: number;
   prefs?: CanvasPrefs;
   templates?: WorkflowTemplate[];
@@ -651,9 +859,25 @@ export interface RunStep {
   fanoutBatchId?: string;
   streamFrom?: string;
   requestId: string;
+  requestHistory?: string[];
+  sideRequestIds?: string[];
+  sideTurns?: number[];
+  controlStats?: { starts: number; wakeups: number; watchRegistrations: number };
+  watching?: {
+    watchIds: string[];
+    targetRunIds: string[];
+    summary: string;
+    deadline?: number;
+    wakeups: number;
+    maxWakeups: number;
+    resumeRequired?: boolean;
+    pendingWakeup?: { watchId: string; reason: string; payload: string };
+  };
   sessionId?: string;
   teamRef?: TeamReference;
   turn?: number;
+  /** Request ID confirmed by the native session's turn/start event. */
+  turnStartedRequestId?: string;
   state: StepState;
   iteration: number;
   task: string;
@@ -684,6 +908,17 @@ export interface RunStep {
     deadline?: number;
     timeoutAction?: "wait" | "skip" | "default" | "timeout-port";
     defaultOption?: string;
+    proposal?: {
+      actorNodeId: string;
+      actorSessionId: string;
+      option: string;
+      values?: JsonObject;
+      rationale: string;
+      proposedAt: number;
+      submitAt?: number;
+    };
+    interceptedByUser?: boolean;
+    heldByUser?: boolean;
   };
 }
 
@@ -776,6 +1011,9 @@ export interface FlowspaceRun {
   budgetPause?: { nodeId?: string; dimension: keyof BudgetLimits; value: number; limit: number; at: number };
   budgetAcknowledged?: string[];
   singleStep?: boolean;
+  spawnedBy?: RunSpawnOrigin;
+  watchOnly?: boolean;
+  stateSeq?: number;
   report?: RunReport;
   state:
     | "running"
@@ -787,6 +1025,11 @@ export interface FlowspaceRun {
     | "error";
   createdAt: number;
   scope: string[] | null;
+  /** The caller that created or re-started this run. */
+  invocation?: InvocationContext;
+  /** Hard authorization boundary for agent-created runs. */
+  hardBoundaryScope?: string[] | null;
+  pausedBy?: "user" | "agent" | "budget";
   roots: string[];
   participants: string[];
   graph: { nodes: FlowNode[]; edges: FlowEdge[] };
@@ -1013,6 +1256,11 @@ export interface FlowspaceSnapshot {
   triggers?: TriggerStatus[];
   notices?: FlowNotice[];
   arena?: ArenaResult[];
+  presentation?: DirectorPresentation | null;
+  directorBatches?: DirectorBatchSummary[];
+  controlAudit?: ControlAuditEntry[];
+  watches?: CanvasWatchRecord[];
+  consumedDirectorFocus?: Record<string, string>;
 }
 export interface StartRequest {
   nodeIds: string[];
@@ -1024,6 +1272,7 @@ export interface StartRequest {
     | "from-node"
     | "to-node";
   excludeRootIds?: string[];
+  inputText?: string;
 }
 export interface LaunchPlan {
   roots: string[];

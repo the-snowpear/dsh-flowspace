@@ -279,7 +279,10 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     return (
       <div
         key={edge.id}
-        className={isRemovedLaneWire(edge, nodesById) ? "fs-lane-removed" : undefined}
+        className={[
+          isRemovedLaneWire(edge, nodesById) ? "fs-lane-removed" : "",
+          edge.authoredByDirectorNodeId ? "fs-director-edge-build" : "",
+        ].filter(Boolean).join(" ") || undefined}
       >
         {showTag && renderTag()}
         {waypoints.map((wp, idx) => (

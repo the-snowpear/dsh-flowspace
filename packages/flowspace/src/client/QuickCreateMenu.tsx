@@ -413,6 +413,52 @@ export function QuickCreateMenu({
         category: "nodes",
         selection: { action: "create-node", nodeKind: "agent" },
       },
+      ...(!wireContext
+        ? [{
+            id: "node-director",
+            label: t("ctrl_new_director"),
+            description: t("ctrl_health"),
+            icon: "lead",
+            category: "nodes" as const,
+            badge: t("ctrl_collaborate"),
+            selection: {
+              action: "create-node" as const,
+              nodeKind: "agent" as const,
+              nodePatch: {
+                title: t("control_director"),
+                customTitle: false,
+                canvasRole: "director" as const,
+                trustTier: "collaborate" as const,
+                color: "violet" as const,
+                participation: "manual" as const,
+                nativeTrigger: "disabled" as const,
+                tab: "conversation" as const,
+              },
+            },
+          },
+          {
+            id: "node-operator",
+            label: t("ctrl_new_operator"),
+            description: t("ctrl_health"),
+            icon: "agent",
+            category: "nodes" as const,
+            badge: t("ctrl_collaborate"),
+            selection: {
+              action: "create-node" as const,
+              nodeKind: "agent" as const,
+              nodePatch: {
+                title: t("control_operator"),
+                customTitle: false,
+                canvasRole: "operator" as const,
+                trustTier: "collaborate" as const,
+                color: "teal" as const,
+                participation: "global" as const,
+                nativeTrigger: "inherit" as const,
+                canvasToolsOnly: false,
+              },
+            },
+          }]
+        : []),
       {
         id: "node-team",
         label: t("newTeam"),

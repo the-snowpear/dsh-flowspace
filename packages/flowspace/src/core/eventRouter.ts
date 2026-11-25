@@ -10,6 +10,7 @@ import type {
   RunStep,
 } from "../types.ts";
 import { uid } from "./document.ts";
+import { isWithinHardBoundary } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { consumeToken, pushToken } from "./schedulerTokens.ts";
 import type { RuntimeAdapter, SchedulerStore } from "./schedulerTypes.ts";
@@ -113,7 +114,30 @@ export class EventRouter {
     const origin = run.graph.nodes.find((node) => node.id === event.nodeId);
     const target = run.graph.nodes.find((node) => node.id === edge.target);
     const step = run.steps.find((s) => s.id === event.stepId);
-    if (!origin || !step || !target || target.participation === "paused") return;
+    if (
+      !origin ||
+      !step ||
+      !target ||
+      target.participation === "paused" ||
+      !isWithinHardBoundary(run, edge.target) ||
+      !isWithinHardBoundary(run, edge.source)
+    ) {
+      if (!isWithinHardBoundary(run, edge.target)) {
+        run.tokens.push({
+          id: uid(),
+          edgeId: edge.id,
+          stepId: event.stepId,
+          source: snapshotWithContent(origin ?? target ?? { id: edge.source, title: "" }, { dataType: "text", value: "" }),
+          createdAt: Date.now(),
+          ready: false,
+          consumed: true,
+          consumedAt: Date.now(),
+          boundary: false,
+          dismissed: true,
+        });
+      }
+      return;
+    }
     const value = JSON.parse(
       JSON.stringify({
         ...event,
@@ -178,6 +202,11 @@ export class EventRouter {
     for (const token of run.tokens) {
       const edge = edges.get(token.edgeId);
       if (!edge || token.consumed || !token.ready || token.dismissed) continue;
+      if (!isWithinHardBoundary(run, edge.target)) {
+        token.dismissed = true;
+        consumeToken(token);
+        continue;
+      }
       if (
         budgetOnly &&
         (!edge.event?.kinds.includes("budget") ||

@@ -34,8 +34,8 @@ export function ActivitySurface({
   onArena,
   onBatchHuman,
 }: {
-  tab: "runs" | "outputs" | "waiting";
-  onTabChange: (next: "runs" | "outputs" | "waiting") => void;
+  tab: "runs" | "outputs" | "waiting" | "audit";
+  onTabChange: (next: "runs" | "outputs" | "waiting" | "audit") => void;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
   bridge?: CanvasBridge;
@@ -53,6 +53,8 @@ export function ActivitySurface({
   onBatchHuman?: (runId: string) => void;
 }) {
   const [origin, setOrigin] = useState<"all" | FlowspaceRun["origin"]>("all");
+  const [auditRole, setAuditRole] = useState<"all" | "director" | "operator">("all");
+  const [auditStatus, setAuditStatus] = useState<"all" | "ok" | "failed">("all");
   const runs = (snapshot?.runs ?? []).filter(run => origin === "all" || run.origin === origin).toReversed();
   const humanWaits = waitingHumanSteps(snapshot);
   const circumference = 2 * Math.PI * 17;
@@ -97,6 +99,10 @@ export function ActivitySurface({
           step.nodeId,
       })),
   );
+  const auditEntries = (snapshot?.controlAudit ?? []).filter(entry =>
+    (auditRole === "all" || entry.actorRole === auditRole) &&
+    (auditStatus === "all" || (auditStatus === "ok" ? entry.ok : !entry.ok)),
+  ).toReversed();
 
   return (
     <div className="fs-surface">
@@ -132,6 +138,14 @@ export function ActivitySurface({
             {t("waitingTab")}
             <span>{waitingTokens.length + pendingApprovals.length + humanWaits.length}</span>
           </button>
+          <button
+            type="button"
+            className={tab === "audit" ? "selected" : ""}
+            onClick={() => onTabChange("audit")}
+          >
+            {t("ctrl_audit")}
+            <span>{snapshot?.controlAudit?.length ?? 0}</span>
+          </button>
         </div>
 
         <div className="activity-list">
@@ -144,7 +158,31 @@ export function ActivitySurface({
             </select>
             {onArena && <button className="button-quiet" type="button" onClick={onArena}><Icon name="trophy" />{t("flow_arena_table")}</button>}
           </div>}
-          {tab === "runs" ? (
+          {tab === "audit" ? (
+            <div className="fs-control-audit">
+              <div className="button-row">
+                <select className="select-field" value={auditRole} onChange={event => setAuditRole(event.target.value as typeof auditRole)}>
+                  <option value="all">{t("ctrl_audit_all")}</option><option value="director">{t("control_director")}</option><option value="operator">{t("control_operator")}</option>
+                </select>
+                <select className="select-field" value={auditStatus} onChange={event => setAuditStatus(event.target.value as typeof auditStatus)}>
+                  <option value="all">{t("ctrl_audit_all")}</option><option value="ok">{t("ctrl_audit_ok")}</option><option value="failed">{t("ctrl_audit_failed")}</option>
+                </select>
+              </div>
+              <details className="fs-control-history" open>
+                <summary>{t("ctrl_history")}</summary>
+                <div className="fs-control-history-list">{(snapshot?.directorBatches ?? []).toReversed().map(batch => <div className="fs-control-history-row" key={batch.id}>
+                  <div><b>{batch.summary}</b><small>{new Date(batch.at).toLocaleString()}</small></div>
+                  <span className={`fs-control-status fs-control-status-${batch.kind === "revert" ? "reverted" : "applied"}`}>{t(batch.kind === "revert" ? "ctrl_reverted" : "ctrl_applied")}</span>
+                  {bridge && batch.kind === "apply" && <button type="button" className="button-quiet" onClick={() => void bridge.revertDirectorBatch(batch.id)}>{t("ctrl_revert_batch")}</button>}
+                </div>)}</div>
+              </details>
+              <div className="fs-control-audit-list">{auditEntries.map(entry => <article key={entry.id} className={`fs-control-audit-row ${entry.ok ? "is-ok" : "is-failed"}`}>
+                <div><b>{entry.tool}</b><small>{new Date(entry.at).toLocaleString()} · {entry.actorRole}</small><p>{entry.summary}</p>{entry.error && <p className="danger">{entry.error}</p>}</div>
+                <span className={`fs-control-status fs-control-status-${entry.ok ? "applied" : "superseded"}`}>{entry.ok ? t("ctrl_audit_ok") : t("ctrl_audit_failed")}</span>
+                {entry.targetIds[0] && <button type="button" className="button-quiet" onClick={() => onRevealNode(entry.targetIds[0])}>{t("locate")}</button>}
+              </article>)}</div>
+            </div>
+          ) : tab === "runs" ? (
             runs.length ? (
               runs.map((run, idx) => {
                 const { stepItems, total, done, blocker, active } =
@@ -515,7 +553,7 @@ export function ActivitySurface({
             )
           ) : waitingTokens.length || pendingApprovals.length || humanWaits.length ? (
             <>
-              <HumanWaitRows waits={humanWaits} reveal={onRevealNode} />
+              <HumanWaitRows waits={humanWaits} reveal={onRevealNode} bridge={bridge} />
               {pendingApprovals.map((live) => {
                 const node = doc.nodes.find((n) => n.id === live.nodeId);
                 if (!node) return null;

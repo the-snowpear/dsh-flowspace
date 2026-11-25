@@ -1,4 +1,4 @@
-import type { FlowEdge, FlowNode } from "../types.ts";
+import type { FlowEdge, FlowNode, JsonObject } from "../types.ts";
 
 /** Ephemeral UI-only fields stripped on template capture, instantiation, snapshot and clipboard copy. */
 export const EPHEMERAL_UI_NODE_FIELDS = ["window", "nudge"] as const satisfies readonly (keyof FlowNode)[];
@@ -9,10 +9,29 @@ export const SESSION_IDENTITY_NODE_FIELDS = [
   "lastSubmittedTask",
 ] as const satisfies readonly (keyof FlowNode)[];
 
+export const DIRECTOR_RUNTIME_NODE_FIELDS = [
+  "agentAuthored",
+  "agentAuthoredApproved",
+  "authoredByDirectorNodeId",
+  "directorRevision",
+] as const satisfies readonly (keyof FlowNode)[];
+
+/** Host identity fields are never copied into a user-created/template instance. */
+export const DIRECTOR_IDENTITY_NODE_FIELDS = [
+  "agentAuthored",
+  "agentAuthoredApproved",
+  "authoredByDirectorNodeId",
+  "directorRevision",
+  "canvasRole",
+  "trustTier",
+  "canvasPolicy",
+] as const satisfies readonly (keyof FlowNode)[];
+
 /** All machine- and session-bound fields stripped when capturing a portable workflow template. */
 export const PORTABLE_STRIP_NODE_FIELDS = [
   ...SESSION_IDENTITY_NODE_FIELDS,
   ...EPHEMERAL_UI_NODE_FIELDS,
+  ...DIRECTOR_IDENTITY_NODE_FIELDS,
   "workspaceId",
   "cwd",
   "branch",
@@ -39,6 +58,8 @@ export const PORTABLE_STRIP_EDGE_FIELDS = [
   "sentVersion",
   "currentVersion",
   "originMode",
+  "authoredByDirectorNodeId",
+  "directorRevision",
 ] as const satisfies readonly (keyof FlowEdge)[];
 
 /**
@@ -97,6 +118,10 @@ export const FANOUT_OVERRIDE_NODE_FIELDS = [
   "breakpoint",
   "budget",
   "canvasToolsOnly",
+  "agentAuthored",
+  "canvasRole",
+  "trustTier",
+  "canvasPolicy",
   "laneBindings",
   "lanePersona",
   "agentPreset",
@@ -144,12 +169,26 @@ export function stripFields<T extends object>(target: T, fields: readonly (keyof
 }
 
 export function stripForPortableTemplate(node: FlowNode): FlowNode {
-  return stripFields(node, PORTABLE_STRIP_NODE_FIELDS);
+  stripFields(node, PORTABLE_STRIP_NODE_FIELDS);
+  if (node.flowType === "flowspace/trigger") {
+    node.config = { ...node.config, enabled: false };
+  }
+  if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") {
+    node.config = { ...node.config, approved: [] };
+  }
+  return node;
 }
 
 export function stripForFreshInstance(node: FlowNode): FlowNode {
   stripFields(node, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node, EPHEMERAL_UI_NODE_FIELDS);
+  stripFields(node, DIRECTOR_IDENTITY_NODE_FIELDS);
+  if (node.flowType === "flowspace/trigger") {
+    node.config = { ...node.config, enabled: false };
+  }
+  if (node.flowType === "flowspace/exec-terminal" || node.flowType === "flowspace/exec-git") {
+    node.config = { ...node.config, approved: [] };
+  }
   return node;
 }
 
@@ -176,4 +215,44 @@ export function syncTemplateAuthoredFields(target: FlowNode, source: FlowNode): 
     }
   }
   target.draft = source.task || source.draft;
+}
+
+/** Remap scoped canvas-control references when a node is copied or instantiated. */
+export function remapCanvasPolicyScope(
+  node: FlowNode,
+  ids: ReadonlyMap<string, string>,
+): void {
+  const scope = node.canvasPolicy?.scope;
+  if (!scope?.ids) return;
+  scope.ids = scope.ids.map((id) => ids.get(id) ?? id);
+}
+
+/** Remap target Agent IDs inside an artificial-input node policy when copied. */
+export function remapNodeAgentPolicy(
+  node: FlowNode,
+  ids: ReadonlyMap<string, string>,
+): void {
+  const policy = node.config?.agentPolicy;
+  const allowed = policy && typeof policy === "object" && !Array.isArray(policy)
+    && Array.isArray(policy.allowedNodeIds)
+    ? policy.allowedNodeIds.filter((id): id is string => typeof id === "string")
+    : undefined;
+  if (!allowed) return;
+  node.config = {
+    ...node.config,
+    agentPolicy: {
+      ...(policy as JsonObject),
+      allowedNodeIds: allowed.map((id) => ids.get(id) ?? id),
+    },
+  };
+}
+
+/** Remap node references inside a release policy when an edge is copied. */
+export function remapAgentReleasePolicy(
+  edge: FlowEdge,
+  ids: ReadonlyMap<string, string>,
+): void {
+  const allowed = edge.agentReleasePolicy?.allowedNodeIds;
+  if (!allowed) return;
+  edge.agentReleasePolicy!.allowedNodeIds = allowed.map((id) => ids.get(id) ?? id);
 }

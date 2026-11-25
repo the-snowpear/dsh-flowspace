@@ -9,6 +9,10 @@ const schema = z.object({
   timeoutSec: z.number().int().nonnegative().optional(),
   timeoutAction: z.enum(["wait", "skip", "default", "timeout-port"]).default("wait"),
   defaultOption: z.string().optional(),
+  agentPolicy: z.object({
+    mode: z.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z.array(z.string()).optional(),
+  }).optional(),
 }).superRefine(({ options, timeoutSec, timeoutAction, defaultOption }, ctx) => {
   if (timeoutAction !== "wait" && timeoutSec === undefined)
     ctx.addIssue({ code: "custom", path: ["timeoutSec"], message: "请选择超时时长" });

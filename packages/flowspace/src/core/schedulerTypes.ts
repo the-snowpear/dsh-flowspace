@@ -18,6 +18,7 @@ export interface RuntimeAdapter {
   contextText?(sources: ContextSnapshot[], sessionId?: string): Promise<string>;
   ensure(node: FlowNode, fork?: ContextSnapshot, sessionTitle?: string): Promise<string>;
   send(step: RunStep): Promise<void>;
+  observeRequest?(sessionId: string, requestId: string): Promise<{ queued: boolean; started: boolean }>;
   cancel(step: RunStep): Promise<void>;
   capture(
     node: FlowNode,
@@ -51,6 +52,19 @@ export interface SchedulerStore {
     task: string,
     isContinuation?: boolean,
   ): Promise<void>;
+}
+
+export interface SchedulerWatchHooks {
+  onStepFinished?(run: FlowspaceRun, step: RunStep, ending: string): Promise<void> | void;
+  onStepCancelled?(run: FlowspaceRun, step: RunStep): Promise<void> | void;
+  onRunResumed?(run: FlowspaceRun): Promise<void> | void;
+}
+
+/** Host hooks used to withdraw agent approvals when a person handles a gate. */
+export interface SchedulerControlHooks {
+  onHumanAnswered?(run: FlowspaceRun, step: RunStep): void;
+  onTokenHandled?(run: FlowspaceRun, token: FlowToken): void;
+  onRunControl?(run: FlowspaceRun, action: "pause" | "resume" | "cancel"): void;
 }
 
 export const isActiveStep = (step: RunStep): boolean =>

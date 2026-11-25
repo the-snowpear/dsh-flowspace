@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FlowspaceRun, JsonObject, RunStep } from "../../../types.ts";
 import { portsOf } from "../../../core/nodes/registry.ts";
 import { PayloadPeekCard } from "../../PayloadPeekPopover.tsx";
@@ -58,12 +58,40 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
   const [error, setError] = useState("");
   const [values, setValues] = useState<JsonObject>(() => step.human?.initial ?? {});
   const human = step.human!;
+  const holdTimer = useRef<ReturnType<typeof setInterval>>();
+  const heldRef = useRef(false);
+  const initialValues = useMemo(() => JSON.stringify(step.human?.initial ?? {}), [step.id, step.human?.initial]);
+  const [held, setHeld] = useState(false);
+  const proposal = human.proposal;
+  const proposalNode = proposal && run.graph.nodes.find(entry => entry.id === proposal.actorNodeId);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (proposal?.submitAt === undefined) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [proposal?.submitAt]);
+  const setHold = (next: boolean) => {
+    if (next === held || !bridge) return;
+    setHeld(next);
+    heldRef.current = next;
+    void bridge.holdHuman(run.id, step.id, next).catch(() => setHeld(false));
+    clearInterval(holdTimer.current);
+    if (next) {
+      holdTimer.current = setInterval(() => {
+        void bridge.holdHuman(run.id, step.id, true).catch(() => undefined);
+      }, 25_000);
+    } else holdTimer.current = undefined;
+  };
+  useEffect(() => () => {
+    clearInterval(holdTimer.current);
+    if (heldRef.current) void bridge?.holdHuman(run.id, step.id, false).catch(() => undefined);
+  }, [bridge, run.id, step.id]);
   const labels = portsOf(run.graph.nodes.find(entry => entry.id === node.id) ?? node);
-  async function answer(option: string) {
+  async function answer(option: string, submittedValues = values) {
     setPending(true);
     setError("");
     try {
-      await bridge.answerHuman(run.id, step.id, option, values);
+      await bridge.answerHuman(run.id, step.id, option, submittedValues);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
       setPending(false);
@@ -76,19 +104,43 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
   const primary = human.operation ? "execute" : human.fields ? "out" : undefined;
   const ordered = primary && human.options.includes(primary)
     ? [primary, ...human.options.filter(id => id !== primary)] : human.options;
+  const proposalValues = proposal?.values ? JSON.stringify(proposal.values, null, 2) : "";
+  const proposalSeconds = proposal?.submitAt === undefined ? undefined : Math.max(0, Math.ceil((proposal.submitAt - now) / 1000));
   return <div className="fs-human-approval approval-box">
+    {proposal && <div className="fs-human-proposal" role="status">
+      <div className="fs-human-proposal-heading"><Icon name="bolt" /><b>{t("ctrl_proposal_title")}</b><span>{proposalNode?.title ?? proposal.actorNodeId}</span></div>
+      <p>{t("ctrl_proposal_choice", { option: proposal.option })}</p>
+      {proposalValues && <pre className="file-preview fs-human-proposal-values">{proposalValues}</pre>}
+      <p className="fs-human-proposal-rationale">{proposal.rationale}</p>
+      <small>{proposalSeconds === undefined ? t("ctrl_proposal_pending") : t("ctrl_proposal_countdown", { seconds: proposalSeconds })}</small>
+      <div className="button-row">
+        <button type="button" className="button button-primary" disabled={pending} onClick={() => void answer(proposal.option, proposal.values ?? values)}>{t("ctrl_proposal_adopt")}</button>
+        {!!human.fields?.length && <button type="button" className="button-quiet" disabled={pending} onClick={() => {
+          setValues(proposal.values ?? {});
+          setHold(true);
+        }}>{t("ctrl_proposal_edit")}</button>}
+        <button type="button" className="button-quiet" disabled={pending} onClick={() => void bridge.interceptHumanProposal(run.id, step.id)}>{t("ctrl_proposal_intercept")}</button>
+      </div>
+    </div>}
     {human.operation ? <OperationCommand preview={human.question} />
       : showQuestion && human.question && <p className="fs-human-q">{human.question}</p>}
     <UpstreamPeek {...props} />
-    {!!human.fields?.length && <div className="fs-human-fields">
+    {!!human.fields?.length && <div className="fs-human-fields" onFocus={() => setHold(true)} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null) && JSON.stringify(values) === initialValues) setHold(false);
+    }}>
       <AnswerFields fields={human.fields} values={values}
-        change={(name, value) => setValues(current => ({ ...current, [name]: value }))} />
+        change={(name, value) => {
+          setValues(current => ({ ...current, [name]: value }));
+          setHold(true);
+        }} />
     </div>}
     {primary ? <div className="button-row fs-human-actions">{ordered.map(id =>
       <button key={id} type="button" disabled={pending} className={id === primary ? "button button-primary" : "button-quiet"}
         onClick={() => void answer(id)}>{id === primary && <Icon name={human.operation ? "play" : "check"} />}{labelOf(id)}</button>)}
     </div> : <div className="choice-buttons">{ordered.map(id =>
-      <button key={id} type="button" disabled={pending} onClick={() => void answer(id)}>{labelOf(id)}</button>)}
+      <button key={id} type="button" disabled={pending} onFocus={() => setHold(true)} onBlur={() => {
+        if (JSON.stringify(values) === initialValues) setHold(false);
+      }} onClick={() => void answer(id)}>{labelOf(id)}</button>)}
     </div>}
     {error && <small role="alert" className="fs-human-error">{error}</small>}
   </div>;

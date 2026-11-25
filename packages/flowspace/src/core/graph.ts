@@ -2,6 +2,7 @@ import type {
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
+  FlowspaceRun,
   LaunchPlan,
   StartRequest,
 } from "../types.ts";
@@ -10,6 +11,41 @@ import { descriptorOf, isExecutable } from "./nodes/registry.ts";
 
 export function activeEdges(edges: FlowEdge[]): FlowEdge[] {
   return edges.filter((e) => e.kind === "continuation" && e.trigger !== "off");
+}
+
+/** Return whether a node is inside the immutable authorization boundary of a run. */
+export function isWithinHardBoundary(run: Pick<FlowspaceRun, "hardBoundaryScope">, nodeId: string): boolean {
+  return !run.hardBoundaryScope || run.hardBoundaryScope.includes(nodeId);
+}
+
+/**
+ * Forward reachability for operator recursion checks. Event edges are included
+ * because an operator can be re-entered by a status/event delivery even when
+ * no continuation edge points back to it.
+ */
+export function reachableWithEvents(
+  roots: string[],
+  edges: FlowEdge[],
+  nodes?: FlowNode[],
+): string[] {
+  const pausedIds = nodes
+    ? new Set(nodes.filter((node) => node.participation === "paused").map((node) => node.id))
+    : new Set<string>();
+  const links = edges.filter(
+    (edge) =>
+      (edge.kind === "continuation" || edge.kind === "event") &&
+      edge.trigger !== "off",
+  );
+  const found = new Set<string>();
+  const visit = (id: string): void => {
+    if (pausedIds.has(id) || found.has(id)) return;
+    found.add(id);
+    for (const edge of links) {
+      if (edge.source === id && !pausedIds.has(edge.target)) visit(edge.target);
+    }
+  };
+  roots.forEach(visit);
+  return [...found];
 }
 
 /**
