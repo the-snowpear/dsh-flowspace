@@ -44,6 +44,8 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { z } from "zod";
+import { PackToolService } from "./host/packTools.ts";
 import { PackService } from "./host/packs/packService.ts";
 import { PackTrustStore } from "./host/packs/trustStore.ts";
 import { createCapabilityBridge } from "./host/packs/capabilityBridge.ts";
@@ -164,6 +166,7 @@ export class FlowspaceService extends TypertRemoteService {
   private references!: ReferenceService;
   private agentSlots!: AgentSlotService;
   private packs!: PackService;
+  private packTools!: PackToolService;
   private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
@@ -270,7 +273,7 @@ export class FlowspaceService extends TypertRemoteService {
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
           const agent = this.ctx.agents.get(sessionId as SessionId);
-          if (agent) await this.agentSlots.attach(node, agent);
+          if (agent) { await this.agentSlots.attach(node, agent); this.packTools?.attach(node, agent); }
         } },
     );
 
@@ -673,6 +676,14 @@ export class FlowspaceService extends TypertRemoteService {
       },
       log: error => this.ctx.logger.warn("FlowSpace pack scan: %s", error),
     });
+    this.packTools = new PackToolService({
+      document: () => this.state.doc, fingerprint: node => this.packs.fingerprint(node),
+      invoke: async (node, args, exec) => {
+        const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : undefined;
+        const result = await this.packs.invokeFace(node, "tool", { callId: exec.callId, args, ...(owner ? { runId: owner.run.id } : {}) }, exec.signal);
+        return z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
+      },
+    });
     await this.packs.start();
 
     await this.scheduler.recover().catch((e) =>
@@ -709,10 +720,10 @@ export class FlowspaceService extends TypertRemoteService {
     }
     this.ctx.on("agent/created", async ({ agent }) => {
       const node = this.state.doc.nodes.find(node => node.sessionId === agent.id);
-      if (node) await this.agentSlots.attach(node, agent);
+      if (node) { await this.agentSlots.attach(node, agent); this.packTools.attach(node, agent); }
       return undefined;
     });
-    this.ctx.on("agent/disposed", ({ agent }) => this.agentSlots.detach(agent.id));
+    this.ctx.on("agent/disposed", ({ agent }) => { this.agentSlots.detach(agent.id); this.packTools.detach(agent.id); });
 
     const report = (promise: Promise<unknown>): void => {
       void promise.catch((e) => this.ctx.logger.error("FlowSpace: %s", e));
@@ -727,6 +738,7 @@ export class FlowspaceService extends TypertRemoteService {
       async (payload, next) => {
         const node = this.state.doc.nodes.find(node => node.sessionId === payload.agent.id);
         if (node) {
+          this.packTools.attach(node, payload.agent);
           const manifest = await this.agentSlots.beforeStep(node, payload.agent, payload);
           const active = this.scheduler.activeSessionStep(payload.agent.id);
           if (active) active.step.slotManifest = manifest;
@@ -811,6 +823,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      this.packTools.dispose();
       await this.packs.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
@@ -835,6 +848,7 @@ export class FlowspaceService extends TypertRemoteService {
       queueMicrotask(() => {
         this.slotSyncQueued = false;
         if (this.disposed) return;
+        this.packTools?.refresh();
         void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
     }

@@ -60,6 +60,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 浏览器信任启用/提供节点/停用状态通过，证据`output/playwright/packs-enabled.png`。
 - 日志：`artifacts/step3a-final.log`。锁文件仅新增官方home-paths direct devDependency。
 
+## Step 3b — 已验收
+
+工具引用按Agent原生作用域注册，稳定名称避免冲突；参数校验、审批前后身份/配置/hash复核、删线/换绑注销和内置执行工具三态询问一致。
+
+- 全量507/507、10项真实Tools服务测试、38项原生integration通过。
+- 真实Host工具→可信QuickJS tool面成功，另一Agent不可见，删线后持有旧对象也不可执行。
+- 工具引用检查器三态询问与合法连线回归通过。
+- 日志：`artifacts/step3b-check.log`、`step3b-native.log`。
+
 ## 后续阶段
 
-Step 3b、3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 3c、3d、3e、4、5、6 尚待实现与各自验收。

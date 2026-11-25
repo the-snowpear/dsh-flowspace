@@ -15,6 +15,8 @@ import {
 import { sameFsPath, type HostGitService } from "../git.ts";
 import { streamLlmText } from "../llm.ts";
 import { KeyedSerialQueue } from "../serialQueue.ts";
+import { isAgentToolReference } from "../../core/nodes/policy.ts";
+import { packToolNeedsApproval } from "../packTools.ts";
 import { approveWrite, jsonToolOutput, zodToolSchema } from "../toolPrimitives.ts";
 
 declare module "@deepseek-ai/dsh-llm/types" {
@@ -307,12 +309,13 @@ export class OperationService {
     });
   }
 
-  registerTools(scheduler: Scheduler) {
+  registerTools(scheduler: Scheduler, isTainted: (sessionId: string) => boolean = () => false) {
     const lookup = (id: string) => {
       const target = this.document().nodes.find(node => node.sessionId === id);
       const ids = new Set(this.document().edges.filter(edge => edge.kind === "reference" && edge.target === target?.id)
         .map(edge => edge.source));
-      return this.document().nodes.filter(node => ids.has(node.id) && isOperation(node.flowType));
+      return this.document().nodes.filter(node => ids.has(node.id) && isOperation(node.flowType) &&
+        this.document().edges.some(edge => edge.source === node.id && edge.target === target?.id && isAgentToolReference(node, edge)));
     };
     const schema = zodToolSchema(operationRequest);
     this.ctx.tools.register({
@@ -346,7 +349,9 @@ export class OperationService {
           state: "running", iteration: 0, sources: [], task: "", createdAt: Date.now() };
         const operation = await this.prepare(node, config, step, owner?.run, exec.signal, id, values);
         if (operation.missing.length) throw new Error(`需要补齐参数：${operation.missing.join(", ")}`);
-        if (await this.requiresApproval(node, config, operation)) {
+        const target = this.document().nodes.find(node => node.sessionId === id);
+        const edge = this.document().edges.find(edge => edge.source === node.id && edge.target === target?.id && isAgentToolReference(node, edge))!;
+        if (packToolNeedsApproval(node, edge, isTainted(id))) {
           await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "执行操作未获批准");
           const live = this.document().nodes.find((item) => item.id === node.id);
           if (live?.agentAuthored) {

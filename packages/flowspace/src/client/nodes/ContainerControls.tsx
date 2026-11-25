@@ -29,6 +29,23 @@ export function PermissionSettings({ edge, source, edit }: { edge: FlowEdge; sou
   </>;
 }
 
+
+export function ToolPermissionSettings({ edge, edit }: { edge: FlowEdge; edit: Edit }) {
+  const mode = edge.ask === undefined ? "default" : edge.ask ? "ask" : "allow";
+  return <div className="fs-tool-permission">
+    <label className="fs-field"><span className="field-label">{t("flow_tool_approval")}</span>
+      <select className="text-field select-field" value={mode} onChange={event => edit(edge.id, {
+        ask: event.target.value === "default" ? undefined : event.target.value === "ask",
+      })}>
+        <option value="default">{t("flow_tool_approval_default")}</option>
+        <option value="ask">{t("flow_permission_ask")}</option>
+        <option value="allow">{t("flow_tool_approval_allow")}</option>
+      </select>
+    </label>
+    <p className="inspector-description">{t("flow_tool_approval_hint")}</p>
+  </div>;
+}
+
 export function DeliverySettings({ edge, target, edit }: { edge: FlowEdge; target: FlowNode; edit: Edit }) {
   if (target.kind !== "board") return <p className="inspector-description">{t("flow_delivery_replace")}</p>;
   const delivery = edge.delivery ?? { mode: "lines" as const };

@@ -1,4 +1,5 @@
-import { effectiveReferenceSlot } from "../../core/agentSlots.ts";
+import { isAgentToolReference } from "../../core/nodes/policy.ts";
+import { effectiveReferenceSlot, isInjectReference } from "../../core/agentSlots.ts";
 import { editableAgentSlots, slotAccepts } from "../canvas/agentSlotLayout.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import { wirePortIds } from "../canvas/canvasGraphOps.ts";
@@ -20,7 +21,7 @@ import { capsuleStateOf } from "../geometry.ts";
 import { t } from "../i18n.ts";
 import { Icon, kindIconName } from "../icons.tsx";
 import { EdgeLogicForm } from "../nodes/ConfigForm.tsx";
-import { DeliverySettings, PermissionSettings } from "../nodes/ContainerControls.tsx";
+import { DeliverySettings, PermissionSettings, ToolPermissionSettings } from "../nodes/ContainerControls.tsx";
 import { EventSettings } from "../nodes/InteractionViews.tsx";
 import { PayloadPeekCard } from "../PayloadPeekPopover.tsx";
 import { needsManualRelease } from "./formatters.ts";
@@ -52,6 +53,8 @@ export function InspectorEdgeSection({
 }: InspectorEdgeSectionProps) {
       const sourceNode = doc.nodes.find((n) => n.id === selectedEdge.source);
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
+      const toolReference = sourceNode && targetNode?.kind === "agent" && isAgentToolReference(sourceNode, selectedEdge);
+      const injectReference = sourceNode && isInjectReference(sourceNode, selectedEdge);
       const referenceSlot = selectedEdge.kind === "reference" && sourceNode && targetNode?.kind === "agent"
         ? effectiveReferenceSlot(sourceNode, selectedEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
@@ -249,6 +252,8 @@ export function InspectorEdgeSection({
             <>
               {sourceNode && targetNode?.kind === "agent" && isContainer(sourceNode) &&
                 <PermissionSettings edge={selectedEdge} source={sourceNode} edit={onEditEdge} />}
+              {toolReference && <ToolPermissionSettings edge={selectedEdge} edit={onEditEdge} />}
+              {injectReference && <>
               <p className="inspector-description">
                 {t(selectedEdge.always ? "alwaysTip" : "pendingTip")}
               </p>
@@ -294,6 +299,7 @@ export function InspectorEdgeSection({
                   <span>{t("rearmCapsule")}</span>
                 </button>
               )}
+              </>}
             </>
           )}
 

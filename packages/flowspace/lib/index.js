@@ -566,6 +566,10 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  flow_tool_approval: ["\u5DE5\u5177\u8C03\u7528\u786E\u8BA4", "Tool approval"],
+  flow_tool_approval_default: ["\u4F7F\u7528\u9ED8\u8BA4", "Use default"],
+  flow_tool_approval_allow: ["\u5141\u8BB8\u514D\u8BE2\u95EE", "Allow without asking"],
+  flow_tool_approval_hint: ["\u9ED8\u8BA4\uFF1A\u6709\u526F\u4F5C\u7528\u7684\u5DE5\u5177\u6BCF\u6B21\u8BE2\u95EE\uFF0C\u5176\u4F59\u5DE5\u5177\u76F4\u63A5\u6267\u884C\u3002", "By default, tools with side effects ask each time; other tools run directly."],
   packs_action_done: ["\u8282\u70B9\u5305\u72B6\u6001\u5DF2\u66F4\u65B0", "Pack status updated"],
   "packs_title": ["\u8282\u70B9\u5305", "Node packs"],
   "packs_description": ["\u67E5\u770B\u672C\u5730\u8282\u70B9\u5305\u53CA\u5176\u6743\u9650\uFF0C\u6309\u5305\u4FE1\u4EFB\u548C\u542F\u7528\u3002", "Review local packs and their permissions, then enable the packs you trust."],
@@ -4414,6 +4418,11 @@ function canConnect(connection) {
   const hasSlotFields = connection.slot !== void 0 || connection.slotOrder !== void 0 || connection.slotLabel !== void 0 || connection.slotPin !== void 0;
   if (hasSlotFields && (kind !== "reference" || target.kind !== "agent"))
     return { ok: false, reason: "flow_slot_agent_reference" };
+  const liveReference = kind === "reference" && target.kind === "agent" && connection.snapshotContent === void 0 && connection.snapshotText === void 0;
+  if (connection.permission !== void 0 && (!liveReference || !isContainer(source)))
+    return { ok: false, reason: "flow_invalid_permission" };
+  if (connection.ask !== void 0 && (!liveReference || !isContainer(source) && !isAgentToolReference(source, connection)))
+    return { ok: false, reason: "flow_invalid_permission" };
   if (kind === "event") {
     if (!connectionPort(source, "event", "out", connection.sourcePort) || !connectionPort(target, "event", "in", targetPort) || !nodeCapabilities(target).acceptsEvents)
       return { ok: false, reason: "flow_evt_target" };
@@ -4421,8 +4430,6 @@ function canConnect(connection) {
       return { ok: false, reason: "flow_evt_model" };
     return { ok: true };
   }
-  if ((connection.permission || connection.ask) && (kind !== "reference" || !isContainer(source) || target.kind !== "agent" || connection.snapshotContent))
-    return { ok: false, reason: "flow_invalid_permission" };
   if (kind === "continuation" && isContainer(target) && connection.mode && connection.mode !== "conclusion")
     return { ok: false, reason: "flow_invalid_delivery" };
   if (connection.delivery && (kind !== "continuation" || !isContainer(target)))
@@ -15385,9 +15392,139 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
+import { z as z23 } from "zod";
+
+// packages/flowspace/src/host/packTools.ts
+import { createHash as createHash5 } from "node:crypto";
 import { z as z22 } from "zod";
-var stringValues = z22.record(z22.string(), z22.string());
-var operationRequest = z22.strictObject({ nodeId: z22.string(), values: stringValues.default({}) });
+var toolResultSchema = z22.object({ content: z22.string(), structured: z22.json().optional() });
+var toolOutput = {
+  schema: { type: "object", properties: { content: { type: "string" }, structured: {} }, required: ["content"], additionalProperties: false },
+  render: (_args, value) => [{ type: "text", text: value.content }]
+};
+function packToolNeedsApproval(node2, edge2, tainted) {
+  return hasSideEffects(node2) ? tainted || edge2.ask !== false : edge2.ask === true;
+}
+function packToolName(source, edgeId, manifest) {
+  const base = (manifest.toolSchema?.name ?? source.flowType ?? "tool").replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 48);
+  const suffix = createHash5("sha256").update(edgeId).digest("hex").slice(0, 10);
+  return "fs_" + base + "_" + suffix;
+}
+var PackToolService = class {
+  constructor(deps) {
+    this.deps = deps;
+  }
+  sessions = /* @__PURE__ */ new Map();
+  reference(state, edgeId) {
+    const doc = this.deps.document();
+    const target = doc.nodes.find((node2) => node2.id === state.targetId && node2.kind === "agent");
+    if (!target || target.sessionId !== void 0 && target.sessionId !== state.agent.id || state.bound && !target.sessionId) return;
+    const edge2 = doc.edges.find((candidate) => candidate.id === edgeId && candidate.target === state.targetId);
+    const source = edge2 && doc.nodes.find((node2) => node2.id === edge2.source);
+    if (!edge2 || !source || source.participation === "paused" || source.participation === "bypassed" || !isAgentToolReference(source, edge2)) return;
+    const manifest = manifestNodeOf(source.flowType);
+    if (!manifest?.toolSchema || !nodeFaces(source).includes("tool")) return;
+    const signature = canonicalJson({
+      source: source.id,
+      participation: source.participation,
+      flowType: source.flowType,
+      config: source.config ?? {},
+      port: edge2.sourcePort ?? "out",
+      slot: edge2.slot ?? "tool",
+      ask: edge2.ask,
+      manifest,
+      fingerprint: this.deps.fingerprint?.(source) ?? "native"
+    });
+    return { edge: edge2, source, manifest, signature };
+  }
+  async execute(state, registration, args, exec) {
+    exec.signal.throwIfAborted();
+    if (exec.agent !== state.agent || this.sessions.get(state.agent.id) !== state) throw new Error("\u5DE5\u5177\u4E0D\u5C5E\u4E8E\u5F53\u524D Agent \u4F1A\u8BDD");
+    const current = this.reference(state, registration.edgeId);
+    if (!current || current.signature !== registration.signature) throw new Error("\u5DE5\u5177\u5F15\u7528\u3001\u8282\u70B9\u914D\u7F6E\u6216\u5305\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u5DE5\u5177\u5217\u8868");
+    const parsed2 = z22.fromJSONSchema(current.manifest.toolSchema.parameters).parse(args);
+    const tainted = this.deps.isTainted?.(state.agent.id) === true;
+    const ask = packToolNeedsApproval(current.source, current.edge, tainted);
+    if (ask) await requestToolApproval(
+      state.agent.ctx,
+      exec,
+      registration.name,
+      "\u5141\u8BB8 Agent \u8C03\u7528\u300C" + current.source.title + "\u300D\uFF1F\n" + JSON.stringify(parsed2, null, 2),
+      "\u8282\u70B9\u5DE5\u5177\u6267\u884C\u672A\u83B7\u6279\u51C6"
+    );
+    exec.signal.throwIfAborted();
+    const latest = this.reference(state, registration.edgeId);
+    if (!latest || latest.signature !== registration.signature || this.sessions.get(state.agent.id) !== state) throw new Error("\u5DE5\u5177\u5F15\u7528\u3001\u8282\u70B9\u914D\u7F6E\u6216\u5305\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8C03\u7528");
+    if (!ask && packToolNeedsApproval(latest.source, latest.edge, this.deps.isTainted?.(state.agent.id) === true)) {
+      throw new Error("\u4F1A\u8BDD\u6743\u9650\u5DF2\u53D8\u5316\uFF0C\u9700\u8981\u91CD\u65B0\u8C03\u7528\u5E76\u83B7\u5F97\u6279\u51C6");
+    }
+    return toolResultSchema.parse(await this.deps.invoke(structuredClone(latest.source), parsed2, exec));
+  }
+  attach(target, agent) {
+    for (const [id, owner] of this.sessions) if (owner.targetId === target.id && owner.agent !== agent) this.detach(id);
+    let state = this.sessions.get(agent.id);
+    if (state && state.targetId !== target.id) {
+      this.detach(agent.id);
+      state = void 0;
+    }
+    if (!state) {
+      state = { targetId: target.id, agent, bound: target.sessionId === agent.id, registrations: /* @__PURE__ */ new Map() };
+      this.sessions.set(agent.id, state);
+    }
+    if (target.sessionId === agent.id) state.bound = true;
+    const tools = agent.ctx.get("tools");
+    if (!tools) return;
+    const wanted = /* @__PURE__ */ new Map();
+    for (const edge2 of this.deps.document().edges) {
+      if (edge2.target !== target.id) continue;
+      const reference = this.reference(state, edge2.id);
+      if (reference) wanted.set(edge2.id, reference);
+    }
+    for (const [id, registration] of state.registrations) {
+      if (wanted.get(id)?.signature === registration.signature) continue;
+      registration.dispose();
+      state.registrations.delete(id);
+    }
+    for (const [edgeId, reference] of wanted) {
+      if (state.registrations.has(edgeId)) continue;
+      const name = packToolName(reference.source, edgeId, reference.manifest);
+      if (tools.get(name, agent)) throw new Error("\u5DE5\u5177\u540D\u79F0\u4E0E\u73B0\u6709\u5DE5\u5177\u51B2\u7A81\uFF1A" + name);
+      const registration = { edgeId, nodeId: reference.source.id, name, signature: reference.signature };
+      const owner = state;
+      const dispose = tools.register({
+        name,
+        description: localizedText(reference.manifest.toolSchema.description, this.deps.locale?.() ?? "zh"),
+        parameters: structuredClone(reference.manifest.toolSchema.parameters),
+        output: toolOutput,
+        execute: (args, exec) => this.execute(owner, registration, args, exec)
+      });
+      state.registrations.set(edgeId, { ...registration, dispose });
+    }
+  }
+  refresh() {
+    for (const state of [...this.sessions.values()]) {
+      const target = this.deps.document().nodes.find((node2) => node2.id === state.targetId && node2.kind === "agent" && (node2.sessionId === state.agent.id || !node2.sessionId && !state.bound));
+      if (target) this.attach(target, state.agent);
+      else this.detach(state.agent.id);
+    }
+  }
+  tools(sessionId) {
+    return [...this.sessions.get(sessionId)?.registrations.values() ?? []].map(({ edgeId, nodeId, name }) => ({ edgeId, nodeId, name }));
+  }
+  detach(sessionId) {
+    const state = this.sessions.get(sessionId);
+    if (!state) return;
+    this.sessions.delete(sessionId);
+    for (const registration of state.registrations.values()) registration.dispose();
+  }
+  dispose() {
+    for (const id of [...this.sessions.keys()]) this.detach(id);
+  }
+};
+
+// packages/flowspace/src/host/nodes/operations.ts
+var stringValues = z23.record(z23.string(), z23.string());
+var operationRequest = z23.strictObject({ nodeId: z23.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -15466,7 +15603,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z22.object({ value: z22.string().min(1) }).parse(JSON.parse(text)).value;
+      return z23.object({ value: z23.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -15680,11 +15817,11 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
       return fields.length ? [{ id: node2.id, title: node2.title, fields }] : [];
     });
   }
-  registerTools(scheduler) {
+  registerTools(scheduler, isTainted = () => false) {
     const lookup2 = (id) => {
       const target = this.document().nodes.find((node2) => node2.sessionId === id);
       const ids = new Set(this.document().edges.filter((edge2) => edge2.kind === "reference" && edge2.target === target?.id).map((edge2) => edge2.source));
-      return this.document().nodes.filter((node2) => ids.has(node2.id) && isOperation(node2.flowType));
+      return this.document().nodes.filter((node2) => ids.has(node2.id) && isOperation(node2.flowType) && this.document().edges.some((edge2) => edge2.source === node2.id && edge2.target === target?.id && isAgentToolReference(node2, edge2)));
     };
     const schema5 = zodToolSchema(operationRequest);
     this.ctx.tools.register({
@@ -15730,7 +15867,9 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
         };
         const operation = await this.prepare(node2, config, step, owner?.run, exec.signal, id, values);
         if (operation.missing.length) throw new Error(`\u9700\u8981\u8865\u9F50\u53C2\u6570\uFF1A${operation.missing.join(", ")}`);
-        if (await this.requiresApproval(node2, config, operation)) {
+        const target = this.document().nodes.find((node3) => node3.sessionId === id);
+        const edge2 = this.document().edges.find((edge3) => edge3.source === node2.id && edge3.target === target?.id && isAgentToolReference(node2, edge3));
+        if (packToolNeedsApproval(node2, edge2, isTainted(id))) {
           await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "\u6267\u884C\u64CD\u4F5C\u672A\u83B7\u6279\u51C6");
           const live = this.document().nodes.find((item) => item.id === node2.id);
           if (live?.agentAuthored) {
@@ -15747,70 +15886,70 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
 };
 
 // packages/flowspace/src/host/operatorService.ts
-import { z as z23 } from "zod";
-var inspectArgs = z23.object({
-  view: z23.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
-  ids: z23.array(z23.string()).optional(),
-  runId: z23.string().optional(),
-  includeOutputs: z23.boolean().optional(),
-  limit: z23.number().int().positive().max(200).optional()
+import { z as z24 } from "zod";
+var inspectArgs = z24.object({
+  view: z24.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  ids: z24.array(z24.string()).optional(),
+  runId: z24.string().optional(),
+  includeOutputs: z24.boolean().optional(),
+  limit: z24.number().int().positive().max(200).optional()
 });
-var pendingArgs = z23.object({
-  runId: z23.string().optional(),
-  kind: z23.enum(["all", "human", "release", "security"]).optional()
+var pendingArgs = z24.object({
+  runId: z24.string().optional(),
+  kind: z24.enum(["all", "human", "release", "security"]).optional()
 });
-var startArgs = z23.object({
-  kind: z23.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
-  nodeIds: z23.array(z23.string()).optional(),
-  excludeRootIds: z23.array(z23.string()).optional(),
-  triggerNodeId: z23.string().optional(),
-  values: z23.record(z23.string(), z23.unknown()).optional(),
-  triggerValues: z23.record(z23.string(), z23.unknown()).optional(),
-  inputText: z23.string().optional(),
-  idempotencyKey: z23.string().optional(),
-  dryRun: z23.boolean().optional()
+var startArgs = z24.object({
+  kind: z24.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z24.array(z24.string()).optional(),
+  excludeRootIds: z24.array(z24.string()).optional(),
+  triggerNodeId: z24.string().optional(),
+  values: z24.record(z24.string(), z24.unknown()).optional(),
+  triggerValues: z24.record(z24.string(), z24.unknown()).optional(),
+  inputText: z24.string().optional(),
+  idempotencyKey: z24.string().optional(),
+  dryRun: z24.boolean().optional()
 });
-var controlArgs = z23.object({
-  runId: z23.string(),
-  action: z23.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
-  edgeId: z23.string().optional(),
-  nodeId: z23.string().optional(),
-  extraRounds: z23.number().int().positive().optional()
+var controlArgs = z24.object({
+  runId: z24.string(),
+  action: z24.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z24.string().optional(),
+  nodeId: z24.string().optional(),
+  extraRounds: z24.number().int().positive().optional()
 });
-var watchArgs = z23.object({
-  runIds: z23.array(z23.string()).min(1),
-  mode: z23.enum(["any", "all"]).optional(),
-  terminalEvents: z23.array(z23.string()).optional(),
-  edgeEvents: z23.array(z23.enum(["human_waiting", "security_waiting", "paused"])).optional(),
-  timeoutSec: z23.number().positive().optional(),
-  reason: z23.string().optional(),
-  idempotencyKey: z23.string().optional()
+var watchArgs = z24.object({
+  runIds: z24.array(z24.string()).min(1),
+  mode: z24.enum(["any", "all"]).optional(),
+  terminalEvents: z24.array(z24.string()).optional(),
+  edgeEvents: z24.array(z24.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z24.number().positive().optional(),
+  reason: z24.string().optional(),
+  idempotencyKey: z24.string().optional()
 });
-var watchCancelArgs = z23.object({
-  watchId: z23.string().optional(),
-  all: z23.boolean().optional()
+var watchCancelArgs = z24.object({
+  watchId: z24.string().optional(),
+  all: z24.boolean().optional()
 });
-var answerArgs = z23.strictObject({
-  runId: z23.string(),
-  stepId: z23.string(),
-  option: z23.string(),
-  values: z23.record(z23.string(), z23.json()).optional(),
-  rationale: z23.string()
+var answerArgs = z24.strictObject({
+  runId: z24.string(),
+  stepId: z24.string(),
+  option: z24.string(),
+  values: z24.record(z24.string(), z24.json()).optional(),
+  rationale: z24.string()
 });
-var releaseArgs = z23.strictObject({
-  runId: z23.string(),
-  tokenId: z23.string(),
-  accept: z23.boolean(),
-  rationale: z23.string()
+var releaseArgs = z24.strictObject({
+  runId: z24.string(),
+  tokenId: z24.string(),
+  accept: z24.boolean(),
+  rationale: z24.string()
 });
-var boardActionArgs = z23.strictObject({
-  nodeId: z23.string(),
-  action: z23.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z23.string().optional(),
-  expectedVersion: z23.string().optional(),
-  text: z23.string().optional(),
-  columnId: z23.string().optional(),
-  checklistId: z23.string().optional()
+var boardActionArgs = z24.strictObject({
+  nodeId: z24.string(),
+  action: z24.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z24.string().optional(),
+  expectedVersion: z24.string().optional(),
+  text: z24.string().optional(),
+  columnId: z24.string().optional(),
+  checklistId: z24.string().optional()
 });
 function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
@@ -17578,10 +17717,10 @@ import { foldSurface } from "@deepseek-ai/dsh-session";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
 
 // packages/flowspace/src/host/executionGate.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 function executionHash(node2, codeSha256) {
   if (isOperation(node2.flowType)) return configHash(node2.config ?? {});
-  return createHash5("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, codeSha256: codeSha256 ?? "native" })).digest("hex");
+  return createHash6("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, codeSha256: codeSha256 ?? "native" })).digest("hex");
 }
 function executionGate(node2, step, live, context = {}) {
   if (!hasSideEffects(node2)) return;
@@ -19027,14 +19166,20 @@ var SessionIngestor = class {
   }
 };
 
+// packages/flowspace/src/index.ts
+import { z as z29 } from "zod";
+
+// packages/flowspace/src/host/packs/packService.ts
+import { createHash as createHash8 } from "node:crypto";
+
 // packages/flowspace/src/host/packs/values.ts
 import { isAbsolute as isAbsolute3, resolve as resolve5 } from "node:path";
-import { z as z24 } from "zod";
-var runResultSchema = z24.object({
-  route: z24.string().min(1).optional(),
-  routes: z24.array(z24.string().min(1)).optional(),
-  outputs: z24.record(z24.string(), z24.union([z24.json(), z24.undefined()])),
-  summary: z24.string().optional()
+import { z as z25 } from "zod";
+var runResultSchema = z25.object({
+  route: z25.string().min(1).optional(),
+  routes: z25.array(z25.string().min(1)).optional(),
+  outputs: z25.record(z25.string(), z25.union([z25.json(), z25.undefined()])),
+  summary: z25.string().optional()
 });
 function validate(value, type, portId, boundary, node2) {
   const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
@@ -19042,7 +19187,7 @@ function validate(value, type, portId, boundary, node2) {
     if (value !== true && value !== null && value !== void 0) throw error();
     return true;
   }
-  const json = z24.json().parse(value);
+  const json = z25.json().parse(value);
   if (type === "text") {
     if (typeof json !== "string") throw error();
   } else if (type === "list") {
@@ -19054,7 +19199,7 @@ function validate(value, type, portId, boundary, node2) {
   } else {
     const declaration = customTypeOf(type);
     if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
-    if (declaration.schema) z24.fromJSONSchema(declaration.schema).parse(json);
+    if (declaration.schema) z25.fromJSONSchema(declaration.schema).parse(json);
     if (declaration.representation === "handle") {
       if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
       boundary.validateHandle(json, node2);
@@ -19162,7 +19307,7 @@ function createPackExecutor(handler, boundary) {
 }
 
 // packages/flowspace/src/host/packs/packScanner.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 import { watch } from "node:fs";
 import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { dirname as dirname2, extname, isAbsolute as isAbsolute4, join as join4, relative as relative3, resolve as resolve7, sep } from "node:path";
@@ -19189,7 +19334,7 @@ var inside = (root, path) => {
 };
 var utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 function permissionsHash(manifest) {
-  return createHash6("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
+  return createHash7("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
 }
 async function controlledFiles(packDir) {
   const root = await realpath(packDir);
@@ -19218,7 +19363,7 @@ async function controlledFiles(packDir) {
   return files;
 }
 function hashFiles(bytes) {
-  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash6("sha256");
+  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash7("sha256");
   for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
   return { codeSha256: hash2.digest("hex"), files };
 }
@@ -19626,32 +19771,10 @@ var PackService = class {
             const executors = [];
             try {
               for (const node2 of pack.manifest.contributes.nodes ?? []) {
-                const invoke = async (face, request, signal, options) => {
-                  const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
-                  signal = AbortSignal.any([signal, controller.signal]);
-                  signal.throwIfAborted();
-                  if (current.codeSha256 !== pack.codeSha256) throw new Error("\u8282\u70B9\u5305\u4EE3\u7801\u5DF2\u53D8\u5316\uFF0C\u8BF7\u7B49\u5F85\u91CD\u8F7D\u5E76\u91CD\u65B0\u786E\u8BA4");
-                  if (this.deps.trust.status(pack) !== "trusted" || this.active.get(id)?.hash !== pack.codeSha256)
-                    throw new Error("\u8282\u70B9\u5305\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u6388\u6743");
-                  return this.runner.run(
-                    {
-                      packId: id,
-                      packDir: pack.packDir,
-                      entry: pack.manifest.entry,
-                      sources: current.sources,
-                      flowType: node2.flowType,
-                      face,
-                      request,
-                      isolation: pack.manifest.isolation
-                    },
-                    this.deps.capability(pack, String(request.nodeId ?? ""), typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options),
-                    signal
-                  );
-                };
                 executors.push(this.deps.register(node2.flowType, async (flow, step, signal, options) => {
                   const config = descriptorOf(flow.flowType).configSchema.parse(flow.config ?? {});
                   if (step.triggerValues !== void 0) {
-                    const result2 = await invoke("manual", {
+                    const result2 = await this.invokeFace(flow, "manual", {
                       callId: step.id,
                       nodeId: flow.id,
                       runId: options?.runId ?? "",
@@ -19661,7 +19784,7 @@ var PackService = class {
                     }, signal, options);
                     return packNodeOutputs(flow, result2 === null ? { outputs: {}, routes: [] } : result2, this.deps.values, options?.listLimit);
                   }
-                  return createPackExecutor(async (request, signal2, options2) => invoke("run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), signal2, options2), this.deps.values)(flow, step, signal, options);
+                  return createPackExecutor(async (request, signal2, options2) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), signal2, options2), this.deps.values)(flow, step, signal, options);
                 }, pack.codeSha256));
               }
             } catch (failure) {
@@ -19713,6 +19836,36 @@ var PackService = class {
       this.summaryIds = nextIds;
     });
   }
+  fingerprint(node2) {
+    const pack = this.packs.get(node2.flowType?.split("/")[0] ?? "");
+    return createHash8("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
+  }
+  async invokeFace(node2, face, params, signal, options) {
+    const id = node2.flowType?.split("/")[0] ?? "";
+    const pack = this.requirePack(id), active2 = this.active.get(id);
+    const declaration = pack.manifest.contributes.nodes?.find((declaration2) => declaration2.flowType === node2.flowType);
+    if (!active2 || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u672A\u542F\u7528\u6216\u4E0D\u63D0\u4F9B\u6B64\u6267\u884C\u9762");
+    const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+    signal = AbortSignal.any([signal, active2.controller.signal]);
+    signal.throwIfAborted();
+    if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active2) throw new Error("\u8282\u70B9\u5305\u4EE3\u7801\u5DF2\u53D8\u5316\uFF0C\u8BF7\u7B49\u5F85\u91CD\u8F7D\u5E76\u91CD\u65B0\u786E\u8BA4");
+    const config = descriptorOf(node2.flowType).configSchema.parse(node2.config ?? {});
+    const request = { ...params, config, flowType: node2.flowType, nodeId: node2.id };
+    return this.runner.run(
+      {
+        packId: id,
+        packDir: pack.packDir,
+        entry: pack.manifest.entry,
+        sources: current.sources,
+        flowType: node2.flowType,
+        face,
+        request,
+        isolation: pack.manifest.isolation
+      },
+      this.deps.capability(pack, node2.id, typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options),
+      signal
+    );
+  }
   requirePack(id) {
     const pack = this.packs.get(id);
     if (!pack) throw new Error("\u8282\u70B9\u5305\u672A\u627E\u5230\uFF0C\u8BF7\u91CD\u65B0\u626B\u63CF");
@@ -19745,21 +19898,21 @@ var PackService = class {
 };
 
 // packages/flowspace/src/host/packs/capabilityBridge.ts
-import { z as z25 } from "zod";
-var scopeSchema = z25.enum(["node", "run", "canvas"]);
-var keySchema = z25.string().min(1);
+import { z as z26 } from "zod";
+var scopeSchema = z26.enum(["node", "run", "canvas"]);
+var keySchema = z26.string().min(1);
 function createCapabilityBridge(call, deps) {
   return async (method, params, signal) => {
     signal.throwIfAborted();
     const permissions = call.pack.permissions;
     if (method.startsWith("ctx.state.")) {
-      const { scope, key } = z25.object({ scope: scopeSchema, key: keySchema }).parse(params);
+      const { scope, key } = z26.object({ scope: scopeSchema, key: keySchema }).parse(params);
       const owner = scope === "canvas" ? call.canvasId : scope === "node" ? call.nodeId : call.runId;
       if (!owner) throw new Error("\u8FD0\u884C\u72B6\u6001\u9700\u8981\u6709\u6548\u7684\u8FD0\u884C");
       const id = JSON.stringify([call.pack.id, scope, owner, key]);
       if (method === "ctx.state.get") return deps.state.get(id) ?? null;
       if (method === "ctx.state.put") {
-        await deps.state.put(id, z25.json().parse(params.value));
+        await deps.state.put(id, z26.json().parse(params.value));
         return null;
       }
       if (method === "ctx.state.delete") {
@@ -19768,35 +19921,35 @@ function createCapabilityBridge(call, deps) {
       }
     }
     if (method === "ctx.log") {
-      const { level, message } = z25.object({ level: z25.enum(["debug", "info", "warn", "error"]).default("info"), message: z25.string() }).parse(params);
+      const { level, message } = z26.object({ level: z26.enum(["debug", "info", "warn", "error"]).default("info"), message: z26.string() }).parse(params);
       deps.log(level, message);
       return null;
     }
     if (method === "ctx.progress") {
-      const { ratio, detail } = z25.object({ ratio: z25.number().min(0).max(1).optional(), detail: z25.string().optional() }).parse(params);
+      const { ratio, detail } = z26.object({ ratio: z26.number().min(0).max(1).optional(), detail: z26.string().optional() }).parse(params);
       deps.progress?.(ratio, detail);
       return null;
     }
     if (method === "ctx.vars.get" || method === "ctx.vars.set") {
       if (!permissions.vars || permissions.vars === "none" || method === "ctx.vars.set" && permissions.vars !== "write")
         throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u53D8\u91CF\u6743\u9650");
-      const { name } = z25.object({ name: keySchema }).parse(params);
+      const { name } = z26.object({ name: keySchema }).parse(params);
       if (method === "ctx.vars.get") {
         if (!deps.readVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
         return deps.readVariable(name);
       }
       if (!deps.writeVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
-      const { operation, value } = z25.object({ operation: z25.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z25.json() }).parse(params);
+      const { operation, value } = z26.object({ operation: z26.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z26.json() }).parse(params);
       return deps.writeVariable(name, operation, value);
     }
     if (method === "ctx.llm.complete") {
       if (!permissions.llm) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6A21\u578B\u6743\u9650");
       if (!deps.complete) throw new Error("\u6A21\u578B\u670D\u52A1\u4E0D\u53EF\u7528");
-      const request = z25.object({ system: z25.string().optional(), userText: z25.string(), provider: z25.string().optional(), model: z25.string().optional() }).parse(params);
+      const request = z26.object({ system: z26.string().optional(), userText: z26.string(), provider: z26.string().optional(), model: z26.string().optional() }).parse(params);
       return deps.complete(request, signal);
     }
     if (method === "ctx.files.read" || method === "ctx.files.write") {
-      const { locatorOrPath } = z25.object({ locatorOrPath: keySchema }).parse(params);
+      const { locatorOrPath } = z26.object({ locatorOrPath: keySchema }).parse(params);
       const spill2 = deps.isAuthorizedSpill?.(locatorOrPath) === true;
       if (!permissions.files || permissions.files === "none" || permissions.files === "spill-only" && !spill2 || method === "ctx.files.write" && permissions.files !== "workspace-write") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u6587\u4EF6\u8BBF\u95EE\u6743\u9650");
       if (method === "ctx.files.read") {
@@ -19804,7 +19957,7 @@ function createCapabilityBridge(call, deps) {
         return deps.readFile(locatorOrPath, signal);
       }
       if (!deps.writeFile) throw new Error("\u6587\u4EF6\u5199\u5165\u4E0D\u53EF\u7528");
-      return deps.writeFile(locatorOrPath, z25.string().parse(params.content), signal);
+      return deps.writeFile(locatorOrPath, z26.string().parse(params.content), signal);
     }
     if (method === "ctx.http.fetch" || method === "ctx.connection.fetch") throw new Error("\u7F51\u7EDC\u80FD\u529B\u5C1A\u672A\u542F\u7528");
     throw new Error("\u6B64\u8282\u70B9\u8C03\u7528\u4E0D\u652F\u6301\u80FD\u529B\uFF1A" + method);
@@ -19852,7 +20005,7 @@ async function nativePromptSections(agent, slots) {
 }
 
 // packages/flowspace/src/host/agentSlots.ts
-import { createHash as createHash7 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 var SECTION_LIMIT = 16 * 1024;
 var TOTAL_LIMIT = 64 * 1024;
 var INITIAL_WAIT_MS = 2e3;
@@ -19874,7 +20027,7 @@ function truncateUtf8(value, bytes) {
   return buffer.subarray(0, end).toString("utf8");
 }
 function hash(value) {
-  return createHash7("sha256").update(value).digest("hex");
+  return createHash9("sha256").update(value).digest("hex");
 }
 function nameOf(nodeId, entry) {
   return "flowspace:context:" + nodeId + ":" + entry.edge.id;
@@ -20517,9 +20670,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z26 } from "zod";
+import { z as z27 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z26.object({ slot: z26.string().min(1), task: z26.string().trim().min(1) });
+var inputSchema = z27.object({ slot: z27.string().min(1), task: z27.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -21269,13 +21422,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z27 } from "zod";
-var humanWrite = z27.strictObject({
-  id: z27.string(),
-  runId: z27.string().optional(),
-  lane: z27.string().optional(),
-  expectedVersion: z27.number().int().nonnegative(),
-  value: z27.json().optional()
+import { z as z28 } from "zod";
+var humanWrite = z28.strictObject({
+  id: z28.string(),
+  runId: z28.string().optional(),
+  lane: z28.string().optional(),
+  expectedVersion: z28.number().int().nonnegative(),
+  value: z28.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -21467,12 +21620,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z27.strictObject({ edgeId: z27.string().optional() });
-    const set = z27.strictObject({
-      edgeId: z27.string(),
-      expectedVersion: z27.number().int().nonnegative().optional(),
-      operation: z27.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z27.json()
+    const get = z28.strictObject({ edgeId: z28.string().optional() });
+    const set = z28.strictObject({
+      edgeId: z28.string(),
+      expectedVersion: z28.number().int().nonnegative().optional(),
+      operation: z28.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z28.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -21694,6 +21847,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "references");
     __publicField(this, "agentSlots");
     __publicField(this, "packs");
+    __publicField(this, "packTools");
     __publicField(this, "slotSyncQueued", false);
     __publicField(this, "director");
     __publicField(this, "operator");
@@ -21785,7 +21939,10 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
         prepareOperation: (node2, step, signal, options) => this.operations.prepareGate(node2, step, signal, options),
         attachAgent: async (node2, sessionId) => {
           const agent = this.ctx.agents.get(sessionId);
-          if (agent) await this.agentSlots.attach(node2, agent);
+          if (agent) {
+            await this.agentSlots.attach(node2, agent);
+            this.packTools?.attach(node2, agent);
+          }
         }
       }
     );
@@ -22168,6 +22325,15 @@ ${resolvedTask}` : resolvedTask;
       },
       log: (error) => this.ctx.logger.warn("FlowSpace pack scan: %s", error)
     });
+    this.packTools = new PackToolService({
+      document: () => this.state.doc,
+      fingerprint: (node2) => this.packs.fingerprint(node2),
+      invoke: async (node2, args, exec) => {
+        const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : void 0;
+        const result = await this.packs.invokeFace(node2, "tool", { callId: exec.callId, args, ...owner ? { runId: owner.run.id } : {} }, exec.signal);
+        return z29.object({ content: z29.string(), structured: z29.json().optional() }).parse(result);
+      }
+    });
     await this.packs.start();
     await this.scheduler.recover().catch(
       (e) => this.ctx.logger.warn("FlowSpace run recovery warning: %s", e)
@@ -22196,10 +22362,16 @@ ${resolvedTask}` : resolvedTask;
     }
     this.ctx.on("agent/created", async ({ agent }) => {
       const node2 = this.state.doc.nodes.find((node3) => node3.sessionId === agent.id);
-      if (node2) await this.agentSlots.attach(node2, agent);
+      if (node2) {
+        await this.agentSlots.attach(node2, agent);
+        this.packTools.attach(node2, agent);
+      }
       return void 0;
     });
-    this.ctx.on("agent/disposed", ({ agent }) => this.agentSlots.detach(agent.id));
+    this.ctx.on("agent/disposed", ({ agent }) => {
+      this.agentSlots.detach(agent.id);
+      this.packTools.detach(agent.id);
+    });
     const report = (promise) => {
       void promise.catch((e) => this.ctx.logger.error("FlowSpace: %s", e));
     };
@@ -22211,6 +22383,7 @@ ${resolvedTask}` : resolvedTask;
       async (payload, next) => {
         const node2 = this.state.doc.nodes.find((node3) => node3.sessionId === payload.agent.id);
         if (node2) {
+          this.packTools.attach(node2, payload.agent);
           const manifest = await this.agentSlots.beforeStep(node2, payload.agent, payload);
           const active2 = this.scheduler.activeSessionStep(payload.agent.id);
           if (active2) active2.step.slotManifest = manifest;
@@ -22275,6 +22448,7 @@ ${resolvedTask}` : resolvedTask;
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      this.packTools.dispose();
       await this.packs.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
@@ -22300,6 +22474,7 @@ ${resolvedTask}` : resolvedTask;
       queueMicrotask(() => {
         this.slotSyncQueued = false;
         if (this.disposed) return;
+        this.packTools?.refresh();
         void this.agentSlots.refresh().catch((error) => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
     }

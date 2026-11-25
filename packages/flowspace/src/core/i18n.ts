@@ -1,6 +1,10 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  flow_tool_approval: ["工具调用确认", "Tool approval"],
+  flow_tool_approval_default: ["使用默认", "Use default"],
+  flow_tool_approval_allow: ["允许免询问", "Allow without asking"],
+  flow_tool_approval_hint: ["默认：有副作用的工具每次询问，其余工具直接执行。", "By default, tools with side effects ask each time; other tools run directly."],
   packs_action_done: ["节点包状态已更新", "Pack status updated"],
   "packs_title": ["节点包","Node packs"],
   "packs_description": ["查看本地节点包及其权限，按包信任和启用。","Review local packs and their permissions, then enable the packs you trust."],

@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import type { FlowNode } from "../../types.ts";
+import { canonicalJson } from "../../core/utils.ts";
 import type { JsonObject, JsonValue, NodeFace, PackSummary } from "../../sdk/index.ts";
 import type { ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
 import { descriptorOf } from "../../core/nodes/registry.ts";
@@ -61,25 +64,15 @@ export class PackService {
             const executors: Array<() => void> = [];
             try {
               for (const node of pack.manifest.contributes.nodes ?? []) {
-                const invoke = async (face: NodeFace, request: JsonObject, signal: AbortSignal, options?: ExecutionOptions) => {
-                  const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
-                  signal = AbortSignal.any([signal, controller.signal]);
-                  signal.throwIfAborted();
-                  if (current.codeSha256 !== pack.codeSha256) throw new Error("节点包代码已变化，请等待重载并重新确认");
-                  if (this.deps.trust.status(pack) !== "trusted" || this.active.get(id)?.hash !== pack.codeSha256)
-                    throw new Error("节点包需要重新确认授权");
-                  return this.runner.run({ packId: id, packDir: pack.packDir, entry: pack.manifest.entry!, sources: current.sources, flowType: node.flowType,
-                    face, request, isolation: pack.manifest.isolation },
-                    this.deps.capability(pack, String(request.nodeId ?? ""), typeof request.runId === "string" ? request.runId : undefined, String(request.callId), options), signal);
-                };
+
                 executors.push(this.deps.register(node.flowType, async (flow, step, signal, options) => {
                   const config = descriptorOf(flow.flowType)!.configSchema.parse(flow.config ?? {});
                   if (step.triggerValues !== undefined) {
-                    const result = await invoke("manual", { callId: step.id, nodeId: flow.id, runId: options?.runId ?? "", config,
+                    const result = await this.invokeFace(flow, "manual", { callId: step.id, nodeId: flow.id, runId: options?.runId ?? "", config,
                       flowType: node.flowType, values: step.triggerValues }, signal, options);
                     return packNodeOutputs(flow, result === null ? { outputs: {}, routes: [] } : result as never, this.deps.values, options?.listLimit);
                   }
-                  return createPackExecutor(async (request, signal, options) => invoke("run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })) as JsonObject, signal, options) as never, this.deps.values)(flow,step,signal,options);
+                  return createPackExecutor(async (request, signal, options) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })) as JsonObject, signal, options) as never, this.deps.values)(flow,step,signal,options);
                 }, pack.codeSha256));
               }
             } catch (failure) { executors.forEach(dispose => dispose()); unregister(); throw failure; }
@@ -101,6 +94,26 @@ export class PackService {
       for (const id of this.summaryIds) if (!nextIds.has(id)) this.deps.catalog.removePack(id);
       this.summaryIds = nextIds;
     });
+  }
+
+  fingerprint(node: FlowNode): string {
+    const pack = this.packs.get(node.flowType?.split("/")[0] ?? "");
+    return createHash("sha256").update(canonicalJson({ flowType: node.flowType, config: node.config ?? {}, hash: pack?.codeSha256 ?? "" })).digest("hex");
+  }
+
+  async invokeFace(node: FlowNode, face: NodeFace, params: JsonObject, signal: AbortSignal, options?: ExecutionOptions): Promise<JsonValue> {
+    const id = node.flowType?.split("/")[0] ?? "";
+    const pack = this.requirePack(id), active = this.active.get(id);
+    const declaration = pack.manifest.contributes.nodes?.find(declaration => declaration.flowType === node.flowType);
+    if (!active || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted") throw new Error("节点包未启用或不提供此执行面");
+    const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+    signal = AbortSignal.any([signal, active.controller.signal]); signal.throwIfAborted();
+    if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active) throw new Error("节点包代码已变化，请等待重载并重新确认");
+    const config = descriptorOf(node.flowType)!.configSchema.parse(node.config ?? {});
+    const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
+    return this.runner.run({ packId:id,packDir:pack.packDir,entry:pack.manifest.entry!,sources:current.sources,
+      flowType:node.flowType!,face,request,isolation:pack.manifest.isolation },
+      this.deps.capability(pack,node.id,typeof request.runId === "string"?request.runId:undefined,String(request.callId),options),signal);
   }
 
   private requirePack(id: string): ScannedPack {

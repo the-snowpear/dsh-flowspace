@@ -2,7 +2,7 @@ import type { FlowEdge, FlowNode } from "../types.ts";
 import { findBoardCard } from "./board.ts";
 import { isContainer } from "./containers.ts";
 import { canPlugSlot, effectiveReferenceSlot } from "./agentSlots.ts";
-import { hasStatusPort, isCustomFlowNode, nodeCapabilities } from "./nodes/policy.ts";
+import { hasStatusPort, isAgentToolReference, isCustomFlowNode, nodeCapabilities } from "./nodes/policy.ts";
 import { descriptorOf, portsOf } from "./nodes/registry.ts";
 import { customTypeOf } from "./nodes/catalog.ts";
 import type { PortSpec } from "./nodes/types.ts";
@@ -144,6 +144,12 @@ export function canConnect(connection: Connection): ConnectionResult {
     connection.slotLabel !== undefined || connection.slotPin !== undefined;
   if (hasSlotFields && (kind !== "reference" || target.kind !== "agent"))
     return { ok: false, reason: "flow_slot_agent_reference" };
+  const liveReference = kind === "reference" && target.kind === "agent" &&
+    connection.snapshotContent === undefined && connection.snapshotText === undefined;
+  if (connection.permission !== undefined && (!liveReference || !isContainer(source)))
+    return { ok: false, reason: "flow_invalid_permission" };
+  if (connection.ask !== undefined && (!liveReference || !isContainer(source) && !isAgentToolReference(source, connection)))
+    return { ok: false, reason: "flow_invalid_permission" };
   if (kind === "event") {
     if (!connectionPort(source, "event", "out", connection.sourcePort) ||
         !connectionPort(target, "event", "in", targetPort) ||
@@ -153,9 +159,6 @@ export function canConnect(connection: Connection): ConnectionResult {
       return { ok: false, reason: "flow_evt_model" };
     return { ok: true };
   }
-  if ((connection.permission || connection.ask) && (kind !== "reference" || !isContainer(source) ||
-      target.kind !== "agent" || connection.snapshotContent))
-    return { ok: false, reason: "flow_invalid_permission" };
   if (kind === "continuation" && isContainer(target) && connection.mode && connection.mode !== "conclusion")
     return { ok: false, reason: "flow_invalid_delivery" };
   if (connection.delivery && (kind !== "continuation" || !isContainer(target)))
