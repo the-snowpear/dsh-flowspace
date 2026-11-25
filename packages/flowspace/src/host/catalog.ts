@@ -32,6 +32,9 @@ export class HostCatalog {
   }
 
   updatePack(summary: PackSummary, widgets: Record<string, { html: string; surface: WidgetDecl["surface"] }> = {}): void {
+    const currentWidgets = Object.fromEntries(Object.entries(this.widgetEntries).filter(([, widget]) => widget.packId === summary.id)
+      .map(([key, { packId: _, ...widget }]) => [key.slice(summary.id.length + 1), widget]));
+    if (JSON.stringify(this.summaries.get(summary.id)) === JSON.stringify(summary) && JSON.stringify(currentWidgets) === JSON.stringify(widgets)) return;
     this.summaries.set(summary.id, structuredClone(summary));
     this.removeWidgets(summary.id);
     for (const [id, widget] of Object.entries(widgets))
@@ -40,7 +43,7 @@ export class HostCatalog {
   }
 
   removePack(id: string): void {
-    this.summaries.delete(id);
+    if (!this.summaries.delete(id)) return;
     this.removeWidgets(id);
     this.invalidate();
   }

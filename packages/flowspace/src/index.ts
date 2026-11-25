@@ -44,6 +44,10 @@ import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { PackService } from "./host/packs/packService.ts";
+import { PackTrustStore } from "./host/packs/trustStore.ts";
+import { createCapabilityBridge } from "./host/packs/capabilityBridge.ts";
+import { streamLlmText } from "./host/llm.ts";
 import { nativePromptSections, estimatedTokens } from "./host/promptPreview.ts";
 import { AgentSlotService } from "./host/agentSlots.ts";
 import { isInjectReference } from "./core/agentSlots.ts";
@@ -117,6 +121,10 @@ import type {
 
 export type * from "./types.ts";
 
+declare module "@deepseek-ai/dsh-llm/types" {
+  interface LlmRequestPurposeMap { "flowspace-pack": true }
+}
+
 declare module "@deepseek-ai/cordis" {
   interface Context {
     flowspace: FlowspaceService;
@@ -155,6 +163,7 @@ export class FlowspaceService extends TypertRemoteService {
   private dataFileWatch!: DataFileWatch;
   private references!: ReferenceService;
   private agentSlots!: AgentSlotService;
+  private packs!: PackService;
   private slotSyncQueued = false;
   private director!: DirectorService;
   private operator!: OperatorService;
@@ -624,6 +633,48 @@ export class FlowspaceService extends TypertRemoteService {
       })();
     });
 
+    this.packs = new PackService({
+      trust: new PackTrustStore(this.domain.table("trusted_packs")), catalog: this.nodeCatalog,
+      workspaceRoots: () => this.ctx.workspaceRegistry.list().map(workspace => workspace.path),
+      values: this.packValueBoundary(),
+      register: (flowType, executor, hash) => {
+        if (this.nodeExecutors.has(flowType)) throw new Error("节点执行器已注册：" + flowType);
+        this.nodeExecutors.set(flowType, executor); this.packHashes.set(flowType, hash);
+        return () => { this.nodeExecutors.delete(flowType); this.packHashes.delete(flowType); };
+      },
+      capability: (pack, nodeId, runId, callId, options) => {
+        const run = this.state.runs.find(run => run.id === runId);
+        const step = run?.steps.find(step => step.id === callId);
+        const node = run?.graph.nodes.find(node => node.id === nodeId) ?? this.state.doc.nodes.find(node => node.id === nodeId);
+        const lane = step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : undefined;
+        const spillLocators = new Set((step?.sources ?? []).flatMap(source => [source.textSpill?.locator, source.content?.spill?.locator, ...(source.content?.items?.map(item => item.spill?.locator) ?? [])]).filter((value): value is string => !!value));
+        return createCapabilityBridge({ pack: pack.manifest, canvasId: this.state.doc.id, nodeId, runId, callId }, {
+          state: this.domain.table("pack_states"),
+          log: (level, message) => this.ctx.logger.info("Pack %s [%s]: %s", pack.manifest.id, level, message),
+          progress: (ratio, detail) => { if (step) { step.output = detail ?? (ratio === undefined ? step.output : Math.round(ratio * 100) + "%"); this.publish(); } },
+          readVariable: async name => this.variables.packRead(name, runId, lane),
+          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation as "set" | "append" | "increment" | "decrement" | "merge", value, runId, lane, pack.manifest.id)),
+          complete: async (request, signal) => {
+            const provider = request.provider ?? (typeof node?.config?.provider === "string" ? node.config.provider : undefined);
+            const model = request.model ?? (typeof node?.config?.model === "string" ? node.config.model : undefined);
+            if (!provider || !model) throw new Error("节点模型调用需要选择 provider 和 model");
+            const result = await streamLlmText(this.ctx.llm, { ...request, provider, model, purpose: "flowspace-pack", signal,
+              trace: { operation: "pack:" + pack.manifest.id, record: options?.recordCall } });
+            return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
+          },
+          isAuthorizedSpill: path => spillLocators.has(path),
+          readFile: (path, signal) => spillLocators.has(path) ? this.runtime.readAuthorizedSpill(path, step?.sources ?? [])
+            : this.workspaceFs.readFullText(path, node?.worktreePath ?? node?.cwd, signal),
+          writeFile: async (path, content, signal) => {
+            const target = await this.workspaceFs.checkedWatchTarget(path, node?.worktreePath ?? node?.cwd, signal);
+            await this.ctx.fs.writeText(target, content); return { locatorOrPath: target.displayPath, bytes: Buffer.byteLength(content, "utf8") };
+          },
+        });
+      },
+      log: error => this.ctx.logger.warn("FlowSpace pack scan: %s", error),
+    });
+    await this.packs.start();
+
     await this.scheduler.recover().catch((e) =>
       this.ctx.logger.warn("FlowSpace run recovery warning: %s", e),
     );
@@ -760,6 +811,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      await this.packs.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
       this.operations.dispose();
@@ -813,6 +865,27 @@ export class FlowspaceService extends TypertRemoteService {
     }
     return { nodeId: node.id, ...(node.sessionId ? { sessionId: node.sessionId } : {}), draft: !agent,
       sections, contextUpdates: slots.contextUpdates, warnings: slots.warnings, effectiveIdentityMode: slots.effectiveIdentityMode };
+  }
+
+  @Remote
+  async trustPack(request: { packId: string; devMode?: boolean }): Promise<void> {
+    await this.packs.trust(request.packId, request.devMode);
+  }
+
+  @Remote
+  async setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void> {
+    await this.packs.setEnabled(request.packId, request.enabled);
+  }
+
+  @Remote
+  async setPackDevMode(request: { packId: string; devMode: boolean }): Promise<void> {
+    await this.packs.setDevMode(request.packId, request.devMode);
+  }
+
+  @Remote
+  async reloadPacks(): Promise<CatalogResponse> {
+    await this.packs.reload();
+    return this.nodeCatalog.snapshot();
   }
 
   @Remote

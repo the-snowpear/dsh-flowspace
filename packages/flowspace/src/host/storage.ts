@@ -11,6 +11,7 @@ import { tFor } from "../core/i18n.ts";
 import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_ROLES, pruneBoardReferences } from "../core/board.ts";
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
 import { SLOT_ID } from "../core/team.ts";
+import { trustedPackSchema } from "./packs/trustStore.ts";
 import type {
   AgentHumanPolicy,
   CanvasAgentControlSettings,
@@ -642,6 +643,8 @@ export const flowspaceDomain = defineDomain({
   name: "flowspace",
   version: 1,
   tables: {
+    trusted_packs: domainTable(trustedPackSchema),
+    pack_states: domainTable(z.json()),
     documents: domainTable(documentSchema),
     runs: domainTable(
       z.custom<FlowspaceRun>(

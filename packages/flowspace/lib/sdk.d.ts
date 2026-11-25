@@ -270,6 +270,7 @@ export interface PackSummary {
     description?: LocalizedText;
     runtime: PackManifest["runtime"];
     location: "user" | "workspace";
+    directory?: string;
     trustState: "trusted" | "untrusted" | "modified" | "disabled" | "error" | "circuit_open";
     devMode: boolean;
     permissions: PackManifest["permissions"];

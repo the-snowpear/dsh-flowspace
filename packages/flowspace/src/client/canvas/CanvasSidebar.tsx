@@ -43,6 +43,7 @@ export interface CanvasSidebarProps {
   >;
   setHelpModal: Dispatch<SetStateAction<boolean>>;
   setVariablePanel: Dispatch<SetStateAction<boolean>>;
+  onOpenPacks: () => void;
   revealNode: (id: string) => void;
   focusGroup: (id: string) => void;
   fitBoxes: (boxes: Box[]) => void;
@@ -73,6 +74,7 @@ export function CanvasSidebar({
   setPaletteDialog,
   setHelpModal,
   setVariablePanel,
+  onOpenPacks,
   revealNode,
   focusGroup,
   fitBoxes,
@@ -186,6 +188,9 @@ export function CanvasSidebar({
         </div>
 
         <div className="rail-bottom">
+          <button type="button" className="rail-button" title={t("packs_title")} aria-label={t("packs_title")} onClick={onOpenPacks}>
+            <Icon name="box" />
+          </button>
           <button
             type="button"
             className="rail-button"

@@ -116,6 +116,10 @@ export class DshRuntime implements RuntimeAdapter {
     return this.spills.hydrate(snapshot);
   }
 
+  readAuthorizedSpill(locator: string, sources: readonly ContextSnapshot[]): Promise<string> {
+    return this.spills.readAuthorized(locator, sources);
+  }
+
   saveSlotContext(body: string, source: ContextSnapshot, sessionId: string): Promise<string> {
     return this.spills.saveInlineContext(body, source, sessionId);
   }

@@ -43,6 +43,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     readTerminalScreen: (request: TerminalScreenReadRequest) => Promise<RemoteResult<TerminalScreenSnapshot>>
     readWorkspaceFile: (request: FilePreviewRequest) => Promise<RemoteResult<WorkspaceFilePreview>>
     release: (request: ReleaseRequest) => Promise<RemoteResult<void>>
+    reloadPacks: () => Promise<RemoteResult<CatalogResponse>>
     remindEmission: (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     rerunFailed: (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
     restoreSnapshot: (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
@@ -58,9 +59,12 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     sessions: () => Promise<RemoteResult<SessionBrief[]>>
     sessionTerminals: (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief[]>>
     setDirectorFocus: (request: { nodeId: string; focus: import('./types.ts').DirectorFocus; }) => Promise<RemoteResult<void>>
+    setPackDevMode: (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
+    setPackEnabled: (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
     snapshot: () => Promise<RemoteResult<FlowspaceSnapshot>>
     start: (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
     stopNode: (nodeId: string) => Promise<RemoteResult<void>>
+    trustPack: (request: { packId: string; devMode?: boolean; }) => Promise<RemoteResult<void>>
     workspaceFiles: (request: WorkspaceFilesRequest) => Promise<RemoteResult<string[]>>
     workspaces: () => Promise<RemoteResult<WorkspaceBrief[]>>
     writeVariable: (request: WriteVariableRequest) => Promise<RemoteResult<void>>
@@ -99,6 +103,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/readTerminalScreen': (request: TerminalScreenReadRequest) => Promise<RemoteResult<TerminalScreenSnapshot>>
     'flowspace/readWorkspaceFile': (request: FilePreviewRequest) => Promise<RemoteResult<WorkspaceFilePreview>>
     'flowspace/release': (request: ReleaseRequest) => Promise<RemoteResult<void>>
+    'flowspace/reloadPacks': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/remindEmission': (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     'flowspace/rerunFailed': (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
     'flowspace/restoreSnapshot': (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
@@ -114,9 +119,12 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/sessions': () => Promise<RemoteResult<SessionBrief[]>>
     'flowspace/sessionTerminals': (request: SessionTerminalsRequest) => Promise<RemoteResult<SessionTerminalBrief[]>>
     'flowspace/setDirectorFocus': (request: { nodeId: string; focus: import('./types.ts').DirectorFocus; }) => Promise<RemoteResult<void>>
+    'flowspace/setPackDevMode': (request: { packId: string; devMode: boolean; }) => Promise<RemoteResult<void>>
+    'flowspace/setPackEnabled': (request: { packId: string; enabled: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/snapshot': () => Promise<RemoteResult<FlowspaceSnapshot>>
     'flowspace/start': (request: StartRequest) => Promise<RemoteResult<FlowspaceRun>>
     'flowspace/stopNode': (nodeId: string) => Promise<RemoteResult<void>>
+    'flowspace/trustPack': (request: { packId: string; devMode?: boolean; }) => Promise<RemoteResult<void>>
     'flowspace/workspaceFiles': (request: WorkspaceFilesRequest) => Promise<RemoteResult<string[]>>
     'flowspace/workspaces': () => Promise<RemoteResult<WorkspaceBrief[]>>
     'flowspace/writeVariable': (request: WriteVariableRequest) => Promise<RemoteResult<void>>
@@ -160,6 +168,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/readTerminalScreen': TypertRemoteMethod<{ readonly 'request': TerminalScreenReadRequest }, TerminalScreenSnapshot>
   readonly 'flowspace/readWorkspaceFile': TypertRemoteMethod<{ readonly 'request': FilePreviewRequest }, WorkspaceFilePreview>
   readonly 'flowspace/release': TypertRemoteMethod<{ readonly 'request': ReleaseRequest }, void>
+  readonly 'flowspace/reloadPacks': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/remindEmission': TypertRemoteMethod<{ readonly 'request': RemindEmissionRequest }, void>
   readonly 'flowspace/rerunFailed': TypertRemoteMethod<{ readonly 'request': RerunFailedRequest }, FlowspaceRun>
   readonly 'flowspace/restoreSnapshot': TypertRemoteMethod<{ readonly 'request': RestoreSnapshotRequest }, FlowspaceDocument>
@@ -175,9 +184,12 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/sessions': TypertRemoteMethod<{  }, SessionBrief[]>
   readonly 'flowspace/sessionTerminals': TypertRemoteMethod<{ readonly 'request': SessionTerminalsRequest }, SessionTerminalBrief[]>
   readonly 'flowspace/setDirectorFocus': TypertRemoteMethod<{ readonly 'request': { nodeId: string; focus: import('./types.ts').DirectorFocus; } }, void>
+  readonly 'flowspace/setPackDevMode': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode: boolean; } }, void>
+  readonly 'flowspace/setPackEnabled': TypertRemoteMethod<{ readonly 'request': { packId: string; enabled: boolean; } }, void>
   readonly 'flowspace/snapshot': TypertRemoteMethod<{  }, FlowspaceSnapshot>
   readonly 'flowspace/start': TypertRemoteMethod<{ readonly 'request': StartRequest }, FlowspaceRun>
   readonly 'flowspace/stopNode': TypertRemoteMethod<{ readonly 'nodeId': string }, void>
+  readonly 'flowspace/trustPack': TypertRemoteMethod<{ readonly 'request': { packId: string; devMode?: boolean; } }, void>
   readonly 'flowspace/workspaceFiles': TypertRemoteMethod<{ readonly 'request': WorkspaceFilesRequest }, string[]>
   readonly 'flowspace/workspaces': TypertRemoteMethod<{  }, WorkspaceBrief[]>
   readonly 'flowspace/writeVariable': TypertRemoteMethod<{ readonly 'request': WriteVariableRequest }, void>

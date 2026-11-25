@@ -104,6 +104,14 @@ export class VariableStore {
     return result;
   }
 
+  packRead(name: string, runId?: string, lane?: string): JsonValue {
+    return this.resolve(this.named(name, runId), { runId, lane }, false).value;
+  }
+
+  async packWrite(name: string, operation: VariableOperation, value: JsonValue, runId?: string, lane?: string, writer = "节点包"): Promise<JsonValue> {
+    return (await this.write(this.named(name, runId), operation, value, { runId, lane, writer })).value;
+  }
+
   async manualWrite(input: unknown) {
     const { id, runId, lane, value, expectedVersion } = humanWrite.parse(input);
     const node = this.definitions(runId).find(node => node.id === id);

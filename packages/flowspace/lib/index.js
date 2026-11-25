@@ -566,6 +566,52 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  packs_action_done: ["\u8282\u70B9\u5305\u72B6\u6001\u5DF2\u66F4\u65B0", "Pack status updated"],
+  "packs_title": ["\u8282\u70B9\u5305", "Node packs"],
+  "packs_description": ["\u67E5\u770B\u672C\u5730\u8282\u70B9\u5305\u53CA\u5176\u6743\u9650\uFF0C\u6309\u5305\u4FE1\u4EFB\u548C\u542F\u7528\u3002", "Review local packs and their permissions, then enable the packs you trust."],
+  "packs_search": ["\u641C\u7D22\u540D\u79F0\u6216\u5305 ID", "Search by name or pack ID"],
+  "packs_reload": ["\u91CD\u65B0\u626B\u63CF", "Rescan"],
+  "packs_reloading": ["\u6B63\u5728\u626B\u63CF", "Scanning"],
+  "packs_loading": ["\u6B63\u5728\u8BFB\u53D6\u8282\u70B9\u5305\u2026", "Loading node packs\u2026"],
+  "packs_empty": ["\u5C1A\u672A\u53D1\u73B0\u8282\u70B9\u5305", "No node packs found"],
+  "packs_empty_hint": ["\u628A\u8282\u70B9\u5305\u76EE\u5F55\u653E\u5165\u7528\u6237\u76EE\u5F55 flowspace/packs \u6216\u5DE5\u4F5C\u533A .flowspace/packs\uFF0C\u518D\u91CD\u65B0\u626B\u63CF\u3002", "Place a pack in the user flowspace/packs folder or workspace .flowspace/packs, then rescan."],
+  "packs_select_hint": ["\u9009\u62E9\u8282\u70B9\u5305\uFF0C\u67E5\u770B\u6743\u9650\u548C\u542F\u7528\u9009\u9879\u3002", "Select a pack to review its permissions and enable it."],
+  "packs_runtime": ["\u8FD0\u884C\u65B9\u5F0F", "Runtime"],
+  "packs_runtime_sandbox": ["QuickJS \u9694\u79BB\u6C99\u7BB1", "Isolated QuickJS sandbox"],
+  "packs_runtime_node": ["Node.js \u672C\u673A\u8FDB\u7A0B", "Local Node.js process"],
+  "packs_runtime_python": ["Python \u672C\u673A\u8FDB\u7A0B", "Local Python process"],
+  "packs_native_runtime": ["\u6B64\u5305\u4EE5\u672C\u673A\u7A0B\u5E8F\u8FD0\u884C\uFF0C\u80FD\u591F\u8BBF\u95EE\u8BE5\u8FDB\u7A0B\u83B7\u5F97\u7684\u7CFB\u7EDF\u8D44\u6E90\u3002", "This pack runs as a local program and can access the system resources available to that process."],
+  "packs_hosts": ["\u7F51\u7EDC\u57DF\u540D", "Network hosts"],
+  "packs_connections": ["\u8D26\u53F7\u8FDE\u63A5", "Account connections"],
+  "packs_bound_account": ["\u9650\u5DF2\u7ED1\u5B9A\u7684\u8D26\u53F7\u5730\u5740", "Bound account origin only"],
+  "packs_models": ["\u6A21\u578B", "Models"],
+  "packs_model_access": ["\u5141\u8BB8\u8C03\u7528\u5DF2\u914D\u7F6E\u6A21\u578B", "Can call configured models"],
+  "packs_variables": ["\u753B\u5E03\u53D8\u91CF", "Canvas variables"],
+  "packs_access_read": ["\u8BFB\u53D6", "Read"],
+  "packs_access_write": ["\u8BFB\u53D6\u4E0E\u5199\u5165", "Read and write"],
+  "packs_files": ["\u6587\u4EF6", "Files"],
+  "packs_files_spill-only": ["\u4EC5\u6258\u7BA1\u5185\u5BB9\u843D\u76D8", "Managed content spills only"],
+  "packs_files_workspace-read": ["\u8BFB\u53D6\u5DE5\u4F5C\u533A", "Read workspace files"],
+  "packs_files_workspace-write": ["\u8BFB\u53D6\u548C\u5199\u5165\u5DE5\u4F5C\u533A", "Read and write workspace files"],
+  "packs_webhook": ["Webhook", "Webhook"],
+  "packs_webhook_access": ["\u5141\u8BB8\u63A5\u6536\u5916\u90E8\u4E8B\u4EF6", "Can receive external events"],
+  "packs_permissions": ["\u58F0\u660E\u6743\u9650", "Declared permissions"],
+  "packs_workspace": ["\u5DE5\u4F5C\u533A\u8282\u70B9\u5305", "Workspace pack"],
+  "packs_user": ["\u7528\u6237\u8282\u70B9\u5305", "User pack"],
+  "packs_review_changed": ["\u5305\u5185\u5BB9\u6216\u6388\u6743\u8303\u56F4\u5DF2\u6539\u53D8\u3002\u8BF7\u5BA1\u9605\u5F53\u524D\u6743\u9650\u540E\u91CD\u65B0\u4FE1\u4EFB\uFF0C\u624D\u4F1A\u6062\u590D\u6267\u884C\u3002", "The pack content or permission scope has changed. Review the current permissions and trust it again to resume execution."],
+  "packs_nodes": ["\u63D0\u4F9B {count} \u4E2A\u8282\u70B9", "{count} contributed nodes"],
+  "packs_dev_mode": ["\u6B64\u5305\u5F00\u53D1\u6A21\u5F0F", "Development mode for this pack"],
+  "packs_dev_hint": ["\u4EE3\u7801\u548C\u7AEF\u53E3\u4FEE\u6539\u540E\u81EA\u52A8\u91CD\u8F7D\u3002\u8FD0\u884C\u65B9\u5F0F\u6539\u53D8\u6216\u6743\u9650\u6269\u5927\u65F6\u6682\u505C\uFF0C\u91CD\u65B0\u5BA1\u9605\u540E\u6062\u590D\u3002", "Reload automatically after code or port changes. Runtime changes or broader permissions pause the pack until reviewed again."],
+  "packs_trust_enable": ["\u4FE1\u4EFB\u5E76\u542F\u7528", "Trust and enable"],
+  "packs_trust_again": ["\u786E\u8BA4\u53D8\u66F4\u5E76\u542F\u7528", "Trust changes and enable"],
+  "packs_enable": ["\u542F\u7528", "Enable"],
+  "packs_disable": ["\u505C\u7528", "Disable"],
+  "packs_state_trusted": ["\u5DF2\u542F\u7528", "Enabled"],
+  "packs_state_untrusted": ["\u5F85\u4FE1\u4EFB", "Untrusted"],
+  "packs_state_modified": ["\u5F85\u91CD\u65B0\u786E\u8BA4", "Review changes"],
+  "packs_state_disabled": ["\u5DF2\u505C\u7528", "Disabled"],
+  "packs_state_error": ["\u52A0\u8F7D\u5931\u8D25", "Load failed"],
+  "packs_state_circuit_open": ["\u5DF2\u7194\u65AD", "Circuit open"],
   agent_slot_ready: ["\u5DF2\u5C31\u7EEA", "Ready"],
   agent_slot_pending: ["\u5F85\u5C31\u7EEA", "Pending"],
   agent_slots_title: ["Agent \u63D2\u69FD", "Agent slots"],
@@ -3529,8 +3575,8 @@ function compare(a, b) {
   if (typeof a === "number" && typeof b === "number") return a - b;
   if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
   const ranks = ["boolean", "number", "string", "object"];
-  const rank = ranks.indexOf(typeof a) - ranks.indexOf(typeof b);
-  if (rank) return rank;
+  const rank2 = ranks.indexOf(typeof a) - ranks.indexOf(typeof b);
+  if (rank2) return rank2;
   const left = typeof a === "string" ? a : canonicalJson(a);
   const right = typeof b === "string" ? b : canonicalJson(b);
   return left < right ? -1 : left > right ? 1 : 0;
@@ -3774,6 +3820,75 @@ var manifestSchema = z12.strictObject({
     agentStrategies: z12.array(z12.json()).optional()
   })
 });
+function unique(ids, label) {
+  if (new Set(ids).size !== ids.length) throw new Error("Duplicate " + label);
+}
+function configDefaults(schema5) {
+  const defaults = {};
+  const properties = schema5.properties;
+  for (const [key, property] of Object.entries(properties ?? {})) {
+    if (property && Object.hasOwn(property, "default")) defaults[key] = structuredClone(property.default);
+    else if (property?.type === "object") {
+      const nested = configDefaults(property);
+      if (Object.keys(nested).length) defaults[key] = nested;
+    }
+  }
+  return defaults;
+}
+function parsePackManifest(input) {
+  const manifest = manifestSchema.parse(input);
+  const nodes = manifest.contributes.nodes ?? [];
+  const types = manifest.contributes.types ?? [];
+  unique(nodes.map((node2) => node2.flowType), "node flowType");
+  unique(types.map((type) => type.id), "custom type ID");
+  for (const id of [...nodes.map((node2) => node2.flowType), ...types.map((type) => type.id)]) {
+    if (!id.startsWith(manifest.id + "/")) throw new Error("Contribution ID must belong to pack " + manifest.id + ": " + id);
+  }
+  if (manifest.runtime !== "python" && manifest.python) throw new Error("Python settings require the python runtime");
+  if (manifest.runtime === "sandbox" && manifest.isolation?.dedicatedProcess) throw new Error("Dedicated processes require node or python runtime");
+  for (const key of manifest.permissions.connections ?? []) {
+    if (!manifest.connections?.[key]) throw new Error("Unknown permitted connection: " + key);
+  }
+  for (const [key, connection] of Object.entries(manifest.connections ?? {})) {
+    if (connection.type === "oauth2-pkce" && !connection.oauth2) throw new Error("Missing OAuth2 settings: " + key);
+    if (connection.type === "api-key" && !connection.apiKey) throw new Error("Missing API key settings: " + key);
+    if (!connection.allowUserBaseUrl && !connection.hosts?.length) throw new Error("Connection requires hosts or a user-bound base URL: " + key);
+  }
+  for (const type of types) {
+    if (type.representation === "handle" && manifest.runtime === "sandbox") throw new Error("Handle types require a process runtime");
+    if (type.representation === "handle" && type.serializableToText) throw new Error("Handles cannot be implicitly serialized to text");
+  }
+  for (const converter of manifest.contributes.converters ?? []) {
+    if (!nodes.some((node2) => node2.flowType === converter.nodeFlowType)) throw new Error("Unknown converter node: " + converter.nodeFlowType);
+  }
+  for (const node2 of nodes) {
+    unique(node2.faces, "node face");
+    if (node2.configSchema.type !== "object") throw new Error("Node configSchema must describe an object: " + node2.flowType);
+    if (node2.messagePort && node2.messagePort.receive !== false && !node2.faces.includes("message")) throw new Error("Receiving message ports require the message face");
+    if (node2.widget && !manifest.contributes.widgets?.[node2.widget.id]) throw new Error("Unknown widget: " + node2.widget.id);
+    const groups = templateGroupTypes(node2.ports);
+    for (const port of node2.ports) {
+      if (port.allowedTypes && !port.typeGroup) throw new Error("allowedTypes requires typeGroup");
+      if (port.typeGroup && !groups.get(port.typeGroup)?.length) throw new Error("Generic type group requires compatible allowedTypes: " + port.typeGroup);
+      if (port.typeGroup) {
+        const types2 = port.kind === "fixed" ? [port.dataType, port.defaultDataType, ...port.typeCases?.map((entry) => entry.dataType) ?? []] : [port.dataType];
+        if (types2.some((type) => type !== void 0 && type !== "any" && !groups.get(port.typeGroup).includes(type))) {
+          throw new Error("Port type is outside generic allowedTypes: " + port.typeGroup);
+        }
+      }
+      if (port.kind === "fixed") {
+        if (port.dataType === void 0 && port.defaultDataType === void 0) throw new Error("Fixed ports require a dataType or defaultDataType");
+        if (port.purpose && (port.role !== "reference" || port.direction !== "out")) throw new Error("Tool/check purpose requires a reference output");
+        if (port.purpose && !node2.faces.includes(port.purpose)) throw new Error("Port purpose requires its node face: " + port.purpose);
+      }
+      if (port.kind === "grow" && port.max < port.min) throw new Error("Grow maximum must be at least its minimum");
+      if (port.kind === "each" && port.idPrefix === "") throw new Error("Custom each ports require a nonempty prefix");
+    }
+    z12.fromJSONSchema(node2.configSchema);
+    evalPortTemplates(node2.ports, configDefaults(node2.configSchema));
+  }
+  return manifest;
+}
 var manifests = /* @__PURE__ */ new Map();
 var customTypes = /* @__PURE__ */ new Map();
 function manifestNodeOf(flowType) {
@@ -3784,6 +3899,53 @@ function customTypeOf(id) {
 }
 function listPackManifests() {
   return [...manifests.values()];
+}
+function installDeclarations(nodes, types) {
+  for (const node2 of nodes) if (descriptorOf(node2.flowType)) throw new Error("Node type already registered: " + node2.flowType);
+  for (const type of types) if (customTypes.has(type.id)) throw new Error("Custom type already registered: " + type.id);
+  const descriptors2 = nodes.map((node2) => ({
+    flowType: node2.flowType,
+    version: node2.version,
+    family: node2.family,
+    icon: node2.icon,
+    titleKey: localizedText(node2.title),
+    descKey: node2.description ? localizedText(node2.description) : "",
+    configSchema: z12.fromJSONSchema(node2.configSchema),
+    defaultConfig: configDefaults(node2.configSchema),
+    ports: (config) => evalPortTemplates(node2.ports, config),
+    portTemplates: node2.ports,
+    manifest: node2,
+    size: node2.size ?? DEFAULT_FLOW_SIZE,
+    faces: node2.faces,
+    capabilities: { resourceOnly: !node2.faces.includes("run"), ...node2.capabilities },
+    quickCreate: node2.quickCreate ?? { canvas: true },
+    experimental: true
+  }));
+  for (const type of types) customTypes.set(type.id, type);
+  const disposers = descriptors2.map((descriptor) => registerDescriptor(descriptor));
+  let registered = true;
+  return () => {
+    if (!registered) return;
+    registered = false;
+    for (const type of types) customTypes.delete(type.id);
+    disposers.forEach((dispose) => dispose());
+  };
+}
+function registerPackManifest(input) {
+  const manifest = parsePackManifest(input);
+  if (manifests.has(manifest.id)) throw new Error("Pack already registered: " + manifest.id);
+  manifests.set(manifest.id, manifest);
+  let dispose;
+  try {
+    dispose = installDeclarations(manifest.contributes.nodes ?? [], manifest.contributes.types ?? []);
+  } catch (error) {
+    manifests.delete(manifest.id);
+    throw error;
+  }
+  return () => {
+    manifests.delete(manifest.id);
+    dispose();
+  };
 }
 function builtinSchema(descriptor) {
   const schema5 = z12.toJSONSchema(descriptor.configSchema);
@@ -4435,13 +4597,13 @@ function hasEligibleUpstream(targetId, eligibleIds, bypassedIds, links) {
 function graphOrder(nodes, edges, roots) {
   const ids = /* @__PURE__ */ new Set([...roots, ...nodes.filter(isExecutable).map((n) => n.id)]);
   const links = activeEdges(edges).filter((edge2) => ids.has(edge2.source) && ids.has(edge2.target));
-  const index = /* @__PURE__ */ new Map(), low = /* @__PURE__ */ new Map(), component = /* @__PURE__ */ new Map(), rank = /* @__PURE__ */ new Map(), cyclic = /* @__PURE__ */ new Set();
+  const index = /* @__PURE__ */ new Map(), low = /* @__PURE__ */ new Map(), component = /* @__PURE__ */ new Map(), rank2 = /* @__PURE__ */ new Map(), cyclic = /* @__PURE__ */ new Set();
   const stack = [], onStack = /* @__PURE__ */ new Set();
   let tick = 0, comp = 0;
   const visit = (v) => {
     index.set(v, tick);
     low.set(v, tick++);
-    rank.set(v, rank.size);
+    rank2.set(v, rank2.size);
     stack.push(v);
     onStack.add(v);
     for (const e of links.filter((e2) => e2.source === v)) {
@@ -4468,7 +4630,7 @@ function graphOrder(nodes, edges, roots) {
   [...roots, ...ids].forEach((id) => {
     if (ids.has(id) && !index.has(id)) visit(id);
   });
-  return { component, rank, cyclic };
+  return { component, rank: rank2, cyclic };
 }
 function isFanoutMaster(graph, node2) {
   if (node2.masterOf) return true;
@@ -5264,12 +5426,12 @@ function expandedGroupBox(doc, group, lod = false, keepExpandedIds) {
   };
 }
 function inferGroupPorts(doc, group, locale = "zh") {
-  const inside = new Set(members(doc, group.id));
+  const inside2 = new Set(members(doc, group.id));
   const inferred = [];
   for (const kind of ["reference", "continuation"]) {
     for (const direction2 of ["in", "out"]) {
       const matching = doc.edges.filter(
-        (e) => e.kind === kind && (direction2 === "in" ? inside.has(e.target) && !inside.has(e.source) : inside.has(e.source) && !inside.has(e.target))
+        (e) => e.kind === kind && (direction2 === "in" ? inside2.has(e.target) && !inside2.has(e.source) : inside2.has(e.source) && !inside2.has(e.target))
       );
       for (const edge2 of matching) {
         const nodeId = direction2 === "in" ? edge2.target : edge2.source;
@@ -5315,12 +5477,12 @@ function inferGroupPorts(doc, group, locale = "zh") {
     return [...customized2, ...valid.filter((port) => !customized2.some((custom) => matches2(custom, port)))];
   }
   const agents = doc.nodes.filter(
-    (n) => n.kind === "agent" && inside.has(n.id)
+    (n) => n.kind === "agent" && inside2.has(n.id)
   );
   if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "in")) {
     const roots = agents.filter(
       (n) => !doc.edges.some(
-        (e) => e.kind === "continuation" && e.target === n.id && inside.has(e.source) && e.trigger !== "off"
+        (e) => e.kind === "continuation" && e.target === n.id && inside2.has(e.source) && e.trigger !== "off"
       )
     );
     for (const n of roots.length ? roots : [agents[0]]) {
@@ -5337,7 +5499,7 @@ function inferGroupPorts(doc, group, locale = "zh") {
   if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "out")) {
     const leaves = agents.filter(
       (n) => !doc.edges.some(
-        (e) => e.kind === "continuation" && e.source === n.id && inside.has(e.target) && e.trigger !== "off"
+        (e) => e.kind === "continuation" && e.source === n.id && inside2.has(e.target) && e.trigger !== "off"
       )
     );
     for (const n of leaves.length ? leaves : [agents[agents.length - 1]]) {
@@ -6240,7 +6402,7 @@ async function advanceGraph(host, run) {
     return source && target && isWithinHardBoundary(run, edge2.source) && isWithinHardBoundary(run, edge2.target) && (isExecutable(source) || emitsTriggers(source)) && isExecutable(target) && !source.removed && !target.removed && !isFanoutMaster(run.graph, source) && !isFanoutMaster(run.graph, target) && !(edge2.generatedBy && target.flowType === "flowspace/merge-sort") && source.participation !== "paused" && target.participation !== "paused";
   });
   const edges = new Map(links.map((edge2) => [edge2.id, edge2]));
-  const { component, rank, cyclic } = graphOrder(
+  const { component, rank: rank2, cyclic } = graphOrder(
     run.graph.nodes,
     links,
     run.roots
@@ -6264,7 +6426,7 @@ async function advanceGraph(host, run) {
     const group = component.get(edge2.source);
     if (!cyclic.has(group) || group !== component.get(edge2.target)) continue;
     limits.set(group, Math.min(limits.get(group) ?? Infinity, edge2.maxRounds));
-    if (rank.get(edge2.source) >= rank.get(edge2.target)) feedback.add(edge2.id);
+    if (rank2.get(edge2.source) >= rank2.get(edge2.target)) feedback.add(edge2.id);
   }
   let progressed;
   do {
@@ -6349,7 +6511,7 @@ async function advanceGraph(host, run) {
           if (!internal) return true;
           const origin = steps.get(token2.stepId);
           if (component.get(origin.nodeId) !== group) return true;
-          const sourceFeedsBack = rank.get(origin.nodeId) >= rank.get(nodeId);
+          const sourceFeedsBack = rank2.get(origin.nodeId) >= rank2.get(nodeId);
           return origin.iteration === count + (sourceFeedsBack ? 0 : 1);
         });
         let token = candidates.find((t) => !t.consumed && (!back || !t.skip));
@@ -9546,7 +9708,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
   let timer;
   let abort;
   try {
-    return await new Promise((resolve6, reject) => {
+    return await new Promise((resolve9, reject) => {
       timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD Worker \u521D\u59CB\u5316\u8D85\u65F6")), startupMs);
       abort = () => reject(signal.reason);
       signal.addEventListener("abort", abort, { once: true });
@@ -9557,7 +9719,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
           clearTimeout(timer);
           timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD\u6267\u884C\u8D85\u65F6")), timeoutMs);
         } else if (reply.kind === "result") {
-          resolve6(reply.value);
+          resolve9(reply.value);
         } else {
           reject(new Error(reply.message));
         }
@@ -10047,7 +10209,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     if (op.op === "instantiate_template") reserve(op.groupClientId);
     if (op.op === "group_nodes") reserve(op.groupClientId);
   }
-  const resolve6 = (value) => {
+  const resolve9 = (value) => {
     const resolved = idMap.get(value) ?? value;
     if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved)) {
       throw new Error(`\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`);
@@ -10062,7 +10224,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         title: op.title,
         ...op.identityMode !== void 0 ? { identityMode: op.identityMode } : {},
         ...op.maxCheckRounds !== void 0 ? { maxCheckRounds: op.maxCheckRounds } : {},
-        ...op.parentId !== void 0 ? { parentId: resolve6(op.parentId) } : {},
+        ...op.parentId !== void 0 ? { parentId: resolve9(op.parentId) } : {},
         ...op.width !== void 0 ? { width: op.width } : {},
         ...op.height !== void 0 ? { height: op.height } : {},
         ...op.task !== void 0 ? { task: op.task, draft: op.task } : {},
@@ -10078,7 +10240,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve6(op.staffOf) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve9(op.staffOf) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -10095,19 +10257,19 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve6(op.nodeId);
+      const id = resolve9(op.nodeId);
       const node2 = document.nodes.find((item) => item.id === id);
       if (!node2) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`);
       if ("columns" in op.patch) throw new Error("\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217");
       const patch = structuredClone(op.patch);
-      if (patch.parentId !== void 0) patch.parentId = resolve6(String(patch.parentId));
-      if (patch.staffOf !== void 0) patch.staffOf = resolve6(String(patch.staffOf));
+      if (patch.parentId !== void 0) patch.parentId = resolve9(String(patch.parentId));
+      if (patch.staffOf !== void 0) patch.staffOf = resolve9(String(patch.staffOf));
       Object.assign(node2, patch);
       markDirectorNode(node2, options, false);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve6(op.nodeId);
+      const id = resolve9(op.nodeId);
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
         let changed = true;
@@ -10124,11 +10286,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve6(op.groupId);
+      const groupId = resolve9(op.groupId);
       const group = document.nodes.find((node2) => node2.id === groupId);
       if (!group || group.kind !== "group") throw new Error(`\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve6(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve9(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -10140,11 +10302,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       group.id = idMap.get(op.groupClientId);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
-      if (op.parentId !== void 0) group.parentId = resolve6(op.parentId);
+      if (op.parentId !== void 0) group.parentId = resolve9(op.parentId);
       document.nodes.push(group);
       markDirectorNode(group, options);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve6(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve9(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -10152,7 +10314,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const board = document.nodes.find((node2) => node2.id === resolve6(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve9(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       if (before.nodes.some((node2) => node2.id === board.id && node2.kind === "board")) {
         throw new Error("\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column");
@@ -10163,7 +10325,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_edge") {
-      const edge2 = newEdge(resolve6(op.source), resolve6(op.target), op.kind);
+      const edge2 = newEdge(resolve9(op.source), resolve9(op.target), op.kind);
       edge2.id = op.clientId ? idMap.get(op.clientId) : edge2.id;
       Object.assign(edge2, {
         ...op.sourcePort !== void 0 ? { sourcePort: op.sourcePort } : {},
@@ -10189,14 +10351,14 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_edge") {
-      const edge2 = document.edges.find((item) => item.id === resolve6(op.edgeId));
+      const edge2 = document.edges.find((item) => item.id === resolve9(op.edgeId));
       if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
       Object.assign(edge2, structuredClone(op.patch));
       markDirectorEdge(edge2, options, false);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve6(op.edgeId);
+      const id = resolve9(op.edgeId);
       document.edges = document.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
@@ -10221,7 +10383,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const board = document.nodes.find((node2) => node2.id === resolve6(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve9(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       board.columns ??= [];
       if (op.op === "add_board_column") {
@@ -10264,7 +10426,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
 }
 function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ new Set()) {
   const idMap = /* @__PURE__ */ new Map();
-  const resolve6 = (value, path) => {
+  const resolve9 = (value, path) => {
     if (value === void 0) return void 0;
     const resolved = idMap.get(value) ?? value;
     if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved)) {
@@ -10289,7 +10451,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const id = uid();
       idMap.set(op.clientId, id);
-      const parentId = op.parentId === void 0 ? void 0 : resolve6(op.parentId, `${path}.parentId`);
+      const parentId = op.parentId === void 0 ? void 0 : resolve9(op.parentId, `${path}.parentId`);
       const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
       Object.assign(node2, {
         id,
@@ -10312,7 +10474,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve6(op.staffOf, `${path}.staffOf`) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve9(op.staffOf, `${path}.staffOf`) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -10321,7 +10483,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve6(op.nodeId, `${path}.nodeId`);
+      const id = resolve9(op.nodeId, `${path}.nodeId`);
       const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
       if (!node2) continue;
       if ("columns" in op.patch) {
@@ -10329,13 +10491,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const patch = { ...op.patch };
       delete patch.columns;
-      if (patch.parentId !== void 0) patch.parentId = resolve6(String(patch.parentId), `${path}.patch.parentId`);
-      if (patch.staffOf !== void 0) patch.staffOf = resolve6(String(patch.staffOf), `${path}.patch.staffOf`);
+      if (patch.parentId !== void 0) patch.parentId = resolve9(String(patch.parentId), `${path}.patch.parentId`);
+      if (patch.staffOf !== void 0) patch.staffOf = resolve9(String(patch.staffOf), `${path}.patch.staffOf`);
       Object.assign(node2, patch);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve6(op.nodeId, `${path}.nodeId`);
+      const id = resolve9(op.nodeId, `${path}.nodeId`);
       if (!id) continue;
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
@@ -10353,14 +10515,14 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve6(op.groupId, `${path}.groupId`);
+      const groupId = resolve9(op.groupId, `${path}.groupId`);
       const group = groupId ? doc.nodes.find((node2) => node2.id === groupId) : void 0;
       if (!group || group.kind !== "group") {
         errors.push(issue("error", "invalid_parent", `\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`, `${path}.groupId`));
         continue;
       }
       for (const nodeRef of op.nodeIds) {
-        const id = resolve6(nodeRef, `${path}.nodeIds`);
+        const id = resolve9(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10375,12 +10537,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
       group.id = uid();
       idMap.set(op.groupClientId, group.id);
-      if (op.parentId !== void 0) group.parentId = resolve6(op.parentId, `${path}.parentId`);
+      if (op.parentId !== void 0) group.parentId = resolve9(op.parentId, `${path}.parentId`);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
       doc.nodes.push(group);
       for (const nodeRef of op.nodeIds) {
-        const id = resolve6(nodeRef, `${path}.nodeIds`);
+        const id = resolve9(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -10388,7 +10550,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const id = resolve6(op.nodeId, `${path}.nodeId`);
+      const id = resolve9(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") {
         errors.push(issue("error", "unknown_ref", `\u76EE\u6807\u770B\u677F\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`, `${path}.nodeId`));
@@ -10403,8 +10565,8 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_edge") {
-      const source = resolve6(op.source, `${path}.source`);
-      const target = resolve6(op.target, `${path}.target`);
+      const source = resolve9(op.source, `${path}.source`);
+      const target = resolve9(op.target, `${path}.target`);
       if (!source || !target) continue;
       const id = op.clientId ? idMap.get(op.clientId) ?? uid() : uid();
       if (op.clientId) {
@@ -10439,13 +10601,13 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_edge") {
-      const id = resolve6(op.edgeId, `${path}.edgeId`);
+      const id = resolve9(op.edgeId, `${path}.edgeId`);
       const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
       if (edge2) Object.assign(edge2, op.patch);
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve6(op.edgeId, `${path}.edgeId`);
+      const id = resolve9(op.edgeId, `${path}.edgeId`);
       if (id) doc.edges = doc.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
@@ -10464,7 +10626,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const id = resolve6(op.nodeId, `${path}.nodeId`);
+      const id = resolve9(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") continue;
       board.columns ??= [];
@@ -11589,94 +11751,209 @@ function pruneHostState(state) {
 }
 
 // packages/flowspace/src/host/storage.ts
-import { z as z17 } from "zod";
+import { z as z18 } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
-var variableRecordSchema = z17.object({
+
+// packages/flowspace/src/host/packs/trustStore.ts
+import { resolve } from "node:path";
+import { z as z17 } from "zod";
+var trustedPackSchema = z17.object({
   id: z17.string(),
-  key: z17.string(),
-  name: z17.string(),
-  scope: z17.enum(VARIABLE_SCOPES),
-  type: z17.enum(VARIABLE_TYPES),
-  runId: z17.string().optional(),
-  lane: z17.string().optional(),
-  version: z17.number().int().nonnegative(),
-  value: z17.json(),
-  history: z17.array(
-    z17.object({
-      id: z17.string(),
-      writer: z17.string(),
-      at: z17.number(),
-      version: z17.number().int().positive(),
-      from: z17.json(),
-      to: z17.json(),
-      runId: z17.string().optional(),
-      stepId: z17.string().optional()
+  packId: z17.string(),
+  version: z17.string(),
+  packDir: z17.string(),
+  codeSha256: z17.string().regex(/^[a-f0-9]{64}$/),
+  permissionsHash: z17.string().regex(/^[a-f0-9]{64}$/),
+  runtime: z17.enum(["sandbox", "node", "python"]),
+  permissions: z17.object({
+    hosts: z17.array(z17.string()).optional(),
+    connections: z17.array(z17.string()).optional(),
+    llm: z17.boolean().optional(),
+    vars: z17.enum(["none", "read", "write"]).optional(),
+    files: z17.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
+    webhook: z17.boolean().optional()
+  }),
+  connections: z17.record(z17.string(), z17.custom((value) => !!value && typeof value === "object")).optional(),
+  devMode: z17.boolean(),
+  devSuspended: z17.boolean().optional(),
+  enabled: z17.boolean(),
+  approvedAt: z17.number(),
+  updatedAt: z17.number()
+});
+function packTrustKey(pack) {
+  let directory = resolve(pack.packDir);
+  if (process.platform === "win32") directory = directory.toLowerCase();
+  return JSON.stringify([pack.manifest.id, directory]);
+}
+var contains = (allowed, requested) => (requested ?? []).every((value) => allowed?.includes(value));
+var rank = (value, modes) => modes.indexOf(value ?? "none");
+function permissionsExpanded(before, after) {
+  if (before.runtime !== after.runtime) return true;
+  const old = before.permissions, next = after.permissions;
+  if (!contains(old.hosts, next.hosts) || !contains(old.connections, next.connections) || next.llm === true && old.llm !== true || next.webhook === true && old.webhook !== true || rank(next.vars, ["none", "read", "write"]) > rank(old.vars, ["none", "read", "write"]) || rank(next.files, ["none", "spill-only", "workspace-read", "workspace-write"]) > rank(old.files, ["none", "spill-only", "workspace-read", "workspace-write"])) return true;
+  for (const [key, connection] of Object.entries(after.connections ?? {})) {
+    const prior = before.connections?.[key];
+    if (!prior || prior.type !== connection.type || !contains(prior.hosts, connection.hosts) || connection.allowUserBaseUrl === true && prior.allowUserBaseUrl !== true) return true;
+    if (canonicalJson(prior.apiKey ?? null) !== canonicalJson(connection.apiKey ?? null)) return true;
+    if (connection.oauth2) {
+      if (!prior.oauth2 || prior.oauth2.authorizeUrl !== connection.oauth2.authorizeUrl || prior.oauth2.tokenUrl !== connection.oauth2.tokenUrl || !contains(prior.oauth2.scopes, connection.oauth2.scopes) || connection.oauth2.allowClientSecret === true && prior.oauth2.allowClientSecret !== true || canonicalJson(prior.oauth2.client) !== canonicalJson(connection.oauth2.client) || canonicalJson(prior.oauth2.extraAuthParams ?? {}) !== canonicalJson(connection.oauth2.extraAuthParams ?? {})) return true;
+    }
+  }
+  return false;
+}
+var PackTrustStore = class {
+  constructor(table) {
+    this.table = table;
+  }
+  record(pack) {
+    return this.table.get(packTrustKey(pack));
+  }
+  status(pack) {
+    const record = this.record(pack);
+    if (!record) return "untrusted";
+    if (!record.enabled) return "disabled";
+    if (record.devSuspended) return "modified";
+    return record.version === pack.manifest.version && record.codeSha256 === pack.codeSha256 && record.permissionsHash === pack.permissionsHash && record.runtime === pack.manifest.runtime ? "trusted" : "modified";
+  }
+  async trust(pack, options = {}) {
+    const now = Date.now();
+    const record = {
+      id: packTrustKey(pack),
+      packId: pack.manifest.id,
+      version: pack.manifest.version,
+      packDir: pack.packDir,
+      codeSha256: pack.codeSha256,
+      permissionsHash: pack.permissionsHash,
+      runtime: pack.manifest.runtime,
+      permissions: structuredClone(pack.manifest.permissions),
+      ...pack.manifest.connections ? { connections: structuredClone(pack.manifest.connections) } : {},
+      devMode: options.devMode ?? this.record(pack)?.devMode ?? false,
+      enabled: true,
+      approvedAt: now,
+      updatedAt: now
+    };
+    await this.table.put(record.id, record);
+    return record;
+  }
+  async setEnabled(pack, enabled) {
+    const record = this.record(pack);
+    if (!record) throw new Error("\u8BF7\u5148\u5BA1\u9605\u6743\u9650\u5E76\u4FE1\u4EFB\u542F\u7528\u6B64\u5305");
+    await this.table.put(record.id, { ...record, enabled, updatedAt: Date.now() });
+  }
+  async setDevMode(pack, devMode) {
+    const record = this.record(pack);
+    if (!record || devMode && this.status(pack) !== "trusted") throw new Error("\u542F\u7528\u5F00\u53D1\u6A21\u5F0F\u524D\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u5305\u7684\u4EE3\u7801\u4E0E\u6743\u9650");
+    await this.table.put(record.id, { ...record, devMode, updatedAt: Date.now() });
+  }
+  /** Called after each static rescan; it never promotes an untrusted/disabled pack. */
+  async acceptReload(pack) {
+    const record = this.record(pack), state = this.status(pack);
+    if (state !== "modified" || !record?.devMode || record.devSuspended) return state;
+    if (permissionsExpanded(record, pack.manifest)) {
+      await this.table.put(record.id, { ...record, devSuspended: true, updatedAt: Date.now() });
+      return "modified";
+    }
+    const next = {
+      ...record,
+      version: pack.manifest.version,
+      codeSha256: pack.codeSha256,
+      permissionsHash: pack.permissionsHash,
+      permissions: structuredClone(pack.manifest.permissions),
+      ...pack.manifest.connections ? { connections: structuredClone(pack.manifest.connections) } : { connections: void 0 },
+      updatedAt: Date.now()
+    };
+    await this.table.put(next.id, next);
+    return "trusted";
+  }
+};
+
+// packages/flowspace/src/host/storage.ts
+var variableRecordSchema = z18.object({
+  id: z18.string(),
+  key: z18.string(),
+  name: z18.string(),
+  scope: z18.enum(VARIABLE_SCOPES),
+  type: z18.enum(VARIABLE_TYPES),
+  runId: z18.string().optional(),
+  lane: z18.string().optional(),
+  version: z18.number().int().nonnegative(),
+  value: z18.json(),
+  history: z18.array(
+    z18.object({
+      id: z18.string(),
+      writer: z18.string(),
+      at: z18.number(),
+      version: z18.number().int().positive(),
+      from: z18.json(),
+      to: z18.json(),
+      runId: z18.string().optional(),
+      stepId: z18.string().optional()
     })
   )
 });
-var assetId = z17.string().trim().min(1);
-var teamModelSchema = z17.object({
+var assetId = z18.string().trim().min(1);
+var teamModelSchema = z18.object({
   provider: assetId,
   model: assetId,
   reasoningEffort: assetId.optional()
 });
-var saveRoleSchema = z17.object({
+var saveRoleSchema = z18.object({
   id: assetId,
   title: assetId,
-  description: z17.string(),
-  persona: z17.string(),
+  description: z18.string(),
+  persona: z18.string(),
   model: teamModelSchema,
-  revision: z17.number().int().nonnegative()
+  revision: z18.number().int().nonnegative()
 });
 var maxTeamSlots = 8;
-var saveTeamSchema = z17.object({
+var saveTeamSchema = z18.object({
   id: assetId,
   title: assetId,
-  lead: z17.object({ persona: z17.string(), model: teamModelSchema }),
-  slots: z17.array(z17.object({
-    slotId: z17.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
+  lead: z18.object({ persona: z18.string(), model: teamModelSchema }),
+  slots: z18.array(z18.object({
+    slotId: z18.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
     roleId: assetId,
     label: assetId,
     model: teamModelSchema.optional(),
-    maxInstances: z17.number().int().positive().optional(),
+    maxInstances: z18.number().int().positive().optional(),
     nodeId: assetId.optional()
   })).min(1).max(maxTeamSlots),
-  norms: z17.string(),
-  revision: z17.number().int().nonnegative()
+  norms: z18.string(),
+  revision: z18.number().int().nonnegative()
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
   path: ["slots"],
   message: "Slot names must be unique"
 });
 var revisionFields = {
-  revision: z17.number().int().positive(),
-  archived: z17.boolean().optional()
+  revision: z18.number().int().positive(),
+  archived: z18.boolean().optional()
 };
 var roleDefinitionSchema = saveRoleSchema.extend(revisionFields);
 var teamBlueprintSchema = saveTeamSchema.safeExtend(revisionFields);
-var archiveTeamAssetSchema = z17.object({
+var archiveTeamAssetSchema = z18.object({
   id: assetId,
   revision: revisionFields.revision
 });
-var teamReferenceSchema = z17.object({
+var teamReferenceSchema = z18.object({
   teamId: assetId,
   revision: revisionFields.revision.optional()
 });
-var teamDependenciesSchema = z17.object({
-  teams: z17.array(teamBlueprintSchema),
-  roles: z17.array(roleDefinitionSchema)
+var teamDependenciesSchema = z18.object({
+  teams: z18.array(teamBlueprintSchema),
+  roles: z18.array(roleDefinitionSchema)
 }).refine(
   ({ teams, roles }) => new Set(teams.map((team) => team.id)).size === teams.length && new Set(roles.map((role) => role.id)).size === roles.length,
   "Team dependency IDs must be unique"
 );
-var teamModelReplacementSchema = z17.array(z17.object({ from: teamModelSchema, to: teamModelSchema }));
-var teamSessionSchema = z17.object({
+var teamModelReplacementSchema = z18.array(z18.object({ from: teamModelSchema, to: teamModelSchema }));
+var teamSessionSchema = z18.object({
   leadSessionId: assetId,
   nodeId: assetId,
-  roster: z17.object({
+  roster: z18.object({
     team: teamBlueprintSchema,
-    roles: z17.array(roleDefinitionSchema)
+    roles: z18.array(roleDefinitionSchema)
   }),
-  delegations: z17.array(z17.object({
+  delegations: z18.array(z18.object({
     sessionId: assetId,
     slotId: assetId,
     roleId: assetId,
@@ -11686,90 +11963,90 @@ var teamSessionSchema = z17.object({
     nodeId: assetId.optional()
   })),
   /** Subagents the session already had when it became a team; they stay plain subagents. */
-  priorChildren: z17.array(assetId).optional(),
+  priorChildren: z18.array(assetId).optional(),
   /** The node lost its roles: the session is a plain agent again, its member record kept. */
-  released: z17.boolean().optional()
+  released: z18.boolean().optional()
 });
-var groupPort = z17.object({
-  id: z17.string(),
-  portId: z17.string().optional(),
-  kind: z17.enum(["reference", "continuation", "event"]),
-  direction: z17.enum(["in", "out"]),
-  name: z17.string(),
-  nodes: z17.array(z17.string()),
-  hidden: z17.boolean()
+var groupPort = z18.object({
+  id: z18.string(),
+  portId: z18.string().optional(),
+  kind: z18.enum(["reference", "continuation", "event"]),
+  direction: z18.enum(["in", "out"]),
+  name: z18.string(),
+  nodes: z18.array(z18.string()),
+  hidden: z18.boolean()
 });
-var budget = z17.object({
-  tokens: z17.number().int().positive().optional(),
-  seconds: z17.number().positive().optional(),
-  rounds: z17.number().int().positive().optional()
+var budget = z18.object({
+  tokens: z18.number().int().positive().optional(),
+  seconds: z18.number().positive().optional(),
+  rounds: z18.number().int().positive().optional()
 });
-var boardChecklistItem = z17.object({
-  id: z17.string(),
-  text: z17.string().max(BOARD_LIMITS.checklistText),
-  done: z17.boolean()
+var boardChecklistItem = z18.object({
+  id: z18.string(),
+  text: z18.string().max(BOARD_LIMITS.checklistText),
+  done: z18.boolean()
 });
-var boardCard = z17.object({
-  id: z17.string(),
-  text: z17.string(),
-  description: z17.string().max(BOARD_LIMITS.description).optional(),
-  done: z17.boolean().optional(),
-  priority: z17.enum(BOARD_PRIORITIES).optional(),
-  tags: z17.array(z17.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
-  dueDate: z17.iso.date().optional(),
-  checklist: z17.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
-  comments: z17.array(z17.object({ id: z17.string(), by: z17.string(), text: z17.string(), createdAt: z17.number() })).optional(),
-  author: z17.string().optional(),
-  previousColumnId: z17.string().optional(),
-  createdAt: z17.number().int().nonnegative().optional(),
-  updatedAt: z17.number().int().nonnegative().optional()
+var boardCard = z18.object({
+  id: z18.string(),
+  text: z18.string(),
+  description: z18.string().max(BOARD_LIMITS.description).optional(),
+  done: z18.boolean().optional(),
+  priority: z18.enum(BOARD_PRIORITIES).optional(),
+  tags: z18.array(z18.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
+  dueDate: z18.iso.date().optional(),
+  checklist: z18.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
+  comments: z18.array(z18.object({ id: z18.string(), by: z18.string(), text: z18.string(), createdAt: z18.number() })).optional(),
+  author: z18.string().optional(),
+  previousColumnId: z18.string().optional(),
+  createdAt: z18.number().int().nonnegative().optional(),
+  updatedAt: z18.number().int().nonnegative().optional()
 });
-var boardColumn2 = z17.object({
-  id: z17.string(),
-  name: z17.string(),
-  cards: z17.array(boardCard),
-  role: z17.enum(BOARD_ROLES).optional(),
-  color: z17.enum(BOARD_COLORS).optional(),
-  wipLimit: z17.number().int().positive().max(BOARD_LIMITS.wip).optional(),
-  collapsed: z17.boolean().optional()
+var boardColumn2 = z18.object({
+  id: z18.string(),
+  name: z18.string(),
+  cards: z18.array(boardCard),
+  role: z18.enum(BOARD_ROLES).optional(),
+  color: z18.enum(BOARD_COLORS).optional(),
+  wipLimit: z18.number().int().positive().max(BOARD_LIMITS.wip).optional(),
+  collapsed: z18.boolean().optional()
 });
-var boardSettings = z17.object({
-  view: z17.enum(["board", "list"]).optional(),
-  autoMoveDone: z17.boolean().optional(),
-  showCompleted: z17.boolean().optional(),
-  refScope: z17.enum(BOARD_REF_SCOPES).optional()
+var boardSettings = z18.object({
+  view: z18.enum(["board", "list"]).optional(),
+  autoMoveDone: z18.boolean().optional(),
+  showCompleted: z18.boolean().optional(),
+  refScope: z18.enum(BOARD_REF_SCOPES).optional()
 });
-var windowState = z17.object({
-  x: z17.number().finite(),
-  y: z17.number().finite(),
-  w: z17.number().positive(),
-  h: z17.number().positive(),
-  snap: z17.enum(["left", "right", "max"]).nullable().optional(),
-  z: z17.number().optional()
+var windowState = z18.object({
+  x: z18.number().finite(),
+  y: z18.number().finite(),
+  w: z18.number().positive(),
+  h: z18.number().positive(),
+  snap: z18.enum(["left", "right", "max"]).nullable().optional(),
+  z: z18.number().optional()
 });
-var fanoutPairIds = z17.object({ fanId: assetId, mergeId: assetId });
-var generationRevision = z17.number().int().nonnegative().optional();
-var canvasScope = z17.object({
-  kind: z17.enum(["canvas", "groups", "nodes"]),
-  ids: z17.array(assetId).optional(),
+var fanoutPairIds = z18.object({ fanId: assetId, mergeId: assetId });
+var generationRevision = z18.number().int().nonnegative().optional();
+var canvasScope = z18.object({
+  kind: z18.enum(["canvas", "groups", "nodes"]),
+  ids: z18.array(assetId).optional(),
   canvasId: assetId.optional()
 });
-var canvasLimits = z17.object({
-  maxSpawnDepth: z17.number().int().nonnegative().optional(),
-  maxStartsPerStep: z17.number().int().positive().optional(),
-  maxStartsPerTurn: z17.number().int().positive().optional(),
-  maxTreeRuns: z17.number().int().positive().optional(),
-  maxAutoRetries: z17.number().int().nonnegative().optional(),
-  maxLoopExtensions: z17.number().int().nonnegative().optional(),
-  maxWakeupsPerStep: z17.number().int().positive().optional(),
-  maxWatchRegistrationsPerStep: z17.number().int().positive().optional(),
-  maxWatchDurationSec: z17.number().positive().optional()
+var canvasLimits = z18.object({
+  maxSpawnDepth: z18.number().int().nonnegative().optional(),
+  maxStartsPerStep: z18.number().int().positive().optional(),
+  maxStartsPerTurn: z18.number().int().positive().optional(),
+  maxTreeRuns: z18.number().int().positive().optional(),
+  maxAutoRetries: z18.number().int().nonnegative().optional(),
+  maxLoopExtensions: z18.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z18.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z18.number().int().positive().optional(),
+  maxWatchDurationSec: z18.number().positive().optional()
 });
-var canvasPolicy = z17.object({
+var canvasPolicy = z18.object({
   scope: canvasScope.optional(),
-  humanHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z17.array(z17.enum([
+  humanHandling: z18.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z18.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z18.array(z18.enum([
     "inspect",
     "read_doc",
     "validate",
@@ -11785,58 +12062,58 @@ var canvasPolicy = z17.object({
   ])).optional(),
   limits: canvasLimits.optional()
 });
-var agentControlSettings = z17.object({
-  defaultHumanPolicy: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  defaultReleasePolicy: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  proposalDelaySec: z17.number().nonnegative().optional(),
-  autoWakeWatchesOnRestart: z17.boolean().optional(),
+var agentControlSettings = z18.object({
+  defaultHumanPolicy: z18.enum(["allow", "confirm", "human-only"]).optional(),
+  defaultReleasePolicy: z18.enum(["allow", "confirm", "human-only"]).optional(),
+  proposalDelaySec: z18.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z18.boolean().optional(),
   limits: canvasLimits.optional()
 });
-var customDataType = z17.templateLiteral([z17.string(), "/", z17.string()]).refine(
+var customDataType = z18.templateLiteral([z18.string(), "/", z18.string()]).refine(
   (value) => /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/.test(value),
   "\u65E0\u6548\u7684\u81EA\u5B9A\u4E49\u6570\u636E\u7C7B\u578B"
 );
-var valueDataType = z17.union([z17.enum(["text", "list", "record", "signal", "file"]), customDataType]);
-var resolvedPortSchema = z17.object({
-  id: z17.string().min(1),
-  role: z17.enum(["continuation", "reference", "event"]),
-  direction: z17.enum(["in", "out"]),
-  dataType: z17.union([valueDataType, z17.literal("any")]),
-  purpose: z17.enum(["tool", "check"]).optional(),
-  typeGroup: z17.templateLiteral(["$", z17.string().min(1)]).optional(),
-  allowedTypes: z17.array(valueDataType).optional(),
-  labelKey: z17.string().optional(),
-  label: z17.union([z17.string(), z17.object({ zh: z17.string(), en: z17.string() }).catchall(z17.string())]).optional(),
-  fixed: z17.literal("error").optional()
+var valueDataType = z18.union([z18.enum(["text", "list", "record", "signal", "file"]), customDataType]);
+var resolvedPortSchema = z18.object({
+  id: z18.string().min(1),
+  role: z18.enum(["continuation", "reference", "event"]),
+  direction: z18.enum(["in", "out"]),
+  dataType: z18.union([valueDataType, z18.literal("any")]),
+  purpose: z18.enum(["tool", "check"]).optional(),
+  typeGroup: z18.templateLiteral(["$", z18.string().min(1)]).optional(),
+  allowedTypes: z18.array(valueDataType).optional(),
+  labelKey: z18.string().optional(),
+  label: z18.union([z18.string(), z18.object({ zh: z18.string(), en: z18.string() }).catchall(z18.string())]).optional(),
+  fixed: z18.literal("error").optional()
 });
-var nodeTriggerPolicySchema = z17.object({
-  enabled: z17.boolean(),
-  intervalSec: z17.number().int().min(5).max(86400).optional(),
-  cooldownSec: z17.number().nonnegative().optional(),
-  dailyLimit: z17.number().int().positive().optional(),
-  busy: z17.enum(["queue", "skip", "interrupt"]).optional()
+var nodeTriggerPolicySchema = z18.object({
+  enabled: z18.boolean(),
+  intervalSec: z18.number().int().min(5).max(86400).optional(),
+  cooldownSec: z18.number().nonnegative().optional(),
+  dailyLimit: z18.number().int().positive().optional(),
+  busy: z18.enum(["queue", "skip", "interrupt"]).optional()
 });
-var node = z17.object({
-  canvasRole: z17.enum(["director", "operator"]).optional(),
-  trustTier: z17.enum(["observe", "collaborate", "autonomous"]).optional(),
+var node = z18.object({
+  canvasRole: z18.enum(["director", "operator"]).optional(),
+  trustTier: z18.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: canvasPolicy.optional(),
-  agentAuthored: z17.boolean().optional(),
-  agentAuthoredApproved: z17.string().optional(),
-  taint: z17.literal("untrusted").optional(),
-  authoredByDirectorNodeId: z17.string().optional(),
-  directorRevision: z17.number().int().nonnegative().optional(),
-  breakpoint: z17.boolean().optional(),
+  agentAuthored: z18.boolean().optional(),
+  agentAuthoredApproved: z18.string().optional(),
+  taint: z18.literal("untrusted").optional(),
+  authoredByDirectorNodeId: z18.string().optional(),
+  directorRevision: z18.number().int().nonnegative().optional(),
+  breakpoint: z18.boolean().optional(),
   budget: budget.optional(),
-  laneBindings: z17.object({
-    provider: z17.string().optional(),
-    model: z17.string().optional(),
-    persona: z17.string().optional(),
-    cwd: z17.string().optional()
+  laneBindings: z18.object({
+    provider: z18.string().optional(),
+    model: z18.string().optional(),
+    persona: z18.string().optional(),
+    cwd: z18.string().optional()
   }).optional(),
-  lanePersona: z17.string().optional(),
-  canvasToolsOnly: z17.boolean().optional(),
-  id: z17.string(),
-  kind: z17.enum([
+  lanePersona: z18.string().optional(),
+  canvasToolsOnly: z18.boolean().optional(),
+  id: z18.string(),
+  kind: z18.enum([
     "agent",
     "note",
     "file",
@@ -11850,112 +12127,112 @@ var node = z17.object({
     "role",
     "flow"
   ]),
-  flowType: z17.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
-  config: z17.record(z17.string(), z17.json()).optional(),
-  configVersion: z17.number().int().nonnegative().optional(),
-  resolvedPorts: z17.array(resolvedPortSchema).optional(),
+  flowType: z18.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
+  config: z18.record(z18.string(), z18.json()).optional(),
+  configVersion: z18.number().int().nonnegative().optional(),
+  resolvedPorts: z18.array(resolvedPortSchema).optional(),
   trigger: nodeTriggerPolicySchema.optional(),
-  identityMode: z17.enum(["append", "persona", "exclusive"]).optional(),
-  maxCheckRounds: z17.number().int().min(1).max(5).optional(),
-  title: z17.string(),
-  x: z17.number().finite(),
-  y: z17.number().finite(),
-  width: z17.number().positive(),
-  height: z17.number().positive(),
-  expanded: z17.boolean(),
-  parentId: z17.string().optional(),
+  identityMode: z18.enum(["append", "persona", "exclusive"]).optional(),
+  maxCheckRounds: z18.number().int().min(1).max(5).optional(),
+  title: z18.string(),
+  x: z18.number().finite(),
+  y: z18.number().finite(),
+  width: z18.number().positive(),
+  height: z18.number().positive(),
+  expanded: z18.boolean(),
+  parentId: z18.string().optional(),
   fanout: fanoutPairIds.optional(),
   masterOf: assetId.optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
-  itemTitle: z17.string().optional(),
+  itemTitle: z18.string().optional(),
   masterNodeId: assetId.optional(),
-  laneIndex: z17.number().int().nonnegative().optional(),
-  overridden: z17.boolean().optional(),
-  removed: z17.boolean().optional(),
+  laneIndex: z18.number().int().nonnegative().optional(),
+  overridden: z18.boolean().optional(),
+  removed: z18.boolean().optional(),
   generatedRevision: generationRevision,
-  sessionId: z17.string().optional(),
-  workspaceId: z17.string().optional(),
-  cwd: z17.string().optional(),
-  branch: z17.string().optional(),
-  worktreePath: z17.string().optional(),
-  agentPreset: z17.string().optional(),
+  sessionId: z18.string().optional(),
+  workspaceId: z18.string().optional(),
+  cwd: z18.string().optional(),
+  branch: z18.string().optional(),
+  worktreePath: z18.string().optional(),
+  agentPreset: z18.string().optional(),
   teamRef: teamReferenceSchema.optional(),
-  teamConfig: z17.object({
-    persona: z17.string(),
-    norms: z17.string(),
+  teamConfig: z18.object({
+    persona: z18.string(),
+    norms: z18.string(),
     model: teamModelSchema.optional()
   }).optional(),
-  teamLayout: z17.enum(["row", "orbit", "tree"]).optional(),
+  teamLayout: z18.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z17.number().int().positive().max(8).optional(),
-  staffOf: z17.string().optional(),
-  slotId: z17.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
-  planMode: z17.boolean().optional(),
-  customTitle: z17.boolean().optional(),
-  subAgentsExpanded: z17.boolean().optional(),
-  task: z17.string(),
-  draft: z17.string(),
-  continuationPrompt: z17.string().optional(),
-  continuationCollapsed: z17.boolean().optional(),
-  nativeTrigger: z17.enum(["inherit", "enabled", "disabled"]),
-  participation: z17.enum(["global", "manual", "paused", "bypassed"]),
-  text: z17.string(),
-  sourceNodeId: z17.string().optional(),
-  sourceSeq: z17.number().optional(),
-  fixed: z17.boolean(),
-  collapsed: z17.boolean(),
-  lastSubmittedTask: z17.string().optional(),
-  tab: z17.enum(["task", "conversation", "execution", "crew"]).optional(),
-  pinned: z17.boolean().optional(),
-  roleLabel: z17.string().optional(),
-  rerun: z17.enum(["change", "update", "always"]).optional(),
-  color: z17.enum(["violet", "teal", "blue", "amber"]).optional(),
-  ports: z17.array(groupPort).optional(),
-  templateId: z17.string().optional(),
-  templateRevision: z17.number().int().positive().optional(),
-  templateSlotId: z17.string().optional(),
-  titleKey: z17.string().optional(),
+  maxInstances: z18.number().int().positive().max(8).optional(),
+  staffOf: z18.string().optional(),
+  slotId: z18.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
+  planMode: z18.boolean().optional(),
+  customTitle: z18.boolean().optional(),
+  subAgentsExpanded: z18.boolean().optional(),
+  task: z18.string(),
+  draft: z18.string(),
+  continuationPrompt: z18.string().optional(),
+  continuationCollapsed: z18.boolean().optional(),
+  nativeTrigger: z18.enum(["inherit", "enabled", "disabled"]),
+  participation: z18.enum(["global", "manual", "paused", "bypassed"]),
+  text: z18.string(),
+  sourceNodeId: z18.string().optional(),
+  sourceSeq: z18.number().optional(),
+  fixed: z18.boolean(),
+  collapsed: z18.boolean(),
+  lastSubmittedTask: z18.string().optional(),
+  tab: z18.enum(["task", "conversation", "execution", "crew"]).optional(),
+  pinned: z18.boolean().optional(),
+  roleLabel: z18.string().optional(),
+  rerun: z18.enum(["change", "update", "always"]).optional(),
+  color: z18.enum(["violet", "teal", "blue", "amber"]).optional(),
+  ports: z18.array(groupPort).optional(),
+  templateId: z18.string().optional(),
+  templateRevision: z18.number().int().positive().optional(),
+  templateSlotId: z18.string().optional(),
+  titleKey: z18.string().optional(),
   window: windowState.nullable().optional(),
-  columns: z17.array(boardColumn2).optional(),
+  columns: z18.array(boardColumn2).optional(),
   boardSettings: boardSettings.optional(),
-  items: z17.array(z17.string()).optional(),
-  selectedItems: z17.array(z17.string()).optional(),
-  nudge: z17.object({
-    by: z17.string(),
-    origX: z17.number().finite().optional(),
-    origY: z17.number().finite().optional(),
-    origW: z17.number().positive().optional(),
-    origH: z17.number().positive().optional()
+  items: z18.array(z18.string()).optional(),
+  selectedItems: z18.array(z18.string()).optional(),
+  nudge: z18.object({
+    by: z18.string(),
+    origX: z18.number().finite().optional(),
+    origY: z18.number().finite().optional(),
+    origW: z18.number().positive().optional(),
+    origH: z18.number().positive().optional()
   }).optional(),
-  gitTab: z17.enum(["changes", "history", "branches"]).optional(),
-  gitCommitOid: z17.string().optional(),
-  changesSessionId: z17.string().optional(),
-  changesSeq: z17.number().optional(),
-  changesTurn: z17.number().optional(),
-  terminalSessionId: z17.string().optional(),
-  terminalId: z17.string().optional()
+  gitTab: z18.enum(["changes", "history", "branches"]).optional(),
+  gitCommitOid: z18.string().optional(),
+  changesSessionId: z18.string().optional(),
+  changesSeq: z18.number().optional(),
+  changesTurn: z18.number().optional(),
+  terminalSessionId: z18.string().optional(),
+  terminalId: z18.string().optional()
 });
-var waypoint = z17.object({
-  x: z17.number().finite(),
-  y: z17.number().finite()
+var waypoint = z18.object({
+  x: z18.number().finite(),
+  y: z18.number().finite()
 });
-var spill = z17.object({
-  locator: z17.string().min(1),
-  preview: z17.string(),
-  bytes: z17.number().int().nonnegative()
+var spill = z18.object({
+  locator: z18.string().min(1),
+  preview: z18.string(),
+  bytes: z18.number().int().nonnegative()
 });
-var contentItem = z17.object({
-  key: z17.string().min(1),
-  value: z17.json().optional(),
+var contentItem = z18.object({
+  key: z18.string().min(1),
+  value: z18.json().optional(),
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
-var flowContentSchema = z17.object({
+var flowContentSchema = z18.object({
   dataType: valueDataType,
-  value: z17.json().optional(),
-  items: z17.array(contentItem).optional(),
-  originalCount: z17.number().int().nonnegative().optional(),
+  value: z18.json().optional(),
+  items: z18.array(contentItem).optional(),
+  originalCount: z18.number().int().nonnegative().optional(),
   spill: spill.optional()
 }).superRefine((content, ctx) => {
   if (content.dataType === "list") {
@@ -11973,221 +12250,223 @@ var flowContentSchema = z17.object({
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
-var edge = z17.object({
-  id: z17.string(),
-  source: z17.string(),
-  target: z17.string(),
-  slot: z17.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z17.number().finite().optional(),
-  slotLabel: z17.string().optional(),
-  slotPin: z17.enum(["live", "turn"]).optional(),
+var edge = z18.object({
+  id: z18.string(),
+  source: z18.string(),
+  target: z18.string(),
+  slot: z18.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z18.number().finite().optional(),
+  slotLabel: z18.string().optional(),
+  slotPin: z18.enum(["live", "turn"]).optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
-  sourcePort: z17.string().optional(),
-  targetPort: z17.string().optional(),
-  emitMode: z17.enum(["stream", "end"]).optional(),
-  permission: z17.enum(["read", "advance", "edit"]).optional(),
-  ask: z17.boolean().optional(),
-  delivery: z17.object({ mode: z17.enum(["lines", "paragraph", "list"]), columnId: z17.string().optional() }).optional(),
-  logic: z17.object({
-    negate: z17.boolean().optional(),
-    fromRound: z17.number().int().nonnegative().optional(),
-    maxTimes: z17.number().int().nonnegative().optional(),
-    delayMs: z17.number().int().nonnegative().optional()
+  sourcePort: z18.string().optional(),
+  targetPort: z18.string().optional(),
+  emitMode: z18.enum(["stream", "end"]).optional(),
+  permission: z18.enum(["read", "advance", "edit"]).optional(),
+  ask: z18.boolean().optional(),
+  delivery: z18.object({ mode: z18.enum(["lines", "paragraph", "list"]), columnId: z18.string().optional() }).optional(),
+  logic: z18.object({
+    negate: z18.boolean().optional(),
+    fromRound: z18.number().int().nonnegative().optional(),
+    maxTimes: z18.number().int().nonnegative().optional(),
+    delayMs: z18.number().int().nonnegative().optional()
   }).optional(),
-  kind: z17.enum(["reference", "continuation", "event"]),
-  event: z17.object({
-    mode: z17.enum(["end", "change", "continuous"]),
-    kinds: z17.array(z17.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-    reasons: z17.array(z17.string()).optional(),
-    cooldownMs: z17.number().int().nonnegative().optional(),
-    maxTimes: z17.number().int().positive().optional(),
-    full: z17.boolean().optional()
+  kind: z18.enum(["reference", "continuation", "event"]),
+  event: z18.object({
+    mode: z18.enum(["end", "change", "continuous"]),
+    kinds: z18.array(z18.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+    reasons: z18.array(z18.string()).optional(),
+    cooldownMs: z18.number().int().nonnegative().optional(),
+    maxTimes: z18.number().int().positive().optional(),
+    full: z18.boolean().optional()
   }).optional(),
-  mode: z17.enum(["conclusion", "session", "fork"]),
-  trigger: z17.enum(["off", "auto", "confirm"]),
-  maxRounds: z17.number().int().positive(),
-  always: z17.boolean(),
-  sentVersion: z17.string().optional(),
-  currentVersion: z17.string().optional(),
-  sourceItemKey: z17.string().optional(),
-  snapshotTitle: z17.string().optional(),
-  snapshotText: z17.string().optional(),
+  mode: z18.enum(["conclusion", "session", "fork"]),
+  trigger: z18.enum(["off", "auto", "confirm"]),
+  maxRounds: z18.number().int().positive(),
+  always: z18.boolean(),
+  sentVersion: z18.string().optional(),
+  currentVersion: z18.string().optional(),
+  sourceItemKey: z18.string().optional(),
+  snapshotTitle: z18.string().optional(),
+  snapshotText: z18.string().optional(),
   snapshotContent: flowContentSchema.optional(),
-  originMode: z17.enum(["conclusion", "session", "fork"]).optional(),
-  waypoints: z17.array(waypoint).optional(),
-  placedCapsules: z17.array(z17.string()).optional(),
-  agentReleasePolicy: z17.object({
-    mode: z17.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z17.array(z17.string()).optional()
+  originMode: z18.enum(["conclusion", "session", "fork"]).optional(),
+  waypoints: z18.array(waypoint).optional(),
+  placedCapsules: z18.array(z18.string()).optional(),
+  agentReleasePolicy: z18.object({
+    mode: z18.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z18.array(z18.string()).optional()
   }).optional(),
-  authoredByDirectorNodeId: z17.string().optional(),
-  directorRevision: z17.number().int().nonnegative().optional()
+  authoredByDirectorNodeId: z18.string().optional(),
+  directorRevision: z18.number().int().nonnegative().optional()
 });
-var workflowTemplateSchema = z17.object({
-  id: z17.string(),
+var workflowTemplateSchema = z18.object({
+  id: z18.string(),
   fanout: fanoutPairIds.optional(),
-  title: z17.string(),
-  description: z17.string(),
-  revision: z17.number().int().positive(),
-  builtin: z17.boolean().optional(),
-  color: z17.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z17.number().positive(),
-  h: z17.number().positive(),
-  nodes: z17.array(node),
-  edges: z17.array(edge),
-  ports: z17.array(groupPort)
+  title: z18.string(),
+  description: z18.string(),
+  revision: z18.number().int().positive(),
+  builtin: z18.boolean().optional(),
+  color: z18.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z18.number().positive(),
+  h: z18.number().positive(),
+  nodes: z18.array(node),
+  edges: z18.array(edge),
+  ports: z18.array(groupPort)
 });
-var canvasSnapshotSchema = z17.object({
-  id: z17.string(),
-  title: z17.string(),
-  createdAt: z17.number(),
-  nodes: z17.array(node),
-  edges: z17.array(edge),
-  viewport: z17.object({
-    x: z17.number(),
-    y: z17.number(),
-    zoom: z17.number().positive()
+var canvasSnapshotSchema = z18.object({
+  id: z18.string(),
+  title: z18.string(),
+  createdAt: z18.number(),
+  nodes: z18.array(node),
+  edges: z18.array(edge),
+  viewport: z18.object({
+    x: z18.number(),
+    y: z18.number(),
+    zoom: z18.number().positive()
   }),
-  summary: z17.object({
-    drafts: z17.number(),
-    stopping: z17.number(),
-    awaiting: z17.number(),
-    queued: z17.number(),
-    recentOutputs: z17.array(
-      z17.object({
-        title: z17.string(),
-        snippet: z17.string()
+  summary: z18.object({
+    drafts: z18.number(),
+    stopping: z18.number(),
+    awaiting: z18.number(),
+    queued: z18.number(),
+    recentOutputs: z18.array(
+      z18.object({
+        title: z18.string(),
+        snippet: z18.string()
       })
     )
   }).optional()
 });
-var documentSchema = z17.object({
-  containerRevision: z17.number().int().nonnegative().optional(),
-  version: z17.literal(1),
-  docRevision: z17.number().int().nonnegative().optional(),
-  directorRevision: z17.number().int().nonnegative().optional(),
+var documentSchema = z18.object({
+  containerRevision: z18.number().int().nonnegative().optional(),
+  version: z18.literal(1),
+  docRevision: z18.number().int().nonnegative().optional(),
+  directorRevision: z18.number().int().nonnegative().optional(),
   generationRevision,
-  id: z17.literal("main"),
-  title: z17.string(),
-  nodes: z17.array(node),
-  edges: z17.array(edge),
-  viewport: z17.object({
-    x: z17.number(),
-    y: z17.number(),
-    zoom: z17.number().positive()
+  id: z18.literal("main"),
+  title: z18.string(),
+  nodes: z18.array(node),
+  edges: z18.array(edge),
+  viewport: z18.object({
+    x: z18.number(),
+    y: z18.number(),
+    zoom: z18.number().positive()
   }),
-  settings: z17.object({
-    nativeChatTriggers: z17.boolean(),
-    reducedMotion: z17.boolean(),
-    automaticTriggers: z17.boolean().optional(),
+  settings: z18.object({
+    nativeChatTriggers: z18.boolean(),
+    reducedMotion: z18.boolean(),
+    automaticTriggers: z18.boolean().optional(),
     budget: budget.optional(),
-    triggerGuards: z17.object({
-      cooldownSec: z17.number().nonnegative().optional(),
-      dailyLimit: z17.number().int().positive().optional(),
-      busy: z17.enum(["skip", "queue", "interrupt"]).optional()
+    triggerGuards: z18.object({
+      cooldownSec: z18.number().nonnegative().optional(),
+      dailyLimit: z18.number().int().positive().optional(),
+      busy: z18.enum(["skip", "queue", "interrupt"]).optional()
     }).optional(),
-    listLimit: z17.number().int().positive().optional(),
+    listLimit: z18.number().int().positive().optional(),
     agentControl: agentControlSettings.optional()
   }),
-  prefs: z17.object({
-    theme: z17.enum(["dark", "light", "auto"]).optional(),
-    wheel: z17.enum(["zoom", "pan"]).optional(),
-    wireRouting: z17.enum(["avoid", "overlap"]).optional(),
-    snap: z17.boolean().optional(),
-    filter: z17.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-    hiddenWorkspaces: z17.array(z17.string()).optional(),
-    showBranches: z17.boolean().optional(),
-    showWorktrees: z17.boolean().optional()
+  prefs: z18.object({
+    theme: z18.enum(["dark", "light", "auto"]).optional(),
+    wheel: z18.enum(["zoom", "pan"]).optional(),
+    wireRouting: z18.enum(["avoid", "overlap"]).optional(),
+    snap: z18.boolean().optional(),
+    filter: z18.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+    hiddenWorkspaces: z18.array(z18.string()).optional(),
+    showBranches: z18.boolean().optional(),
+    showWorktrees: z18.boolean().optional()
   }).optional(),
-  templates: z17.array(workflowTemplateSchema).optional(),
-  snapshots: z17.array(canvasSnapshotSchema).optional()
+  templates: z18.array(workflowTemplateSchema).optional(),
+  snapshots: z18.array(canvasSnapshotSchema).optional()
 });
-var directorElementStatus = z17.enum(["applied", "reverted", "superseded", "user_modified"]);
-var directorBatchSummary = z17.object({
-  id: z17.string(),
-  at: z17.number(),
-  actorNodeId: z17.string(),
-  actorSessionId: z17.string(),
-  runId: z17.string().optional(),
-  stepId: z17.string().optional(),
-  kind: z17.enum(["apply", "revert"]),
-  revertOf: z17.string().optional(),
-  turnKey: z17.string(),
-  baseDocRevision: z17.number().int().nonnegative(),
-  resultDirectorRevision: z17.number().int().nonnegative(),
-  summary: z17.string(),
-  reason: z17.string().optional(),
-  opsCount: z17.number().int().nonnegative(),
-  createdNodeIds: z17.array(z17.string()),
-  updatedNodeIds: z17.array(z17.string()),
-  deletedNodeIds: z17.array(z17.string()),
-  createdEdgeIds: z17.array(z17.string()),
-  updatedEdgeIds: z17.array(z17.string()),
-  deletedEdgeIds: z17.array(z17.string()),
-  elementStatuses: z17.record(z17.string(), directorElementStatus),
-  revertedAt: z17.number().optional(),
-  revertedBy: z17.string().optional()
+var directorElementStatus = z18.enum(["applied", "reverted", "superseded", "user_modified"]);
+var directorBatchSummary = z18.object({
+  id: z18.string(),
+  at: z18.number(),
+  actorNodeId: z18.string(),
+  actorSessionId: z18.string(),
+  runId: z18.string().optional(),
+  stepId: z18.string().optional(),
+  kind: z18.enum(["apply", "revert"]),
+  revertOf: z18.string().optional(),
+  turnKey: z18.string(),
+  baseDocRevision: z18.number().int().nonnegative(),
+  resultDirectorRevision: z18.number().int().nonnegative(),
+  summary: z18.string(),
+  reason: z18.string().optional(),
+  opsCount: z18.number().int().nonnegative(),
+  createdNodeIds: z18.array(z18.string()),
+  updatedNodeIds: z18.array(z18.string()),
+  deletedNodeIds: z18.array(z18.string()),
+  createdEdgeIds: z18.array(z18.string()),
+  updatedEdgeIds: z18.array(z18.string()),
+  deletedEdgeIds: z18.array(z18.string()),
+  elementStatuses: z18.record(z18.string(), directorElementStatus),
+  revertedAt: z18.number().optional(),
+  revertedBy: z18.string().optional()
 });
 var directorBatchSchema = directorBatchSummary.extend({
-  beforeNodes: z17.array(node),
-  beforeEdges: z17.array(edge),
-  afterNodes: z17.array(node),
-  afterEdges: z17.array(edge)
+  beforeNodes: z18.array(node),
+  beforeEdges: z18.array(edge),
+  afterNodes: z18.array(node),
+  afterEdges: z18.array(edge)
 });
-var controlAuditSchema = z17.object({
-  id: z17.string(),
-  at: z17.number(),
-  actorNodeId: z17.string(),
-  actorSessionId: z17.string(),
-  actorRole: z17.enum(["director", "operator"]),
-  runId: z17.string().optional(),
-  stepId: z17.string().optional(),
-  turn: z17.number().int().nonnegative().optional(),
-  tool: z17.string(),
-  targetIds: z17.array(z17.string()),
-  summary: z17.string(),
-  approved: z17.boolean().optional(),
-  ok: z17.boolean(),
-  error: z17.string().optional()
+var controlAuditSchema = z18.object({
+  id: z18.string(),
+  at: z18.number(),
+  actorNodeId: z18.string(),
+  actorSessionId: z18.string(),
+  actorRole: z18.enum(["director", "operator"]),
+  runId: z18.string().optional(),
+  stepId: z18.string().optional(),
+  turn: z18.number().int().nonnegative().optional(),
+  tool: z18.string(),
+  targetIds: z18.array(z18.string()),
+  summary: z18.string(),
+  approved: z18.boolean().optional(),
+  ok: z18.boolean(),
+  error: z18.string().optional()
 });
-var watchRecordSchema = z17.object({
-  id: z17.string(),
-  watcherRunId: z17.string(),
-  watcherStepId: z17.string(),
-  watcherNodeId: z17.string(),
-  watcherSessionId: z17.string(),
-  targetRunIds: z17.array(z17.string()),
-  mode: z17.enum(["any", "all"]),
-  terminalEvents: z17.array(z17.string()),
-  edgeEvents: z17.array(z17.enum(["human_waiting", "security_waiting", "paused"])),
-  cursors: z17.record(z17.string(), z17.object({
-    stateSeq: z17.number().int().nonnegative(),
-    seenPendingKeys: z17.array(z17.string())
+var watchRecordSchema = z18.object({
+  id: z18.string(),
+  watcherRunId: z18.string(),
+  watcherStepId: z18.string(),
+  watcherNodeId: z18.string(),
+  watcherSessionId: z18.string(),
+  targetRunIds: z18.array(z18.string()),
+  mode: z18.enum(["any", "all"]),
+  terminalEvents: z18.array(z18.string()),
+  edgeEvents: z18.array(z18.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z18.record(z18.string(), z18.object({
+    stateSeq: z18.number().int().nonnegative(),
+    seenPendingKeys: z18.array(z18.string())
   })),
-  state: z17.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
-  createdAt: z17.number(),
-  deadlineAt: z17.number(),
-  triggeredAt: z17.number().optional(),
-  triggerPayload: z17.string().optional(),
-  deliveryAttempt: z17.number().int().nonnegative(),
-  wakeupRequestId: z17.string().optional(),
-  idempotencyScopeKey: z17.string().optional()
+  state: z18.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z18.number(),
+  deadlineAt: z18.number(),
+  triggeredAt: z18.number().optional(),
+  triggerPayload: z18.string().optional(),
+  deliveryAttempt: z18.number().int().nonnegative(),
+  wakeupRequestId: z18.string().optional(),
+  idempotencyScopeKey: z18.string().optional()
 });
-var containerEntrySchema = z17.discriminatedUnion("kind", [
-  z17.object({ kind: z17.literal("board"), columnId: z17.string(), beforeId: z17.string().optional(), card: boardCard }),
-  z17.object({ kind: z17.literal("note"), text: z17.string() }),
-  z17.object({ kind: z17.literal("file"), text: z17.string(), path: z17.string(), cwd: z17.string() })
+var containerEntrySchema = z18.discriminatedUnion("kind", [
+  z18.object({ kind: z18.literal("board"), columnId: z18.string(), beforeId: z18.string().optional(), card: boardCard }),
+  z18.object({ kind: z18.literal("note"), text: z18.string() }),
+  z18.object({ kind: z18.literal("file"), text: z18.string(), path: z18.string(), cwd: z18.string() })
 ]).nullable();
 var flowspaceDomain = defineDomain({
   name: "flowspace",
   version: 1,
   tables: {
+    trusted_packs: domainTable(trustedPackSchema),
+    pack_states: domainTable(z18.json()),
     documents: domainTable(documentSchema),
     runs: domainTable(
-      z17.custom(
+      z18.custom(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v
       ).transform((run) => {
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
@@ -12200,40 +12479,40 @@ var flowspaceDomain = defineDomain({
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
     variables: domainTable(variableRecordSchema),
-    play_counters: domainTable(z17.object({ next: z17.number().int().nonnegative(), lastStep: z17.string(), index: z17.number().int().nonnegative() })),
-    arena_results: domainTable(z17.object({ id: z17.string(), runId: z17.string(), tag: z17.string(), model: teamModelSchema, won: z17.boolean() })),
-    triggers: domainTable(z17.object({
-      id: z17.string(),
-      nextAt: z17.number().optional(),
-      lastAt: z17.number().optional(),
-      hits: z17.number(),
-      missed: z17.number(),
-      day: z17.string().optional(),
-      configKey: z17.string().optional(),
-      queued: z17.array(z17.custom()).optional(),
-      observed: z17.record(z17.string(), z17.string()).optional()
+    play_counters: domainTable(z18.object({ next: z18.number().int().nonnegative(), lastStep: z18.string(), index: z18.number().int().nonnegative() })),
+    arena_results: domainTable(z18.object({ id: z18.string(), runId: z18.string(), tag: z18.string(), model: teamModelSchema, won: z18.boolean() })),
+    triggers: domainTable(z18.object({
+      id: z18.string(),
+      nextAt: z18.number().optional(),
+      lastAt: z18.number().optional(),
+      hits: z18.number(),
+      missed: z18.number(),
+      day: z18.string().optional(),
+      configKey: z18.string().optional(),
+      queued: z18.array(z18.custom()).optional(),
+      observed: z18.record(z18.string(), z18.string()).optional()
     })),
     content_spills: domainTable(spill.extend({
-      encoding: z17.enum(["text", "json"]),
-      retrievalHint: z17.string()
+      encoding: z18.enum(["text", "json"]),
+      retrievalHint: z18.string()
     })),
-    container_changes: domainTable(z17.object({
-      id: z17.string(),
-      nodeId: z17.string(),
-      itemId: z17.string().optional(),
-      edgeId: z17.string().optional(),
-      sessionId: z17.string().optional(),
-      runId: z17.string().optional(),
-      stepId: z17.string().optional(),
-      by: z17.string(),
-      at: z17.number(),
-      revision: z17.number().int().positive(),
+    container_changes: domainTable(z18.object({
+      id: z18.string(),
+      nodeId: z18.string(),
+      itemId: z18.string().optional(),
+      edgeId: z18.string().optional(),
+      sessionId: z18.string().optional(),
+      runId: z18.string().optional(),
+      stepId: z18.string().optional(),
+      by: z18.string(),
+      at: z18.number(),
+      revision: z18.number().int().positive(),
       before: containerEntrySchema,
       after: containerEntrySchema,
-      beforeVersion: z17.string(),
-      afterVersion: z17.string(),
-      pending: z17.boolean().optional(),
-      revertedBy: z17.string().optional()
+      beforeVersion: z18.string(),
+      afterVersion: z18.string(),
+      pending: z18.boolean().optional(),
+      revertedBy: z18.string().optional()
     })),
     director_batches: domainTable(directorBatchSchema),
     control_audit: domainTable(controlAuditSchema),
@@ -12303,7 +12582,7 @@ function checkGraph(graph, options = {}) {
     const parsed2 = descriptor.configSchema.safeParse(config);
     if (!parsed2.success) {
       invalidNodes.add(n.id);
-      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z17.prettifyError(parsed2.error)}\uFF09` }, n);
+      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z18.prettifyError(parsed2.error)}\uFF09` }, n);
       continue;
     }
     try {
@@ -12464,7 +12743,7 @@ async function loadInitialHostState(domain, workspaceFs, state) {
     workspaceFs.trackWorktree(n.worktreePath);
   }
   state.runs = [...domain.table("runs").entries()].map(([, r]) => structuredClone(r)).sort((a, b) => a.createdAt - b.createdAt);
-  state.watches = [...domain.table("watches").entries()].map(([, watch]) => structuredClone(watch)).sort((a, b) => a.createdAt - b.createdAt);
+  state.watches = [...domain.table("watches").entries()].map(([, watch2]) => structuredClone(watch2)).sort((a, b) => a.createdAt - b.createdAt);
   state.directorBatches = [...domain.table("director_batches").entries()].map(([, batch]) => structuredClone(batch)).sort((a, b) => a.resultDirectorRevision - b.resultDirectorRevision).slice(-100);
   const latestDirectorRevision = state.directorBatches.at(-1)?.resultDirectorRevision;
   if (latestDirectorRevision !== void 0 && (state.doc.directorRevision ?? 0) < latestDirectorRevision) state.doc.directorRevision = latestDirectorRevision;
@@ -12664,12 +12943,12 @@ var DocumentService = class {
       watchesTable = void 0;
     }
     if (watchesTable) {
-      const retainedWatches = new Set(state.watches.map((watch) => watch.id));
+      const retainedWatches = new Set(state.watches.map((watch2) => watch2.id));
       for (const id of watchesTable.keys()) {
         if (!retainedWatches.has(id)) await watchesTable.delete(id);
       }
-      for (const watch of state.watches) {
-        await watchesTable.put(watch.id, structuredClone(watch));
+      for (const watch2 of state.watches) {
+        await watchesTable.put(watch2.id, structuredClone(watch2));
       }
     }
     if (!options?.silent) publish();
@@ -13113,7 +13392,7 @@ var DocumentService = class {
 };
 
 // packages/flowspace/src/host/directorService.ts
-import { z as z18 } from "zod";
+import { z as z19 } from "zod";
 
 // packages/flowspace/src/core/layout.ts
 var GAP = 48;
@@ -13281,31 +13560,31 @@ function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {})
 }
 
 // packages/flowspace/src/host/directorService.ts
-var readArgs = z18.object({
-  section: z18.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
-  groupId: z18.string().optional(),
-  nodeIds: z18.array(z18.string()).optional(),
-  flowTypes: z18.array(z18.string()).optional()
+var readArgs = z19.object({
+  section: z19.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
+  groupId: z19.string().optional(),
+  nodeIds: z19.array(z19.string()).optional(),
+  flowTypes: z19.array(z19.string()).optional()
 });
-var validateArgs = z18.object({ ops: z18.array(z18.unknown()).optional() });
-var presentArgs = z18.object({
-  batchId: z18.string().optional(),
-  nodeIds: z18.array(z18.string()).optional(),
-  groupIds: z18.array(z18.string()).optional(),
-  title: z18.string().min(1),
-  summary: z18.string(),
-  usageHint: z18.string().optional(),
-  steps: z18.array(z18.object({ title: z18.string(), detail: z18.string(), nodeIds: z18.array(z18.string()) })).optional(),
-  canTryRun: z18.boolean().optional(),
-  expandGroups: z18.boolean().optional()
+var validateArgs = z19.object({ ops: z19.array(z19.unknown()).optional() });
+var presentArgs = z19.object({
+  batchId: z19.string().optional(),
+  nodeIds: z19.array(z19.string()).optional(),
+  groupIds: z19.array(z19.string()).optional(),
+  title: z19.string().min(1),
+  summary: z19.string(),
+  usageHint: z19.string().optional(),
+  steps: z19.array(z19.object({ title: z19.string(), detail: z19.string(), nodeIds: z19.array(z19.string()) })).optional(),
+  canTryRun: z19.boolean().optional(),
+  expandGroups: z19.boolean().optional()
 });
-var applyArgs = z18.object({
-  expectedRevision: z18.number().int().nonnegative(),
-  summary: z18.string().min(1),
-  reason: z18.string().optional(),
-  turnKey: z18.string().optional(),
-  layout: z18.object({ mode: z18.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z18.string().optional(), anchorNodeIds: z18.array(z18.string()).optional() }).optional(),
-  ops: z18.array(z18.unknown()).max(60)
+var applyArgs = z19.object({
+  expectedRevision: z19.number().int().nonnegative(),
+  summary: z19.string().min(1),
+  reason: z19.string().optional(),
+  turnKey: z19.string().optional(),
+  layout: z19.object({ mode: z19.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z19.string().optional(), anchorNodeIds: z19.array(z19.string()).optional() }).optional(),
+  ops: z19.array(z19.unknown()).max(60)
 });
 var controlToolParameters = {
   type: "object",
@@ -13319,7 +13598,7 @@ var controlToolParameters = {
 };
 function jsonSchema(schema5) {
   try {
-    return z18.toJSONSchema(schema5);
+    return z19.toJSONSchema(schema5);
   } catch {
     return void 0;
   }
@@ -14081,7 +14360,7 @@ var DirectorService = class {
 
 // packages/flowspace/src/host/edgeInspector.ts
 import { statSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve as resolve2 } from "node:path";
 
 // packages/flowspace/src/host/content.ts
 import { createHash as createHash3 } from "node:crypto";
@@ -14124,6 +14403,13 @@ var ContentSpills = class {
     const fs = this.ctx.fs;
     const raw = await fs.readText(await fs.resolve(record.locator));
     return record.encoding === "json" ? JSON.parse(raw) : raw;
+  }
+  async readAuthorized(locator, sources) {
+    const refs = sources.flatMap((source) => [source.textSpill, source.content?.spill, ...source.content?.items?.map((item) => item.spill) ?? []]);
+    const ref = refs.find((ref2) => ref2?.locator === locator);
+    if (!ref) throw new Error("\u6B64\u8C03\u7528\u672A\u83B7\u6388\u6743\u8BFB\u53D6\u8BE5\u843D\u76D8\u5185\u5BB9");
+    const value = await this.read(ref);
+    return typeof value === "string" ? value : JSON.stringify(value);
   }
   async freeze(source, limit2, ownerSessionId) {
     const owner = ownerSessionId ?? source.sourceSessionId ?? `flowspace:${source.sourceNodeId}`;
@@ -14303,7 +14589,7 @@ async function inspectEdgePayload(deps, request) {
     const previews = [cap.text];
     for (const p of paths2.slice(0, 4)) {
       try {
-        const full = resolve(baseCwd, p);
+        const full = resolve2(baseCwd, p);
         const rel = relative(baseCwd, full);
         if (rel.startsWith("..") || isAbsolute(rel)) continue;
         const st = statSync(full);
@@ -14355,8 +14641,8 @@ ${preview.content.slice(0, 4e3)}${preview.truncated || preview.content.length > 
 }
 
 // packages/flowspace/src/host/flowEmit.ts
-import { z as z19 } from "zod";
-var emission = z19.strictObject({ items: z19.array(z19.json()) });
+import { z as z20 } from "zod";
+var emission = z20.strictObject({ items: z20.array(z20.json()) });
 function registerFlowEmit(ctx, scheduler) {
   return ctx.tools.register({
     name: "flow_emit",
@@ -14401,7 +14687,7 @@ import {
   isAbsolute as isAbsolute2,
   join as join2,
   relative as relative2,
-  resolve as resolve2
+  resolve as resolve3
 } from "node:path";
 import { promisify } from "node:util";
 var execFile = promisify(execFileCb);
@@ -14418,7 +14704,7 @@ function sanitizedGitEnv(write = false, baseEnv = process.env) {
   return clean;
 }
 function normPath(p) {
-  const resolved = resolve2(p).replaceAll("\\", "/").replace(/\/+$/, "");
+  const resolved = resolve3(p).replaceAll("\\", "/").replace(/\/+$/, "");
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 function sameFsPath(a, b) {
@@ -14426,8 +14712,8 @@ function sameFsPath(a, b) {
   return normPath(a) === normPath(b);
 }
 function isSubPath(root, target) {
-  const r = resolve2(root);
-  const t = resolve2(target);
+  const r = resolve3(root);
+  const t = resolve3(target);
   const rel = relative2(r, t);
   return rel === "" || !rel.startsWith("..") && !isAbsolute2(rel);
 }
@@ -14486,7 +14772,7 @@ var HostGitService = class {
     return this.queues.run(repoKey, fn);
   }
   async inspect(cwd) {
-    const targetCwd = resolve2(cwd);
+    const targetCwd = resolve3(cwd);
     const revRes = await this.runGit(
       ["rev-parse", "--show-toplevel", "--git-common-dir", "HEAD"],
       { cwd: targetCwd, allowNonZero: true }
@@ -14528,8 +14814,8 @@ var HostGitService = class {
       };
     }
     const [rawTop, rawCommon] = topRes.stdout.trim().split(/\r?\n/);
-    const topLevel = resolve2(targetCwd, rawTop.trim());
-    const commonDir = resolve2(targetCwd, (rawCommon ?? ".git").trim());
+    const topLevel = resolve3(targetCwd, rawTop.trim());
+    const commonDir = resolve3(targetCwd, (rawCommon ?? ".git").trim());
     const [statusRes, wtRes, branchRes, logRes] = await Promise.all([
       this.runGit(["status", "--porcelain=v1", "-b"], {
         cwd: topLevel,
@@ -14690,7 +14976,7 @@ var HostGitService = class {
     };
   }
   async diff(cwd, req) {
-    const targetCwd = resolve2(cwd);
+    const targetCwd = resolve3(cwd);
     let args;
     let title;
     if (req.target === "commit" && req.commitOid) {
@@ -14726,7 +15012,7 @@ var HostGitService = class {
     };
   }
   async act(cwd, req) {
-    const targetCwd = resolve2(cwd);
+    const targetCwd = resolve3(cwd);
     const initial = await this.inspect(targetCwd);
     if (req.action === "init") {
       if (initial.isGitRepo && initial.topLevel) {
@@ -14864,7 +15150,7 @@ var HostGitService = class {
             dirname(mainWorktreeRoot),
             `${basename(mainWorktreeRoot)}-worktrees`
           );
-          const wtPath = req.worktreePath?.trim() ? resolve2(worktreeRoot, req.worktreePath.trim()) : join2(defaultWtRoot, slug);
+          const wtPath = req.worktreePath?.trim() ? resolve3(worktreeRoot, req.worktreePath.trim()) : join2(defaultWtRoot, slug);
           await mkdir(dirname(wtPath), { recursive: true });
           const existsBranch = fresh.branches.some((b) => b.name === branch);
           const args = existsBranch ? ["worktree", "add", wtPath, branch] : [
@@ -14881,7 +15167,7 @@ var HostGitService = class {
         case "removeWorktree": {
           const target = req.worktreePath?.trim();
           if (!target) throw new Error("\u672A\u6307\u5B9A\u8981\u79FB\u9664\u7684 worktree \u8DEF\u5F84");
-          const resolvedWt = resolve2(worktreeRoot, target);
+          const resolvedWt = resolve3(worktreeRoot, target);
           if (sameFsPath(resolvedWt, mainWorktreeRoot)) {
             throw new Error("\u4E0D\u80FD\u79FB\u9664\u4E3B\u5DE5\u4F5C\u6811\u76EE\u5F55");
           }
@@ -14914,7 +15200,7 @@ function parsePorcelainWorktrees(stdout) {
     let locked = false;
     for (const line of block.split(/\r?\n/)) {
       if (line.startsWith("worktree ")) {
-        path = resolve2(line.slice("worktree ".length).trim());
+        path = resolve3(line.slice("worktree ".length).trim());
       } else if (line.startsWith("HEAD ")) {
         head = line.slice(5).trim();
       } else if (line.startsWith("branch ")) {
@@ -14941,11 +15227,11 @@ function parsePorcelainWorktrees(stdout) {
 }
 
 // packages/flowspace/src/host/nodes/judge/ai.ts
-import { z as z20 } from "zod";
-var response = z20.object({
-  branch: z20.string(),
-  reason: z20.string(),
-  confidence: z20.number().min(0).max(1)
+import { z as z21 } from "zod";
+var response = z21.object({
+  branch: z21.string(),
+  reason: z21.string(),
+  confidence: z21.number().min(0).max(1)
 });
 async function aiJudge(llm, config, input, signal) {
   const { provider, model, branches } = config;
@@ -15099,9 +15385,9 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
-import { z as z21 } from "zod";
-var stringValues = z21.record(z21.string(), z21.string());
-var operationRequest = z21.strictObject({ nodeId: z21.string(), values: stringValues.default({}) });
+import { z as z22 } from "zod";
+var stringValues = z22.record(z22.string(), z22.string());
+var operationRequest = z22.strictObject({ nodeId: z22.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -15180,7 +15466,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z21.object({ value: z21.string().min(1) }).parse(JSON.parse(text)).value;
+      return z22.object({ value: z22.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -15461,70 +15747,70 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
 };
 
 // packages/flowspace/src/host/operatorService.ts
-import { z as z22 } from "zod";
-var inspectArgs = z22.object({
-  view: z22.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
-  ids: z22.array(z22.string()).optional(),
-  runId: z22.string().optional(),
-  includeOutputs: z22.boolean().optional(),
-  limit: z22.number().int().positive().max(200).optional()
+import { z as z23 } from "zod";
+var inspectArgs = z23.object({
+  view: z23.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  ids: z23.array(z23.string()).optional(),
+  runId: z23.string().optional(),
+  includeOutputs: z23.boolean().optional(),
+  limit: z23.number().int().positive().max(200).optional()
 });
-var pendingArgs = z22.object({
-  runId: z22.string().optional(),
-  kind: z22.enum(["all", "human", "release", "security"]).optional()
+var pendingArgs = z23.object({
+  runId: z23.string().optional(),
+  kind: z23.enum(["all", "human", "release", "security"]).optional()
 });
-var startArgs = z22.object({
-  kind: z22.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
-  nodeIds: z22.array(z22.string()).optional(),
-  excludeRootIds: z22.array(z22.string()).optional(),
-  triggerNodeId: z22.string().optional(),
-  values: z22.record(z22.string(), z22.unknown()).optional(),
-  triggerValues: z22.record(z22.string(), z22.unknown()).optional(),
-  inputText: z22.string().optional(),
-  idempotencyKey: z22.string().optional(),
-  dryRun: z22.boolean().optional()
+var startArgs = z23.object({
+  kind: z23.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z23.array(z23.string()).optional(),
+  excludeRootIds: z23.array(z23.string()).optional(),
+  triggerNodeId: z23.string().optional(),
+  values: z23.record(z23.string(), z23.unknown()).optional(),
+  triggerValues: z23.record(z23.string(), z23.unknown()).optional(),
+  inputText: z23.string().optional(),
+  idempotencyKey: z23.string().optional(),
+  dryRun: z23.boolean().optional()
 });
-var controlArgs = z22.object({
-  runId: z22.string(),
-  action: z22.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
-  edgeId: z22.string().optional(),
-  nodeId: z22.string().optional(),
-  extraRounds: z22.number().int().positive().optional()
+var controlArgs = z23.object({
+  runId: z23.string(),
+  action: z23.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z23.string().optional(),
+  nodeId: z23.string().optional(),
+  extraRounds: z23.number().int().positive().optional()
 });
-var watchArgs = z22.object({
-  runIds: z22.array(z22.string()).min(1),
-  mode: z22.enum(["any", "all"]).optional(),
-  terminalEvents: z22.array(z22.string()).optional(),
-  edgeEvents: z22.array(z22.enum(["human_waiting", "security_waiting", "paused"])).optional(),
-  timeoutSec: z22.number().positive().optional(),
-  reason: z22.string().optional(),
-  idempotencyKey: z22.string().optional()
+var watchArgs = z23.object({
+  runIds: z23.array(z23.string()).min(1),
+  mode: z23.enum(["any", "all"]).optional(),
+  terminalEvents: z23.array(z23.string()).optional(),
+  edgeEvents: z23.array(z23.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z23.number().positive().optional(),
+  reason: z23.string().optional(),
+  idempotencyKey: z23.string().optional()
 });
-var watchCancelArgs = z22.object({
-  watchId: z22.string().optional(),
-  all: z22.boolean().optional()
+var watchCancelArgs = z23.object({
+  watchId: z23.string().optional(),
+  all: z23.boolean().optional()
 });
-var answerArgs = z22.strictObject({
-  runId: z22.string(),
-  stepId: z22.string(),
-  option: z22.string(),
-  values: z22.record(z22.string(), z22.json()).optional(),
-  rationale: z22.string()
+var answerArgs = z23.strictObject({
+  runId: z23.string(),
+  stepId: z23.string(),
+  option: z23.string(),
+  values: z23.record(z23.string(), z23.json()).optional(),
+  rationale: z23.string()
 });
-var releaseArgs = z22.strictObject({
-  runId: z22.string(),
-  tokenId: z22.string(),
-  accept: z22.boolean(),
-  rationale: z22.string()
+var releaseArgs = z23.strictObject({
+  runId: z23.string(),
+  tokenId: z23.string(),
+  accept: z23.boolean(),
+  rationale: z23.string()
 });
-var boardActionArgs = z22.strictObject({
-  nodeId: z22.string(),
-  action: z22.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z22.string().optional(),
-  expectedVersion: z22.string().optional(),
-  text: z22.string().optional(),
-  columnId: z22.string().optional(),
-  checklistId: z22.string().optional()
+var boardActionArgs = z23.strictObject({
+  nodeId: z23.string(),
+  action: z23.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z23.string().optional(),
+  expectedVersion: z23.string().optional(),
+  text: z23.string().optional(),
+  columnId: z23.string().optional(),
+  checklistId: z23.string().optional()
 });
 function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
@@ -15697,14 +15983,14 @@ var OperatorService = class _OperatorService {
   }
   reservePendingStart(scope) {
     if (!scope) return;
-    let resolve6;
+    let resolve9;
     let reject;
     const promise = new Promise((resolveValue, rejectValue) => {
-      resolve6 = resolveValue;
+      resolve9 = resolveValue;
       reject = rejectValue;
     });
     void promise.catch(() => void 0);
-    this.pendingStarts.set(scope, { promise, resolve: resolve6, reject });
+    this.pendingStarts.set(scope, { promise, resolve: resolve9, reject });
     while (this.pendingStarts.size > _OperatorService.MAX_CACHE_ENTRIES) this.pendingStarts.delete(this.pendingStarts.keys().next().value);
   }
   async releaseStartReservation(invocation, idempotencyScope) {
@@ -16095,10 +16381,10 @@ var OperatorService = class _OperatorService {
         waitingTokens,
         nodeDetails
       };
-      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } : view === "nodes" ? { view, self: base.self, nodeDetails } : view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node2) => node2.kind === "group") } : view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } : view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node2) => node2.kind === "board") } : view === "variables" ? { view, self: base.self, variables: nodes.filter((node2) => isVariableNode(node2)).map((node2) => ({ id: node2.id, title: node2.title })) } : { view, self: base.self, watches: this.deps.state.watches.filter((watch) => watch.targetRunIds.every((id) => {
+      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } : view === "nodes" ? { view, self: base.self, nodeDetails } : view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node2) => node2.kind === "group") } : view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } : view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node2) => node2.kind === "board") } : view === "variables" ? { view, self: base.self, variables: nodes.filter((node2) => isVariableNode(node2)).map((node2) => ({ id: node2.id, title: node2.title })) } : { view, self: base.self, watches: this.deps.state.watches.filter((watch2) => watch2.targetRunIds.every((id) => {
         const run = this.deps.state.runs.find((candidate) => candidate.id === id);
         return run && run.roots.some((root) => visible.has(root));
-      }) && (!args.runId || watch.watcherRunId === args.runId)).slice(-limit2) };
+      }) && (!args.runId || watch2.watcherRunId === args.runId)).slice(-limit2) };
       await this.audit(sessionId, "canvas_inspect", targets, `\u67E5\u770B\u753B\u5E03 ${view}`, true);
       return result;
     } catch (error) {
@@ -16408,8 +16694,8 @@ var OperatorService = class _OperatorService {
       const explicit = refs.length > 0;
       const permissions = refs.map((edge2) => containerPermission(node2, edge2));
       const permission = permissions.reduce((strictest, value) => {
-        const rank = { read: 0, advance: 1, edit: 2 };
-        return rank[value] < rank[strictest] ? value : strictest;
+        const rank2 = { read: 0, advance: 1, edit: 2 };
+        return rank2[value] < rank2[strictest] ? value : strictest;
       }, "edit");
       if (permission === "read") throw new Error("\u770B\u677F\u5F15\u7528\u53EA\u6709\u8BFB\u53D6\u6743\u9650");
       const allowedIds = explicit ? new Set(refs.flatMap((edge2) => [...boardIdsForReference(node2, edge2)])) : new Set(normalizeBoardColumns(node2.columns).flatMap((column) => column.cards.map((card) => card.id)));
@@ -16432,8 +16718,8 @@ var OperatorService = class _OperatorService {
         if ((freshAccess.actor.trustTier ?? "collaborate") === "observe") throw new Error("observe \u6863\u53EA\u80FD\u8BFB\u53D6\u770B\u677F");
         const freshRefs = this.deps.state.doc.edges.filter((edge2) => edge2.kind === "reference" && edge2.source === current.id && edge2.target === freshAccess.actor.id);
         const freshPermission = freshRefs.map((edge2) => containerPermission(current, edge2)).reduce((strictest, value) => {
-          const rank = { read: 0, advance: 1, edit: 2 };
-          return rank[value] < rank[strictest] ? value : strictest;
+          const rank2 = { read: 0, advance: 1, edit: 2 };
+          return rank2[value] < rank2[strictest] ? value : strictest;
         }, "edit");
         const freshReferenceIds = new Set(freshRefs.map((edge2) => edge2.id));
         const sameReferenceIds = freshReferenceIds.size === referenceIds.size && [...referenceIds].every((id) => freshReferenceIds.has(id));
@@ -16730,7 +17016,7 @@ var OperatorService = class _OperatorService {
 // packages/flowspace/src/host/watchService.ts
 var DEFAULT_TERMINAL_EVENTS = ["completed", "error", "cancelled", "interrupted"];
 var DEFAULT_EDGE_EVENTS = [];
-function unique(values) {
+function unique2(values) {
   return [...new Set(values)];
 }
 function truncate3(value, max = 2e3) {
@@ -16824,12 +17110,12 @@ var WatchService = class {
     for (const run of this.deps.state.runs) {
       if (run.spawnedBy?.parentRunId) add(run.spawnedBy.parentRunId, run.id);
     }
-    for (const watch of this.deps.state.watches) {
-      const watcher = this.deps.state.runs.find((run) => run.id === watch.watcherRunId);
-      const watcherStep = watcher?.steps.find((step) => step.id === watch.watcherStepId);
-      const hasPendingDelivery = watcherStep?.watching?.pendingWakeup?.watchId === watch.id;
-      if (["active", "ready_to_wake"].includes(watch.state) || watch.state === "triggered" && hasPendingDelivery) {
-        for (const targetId of watch.targetRunIds) add(watch.watcherRunId, targetId);
+    for (const watch2 of this.deps.state.watches) {
+      const watcher = this.deps.state.runs.find((run) => run.id === watch2.watcherRunId);
+      const watcherStep = watcher?.steps.find((step) => step.id === watch2.watcherStepId);
+      const hasPendingDelivery = watcherStep?.watching?.pendingWakeup?.watchId === watch2.id;
+      if (["active", "ready_to_wake"].includes(watch2.state) || watch2.state === "triggered" && hasPendingDelivery) {
+        for (const targetId of watch2.targetRunIds) add(watch2.watcherRunId, targetId);
       }
     }
     const seen = /* @__PURE__ */ new Set();
@@ -16843,15 +17129,15 @@ var WatchService = class {
     }
     return false;
   }
-  schedule(watch) {
-    const previous = this.timers.get(watch.id);
+  schedule(watch2) {
+    const previous = this.timers.get(watch2.id);
     if (previous) clearTimeout(previous);
-    const delay = Math.max(1, watch.deadlineAt - Date.now());
+    const delay = Math.max(1, watch2.deadlineAt - Date.now());
     const timer = setTimeout(() => {
-      void this.timeout(watch.id);
+      void this.timeout(watch2.id);
     }, delay);
     timer.unref?.();
-    this.timers.set(watch.id, timer);
+    this.timers.set(watch2.id, timer);
   }
   clear(watchId) {
     const timer = this.timers.get(watchId);
@@ -16864,7 +17150,7 @@ var WatchService = class {
       throw new Error("\u5F53\u524D Agent \u65E0\u6743\u6CE8\u518C\u76D1\u542C");
     }
     const currentTurn = typeof exec?.turn === "number" ? exec.turn : void 0;
-    const targetIds = unique(args.runIds);
+    const targetIds = unique2(args.runIds);
     const targets = targetIds.map((id) => this.deps.state.runs.find((run) => run.id === id));
     if (targets.some((run) => !run)) throw new Error("\u76D1\u542C\u76EE\u6807\u8FD0\u884C\u4E0D\u5B58\u5728");
     if (targets.some((run) => !this.visibleRun(run, visible))) throw new Error("\u76D1\u542C\u76EE\u6807\u8D85\u51FA\u4F5C\u7528\u57DF");
@@ -16885,21 +17171,21 @@ var WatchService = class {
         if (this.deadlock(holder.run.id, targetIds)) throw new Error("\u62D2\u7EDD\u6CE8\u518C\u4F1A\u5F62\u6210\u76D1\u542C\u6B7B\u9501\u73AF");
         const maxRegistrations = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWatchRegistrationsPerStep", 20);
         const activeCount = this.deps.state.watches.filter(
-          (watch2) => watch2.watcherStepId === holder.step.id && ["active", "ready_to_wake"].includes(watch2.state)
+          (watch3) => watch3.watcherStepId === holder.step.id && ["active", "ready_to_wake"].includes(watch3.state)
         ).length;
         const timeoutSec = Math.max(1, args.timeoutSec ?? maxDurationSec);
         const mode2 = args.mode ?? "any";
-        const terminalEvents = unique(args.terminalEvents?.length ? args.terminalEvents : DEFAULT_TERMINAL_EVENTS);
-        const edgeEvents = unique(args.edgeEvents?.length ? args.edgeEvents : DEFAULT_EDGE_EVENTS);
+        const terminalEvents = unique2(args.terminalEvents?.length ? args.terminalEvents : DEFAULT_TERMINAL_EVENTS);
+        const edgeEvents = unique2(args.edgeEvents?.length ? args.edgeEvents : DEFAULT_EDGE_EVENTS);
         const scopeKey = `step:${holder.step.id}`;
         const idempotencyScopeKey = args.idempotencyKey?.trim() ? `${this.actorSession(actor)}:${scopeKey}:${args.idempotencyKey.trim()}` : void 0;
         if (idempotencyScopeKey) {
-          const prior = this.deps.state.watches.find((watch2) => watch2.idempotencyScopeKey === idempotencyScopeKey);
+          const prior = this.deps.state.watches.find((watch3) => watch3.idempotencyScopeKey === idempotencyScopeKey);
           if (prior) return { watchId: prior.id, state: prior.state, deduplicated: true, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
         }
         if (activeCount >= maxRegistrations) throw new Error(`\u5DF2\u8FBE\u5230\u672C\u6B65\u9AA4\u76D1\u542C\u914D\u989D\uFF08${maxRegistrations}\uFF09`);
         const now = Date.now();
-        const watch = {
+        const watch2 = {
           id: `watch:${crypto.randomUUID()}`,
           watcherRunId: holder.run.id,
           watcherStepId: holder.step.id,
@@ -16919,40 +17205,40 @@ var WatchService = class {
         const terminal = freshTargets.map((run) => terminalEvents.includes(run.state));
         const terminalReady = mode2 === "all" ? freshTargets.length > 0 && terminal.every(Boolean) : terminal.some(Boolean);
         const currentPending = freshTargets.flatMap((run) => pendingKeys(run));
-        this.deps.state.watches.push(watch);
+        this.deps.state.watches.push(watch2);
         if (terminalReady) {
-          watch.state = "triggered";
-          watch.triggeredAt = now;
-          watch.triggerPayload = JSON.stringify({ reason: args.reason ?? "\u76EE\u6807\u8FD0\u884C\u5DF2\u8FBE\u7EC8\u6001", snapshot: freshTargets.map((run) => snapshot2(run)) });
+          watch2.state = "triggered";
+          watch2.triggeredAt = now;
+          watch2.triggerPayload = JSON.stringify({ reason: args.reason ?? "\u76EE\u6807\u8FD0\u884C\u5DF2\u8FBE\u7EC8\u6001", snapshot: freshTargets.map((run) => snapshot2(run)) });
           if (holder.run.watchOnly && holder.step.state === "awaiting" && !holder.step.sideTurns?.length) {
             holder.step.state = "completed";
             holder.step.endedAt = Date.now();
             settleRun(holder.run);
           }
           await this.deps.persist?.();
-          return { watchId: watch.id, state: watch.state, alreadyMatched: true, snapshot: freshTargets.map((run) => snapshot2(run)), currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
+          return { watchId: watch2.id, state: watch2.state, alreadyMatched: true, snapshot: freshTargets.map((run) => snapshot2(run)), currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
         }
         holder.step.watching ??= { watchIds: [], targetRunIds: [], summary: args.reason ?? "\u7B49\u5F85\u76EE\u6807\u8FD0\u884C", wakeups: 0, maxWakeups: limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", 10) };
         holder.step.watching.maxWakeups = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", holder.step.watching.maxWakeups);
-        holder.step.watching.watchIds.push(watch.id);
-        holder.step.watching.targetRunIds = unique([...holder.step.watching.targetRunIds, ...targetIds]);
+        holder.step.watching.watchIds.push(watch2.id);
+        holder.step.watching.targetRunIds = unique2([...holder.step.watching.targetRunIds, ...targetIds]);
         holder.step.watching.summary = args.reason ?? holder.step.watching.summary;
-        holder.step.watching.deadline = Math.max(holder.step.watching.deadline ?? 0, watch.deadlineAt);
+        holder.step.watching.deadline = Math.max(holder.step.watching.deadline ?? 0, watch2.deadlineAt);
         holder.step.controlStats ??= { starts: 0, wakeups: 0, watchRegistrations: 0 };
         holder.step.controlStats.watchRegistrations += 1;
         if (holder.step.state !== "running" && holder.step.state !== "settling") holder.step.state = "awaiting";
         if (holder.run.state !== "paused" && holder.step.state === "awaiting") holder.run.state = "waiting";
         holder.run.stateSeq = (holder.run.stateSeq ?? 0) + 1;
-        this.schedule(watch);
+        this.schedule(watch2);
         await this.deps.persist?.();
-        return { watchId: watch.id, state: watch.state, currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount - 1) };
+        return { watchId: watch2.id, state: watch2.state, currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount - 1) };
       });
       this.deps.publish();
       return result;
     } catch (error) {
       if (createdHolder && holder) {
         await this.deps.scheduler.transact(async () => {
-          const hasWatch = this.deps.state.watches.some((watch) => watch.watcherRunId === holder.run.id);
+          const hasWatch = this.deps.state.watches.some((watch2) => watch2.watcherRunId === holder.run.id);
           const index = this.deps.state.runs.findIndex((run) => run.id === holder.run.id && run.watchOnly);
           if (!hasWatch && index >= 0) {
             this.deps.state.runs.splice(index, 1);
@@ -16969,25 +17255,25 @@ var WatchService = class {
     const finishedSteps = [];
     const cancelled = await this.deps.scheduler.transact(async () => {
       const ids = [];
-      for (const watch of this.deps.state.watches) {
-        const watcherRun = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
-        const watcherStep = watcherRun?.steps.find((candidate) => candidate.id === watch.watcherStepId);
-        const pendingThisWatch = watcherStep?.watching?.pendingWakeup?.watchId === watch.id;
-        if (!["active", "ready_to_wake"].includes(watch.state) && !(pendingThisWatch && ["triggered", "timeout"].includes(watch.state))) continue;
-        if (watch.watcherSessionId !== sessionId || !watch.targetRunIds.every((id) => {
+      for (const watch2 of this.deps.state.watches) {
+        const watcherRun = this.deps.state.runs.find((candidate) => candidate.id === watch2.watcherRunId);
+        const watcherStep = watcherRun?.steps.find((candidate) => candidate.id === watch2.watcherStepId);
+        const pendingThisWatch = watcherStep?.watching?.pendingWakeup?.watchId === watch2.id;
+        if (!["active", "ready_to_wake"].includes(watch2.state) && !(pendingThisWatch && ["triggered", "timeout"].includes(watch2.state))) continue;
+        if (watch2.watcherSessionId !== sessionId || !watch2.targetRunIds.every((id) => {
           const run2 = this.deps.state.runs.find((candidate) => candidate.id === id);
           return run2 && this.visibleRun(run2, visible);
         })) continue;
-        if (args.watchId && watch.id !== args.watchId) continue;
+        if (args.watchId && watch2.id !== args.watchId) continue;
         if (!args.all && !args.watchId) continue;
-        watch.state = "cancelled";
-        this.clear(watch.id);
-        ids.push(watch.id);
+        watch2.state = "cancelled";
+        this.clear(watch2.id);
+        ids.push(watch2.id);
         const run = watcherRun;
         const step = watcherStep;
         if (step?.watching) {
-          step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch.id);
-          if (step.watching.pendingWakeup?.watchId === watch.id) delete step.watching.pendingWakeup;
+          step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch2.id);
+          if (step.watching.pendingWakeup?.watchId === watch2.id) delete step.watching.pendingWakeup;
           delete step.watching.resumeRequired;
         }
         if (run && step && step.state === "awaiting" && !step.sideTurns?.length && !step.watching?.watchIds.length && !step.watching?.pendingWakeup) {
@@ -17012,27 +17298,27 @@ var WatchService = class {
   }
   async timeout(watchId) {
     await this.deps.scheduler.transact(async () => {
-      const watch = this.deps.state.watches.find((candidate) => candidate.id === watchId);
-      if (!watch || watch.state !== "active") return;
-      watch.state = "timeout";
-      watch.triggeredAt = Date.now();
-      const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
-      watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run) => snapshot2(run)) });
-      this.clear(watch.id);
-      await this.triggerWakeup(watch, "timeout", watch.triggerPayload);
+      const watch2 = this.deps.state.watches.find((candidate) => candidate.id === watchId);
+      if (!watch2 || watch2.state !== "active") return;
+      watch2.state = "timeout";
+      watch2.triggeredAt = Date.now();
+      const targets = watch2.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
+      watch2.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run) => snapshot2(run)) });
+      this.clear(watch2.id);
+      await this.triggerWakeup(watch2, "timeout", watch2.triggerPayload);
       await this.deps.persist?.();
     });
     this.deps.publish();
   }
-  matchesEdge(watch, run) {
-    if (!watch.edgeEvents.length) return false;
-    const cursor = watch.cursors[run.id] ?? { stateSeq: 0, seenPendingKeys: [] };
+  matchesEdge(watch2, run) {
+    if (!watch2.edgeEvents.length) return false;
+    const cursor = watch2.cursors[run.id] ?? { stateSeq: 0, seenPendingKeys: [] };
     const current = pendingKeys(run).filter(
-      (key) => key.startsWith("human:") && watch.edgeEvents.includes("human_waiting") || key.startsWith("security:") && watch.edgeEvents.includes("security_waiting") || key.startsWith("run:paused:") && watch.edgeEvents.includes("paused") || key.startsWith("token:") && watch.edgeEvents.includes("security_waiting")
+      (key) => key.startsWith("human:") && watch2.edgeEvents.includes("human_waiting") || key.startsWith("security:") && watch2.edgeEvents.includes("security_waiting") || key.startsWith("run:paused:") && watch2.edgeEvents.includes("paused") || key.startsWith("token:") && watch2.edgeEvents.includes("security_waiting")
     );
     const seen = new Set(cursor.seenPendingKeys);
     const newPending = current.some((key) => !seen.has(key));
-    const paused = watch.edgeEvents.includes("paused") && run.state === "paused" && (run.stateSeq ?? 0) > cursor.stateSeq;
+    const paused = watch2.edgeEvents.includes("paused") && run.state === "paused" && (run.stateSeq ?? 0) > cursor.stateSeq;
     cursor.stateSeq = run.stateSeq ?? cursor.stateSeq;
     cursor.seenPendingKeys = current;
     return newPending || paused;
@@ -17041,17 +17327,17 @@ var WatchService = class {
     if (this.evaluating) return;
     this.evaluating = true;
     try {
-      for (const watch of this.deps.state.watches.filter((candidate) => candidate.state === "active")) {
-        const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
-        const terminal = targets.map((run) => watch.terminalEvents.includes(run.state));
-        const edge2 = targets.map((run) => this.matchesEdge(watch, run));
-        const matched = watch.mode === "all" ? targets.length > 0 && targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean);
+      for (const watch2 of this.deps.state.watches.filter((candidate) => candidate.state === "active")) {
+        const targets = watch2.targetRunIds.map((id) => this.deps.state.runs.find((run) => run.id === id)).filter((run) => Boolean(run));
+        const terminal = targets.map((run) => watch2.terminalEvents.includes(run.state));
+        const edge2 = targets.map((run) => this.matchesEdge(watch2, run));
+        const matched = watch2.mode === "all" ? targets.length > 0 && targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean);
         if (!matched) continue;
-        watch.state = "triggered";
-        watch.triggeredAt = Date.now();
-        watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run) => snapshot2(run)) });
-        this.clear(watch.id);
-        await this.triggerWakeup(watch, "matched", watch.triggerPayload);
+        watch2.state = "triggered";
+        watch2.triggeredAt = Date.now();
+        watch2.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run) => snapshot2(run)) });
+        this.clear(watch2.id);
+        await this.triggerWakeup(watch2, "matched", watch2.triggerPayload);
       }
       await this.deps.persist?.();
     } finally {
@@ -17059,11 +17345,11 @@ var WatchService = class {
     }
   }
   expireWakeups(run, step) {
-    for (const watch of this.deps.state.watches) {
-      if (watch.watcherRunId !== run.id || watch.watcherStepId !== step.id) continue;
-      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch.state)) {
-        watch.state = "expired";
-        this.clear(watch.id);
+    for (const watch2 of this.deps.state.watches) {
+      if (watch2.watcherRunId !== run.id || watch2.watcherStepId !== step.id) continue;
+      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch2.state)) {
+        watch2.state = "expired";
+        this.clear(watch2.id);
       }
     }
     step.watching.watchIds = [];
@@ -17075,18 +17361,18 @@ var WatchService = class {
     run.state = "error";
     run.stateSeq = (run.stateSeq ?? 0) + 1;
   }
-  async triggerWakeup(watch, reason, payload, options = {}) {
-    const run = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
-    const step = run?.steps.find((candidate) => candidate.id === watch.watcherStepId);
+  async triggerWakeup(watch2, reason, payload, options = {}) {
+    const run = this.deps.state.runs.find((candidate) => candidate.id === watch2.watcherRunId);
+    const step = run?.steps.find((candidate) => candidate.id === watch2.watcherStepId);
     if (!run || !step || step.endedAt || !step.watching) return;
-    step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch.id);
+    step.watching.watchIds = step.watching.watchIds.filter((id) => id !== watch2.id);
     if (step.state === "running" || step.state === "settling") {
-      step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+      step.watching.pendingWakeup = { watchId: watch2.id, reason, payload };
       run.stateSeq = (run.stateSeq ?? 0) + 1;
       return;
     }
     if (run.state === "paused") {
-      step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+      step.watching.pendingWakeup = { watchId: watch2.id, reason, payload };
       delete step.watching.resumeRequired;
       run.stateSeq = (run.stateSeq ?? 0) + 1;
       return;
@@ -17098,14 +17384,14 @@ var WatchService = class {
     step.watching.wakeups += 1;
     step.controlStats ??= { starts: 0, wakeups: 0, watchRegistrations: 0 };
     step.controlStats.wakeups += 1;
-    watch.deliveryAttempt += 1;
-    watch.wakeupRequestId = `watch:${watch.id}:a${String(watch.deliveryAttempt)}`;
+    watch2.deliveryAttempt += 1;
+    watch2.wakeupRequestId = `watch:${watch2.id}:a${String(watch2.deliveryAttempt)}`;
     step.requestHistory ??= [];
     if (step.requestId && !step.requestHistory.includes(step.requestId)) step.requestHistory.push(step.requestId);
-    step.requestId = watch.wakeupRequestId;
+    step.requestId = watch2.wakeupRequestId;
     delete step.turnStartedRequestId;
     delete step.turn;
-    step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+    step.watching.pendingWakeup = { watchId: watch2.id, reason, payload };
     if (!options.preserveResumeRequired) delete step.watching.resumeRequired;
     step.state = "queued";
     run.state = "running";
@@ -17121,7 +17407,7 @@ var WatchService = class {
     }
     outbound.task = `${step.task}
 
-<canvas-watch-wakeup watchId="${escapeXml(watch.id)}" reason="${safeReason}" attempt="${watch.deliveryAttempt}">${escapeXml(summary.slice(0, 12e3))}</canvas-watch-wakeup>`;
+<canvas-watch-wakeup watchId="${escapeXml(watch2.id)}" reason="${safeReason}" attempt="${watch2.deliveryAttempt}">${escapeXml(summary.slice(0, 12e3))}</canvas-watch-wakeup>`;
     await this.deps.persist?.();
     try {
       const observed = await this.deps.runtime.observeRequest?.(outbound.sessionId ?? "", outbound.requestId);
@@ -17149,8 +17435,8 @@ var WatchService = class {
         for (const step of run.steps) {
           const pending2 = step.watching?.pendingWakeup;
           if (!pending2 || step.state !== "awaiting" || step.watching?.resumeRequired) continue;
-          const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
-          if (watch) await this.triggerWakeup(watch, pending2.reason, pending2.payload);
+          const watch2 = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+          if (watch2) await this.triggerWakeup(watch2, pending2.reason, pending2.payload);
         }
       }
       await this.evaluate();
@@ -17159,55 +17445,55 @@ var WatchService = class {
   async recover() {
     const autoWake = this.deps.state.doc.settings.agentControl?.autoWakeWatchesOnRestart === true;
     await this.deps.scheduler.transact(async () => {
-      for (const watch of this.deps.state.watches) {
-        if (watch.state === "cancelled" || watch.state === "expired") continue;
-        const run = this.deps.state.runs.find((candidate) => candidate.id === watch.watcherRunId);
-        const step = run?.steps.find((candidate) => candidate.id === watch.watcherStepId);
+      for (const watch2 of this.deps.state.watches) {
+        if (watch2.state === "cancelled" || watch2.state === "expired") continue;
+        const run = this.deps.state.runs.find((candidate) => candidate.id === watch2.watcherRunId);
+        const step = run?.steps.find((candidate) => candidate.id === watch2.watcherStepId);
         if (!run || !step?.watching || step.endedAt) {
-          this.clear(watch.id);
+          this.clear(watch2.id);
           continue;
         }
-        const targets = watch.targetRunIds.map((id) => this.deps.state.runs.find((run2) => run2.id === id)).filter((run2) => Boolean(run2));
-        const terminal = targets.map((run2) => watch.terminalEvents.includes(run2.state));
-        const edge2 = targets.map((run2) => this.matchesEdge(watch, run2));
-        const matched = targets.length > 0 && (watch.mode === "all" ? targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean));
+        const targets = watch2.targetRunIds.map((id) => this.deps.state.runs.find((run2) => run2.id === id)).filter((run2) => Boolean(run2));
+        const terminal = targets.map((run2) => watch2.terminalEvents.includes(run2.state));
+        const edge2 = targets.map((run2) => this.matchesEdge(watch2, run2));
+        const matched = targets.length > 0 && (watch2.mode === "all" ? targets.every((_, index) => terminal[index] || edge2[index]) : terminal.some(Boolean) || edge2.some(Boolean));
         let matchedNow = false;
-        if (watch.state === "active" && Date.now() >= watch.deadlineAt) {
-          watch.state = "timeout";
+        if (watch2.state === "active" && Date.now() >= watch2.deadlineAt) {
+          watch2.state = "timeout";
           matchedNow = true;
-          watch.triggeredAt = Date.now();
-          watch.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run2) => snapshot2(run2)) });
-          this.clear(watch.id);
-        } else if (watch.state === "active" && matched) {
-          watch.state = "triggered";
+          watch2.triggeredAt = Date.now();
+          watch2.triggerPayload = JSON.stringify({ reason: "\u76D1\u542C\u8D85\u65F6", snapshot: targets.map((run2) => snapshot2(run2)) });
+          this.clear(watch2.id);
+        } else if (watch2.state === "active" && matched) {
+          watch2.state = "triggered";
           matchedNow = true;
-          watch.triggeredAt = Date.now();
-          watch.triggerPayload = JSON.stringify({ reason: "\u91CD\u542F\u540E\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run2) => snapshot2(run2)) });
-          this.clear(watch.id);
+          watch2.triggeredAt = Date.now();
+          watch2.triggerPayload = JSON.stringify({ reason: "\u91CD\u542F\u540E\u76D1\u542C\u76EE\u6807\u5DF2\u6EE1\u8DB3\u6761\u4EF6", snapshot: targets.map((run2) => snapshot2(run2)) });
+          this.clear(watch2.id);
         }
-        if (!["triggered", "timeout", "ready_to_wake"].includes(watch.state)) {
-          this.schedule(watch);
+        if (!["triggered", "timeout", "ready_to_wake"].includes(watch2.state)) {
+          this.schedule(watch2);
           continue;
         }
-        const pendingAlready = step.watching.pendingWakeup?.watchId === watch.id;
-        if (watch.state === "triggered" && !pendingAlready && !matchedNow) continue;
-        if (watch.state === "timeout" && watch.deliveryAttempt > 0 && !pendingAlready && !matchedNow) continue;
-        const reason = watch.state === "timeout" ? "timeout" : "matched";
-        let payloadReason = watch.state === "timeout" ? "\u76D1\u542C\u8D85\u65F6" : "\u91CD\u542F\u540E\u76D1\u542C\u5DF2\u5C31\u7EEA";
-        if (watch.triggerPayload) {
+        const pendingAlready = step.watching.pendingWakeup?.watchId === watch2.id;
+        if (watch2.state === "triggered" && !pendingAlready && !matchedNow) continue;
+        if (watch2.state === "timeout" && watch2.deliveryAttempt > 0 && !pendingAlready && !matchedNow) continue;
+        const reason = watch2.state === "timeout" ? "timeout" : "matched";
+        let payloadReason = watch2.state === "timeout" ? "\u76D1\u542C\u8D85\u65F6" : "\u91CD\u542F\u540E\u76D1\u542C\u5DF2\u5C31\u7EEA";
+        if (watch2.triggerPayload) {
           try {
-            const prior = JSON.parse(watch.triggerPayload);
+            const prior = JSON.parse(watch2.triggerPayload);
             if (typeof prior.reason === "string") payloadReason = prior.reason;
           } catch {
           }
         }
         const payload = JSON.stringify({ reason: payloadReason, snapshot: targets.map((target) => snapshot2(target)) });
-        watch.triggerPayload = payload;
-        if (step.watching.pendingWakeup?.watchId === watch.id) {
+        watch2.triggerPayload = payload;
+        if (step.watching.pendingWakeup?.watchId === watch2.id) {
           step.watching.pendingWakeup.reason = reason;
           step.watching.pendingWakeup.payload = payload;
         } else {
-          step.watching.pendingWakeup = { watchId: watch.id, reason, payload };
+          step.watching.pendingWakeup = { watchId: watch2.id, reason, payload };
         }
         if (run.state === "paused") {
           delete step.watching.resumeRequired;
@@ -17217,7 +17503,7 @@ var WatchService = class {
         run.state = "waiting";
         run.stateSeq = (run.stateSeq ?? 0) + 1;
         if (!pendingAlready && autoWake) {
-          await this.triggerWakeup(watch, reason, payload);
+          await this.triggerWakeup(watch2, reason, payload);
         } else {
           step.watching.resumeRequired = true;
         }
@@ -17233,10 +17519,10 @@ var WatchService = class {
       const pending2 = step?.watching?.pendingWakeup;
       if (!run || !step || !pending2) throw new Error("\u6CA1\u6709\u53EF\u7EE7\u7EED\u5524\u9192\u7684\u76D1\u542C\u6B65\u9AA4");
       if (run.state === "paused") throw new Error("\u8FD0\u884C\u5DF2\u6682\u505C\uFF0C\u8BF7\u5148\u6062\u590D\u8FD0\u884C");
-      const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
-      if (!watch) throw new Error("\u76D1\u542C\u8BB0\u5F55\u4E0D\u5B58\u5728");
-      watch.state = "triggered";
-      await this.triggerWakeup(watch, pending2.reason, pending2.payload, { preserveResumeRequired: true });
+      const watch2 = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+      if (!watch2) throw new Error("\u76D1\u542C\u8BB0\u5F55\u4E0D\u5B58\u5728");
+      watch2.state = "triggered";
+      await this.triggerWakeup(watch2, pending2.reason, pending2.payload, { preserveResumeRequired: true });
       const wasResumeRequired = step.watching.resumeRequired;
       step.watching.resumeRequired = false;
       try {
@@ -17250,10 +17536,10 @@ var WatchService = class {
     this.deps.publish();
   }
   async cleanupStep(run, step) {
-    for (const watch of this.deps.state.watches) {
-      if (watch.watcherRunId !== run.id || watch.watcherStepId !== step.id) continue;
-      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch.state)) watch.state = "cancelled";
-      this.clear(watch.id);
+    for (const watch2 of this.deps.state.watches) {
+      if (watch2.watcherRunId !== run.id || watch2.watcherStepId !== step.id) continue;
+      if (["active", "ready_to_wake", "triggered", "timeout"].includes(watch2.state)) watch2.state = "cancelled";
+      this.clear(watch2.id);
     }
     if (step.watching) {
       step.watching.watchIds = [];
@@ -17268,9 +17554,9 @@ var WatchService = class {
       for (const step of run.steps) {
         const pending2 = step.watching?.pendingWakeup;
         if (!pending2 || step.watching?.resumeRequired) continue;
-        const watch = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
-        if (!watch) continue;
-        await this.triggerWakeup(watch, pending2.reason, pending2.payload);
+        const watch2 = this.deps.state.watches.find((candidate) => candidate.id === pending2.watchId);
+        if (!watch2) continue;
+        await this.triggerWakeup(watch2, pending2.reason, pending2.payload);
       }
       await this.deps.persist?.();
     });
@@ -17287,7 +17573,7 @@ import { randomUUID } from "node:crypto";
 
 // packages/flowspace/src/host/runtime.ts
 import { statSync as statSync2 } from "node:fs";
-import { resolve as resolve3 } from "node:path";
+import { resolve as resolve4 } from "node:path";
 import { foldSurface } from "@deepseek-ai/dsh-session";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
 
@@ -17325,12 +17611,12 @@ var plainText = (blocks) => blocks.filter((b) => b.type === "text").map((b) => b
 function computeFileNodeFingerprint(node2, baseCwd) {
   const paths2 = extractFileNodePaths(node2);
   if (!paths2.length) return "missing:empty";
-  const root = resolve3(
+  const root = resolve4(
     baseCwd || node2.worktreePath || node2.cwd || process.cwd()
   );
   const parts = paths2.map((p) => {
     try {
-      const full = resolve3(root, p);
+      const full = resolve4(root, p);
       const st = statSync2(full);
       if (!st.isFile()) return `${p}:missing`;
       return `${p}:${Math.trunc(st.mtimeMs)}:${st.size}`;
@@ -17357,6 +17643,9 @@ var DshRuntime = class {
   }
   hydrateContent(snapshot3) {
     return this.spills.hydrate(snapshot3);
+  }
+  readAuthorizedSpill(locator, sources) {
+    return this.spills.readAuthorized(locator, sources);
   }
   saveSlotContext(body, source, sessionId) {
     return this.spills.saveInlineContext(body, source, sessionId);
@@ -18738,6 +19027,790 @@ var SessionIngestor = class {
   }
 };
 
+// packages/flowspace/src/host/packs/values.ts
+import { isAbsolute as isAbsolute3, resolve as resolve5 } from "node:path";
+import { z as z24 } from "zod";
+var runResultSchema = z24.object({
+  route: z24.string().min(1).optional(),
+  routes: z24.array(z24.string().min(1)).optional(),
+  outputs: z24.record(z24.string(), z24.union([z24.json(), z24.undefined()])),
+  summary: z24.string().optional()
+});
+function validate(value, type, portId, boundary, node2) {
+  const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
+  if (type === "signal") {
+    if (value !== true && value !== null && value !== void 0) throw error();
+    return true;
+  }
+  const json = z24.json().parse(value);
+  if (type === "text") {
+    if (typeof json !== "string") throw error();
+  } else if (type === "list") {
+    if (!Array.isArray(json)) throw error();
+  } else if (type === "record") {
+    if (!json || typeof json !== "object" || Array.isArray(json)) throw error();
+  } else if (type === "file") {
+    if (typeof json !== "string" && (!Array.isArray(json) || !json.every((path) => typeof path === "string"))) throw error();
+  } else {
+    const declaration = customTypeOf(type);
+    if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
+    if (declaration.schema) z24.fromJSONSchema(declaration.schema).parse(json);
+    if (declaration.representation === "handle") {
+      if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
+      boundary.validateHandle(json, node2);
+    }
+  }
+  return json;
+}
+function inferredType(value) {
+  if (typeof value === "string") return "text";
+  if (Array.isArray(value)) return "list";
+  if (value && typeof value === "object") return "record";
+  if (value === true || value === null || value === void 0) return "signal";
+  throw new Error("\u672A\u6536\u655B\u7AEF\u53E3\u65E0\u6CD5\u63A8\u5BFC\u6570\u5B57\u6216\u5E03\u5C14\u503C\u7684\u7C7B\u578B");
+}
+async function filePaths(value, node2, boundary) {
+  const paths2 = typeof value === "string" ? [value] : value;
+  const resolved = await Promise.all(paths2.map((path) => boundary.resolveFile ? boundary.resolveFile(path, node2) : isAbsolute3(path) ? path : resolve5(node2.worktreePath ?? node2.cwd ?? process.cwd(), path)));
+  return [...new Set(resolved)];
+}
+async function unpackNodeInputs(node2, step, boundary) {
+  const inputs = portsOf(node2).filter((port) => port.direction === "in");
+  const fallback = inputs.find((port) => port.role === "continuation") ?? inputs[0];
+  const grouped = /* @__PURE__ */ new Map();
+  for (let index = 0; index < step.sources.length; index++) {
+    const id = step.sourcePorts?.[index] ?? fallback?.id;
+    const port = inputs.find((port2) => port2.id === id);
+    if (!port) throw new Error("\u8282\u70B9\u8F93\u5165\u7AEF\u53E3\u4E0D\u5B58\u5728\uFF1A" + id);
+    const source = await boundary.hydrate(step.sources[index]);
+    const type = port.dataType === "any" ? source.content?.dataType ?? "text" : port.dataType;
+    let value;
+    if (type === "signal") value = true;
+    else if (type === "text") value = source.content ? textOfContent(source.content) : source.text;
+    else if (type === "list") value = source.content?.items?.map((item) => item.value ?? null) ?? source.content?.value;
+    else if (type === "file") value = source.content?.items?.map((item) => item.value) ?? source.content?.value ?? (source.kind === "file" ? source.text.split(/\r?\n/).filter(Boolean) : void 0);
+    else value = source.content?.value;
+    let parsed2 = validate(value, type, port.id, boundary, node2);
+    if (type === "file") parsed2 = await filePaths(parsed2, node2, boundary);
+    const arrivals = grouped.get(port.id) ?? [];
+    arrivals.push({ value: parsed2, type });
+    grouped.set(port.id, arrivals);
+  }
+  const result = {};
+  for (const [id, arrivals] of grouped) {
+    const type = arrivals[0].type;
+    if (arrivals.some((arrival) => arrival.type !== type)) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u4E0D\u540C\u7C7B\u578B\u7684\u6570\u636E");
+    if (type === "signal") result[id] = true;
+    else if (type === "text") result[id] = arrivals.map((arrival) => arrival.value).join("\n");
+    else if (type === "list") result[id] = arrivals.flatMap((arrival) => arrival.value);
+    else if (type === "file") result[id] = [...new Set(arrivals.flatMap((arrival) => arrival.value))];
+    else {
+      if (arrivals.length !== 1) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u591A\u4EFD\u6570\u636E\uFF0C\u8BF7\u4F7F\u7528 grow \u7AEF\u53E3");
+      result[id] = arrivals[0].value;
+    }
+  }
+  return result;
+}
+async function packNodeOutputs(node2, result, boundary, limit2 = DEFAULT_LIST_LIMIT) {
+  result = runResultSchema.parse(result);
+  const ports = portsOf(node2).filter((port) => port.direction === "out" && port.role === "continuation");
+  const portOutputs = {};
+  for (const [id, raw] of Object.entries(result.outputs ?? {})) {
+    if (raw === void 0) continue;
+    const port = ports.find((port2) => port2.id === id);
+    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + id);
+    const type = port.dataType === "any" ? inferredType(raw) : port.dataType;
+    let value = validate(raw, type, id, boundary, node2);
+    if (type === "file") value = await filePaths(value, node2, boundary);
+    const content = type === "list" ? contentList(value, limit2) : { dataType: type, value };
+    portOutputs[id] = await boundary.freeze(snapshotWithContent(node2, content), limit2);
+  }
+  const routes = result.routes ?? (result.route ? [result.route] : Object.keys(portOutputs));
+  if (!routes.length && !result.routes && !result.route && ports.some((port) => port.id === "out")) routes.push("out");
+  for (const route of routes) {
+    const port = ports.find((port2) => port2.id === route);
+    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + route);
+    if (!portOutputs[route]) {
+      if (port.dataType === "signal") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "signal", value: true }), limit2);
+      else if (port.dataType === "text") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
+      else throw new Error("\u8282\u70B9\u672A\u8FD4\u56DE\u5DF2\u6FC0\u6D3B\u51FA\u53E3\u7684\u6570\u636E\uFF1A" + route);
+    }
+  }
+  const source = portOutputs[routes[0]] ?? await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
+  return { routes: [...new Set(routes)], portOutputs, source, output: result.summary ?? source.text };
+}
+
+// packages/flowspace/src/host/packs/executor.ts
+function createPackExecutor(handler, boundary) {
+  return async (node2, step, signal, options) => {
+    signal.throwIfAborted();
+    const descriptor = descriptorOf(node2.flowType);
+    const config = descriptor.configSchema.parse(node2.config ?? descriptor.defaultConfig);
+    const inputs = await unpackNodeInputs(node2, step, boundary);
+    signal.throwIfAborted();
+    const result = await handler({
+      callId: step.id,
+      flowType: node2.flowType,
+      config,
+      inputs,
+      runId: options?.runId ?? "",
+      stepId: step.id
+    }, signal, options);
+    signal.throwIfAborted();
+    return packNodeOutputs(node2, result, boundary, options?.listLimit);
+  };
+}
+
+// packages/flowspace/src/host/packs/packScanner.ts
+import { createHash as createHash6 } from "node:crypto";
+import { watch } from "node:fs";
+import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
+import { dirname as dirname2, extname, isAbsolute as isAbsolute4, join as join4, relative as relative3, resolve as resolve7, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// packages/flowspace/src/host/dshHome.ts
+import { homedir } from "node:os";
+import { join as join3, resolve as resolve6 } from "node:path";
+function resolveDshHome() {
+  const configured = process.env.DSH_HOME;
+  const path = configured !== void 0 && configured.trim().length > 0 ? configured : join3(homedir(), ".dsh");
+  const expanded = path === "~" ? homedir() : path.startsWith("~/") || path.startsWith("~\\") ? join3(homedir(), path.slice(2)) : path;
+  return resolve6(expanded);
+}
+
+// packages/flowspace/src/host/packs/packScanner.ts
+var ignoredDirectories = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache"]);
+var ignoredFiles = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db"]);
+var ignoreFile = (name) => ignoredFiles.has(name) || name.endsWith(".pyc") || name.endsWith(".tmp");
+var absent = (error) => error.code === "ENOENT";
+var inside = (root, path) => {
+  const offset = relative3(root, path);
+  return offset === "" || offset !== ".." && !offset.startsWith(".." + sep) && !isAbsolute4(offset);
+};
+var utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+function permissionsHash(manifest) {
+  return createHash6("sha256").update(canonicalJson({ permissions: manifest.permissions, connections: manifest.connections ?? {} })).digest("hex");
+}
+async function controlledFiles(packDir) {
+  const root = await realpath(packDir);
+  const files = /* @__PURE__ */ new Map();
+  const visit = async (directory, prefix, ancestors) => {
+    const canonical2 = await realpath(directory);
+    if (!inside(root, canonical2)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + (prefix || "."));
+    if (ancestors.has(canonical2)) throw new Error("\u5305\u5185\u76EE\u5F55\u94FE\u63A5\u5F62\u6210\u5FAA\u73AF\uFF1A" + (prefix || "."));
+    const nextAncestors = new Set(ancestors).add(canonical2);
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const full = join4(directory, entry.name), name = prefix ? prefix + "/" + entry.name : entry.name;
+      let info = await lstat(full);
+      if (info.isSymbolicLink()) {
+        const target = await realpath(full);
+        if (!inside(root, target)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + name);
+        info = await lstat(target);
+      }
+      if (info.isDirectory()) {
+        if (!ignoredDirectories.has(entry.name)) await visit(full, name, nextAncestors);
+      } else if (info.isFile()) {
+        if (!ignoreFile(entry.name)) files.set(name, await readFile2(full));
+      }
+    }
+  };
+  await visit(packDir, "", /* @__PURE__ */ new Set());
+  return files;
+}
+function hashFiles(bytes) {
+  const files = [...bytes.keys()].sort(utf8Order), hash2 = createHash6("sha256");
+  for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
+  return { codeSha256: hash2.digest("hex"), files };
+}
+async function scanPackDirectory(directory, location = "user", workspaceRoot) {
+  const packDir = await realpath(directory), bytes = await controlledFiles(packDir);
+  const manifestBytes = bytes.get("pack.json");
+  if (!manifestBytes) throw new Error("\u8282\u70B9\u5305\u7F3A\u5C11 pack.json");
+  const manifest = parsePackManifest(JSON.parse(manifestBytes.toString("utf8")));
+  const requireEntry = (entry, label) => {
+    const path = resolve7(packDir, entry);
+    if (!inside(packDir, path)) throw new Error(label + " \u8D8A\u8FC7\u5305\u76EE\u5F55");
+    const name = relative3(packDir, path).split(sep).join("/");
+    if (!bytes.has(name)) throw new Error(label + " \u4E0D\u5B58\u5728\u6216\u88AB\u6392\u9664\uFF1A" + entry);
+  };
+  if (manifest.entry) requireEntry(manifest.entry, "\u8282\u70B9\u5165\u53E3");
+  else if (manifest.contributes.nodes?.length) throw new Error("\u542B\u8282\u70B9\u8D21\u732E\u7684\u5305\u5FC5\u987B\u58F0\u660E entry");
+  for (const widget of Object.values(manifest.contributes.widgets ?? {})) requireEntry(widget.entry, "\u5FAE\u4EF6\u5165\u53E3");
+  const moduleExtensions = /* @__PURE__ */ new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
+  const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name))).map(([name, content]) => [name, content.toString("utf8")]));
+  return {
+    manifest,
+    packDir,
+    location,
+    ...workspaceRoot ? { workspaceRoot: resolve7(workspaceRoot) } : {},
+    ...hashFiles(bytes),
+    sources,
+    permissionsHash: permissionsHash(manifest)
+  };
+}
+async function directoryExists(path) {
+  try {
+    return (await lstat(path)).isDirectory();
+  } catch (error) {
+    if (absent(error)) return false;
+    throw error;
+  }
+}
+async function ensureSdkLink(parent, packageRoot2) {
+  const modules = resolve7(parent, "node_modules"), destination = resolve7(modules, "dsh-flowspace");
+  await mkdir2(modules, { recursive: true });
+  let info;
+  try {
+    info = await lstat(destination);
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  if (info) {
+    if (!info.isSymbolicLink()) throw new Error("SDK \u8DEF\u5F84\u5DF2\u88AB\u666E\u901A\u6587\u4EF6\u6216\u76EE\u5F55\u5360\u7528\uFF1A" + destination);
+    try {
+      if (await realpath(destination) === await realpath(packageRoot2)) return;
+    } catch (error) {
+      if (!absent(error)) throw error;
+    }
+    if (!inside(modules, destination)) throw new Error("SDK \u94FE\u63A5\u8DEF\u5F84\u8D8A\u754C");
+    try {
+      await unlink(destination);
+    } catch (error) {
+      if (process.platform !== "win32" || !["EPERM", "EISDIR"].includes(error.code ?? "")) throw error;
+      await rmdir(destination);
+    }
+  }
+  await symlink(await realpath(packageRoot2), destination, process.platform === "win32" ? "junction" : "dir");
+}
+async function ensureWorkspaceIgnore(workspaceRoot) {
+  const ignore = join4(workspaceRoot, ".flowspace", ".gitignore");
+  let previous = "";
+  try {
+    previous = await readFile2(ignore, "utf8");
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  if (previous.split(/\r?\n/).some((line) => line.trim() === "node_modules/")) return;
+  if (previous) {
+    const backups = join4(workspaceRoot, ".flowspace", ".backups");
+    await mkdir2(backups, { recursive: true });
+    await copyFile(ignore, join4(backups, "gitignore-" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")));
+    await appendFile(ignore, (previous.endsWith("\n") ? "" : "\n") + "node_modules/\n");
+  } else await writeFile(ignore, "node_modules/\n");
+}
+function defaultPackageRoot() {
+  return dirname2(fileURLToPath(import.meta.resolve("dsh-flowspace/package.json")));
+}
+async function scanPackRoots(options) {
+  const packageRoot2 = options.packageRoot ?? defaultPackageRoot();
+  const userRoot = join4(resolveDshHome(), "flowspace", "packs");
+  await mkdir2(userRoot, { recursive: true });
+  await ensureSdkLink(userRoot, packageRoot2);
+  const roots = [{ directory: userRoot, location: "user" }];
+  for (const workspaceRoot of [...new Set(options.workspaceRoots.map((root) => resolve7(root)))]) {
+    const directory = join4(workspaceRoot, ".flowspace", "packs");
+    if (!await directoryExists(directory)) continue;
+    await ensureSdkLink(join4(workspaceRoot, ".flowspace"), packageRoot2);
+    await ensureWorkspaceIgnore(workspaceRoot);
+    roots.push({ directory, location: "workspace", workspaceRoot });
+  }
+  const result = { packs: [], errors: [] };
+  for (const root of roots) {
+    for (const entry of await readdir(root.directory, { withFileTypes: true })) {
+      if (ignoredDirectories.has(entry.name) || entry.name.startsWith(".")) continue;
+      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+      const packDir = join4(root.directory, entry.name);
+      try {
+        result.packs.push(await scanPackDirectory(packDir, root.location, root.workspaceRoot));
+      } catch (error) {
+        result.errors.push({ packDir, location: root.location, message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+  result.packs.sort((a, b) => utf8Order(a.packDir, b.packDir));
+  const duplicateIds = new Set(result.packs.filter((pack, index, all) => all.some((other, otherIndex) => otherIndex !== index && other.manifest.id === pack.manifest.id)).map((pack) => pack.manifest.id));
+  for (const pack of result.packs.filter((pack2) => duplicateIds.has(pack2.manifest.id)))
+    result.errors.push({ packDir: pack.packDir, packId: pack.manifest.id, location: pack.location, message: "\u5305 ID \u5728\u591A\u4E2A\u76EE\u5F55\u4E2D\u91CD\u590D\uFF1A" + pack.manifest.id });
+  result.packs = result.packs.filter((pack) => !duplicateIds.has(pack.manifest.id));
+  return result;
+}
+var PackScanner = class {
+  constructor(options) {
+    this.options = options;
+  }
+  queue = new SerialQueue();
+  watchers = [];
+  timer;
+  disposed = false;
+  watching = false;
+  scan() {
+    return this.queue.run(async () => {
+      if (this.disposed) throw new Error("\u5305\u626B\u63CF\u5668\u5DF2\u5173\u95ED");
+      const result = await scanPackRoots({ workspaceRoots: this.options.workspaceRoots(), packageRoot: this.options.packageRoot });
+      if (!this.disposed) {
+        if (this.watching) await this.watchRoots(result);
+        await this.options.onScan(result);
+      }
+      return result;
+    });
+  }
+  async start() {
+    this.watching = true;
+    await this.scan();
+  }
+  schedule = () => {
+    if (this.disposed) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      void this.scan().catch((error) => this.options.onError?.(error));
+    }, this.options.debounceMs ?? 250);
+    this.timer.unref();
+  };
+  async watchRoots(result) {
+    const userRoot = join4(resolveDshHome(), "flowspace", "packs");
+    const roots = [userRoot, ...this.options.workspaceRoots().map((root) => join4(root, ".flowspace", "packs"))];
+    const next = [];
+    for (const directory of roots) {
+      if (!await directoryExists(directory)) {
+        let ancestor = dirname2(directory);
+        while (!await directoryExists(ancestor) && dirname2(ancestor) !== ancestor) ancestor = dirname2(ancestor);
+        const watchedAncestor = ancestor;
+        next.push(watch(watchedAncestor, (_event, filename) => {
+          if (!filename || inside(resolve7(watchedAncestor, filename.toString()), resolve7(directory))) this.schedule();
+        }));
+        continue;
+      }
+      try {
+        next.push(watch(directory, { recursive: true }, this.schedule));
+      } catch (error) {
+        const code2 = error.code;
+        if (code2 !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code2 !== "ENOSYS" && code2 !== "EINVAL") throw error;
+        next.push(watch(directory, this.schedule));
+        for (const pack of result.packs.filter((pack2) => inside(resolve7(directory), pack2.packDir))) next.push(watch(pack.packDir, this.schedule));
+      }
+    }
+    for (const watcher of next) watcher.on("error", (error) => this.options.onError?.(error));
+    for (const watcher of this.watchers) watcher.close();
+    this.watchers = next;
+  }
+  dispose() {
+    this.disposed = true;
+    clearTimeout(this.timer);
+    for (const watcher of this.watchers) watcher.close();
+    this.watchers = [];
+  }
+};
+
+// packages/flowspace/src/host/packs/sandboxRunner.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { Worker as Worker2 } from "node:worker_threads";
+var FAST_FACES = /* @__PURE__ */ new Set(["options", "sample", "poll", "webhook", "actions"]);
+var packageRoot = import.meta.resolve("dsh-flowspace/package.json");
+var defaultWorkerUrl = new URL("./lib/sandbox-worker.js", packageRoot);
+var SandboxRunner = class {
+  slots = /* @__PURE__ */ new Set();
+  queue = [];
+  disposed = false;
+  maxConcurrent;
+  maxNormal;
+  workerUrl;
+  constructor(options = {}) {
+    this.maxConcurrent = options.maxConcurrent ?? 6;
+    this.maxNormal = options.maxNormal ?? 4;
+    this.workerUrl = options.workerUrl ?? defaultWorkerUrl;
+  }
+  run(call, bridge, signal) {
+    signal.throwIfAborted();
+    if (this.disposed) return Promise.reject(new Error("Sandbox runner has been disposed"));
+    const frozen = JSON.parse(JSON.stringify(call));
+    return new Promise((resolve9, reject) => {
+      const job = {
+        id: randomUUID2(),
+        call: frozen,
+        bridge,
+        signal,
+        controller: new AbortController(),
+        resolve: resolve9,
+        reject,
+        normal: !FAST_FACES.has(call.face),
+        abort: () => {
+          const queued = this.queue.indexOf(job);
+          if (queued >= 0) {
+            this.queue.splice(queued, 1);
+            this.finishQueued(job, signal.reason);
+            return;
+          }
+          const slot = [...this.slots].find((candidate) => candidate.job === job);
+          if (slot) this.fail(slot, signal.reason);
+        }
+      };
+      signal.addEventListener("abort", job.abort, { once: true });
+      this.queue.push(job);
+      this.pump();
+    });
+  }
+  finishQueued(job, error) {
+    job.signal.removeEventListener("abort", job.abort);
+    job.controller.abort(error);
+    job.reject(error);
+  }
+  spawn() {
+    const worker = new Worker2(this.workerUrl, {
+      execArgv: [],
+      resourceLimits: { maxOldGenerationSizeMb: 96, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 }
+    });
+    const slot = { worker, ready: false, remaining: 0 };
+    this.slots.add(slot);
+    worker.unref();
+    slot.startupTimer = setTimeout(() => this.fail(slot, new Error("Sandbox worker initialization timed out")), 15e3);
+    worker.on("message", (message) => this.message(slot, message));
+    worker.on("error", (error) => this.fail(slot, error));
+    worker.on("exit", (code2) => {
+      if (!slot.removed) this.fail(slot, new Error("Sandbox worker exited before completion (" + code2 + ")"));
+    });
+    return slot;
+  }
+  pump() {
+    if (this.disposed) return;
+    for (; ; ) {
+      const ordinary = [...this.slots].filter((slot2) => slot2.job?.normal).length;
+      const index = this.queue.findIndex((job2) => !job2.normal || ordinary < this.maxNormal);
+      if (index < 0) return;
+      let slot = [...this.slots].find((candidate) => !candidate.job);
+      if (!slot) {
+        if (this.slots.size >= this.maxConcurrent) return;
+        slot = this.spawn();
+      }
+      const job = this.queue.splice(index, 1)[0];
+      slot.job = job;
+      slot.remaining = job.call.isolation?.timeoutMs ?? (job.call.face === "read" ? 2e3 : 3e4);
+      slot.worker.ref();
+      if (slot.ready) slot.worker.postMessage({ type: "call", id: job.id, call: job.call });
+    }
+  }
+  armClock(slot) {
+    if (slot.clockStarted !== void 0) return;
+    slot.clockStarted = performance.now();
+    slot.timer = setTimeout(() => this.fail(slot, new Error("Sandbox execution timed out")), Math.max(1, slot.remaining));
+  }
+  pauseClock(slot) {
+    if (slot.clockStarted === void 0) return;
+    slot.remaining -= performance.now() - slot.clockStarted;
+    delete slot.clockStarted;
+    clearTimeout(slot.timer);
+    delete slot.timer;
+  }
+  message(slot, message) {
+    if (slot.removed) return;
+    if (message.type === "ready") {
+      clearTimeout(slot.startupTimer);
+      delete slot.startupTimer;
+      slot.ready = true;
+      if (slot.job) slot.worker.postMessage({ type: "call", id: slot.job.id, call: slot.job.call });
+      return;
+    }
+    const job = slot.job;
+    if (!job || message.id !== job.id) return;
+    if (message.type === "started") {
+      this.armClock(slot);
+      return;
+    }
+    if (message.type === "llm.wait") {
+      if (message.waiting) this.pauseClock(slot);
+      else this.armClock(slot);
+      return;
+    }
+    if (message.type === "capability") {
+      const params = { ...message.params, callId: typeof job.call.request.callId === "string" ? job.call.request.callId : job.id };
+      void Promise.resolve().then(() => job.bridge(message.method, params, job.controller.signal)).then((result) => {
+        if (slot.job !== job || slot.removed) return;
+        slot.worker.postMessage({
+          type: "capability.result",
+          id: job.id,
+          rpcId: message.rpcId,
+          ...result === void 0 ? {} : { result: JSON.parse(JSON.stringify(result)) }
+        });
+      }).catch((error) => {
+        if (slot.job !== job || slot.removed) return;
+        slot.worker.postMessage({
+          type: "capability.result",
+          id: job.id,
+          rpcId: message.rpcId,
+          error: error instanceof Error ? error.message : String(error)
+        });
+      });
+      return;
+    }
+    if (message.type === "error") {
+      this.fail(slot, new Error(message.message));
+      return;
+    }
+    this.pauseClock(slot);
+    delete slot.job;
+    job.signal.removeEventListener("abort", job.abort);
+    job.controller.abort(new Error("Sandbox call completed"));
+    slot.worker.unref();
+    job.resolve(message.result);
+    this.pump();
+  }
+  fail(slot, error) {
+    if (slot.removed) return;
+    slot.removed = true;
+    this.pauseClock(slot);
+    clearTimeout(slot.startupTimer);
+    this.slots.delete(slot);
+    const job = slot.job;
+    delete slot.job;
+    if (job) this.finishQueued(job, error);
+    void slot.worker.terminate();
+    this.pump();
+  }
+  async dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    const error = new Error("Sandbox runner disposed");
+    for (const job of this.queue.splice(0)) this.finishQueued(job, error);
+    const workers = [...this.slots].map((slot) => {
+      this.fail(slot, error);
+      return slot.worker.terminate();
+    });
+    await Promise.all(workers);
+  }
+};
+
+// packages/flowspace/src/host/packs/packService.ts
+var PackService = class {
+  constructor(deps) {
+    this.deps = deps;
+    this.scanner = new PackScanner({ workspaceRoots: deps.workspaceRoots, onScan: (result) => this.apply(result), onError: deps.log });
+  }
+  scanner;
+  runner = new SandboxRunner();
+  queue = new SerialQueue();
+  packs = /* @__PURE__ */ new Map();
+  active = /* @__PURE__ */ new Map();
+  summaryIds = /* @__PURE__ */ new Set();
+  disposed = false;
+  start() {
+    return this.scanner.start();
+  }
+  async reload() {
+    await this.scanner.scan();
+  }
+  apply(result) {
+    return this.queue.run(async () => {
+      if (this.disposed) return;
+      this.packs = new Map(result.packs.map((pack) => [pack.manifest.id, pack]));
+      for (const [id, active2] of this.active) if (!this.packs.has(id)) {
+        active2.dispose();
+        this.active.delete(id);
+      }
+      const nextIds = /* @__PURE__ */ new Set();
+      for (const pack of result.packs) {
+        const id = pack.manifest.id;
+        nextIds.add(id);
+        const trustState = await this.deps.trust.acceptReload(pack);
+        if (this.disposed) return;
+        let active2 = this.active.get(id);
+        if (active2 && (active2.hash !== pack.codeSha256 || trustState !== "trusted")) {
+          active2.dispose();
+          this.active.delete(id);
+          active2 = void 0;
+        }
+        let error;
+        if (trustState === "trusted" && !active2) {
+          try {
+            if (pack.manifest.runtime !== "sandbox") throw new Error("\u6B64\u8FDB\u7A0B\u8FD0\u884C\u65F6\u5C1A\u672A\u542F\u7528");
+            const controller = new AbortController();
+            const unregister = registerPackManifest(pack.manifest);
+            const executors = [];
+            try {
+              for (const node2 of pack.manifest.contributes.nodes ?? []) {
+                const invoke = async (face, request, signal, options) => {
+                  const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+                  signal = AbortSignal.any([signal, controller.signal]);
+                  signal.throwIfAborted();
+                  if (current.codeSha256 !== pack.codeSha256) throw new Error("\u8282\u70B9\u5305\u4EE3\u7801\u5DF2\u53D8\u5316\uFF0C\u8BF7\u7B49\u5F85\u91CD\u8F7D\u5E76\u91CD\u65B0\u786E\u8BA4");
+                  if (this.deps.trust.status(pack) !== "trusted" || this.active.get(id)?.hash !== pack.codeSha256)
+                    throw new Error("\u8282\u70B9\u5305\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u6388\u6743");
+                  return this.runner.run(
+                    {
+                      packId: id,
+                      packDir: pack.packDir,
+                      entry: pack.manifest.entry,
+                      sources: current.sources,
+                      flowType: node2.flowType,
+                      face,
+                      request,
+                      isolation: pack.manifest.isolation
+                    },
+                    this.deps.capability(pack, String(request.nodeId ?? ""), typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options),
+                    signal
+                  );
+                };
+                executors.push(this.deps.register(node2.flowType, async (flow, step, signal, options) => {
+                  const config = descriptorOf(flow.flowType).configSchema.parse(flow.config ?? {});
+                  if (step.triggerValues !== void 0) {
+                    const result2 = await invoke("manual", {
+                      callId: step.id,
+                      nodeId: flow.id,
+                      runId: options?.runId ?? "",
+                      config,
+                      flowType: node2.flowType,
+                      values: step.triggerValues
+                    }, signal, options);
+                    return packNodeOutputs(flow, result2 === null ? { outputs: {}, routes: [] } : result2, this.deps.values, options?.listLimit);
+                  }
+                  return createPackExecutor(async (request, signal2, options2) => invoke("run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), signal2, options2), this.deps.values)(flow, step, signal, options);
+                }, pack.codeSha256));
+              }
+            } catch (failure) {
+              executors.forEach((dispose) => dispose());
+              unregister();
+              throw failure;
+            }
+            this.active.set(id, { hash: pack.codeSha256, controller, dispose: () => {
+              controller.abort(new Error("\u8282\u70B9\u5305\u5DF2\u505C\u7528\u6216\u9700\u8981\u91CD\u65B0\u786E\u8BA4"));
+              executors.forEach((dispose) => dispose());
+              unregister();
+            } });
+          } catch (failure) {
+            error = failure instanceof Error ? failure.message : String(failure);
+          }
+        }
+        this.deps.catalog.updatePack({
+          id,
+          version: pack.manifest.version,
+          title: pack.manifest.title,
+          ...pack.manifest.description ? { description: pack.manifest.description } : {},
+          runtime: pack.manifest.runtime,
+          location: pack.location,
+          directory: pack.packDir,
+          permissions: pack.manifest.permissions,
+          ...pack.manifest.connections ? { connections: pack.manifest.connections } : {},
+          trustState: error ? "error" : trustState,
+          devMode: this.deps.trust.record(pack)?.devMode ?? false,
+          ...error ? { error } : {}
+        });
+      }
+      for (const failure of result.errors) {
+        const id = failure.packDir;
+        nextIds.add(id);
+        this.deps.catalog.updatePack({
+          id,
+          version: "",
+          title: failure.packId ?? failure.packDir,
+          runtime: "sandbox",
+          location: failure.location,
+          directory: failure.packDir,
+          permissions: {},
+          trustState: "error",
+          devMode: false,
+          error: failure.message
+        });
+      }
+      for (const id of this.summaryIds) if (!nextIds.has(id)) this.deps.catalog.removePack(id);
+      this.summaryIds = nextIds;
+    });
+  }
+  requirePack(id) {
+    const pack = this.packs.get(id);
+    if (!pack) throw new Error("\u8282\u70B9\u5305\u672A\u627E\u5230\uFF0C\u8BF7\u91CD\u65B0\u626B\u63CF");
+    return pack;
+  }
+  async trust(id, devMode) {
+    const pack = this.requirePack(id);
+    const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+    if (current.codeSha256 !== pack.codeSha256) throw new Error("\u8282\u70B9\u5305\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u626B\u63CF\u5E76\u5BA1\u9605");
+    await this.deps.trust.trust(current, { devMode });
+    await this.reload();
+  }
+  async setEnabled(id, enabled) {
+    await this.deps.trust.setEnabled(this.requirePack(id), enabled);
+    await this.reload();
+  }
+  async setDevMode(id, devMode) {
+    await this.deps.trust.setDevMode(this.requirePack(id), devMode);
+    await this.reload();
+  }
+  async dispose() {
+    this.disposed = true;
+    this.scanner.dispose();
+    await this.queue.run(async () => {
+    });
+    for (const active2 of this.active.values()) active2.dispose();
+    this.active.clear();
+    await this.runner.dispose();
+  }
+};
+
+// packages/flowspace/src/host/packs/capabilityBridge.ts
+import { z as z25 } from "zod";
+var scopeSchema = z25.enum(["node", "run", "canvas"]);
+var keySchema = z25.string().min(1);
+function createCapabilityBridge(call, deps) {
+  return async (method, params, signal) => {
+    signal.throwIfAborted();
+    const permissions = call.pack.permissions;
+    if (method.startsWith("ctx.state.")) {
+      const { scope, key } = z25.object({ scope: scopeSchema, key: keySchema }).parse(params);
+      const owner = scope === "canvas" ? call.canvasId : scope === "node" ? call.nodeId : call.runId;
+      if (!owner) throw new Error("\u8FD0\u884C\u72B6\u6001\u9700\u8981\u6709\u6548\u7684\u8FD0\u884C");
+      const id = JSON.stringify([call.pack.id, scope, owner, key]);
+      if (method === "ctx.state.get") return deps.state.get(id) ?? null;
+      if (method === "ctx.state.put") {
+        await deps.state.put(id, z25.json().parse(params.value));
+        return null;
+      }
+      if (method === "ctx.state.delete") {
+        await deps.state.delete(id);
+        return null;
+      }
+    }
+    if (method === "ctx.log") {
+      const { level, message } = z25.object({ level: z25.enum(["debug", "info", "warn", "error"]).default("info"), message: z25.string() }).parse(params);
+      deps.log(level, message);
+      return null;
+    }
+    if (method === "ctx.progress") {
+      const { ratio, detail } = z25.object({ ratio: z25.number().min(0).max(1).optional(), detail: z25.string().optional() }).parse(params);
+      deps.progress?.(ratio, detail);
+      return null;
+    }
+    if (method === "ctx.vars.get" || method === "ctx.vars.set") {
+      if (!permissions.vars || permissions.vars === "none" || method === "ctx.vars.set" && permissions.vars !== "write")
+        throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u53D8\u91CF\u6743\u9650");
+      const { name } = z25.object({ name: keySchema }).parse(params);
+      if (method === "ctx.vars.get") {
+        if (!deps.readVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
+        return deps.readVariable(name);
+      }
+      if (!deps.writeVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
+      const { operation, value } = z25.object({ operation: z25.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z25.json() }).parse(params);
+      return deps.writeVariable(name, operation, value);
+    }
+    if (method === "ctx.llm.complete") {
+      if (!permissions.llm) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6A21\u578B\u6743\u9650");
+      if (!deps.complete) throw new Error("\u6A21\u578B\u670D\u52A1\u4E0D\u53EF\u7528");
+      const request = z25.object({ system: z25.string().optional(), userText: z25.string(), provider: z25.string().optional(), model: z25.string().optional() }).parse(params);
+      return deps.complete(request, signal);
+    }
+    if (method === "ctx.files.read" || method === "ctx.files.write") {
+      const { locatorOrPath } = z25.object({ locatorOrPath: keySchema }).parse(params);
+      const spill2 = deps.isAuthorizedSpill?.(locatorOrPath) === true;
+      if (!permissions.files || permissions.files === "none" || permissions.files === "spill-only" && !spill2 || method === "ctx.files.write" && permissions.files !== "workspace-write") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u6587\u4EF6\u8BBF\u95EE\u6743\u9650");
+      if (method === "ctx.files.read") {
+        if (!deps.readFile) throw new Error("\u6587\u4EF6\u8BFB\u53D6\u4E0D\u53EF\u7528");
+        return deps.readFile(locatorOrPath, signal);
+      }
+      if (!deps.writeFile) throw new Error("\u6587\u4EF6\u5199\u5165\u4E0D\u53EF\u7528");
+      return deps.writeFile(locatorOrPath, z25.string().parse(params.content), signal);
+    }
+    if (method === "ctx.http.fetch" || method === "ctx.connection.fetch") throw new Error("\u7F51\u7EDC\u80FD\u529B\u5C1A\u672A\u542F\u7528");
+    throw new Error("\u6B64\u8282\u70B9\u8C03\u7528\u4E0D\u652F\u6301\u80FD\u529B\uFF1A" + method);
+  };
+}
+
 // packages/flowspace/src/host/promptPreview.ts
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -18779,7 +19852,7 @@ async function nativePromptSections(agent, slots) {
 }
 
 // packages/flowspace/src/host/agentSlots.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 var SECTION_LIMIT = 16 * 1024;
 var TOTAL_LIMIT = 64 * 1024;
 var INITIAL_WAIT_MS = 2e3;
@@ -18801,7 +19874,7 @@ function truncateUtf8(value, bytes) {
   return buffer.subarray(0, end).toString("utf8");
 }
 function hash(value) {
-  return createHash6("sha256").update(value).digest("hex");
+  return createHash7("sha256").update(value).digest("hex");
 }
 function nameOf(nodeId, entry) {
   return "flowspace:context:" + nodeId + ":" + entry.edge.id;
@@ -18999,8 +20072,8 @@ var AgentSlotService = class {
   async waitInitial(task) {
     let timer;
     try {
-      await Promise.race([task, new Promise((resolve6) => {
-        timer = setTimeout(resolve6, INITIAL_WAIT_MS);
+      await Promise.race([task, new Promise((resolve9) => {
+        timer = setTimeout(resolve9, INITIAL_WAIT_MS);
       })]);
     } finally {
       if (timer) clearTimeout(timer);
@@ -19182,6 +20255,8 @@ var HostCatalog = class {
     });
   }
   updatePack(summary, widgets = {}) {
+    const currentWidgets = Object.fromEntries(Object.entries(this.widgetEntries).filter(([, widget]) => widget.packId === summary.id).map(([key, { packId: _, ...widget }]) => [key.slice(summary.id.length + 1), widget]));
+    if (JSON.stringify(this.summaries.get(summary.id)) === JSON.stringify(summary) && JSON.stringify(currentWidgets) === JSON.stringify(widgets)) return;
     this.summaries.set(summary.id, structuredClone(summary));
     this.removeWidgets(summary.id);
     for (const [id, widget] of Object.entries(widgets))
@@ -19189,7 +20264,7 @@ var HostCatalog = class {
     this.invalidate();
   }
   removePack(id) {
-    this.summaries.delete(id);
+    if (!this.summaries.delete(id)) return;
     this.removeWidgets(id);
     this.invalidate();
   }
@@ -19220,140 +20295,6 @@ var HostCatalog = class {
     });
   }
 };
-
-// packages/flowspace/src/host/packs/values.ts
-import { isAbsolute as isAbsolute3, resolve as resolve4 } from "node:path";
-import { z as z23 } from "zod";
-var runResultSchema = z23.object({
-  route: z23.string().min(1).optional(),
-  routes: z23.array(z23.string().min(1)).optional(),
-  outputs: z23.record(z23.string(), z23.union([z23.json(), z23.undefined()])),
-  summary: z23.string().optional()
-});
-function validate(value, type, portId, boundary, node2) {
-  const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
-  if (type === "signal") {
-    if (value !== true && value !== null && value !== void 0) throw error();
-    return true;
-  }
-  const json = z23.json().parse(value);
-  if (type === "text") {
-    if (typeof json !== "string") throw error();
-  } else if (type === "list") {
-    if (!Array.isArray(json)) throw error();
-  } else if (type === "record") {
-    if (!json || typeof json !== "object" || Array.isArray(json)) throw error();
-  } else if (type === "file") {
-    if (typeof json !== "string" && (!Array.isArray(json) || !json.every((path) => typeof path === "string"))) throw error();
-  } else {
-    const declaration = customTypeOf(type);
-    if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
-    if (declaration.schema) z23.fromJSONSchema(declaration.schema).parse(json);
-    if (declaration.representation === "handle") {
-      if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
-      boundary.validateHandle(json, node2);
-    }
-  }
-  return json;
-}
-function inferredType(value) {
-  if (typeof value === "string") return "text";
-  if (Array.isArray(value)) return "list";
-  if (value && typeof value === "object") return "record";
-  if (value === true || value === null || value === void 0) return "signal";
-  throw new Error("\u672A\u6536\u655B\u7AEF\u53E3\u65E0\u6CD5\u63A8\u5BFC\u6570\u5B57\u6216\u5E03\u5C14\u503C\u7684\u7C7B\u578B");
-}
-async function filePaths(value, node2, boundary) {
-  const paths2 = typeof value === "string" ? [value] : value;
-  const resolved = await Promise.all(paths2.map((path) => boundary.resolveFile ? boundary.resolveFile(path, node2) : isAbsolute3(path) ? path : resolve4(node2.worktreePath ?? node2.cwd ?? process.cwd(), path)));
-  return [...new Set(resolved)];
-}
-async function unpackNodeInputs(node2, step, boundary) {
-  const inputs = portsOf(node2).filter((port) => port.direction === "in");
-  const fallback = inputs.find((port) => port.role === "continuation") ?? inputs[0];
-  const grouped = /* @__PURE__ */ new Map();
-  for (let index = 0; index < step.sources.length; index++) {
-    const id = step.sourcePorts?.[index] ?? fallback?.id;
-    const port = inputs.find((port2) => port2.id === id);
-    if (!port) throw new Error("\u8282\u70B9\u8F93\u5165\u7AEF\u53E3\u4E0D\u5B58\u5728\uFF1A" + id);
-    const source = await boundary.hydrate(step.sources[index]);
-    const type = port.dataType === "any" ? source.content?.dataType ?? "text" : port.dataType;
-    let value;
-    if (type === "signal") value = true;
-    else if (type === "text") value = source.content ? textOfContent(source.content) : source.text;
-    else if (type === "list") value = source.content?.items?.map((item) => item.value ?? null) ?? source.content?.value;
-    else if (type === "file") value = source.content?.items?.map((item) => item.value) ?? source.content?.value ?? (source.kind === "file" ? source.text.split(/\r?\n/).filter(Boolean) : void 0);
-    else value = source.content?.value;
-    let parsed2 = validate(value, type, port.id, boundary, node2);
-    if (type === "file") parsed2 = await filePaths(parsed2, node2, boundary);
-    const arrivals = grouped.get(port.id) ?? [];
-    arrivals.push({ value: parsed2, type });
-    grouped.set(port.id, arrivals);
-  }
-  const result = {};
-  for (const [id, arrivals] of grouped) {
-    const type = arrivals[0].type;
-    if (arrivals.some((arrival) => arrival.type !== type)) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u4E0D\u540C\u7C7B\u578B\u7684\u6570\u636E");
-    if (type === "signal") result[id] = true;
-    else if (type === "text") result[id] = arrivals.map((arrival) => arrival.value).join("\n");
-    else if (type === "list") result[id] = arrivals.flatMap((arrival) => arrival.value);
-    else if (type === "file") result[id] = [...new Set(arrivals.flatMap((arrival) => arrival.value))];
-    else {
-      if (arrivals.length !== 1) throw new Error("\u7AEF\u53E3 " + id + " \u540C\u65F6\u6536\u5230\u591A\u4EFD\u6570\u636E\uFF0C\u8BF7\u4F7F\u7528 grow \u7AEF\u53E3");
-      result[id] = arrivals[0].value;
-    }
-  }
-  return result;
-}
-async function packNodeOutputs(node2, result, boundary, limit2 = DEFAULT_LIST_LIMIT) {
-  result = runResultSchema.parse(result);
-  const ports = portsOf(node2).filter((port) => port.direction === "out" && port.role === "continuation");
-  const portOutputs = {};
-  for (const [id, raw] of Object.entries(result.outputs ?? {})) {
-    if (raw === void 0) continue;
-    const port = ports.find((port2) => port2.id === id);
-    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + id);
-    const type = port.dataType === "any" ? inferredType(raw) : port.dataType;
-    let value = validate(raw, type, id, boundary, node2);
-    if (type === "file") value = await filePaths(value, node2, boundary);
-    const content = type === "list" ? contentList(value, limit2) : { dataType: type, value };
-    portOutputs[id] = await boundary.freeze(snapshotWithContent(node2, content), limit2);
-  }
-  const routes = result.routes ?? (result.route ? [result.route] : Object.keys(portOutputs));
-  if (!routes.length && !result.routes && !result.route && ports.some((port) => port.id === "out")) routes.push("out");
-  for (const route of routes) {
-    const port = ports.find((port2) => port2.id === route);
-    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + route);
-    if (!portOutputs[route]) {
-      if (port.dataType === "signal") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "signal", value: true }), limit2);
-      else if (port.dataType === "text") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
-      else throw new Error("\u8282\u70B9\u672A\u8FD4\u56DE\u5DF2\u6FC0\u6D3B\u51FA\u53E3\u7684\u6570\u636E\uFF1A" + route);
-    }
-  }
-  const source = portOutputs[routes[0]] ?? await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
-  return { routes: [...new Set(routes)], portOutputs, source, output: result.summary ?? source.text };
-}
-
-// packages/flowspace/src/host/packs/executor.ts
-function createPackExecutor(handler, boundary) {
-  return async (node2, step, signal, options) => {
-    signal.throwIfAborted();
-    const descriptor = descriptorOf(node2.flowType);
-    const config = descriptor.configSchema.parse(node2.config ?? descriptor.defaultConfig);
-    const inputs = await unpackNodeInputs(node2, step, boundary);
-    signal.throwIfAborted();
-    const result = await handler({
-      callId: step.id,
-      flowType: node2.flowType,
-      config,
-      inputs,
-      runId: options?.runId ?? "",
-      stepId: step.id
-    }, signal);
-    signal.throwIfAborted();
-    return packNodeOutputs(node2, result, boundary, options?.listLimit);
-  };
-}
 
 // packages/flowspace/src/host/teamAssets.ts
 var modelKey = (model) => JSON.stringify([model.provider, model.model, model.reasoningEffort ?? ""]);
@@ -19576,9 +20517,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z24 } from "zod";
+import { z as z26 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z24.object({ slot: z24.string().min(1), task: z24.string().trim().min(1) });
+var inputSchema = z26.object({ slot: z26.string().min(1), task: z26.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -20328,13 +21269,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z25 } from "zod";
-var humanWrite = z25.strictObject({
-  id: z25.string(),
-  runId: z25.string().optional(),
-  lane: z25.string().optional(),
-  expectedVersion: z25.number().int().nonnegative(),
-  value: z25.json().optional()
+import { z as z27 } from "zod";
+var humanWrite = z27.strictObject({
+  id: z27.string(),
+  runId: z27.string().optional(),
+  lane: z27.string().optional(),
+  expectedVersion: z27.number().int().nonnegative(),
+  value: z27.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -20425,6 +21366,12 @@ var VariableStore = class {
     this.publish();
     this.onWrite(result);
     return result;
+  }
+  packRead(name, runId, lane) {
+    return this.resolve(this.named(name, runId), { runId, lane }, false).value;
+  }
+  async packWrite(name, operation, value, runId, lane, writer = "\u8282\u70B9\u5305") {
+    return (await this.write(this.named(name, runId), operation, value, { runId, lane, writer })).value;
   }
   async manualWrite(input) {
     const { id, runId, lane, value, expectedVersion } = humanWrite.parse(input);
@@ -20520,12 +21467,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z25.strictObject({ edgeId: z25.string().optional() });
-    const set = z25.strictObject({
-      edgeId: z25.string(),
-      expectedVersion: z25.number().int().nonnegative().optional(),
-      operation: z25.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z25.json()
+    const get = z27.strictObject({ edgeId: z27.string().optional() });
+    const set = z27.strictObject({
+      edgeId: z27.string(),
+      expectedVersion: z27.number().int().nonnegative().optional(),
+      operation: z27.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z27.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -20579,8 +21526,8 @@ var VariableStore = class {
 };
 
 // packages/flowspace/src/host/workspaceFs.ts
-import { open, readdir, readFile as readFile2, realpath, stat } from "node:fs/promises";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute4, relative as relative3, resolve as resolve5 } from "node:path";
+import { open, readdir as readdir2, readFile as readFile3, realpath as realpath2, stat } from "node:fs/promises";
+import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute5, relative as relative4, resolve as resolve8 } from "node:path";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -20597,7 +21544,7 @@ var WorkspaceFs = class {
   }
   knownWorktrees = /* @__PURE__ */ new Set();
   trackWorktree(path) {
-    if (path) this.knownWorktrees.add(resolve5(path));
+    if (path) this.knownWorktrees.add(resolve8(path));
   }
   /**
    * Confine `cwd` strictly to registered DSH workspaces, `<repo>-worktrees/*` managed directories,
@@ -20606,30 +21553,30 @@ var WorkspaceFs = class {
   resolveWorkspaceRoot(cwd) {
     const list = this.ctx.workspaceRegistry.list();
     if (cwd) {
-      const candidate = resolve5(cwd);
+      const candidate = resolve8(cwd);
       const inRegisteredWorkspace = list.some((w) => isSubPath(w.path, candidate));
       const inManagedWorktreesDir = list.some(
         (w) => isSubPath(
-          resolve5(w.path, "..", `${basename2(w.path)}-worktrees`),
+          resolve8(w.path, "..", `${basename2(w.path)}-worktrees`),
           candidate
         )
       );
       const inVerifiedWorktree = [...this.knownWorktrees].some(
         (wt) => isSubPath(wt, candidate)
       );
-      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve5(process.cwd()), candidate)) {
+      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve8(process.cwd()), candidate)) {
         return candidate;
       }
     }
-    return resolve5(list[0]?.path ?? process.cwd());
+    return resolve8(list[0]?.path ?? process.cwd());
   }
   workspacePath(request) {
     const base = this.resolveWorkspaceRoot(request.cwd);
     const raw = request.path.trim();
     if (!raw) throw new Error("\u672A\u6307\u5B9A\u6587\u4EF6\u8DEF\u5F84");
-    const full = resolve5(base, raw);
-    const rel = relative3(base, full);
-    if (rel.startsWith("..") || isAbsolute4(rel)) {
+    const full = resolve8(base, raw);
+    const rel = relative4(base, full);
+    if (rel.startsWith("..") || isAbsolute5(rel)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { base, raw, full, rel };
@@ -20638,7 +21585,7 @@ var WorkspaceFs = class {
     const { base, raw, full, rel } = this.workspacePath(request);
     const info = await stat(full).catch(() => null);
     if (!info || !info.isFile()) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${raw}`);
-    if (!isSubPath(await realpath(base), await realpath(full))) {
+    if (!isSubPath(await realpath2(base), await realpath2(full))) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { full, rel, info, raw };
@@ -20654,18 +21601,18 @@ var WorkspaceFs = class {
   }
   async checkedWatchTarget(path, cwd, signal) {
     const { base, full } = this.workspacePath({ path, cwd });
-    const physical = await realpath(full).catch((error) => {
+    const physical = await realpath2(full).catch((error) => {
       if (error.code !== "ENOENT") throw error;
-      return realpath(dirname2(full));
+      return realpath2(dirname3(full));
     });
-    if (!isSubPath(await realpath(base), physical)) {
+    if (!isSubPath(await realpath2(base), physical)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return this.ctx.fs.resolve(full, { signal });
   }
   async readFullText(path, cwd, signal) {
     const { full } = await this.workspaceFile({ path, cwd });
-    const body = await readFile2(full, { signal });
+    const body = await readFile3(full, { signal });
     if (body.includes(0)) throw new Error(`\u4E8C\u8FDB\u5236\u6587\u4EF6\u4E0D\u80FD\u4F5C\u4E3A\u6587\u672C\u8F93\u5165\uFF1A${path}`);
     return new TextDecoder().decode(body);
   }
@@ -20705,17 +21652,17 @@ var WorkspaceFs = class {
       if (depth > 3 || out.length >= 80) return;
       let entries;
       try {
-        entries = await readdir(dir, { withFileTypes: true });
+        entries = await readdir2(dir, { withFileTypes: true });
       } catch {
         return;
       }
       for (const entry of entries) {
         if (out.length >= 80) break;
         if (SKIP_DIRS.has(entry.name)) continue;
-        const full = resolve5(dir, entry.name);
+        const full = resolve8(dir, entry.name);
         if (entry.isDirectory()) await walk(full, depth + 1);
         else if (entry.isFile()) {
-          out.push(relative3(base, full).replaceAll("\\", "/"));
+          out.push(relative4(base, full).replaceAll("\\", "/"));
         }
       }
     };
@@ -20725,7 +21672,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _catalog_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -20746,6 +21693,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "dataFileWatch");
     __publicField(this, "references");
     __publicField(this, "agentSlots");
+    __publicField(this, "packs");
     __publicField(this, "slotSyncQueued", false);
     __publicField(this, "director");
     __publicField(this, "operator");
@@ -20810,7 +21758,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _catalog_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -21164,6 +22112,63 @@ ${resolvedTask}` : resolvedTask;
         }
       })();
     });
+    this.packs = new PackService({
+      trust: new PackTrustStore(this.domain.table("trusted_packs")),
+      catalog: this.nodeCatalog,
+      workspaceRoots: () => this.ctx.workspaceRegistry.list().map((workspace) => workspace.path),
+      values: this.packValueBoundary(),
+      register: (flowType, executor, hash2) => {
+        if (this.nodeExecutors.has(flowType)) throw new Error("\u8282\u70B9\u6267\u884C\u5668\u5DF2\u6CE8\u518C\uFF1A" + flowType);
+        this.nodeExecutors.set(flowType, executor);
+        this.packHashes.set(flowType, hash2);
+        return () => {
+          this.nodeExecutors.delete(flowType);
+          this.packHashes.delete(flowType);
+        };
+      },
+      capability: (pack, nodeId, runId, callId, options) => {
+        const run = this.state.runs.find((run2) => run2.id === runId);
+        const step = run?.steps.find((step2) => step2.id === callId);
+        const node2 = run?.graph.nodes.find((node3) => node3.id === nodeId) ?? this.state.doc.nodes.find((node3) => node3.id === nodeId);
+        const lane = step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
+        const spillLocators = new Set((step?.sources ?? []).flatMap((source) => [source.textSpill?.locator, source.content?.spill?.locator, ...source.content?.items?.map((item) => item.spill?.locator) ?? []]).filter((value) => !!value));
+        return createCapabilityBridge({ pack: pack.manifest, canvasId: this.state.doc.id, nodeId, runId, callId }, {
+          state: this.domain.table("pack_states"),
+          log: (level, message) => this.ctx.logger.info("Pack %s [%s]: %s", pack.manifest.id, level, message),
+          progress: (ratio, detail) => {
+            if (step) {
+              step.output = detail ?? (ratio === void 0 ? step.output : Math.round(ratio * 100) + "%");
+              this.publish();
+            }
+          },
+          readVariable: async (name) => this.variables.packRead(name, runId, lane),
+          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation, value, runId, lane, pack.manifest.id)),
+          complete: async (request, signal) => {
+            const provider = request.provider ?? (typeof node2?.config?.provider === "string" ? node2.config.provider : void 0);
+            const model = request.model ?? (typeof node2?.config?.model === "string" ? node2.config.model : void 0);
+            if (!provider || !model) throw new Error("\u8282\u70B9\u6A21\u578B\u8C03\u7528\u9700\u8981\u9009\u62E9 provider \u548C model");
+            const result = await streamLlmText(this.ctx.llm, {
+              ...request,
+              provider,
+              model,
+              purpose: "flowspace-pack",
+              signal,
+              trace: { operation: "pack:" + pack.manifest.id, record: options?.recordCall }
+            });
+            return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
+          },
+          isAuthorizedSpill: (path) => spillLocators.has(path),
+          readFile: (path, signal) => spillLocators.has(path) ? this.runtime.readAuthorizedSpill(path, step?.sources ?? []) : this.workspaceFs.readFullText(path, node2?.worktreePath ?? node2?.cwd, signal),
+          writeFile: async (path, content, signal) => {
+            const target = await this.workspaceFs.checkedWatchTarget(path, node2?.worktreePath ?? node2?.cwd, signal);
+            await this.ctx.fs.writeText(target, content);
+            return { locatorOrPath: target.displayPath, bytes: Buffer.byteLength(content, "utf8") };
+          }
+        });
+      },
+      log: (error) => this.ctx.logger.warn("FlowSpace pack scan: %s", error)
+    });
+    await this.packs.start();
     await this.scheduler.recover().catch(
       (e) => this.ctx.logger.warn("FlowSpace run recovery warning: %s", e)
     );
@@ -21270,6 +22275,7 @@ ${resolvedTask}` : resolvedTask;
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
+      await this.packs.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
       this.operations.dispose();
@@ -21338,6 +22344,19 @@ ${resolvedTask}` : resolvedTask;
       warnings: slots.warnings,
       effectiveIdentityMode: slots.effectiveIdentityMode
     };
+  }
+  async trustPack(request) {
+    await this.packs.trust(request.packId, request.devMode);
+  }
+  async setPackEnabled(request) {
+    await this.packs.setEnabled(request.packId, request.enabled);
+  }
+  async setPackDevMode(request) {
+    await this.packs.setDevMode(request.packId, request.devMode);
+  }
+  async reloadPacks() {
+    await this.packs.reload();
+    return this.nodeCatalog.snapshot();
   }
   catalog() {
     return this.nodeCatalog.snapshot();
@@ -21624,8 +22643,8 @@ ${resolvedTask}` : resolvedTask;
     try {
       while (!signal.aborted && !this.disposed) {
         if (!changed) {
-          await new Promise((resolve6) => {
-            wake = resolve6;
+          await new Promise((resolve9) => {
+            wake = resolve9;
           });
         }
         if (signal.aborted || this.disposed) break;
@@ -21643,6 +22662,10 @@ ${resolvedTask}` : resolvedTask;
 };
 _init = __decoratorStart(_b);
 __decorateElement(_init, 1, "agentPromptPreview", _agentPromptPreview_dec, FlowspaceService);
+__decorateElement(_init, 1, "trustPack", _trustPack_dec, FlowspaceService);
+__decorateElement(_init, 1, "setPackEnabled", _setPackEnabled_dec, FlowspaceService);
+__decorateElement(_init, 1, "setPackDevMode", _setPackDevMode_dec, FlowspaceService);
+__decorateElement(_init, 1, "reloadPacks", _reloadPacks_dec, FlowspaceService);
 __decorateElement(_init, 1, "catalog", _catalog_dec, FlowspaceService);
 __decorateElement(_init, 1, "snapshot", _snapshot_dec, FlowspaceService);
 __decorateElement(_init, 1, "listRoles", _listRoles_dec, FlowspaceService);

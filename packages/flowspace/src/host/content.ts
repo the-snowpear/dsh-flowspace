@@ -59,6 +59,14 @@ export class ContentSpills {
     return record.encoding === "json" ? JSON.parse(raw) as JsonValue : raw;
   }
 
+  async readAuthorized(locator: string, sources: readonly ContextSnapshot[]): Promise<string> {
+    const refs = sources.flatMap(source => [source.textSpill, source.content?.spill, ...(source.content?.items?.map(item => item.spill) ?? [])]);
+    const ref = refs.find(ref => ref?.locator === locator);
+    if (!ref) throw new Error("此调用未获授权读取该落盘内容");
+    const value = await this.read(ref);
+    return typeof value === "string" ? value : JSON.stringify(value);
+  }
+
   async freeze(source: ContextSnapshot, limit: number, ownerSessionId?: string): Promise<ContextSnapshot> {
     // Static and pure flows use a private spill namespace without creating a DSH Session.
     const owner = ownerSessionId ?? source.sourceSessionId ?? `flowspace:${source.sourceNodeId}`;

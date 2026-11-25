@@ -51,6 +51,15 @@ Agent身份/背景/对话插槽、会话限定的原生提示词提供方、缓�
 - 浏览器验证hover浮层→预览、原生段收起/画布段展开、背景改对话立即出现胶囊、单步撤销恢复；未改变节点布局。
 - 日志：`artifacts/step2c-check.log`、`step2c-verified.log`；视觉：`output/playwright/agent-slots.png`、`prompt-preview-final.png`。
 
+## Step 3a — 已验收
+
+静态扫描双目录、哈希信任、单包开发模式、QuickJS独立Runtime池与Host能力桥接、Packs管理抽屉已接入。执行使用同次哈希的冻结源码，撤权取消在途/队列，变量写入串行且泳道隔离。网络能力仍按阶段锁定。
+
+- 全量494/494通过；原生pack信任/执行/撤信/dev热更新冒烟、38项integration、发布包smoke通过。
+- 12项真实Worker涵盖4+2配额、CPU/OOM、LLM等待、排队取消、模块边界及源码TOCTOU；scanner/trust官方路径对照和扩权挂起通过。
+- 浏览器信任启用/提供节点/停用状态通过，证据`output/playwright/packs-enabled.png`。
+- 日志：`artifacts/step3a-final.log`。锁文件仅新增官方home-paths direct devDependency。
+
 ## 后续阶段
 
-Step 3a、3b、3c、3d、3e、4、5、6 尚待实现与各自验收。
+Step 3b、3c、3d、3e、4、5、6 尚待实现与各自验收。

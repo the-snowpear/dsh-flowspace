@@ -63,6 +63,10 @@ export interface CanvasBridge {
   useValue<T>(read: (snapshot: FlowspaceSnapshot | null) => T): T;
   connect(): () => void;
   catalog(): Promise<CatalogResponse>;
+  trustPack(request: { packId: string; devMode?: boolean }): Promise<void>;
+  setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void>;
+  setPackDevMode(request: { packId: string; devMode: boolean }): Promise<void>;
+  reloadPacks(): Promise<CatalogResponse>;
   agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview>;
   save(doc: FlowspaceDocument): Promise<FlowspaceDocument>;
   revertContainerChange(id: string): Promise<void>;
@@ -259,6 +263,18 @@ export class FlowClient implements CanvasBridge {
   }
   async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview> {
     return value(await this.ctx.remote.flowspace.agentPromptPreview(request));
+  }
+  async trustPack(request: { packId: string; devMode?: boolean }): Promise<void> {
+    value(await this.ctx.remote.flowspace.trustPack(request));
+  }
+  async setPackEnabled(request: { packId: string; enabled: boolean }): Promise<void> {
+    value(await this.ctx.remote.flowspace.setPackEnabled(request));
+  }
+  async setPackDevMode(request: { packId: string; devMode: boolean }): Promise<void> {
+    value(await this.ctx.remote.flowspace.setPackDevMode(request));
+  }
+  async reloadPacks(): Promise<CatalogResponse> {
+    return value(await this.ctx.remote.flowspace.reloadPacks());
   }
   async catalog(): Promise<CatalogResponse> {
     return value(await this.ctx.remote.flowspace.catalog());

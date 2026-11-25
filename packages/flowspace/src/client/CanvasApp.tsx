@@ -1,3 +1,4 @@
+import { PacksSurface } from "./surfaces/PacksSurface.tsx";
 import {
   useCallback,
   useEffect,
@@ -150,6 +151,7 @@ export function CanvasApp({
   }>({ text: "", visible: false });
   const [routeName, setRouteName] = useState<RouteId>("canvas");
   const [variablePanel, setVariablePanel] = useState(false);
+  const [packsOpen, setPacksOpen] = useState(false);
   const [replayRun, setReplayRun] = useState<FlowspaceRun>();
   const replayLocked = useRef(false);
   replayLocked.current = !!replayRun;
@@ -1005,6 +1007,7 @@ export function CanvasApp({
           setPaletteDialog={setPaletteDialog}
           setHelpModal={setHelpModal}
           setVariablePanel={setVariablePanel}
+          onOpenPacks={() => setPacksOpen(true)}
           revealNode={cardActions.revealNode}
           focusGroup={actions.focusGroup}
           fitBoxes={viewport.fitBoxes}
@@ -1347,6 +1350,8 @@ export function CanvasApp({
             />
           )}
         </div>
+
+        {packsOpen && <PacksSurface bridge={bridge} catalogRevision={snapshot?.catalogRevision} onClose={() => setPacksOpen(false)} />}
 
         <CanvasOverlays
           doc={doc}
