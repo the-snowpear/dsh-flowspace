@@ -20,9 +20,15 @@ function snapshotHash(pack: ScannedPack): string {
   return hash.digest("hex");
 }
 
+/**
+ * Directory names keep a short hash prefix so dependency trees stay under Windows MAX_PATH;
+ * the full hash in the stage marker still decides whether a cached directory is reused.
+ */
+export function packCacheKey(codeSha256: string): string { return codeSha256.slice(0, 16); }
+
 /** Materialize exactly the admitted byte snapshot into a hash-addressed cache. */
 export function preparePackStage(pack: ScannedPack, packageRoot = dirname(fileURLToPath(import.meta.resolve("dsh-flowspace/package.json")))): Promise<PackStage> {
-  const cache = join(resolveDshHome(), "flowspace", "cache"), stageDir = join(cache, pack.codeSha256);
+  const cache = join(resolveDshHome(), "flowspace", "cache"), stageDir = join(cache, packCacheKey(pack.codeSha256));
   const key = stageDir + "\0" + packageRoot;
   const current = staging.get(key); if (current) return current;
   const operation = (async () => {

@@ -42,7 +42,8 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 | `pnpm dev:mock` | 启动默认端口为 `3191` 的隔离沙盒，使用真实 DSH Host 和确定性模型夹具。可在 Git Bash 运行 `./flowspace.sh museum`，或在 PowerShell 运行 `.\flowspace.cmd museum`，打开预置的博物馆画布。 |
 | `pnpm exec tsx --test packages/flowspace/test/scheduler.test.ts` | 单独运行某个测试文件，此处以调度器为例。 |
 | `pnpm check` | 构建 Host、Client 和 Typert 产物，执行双端类型检查和 `packages/flowspace/test/` 下的测试。 |
-| `pnpm test:integration` | 使用构建后的插件启动独立 DSH Host，依次验证首次运行、重启恢复和移植到新 profile。运行时改动先跑 `pnpm check`，再跑此命令。 |
+| `pnpm test:integration` | 使用构建后的插件启动独立 DSH Host，依次验证首次运行、重启恢复和移植到新 profile；随后运行 [native-smoke.ts](../scripts/native-smoke.ts)，逐个进程验证插槽、沙箱/进程包、工具、污点、消息线、装备包和 Webhook。运行时改动先跑 `pnpm check`，再跑此命令。 |
+| `pnpm test:native` | 只跑节点包相关的真实 Host 冒烟；`FLOWSPACE_SMOKE_ONLY=taint,loadout` 只跑指定用例。没有 Python 3.10+ 时 Python 用例记为跳过。 |
 | `pnpm pack:plugin` 后运行 `node scripts/package-smoke.mjs` | 打包并验证 tarball 可被 DSH 加载，检查生成的 Remote 接口。 |
 | `pnpm test:real` 或 `pnpm test:team:real` | 使用已配置的真实模型验证工作流或团队，会产生模型用量。 |
 

@@ -251,15 +251,21 @@ function issue(
   return { severity, code, message, ...(path ? { path } : {}) };
 }
 
-function markDirectorNode(node: FlowNode, options: ApplyDocumentPatchOptions, authored = true): void {
+/**
+ * Director-created nodes start disarmed and need a first-run review. Edits keep the user's trigger
+ * switch (switching it on, or changing an armed trigger, is approved in `classifyDocumentDiff`) and
+ * only re-arm execution review when the executable definition changed; moves and renames do not.
+ */
+function markDirectorNode(node: FlowNode, options: ApplyDocumentPatchOptions, authored = true, definitionChanged = authored): void {
   if (authored && options.actorNodeId) node.authoredByDirectorNodeId = options.actorNodeId;
   if (options.directorRevision !== undefined) node.directorRevision = options.directorRevision;
-  if (hasSideEffects(node) || isTriggerNode(node)) {
-    node.agentAuthored = true;
-    clearOperationApproval(node);
-    if (isTriggerNode(node)) disableTrigger(node);
-  }
+  if (!definitionChanged || !(hasSideEffects(node) || isTriggerNode(node))) return;
+  node.agentAuthored = true;
+  clearOperationApproval(node);
+  if (authored && isTriggerNode(node)) disableTrigger(node);
 }
+
+const DEFINITION_FIELDS = ["kind", "flowType", "config", "configVersion"] as const;
 
 function markDirectorEdge(edge: FlowEdge | MessageLink, options: ApplyDocumentPatchOptions, authored = true): void {
   if (authored && options.actorNodeId) edge.authoredByDirectorNodeId = options.actorNodeId;
@@ -371,8 +377,9 @@ export function applyDocumentPatch(
       const patch = structuredClone(op.patch) as Record<string, unknown>;
       if (patch.parentId !== undefined) patch.parentId = resolve(String(patch.parentId));
       if (patch.staffOf !== undefined) patch.staffOf = resolve(String(patch.staffOf));
+      const definitionChanged = DEFINITION_FIELDS.some((field) => field in patch && !deepEqual(node[field], patch[field]));
       Object.assign(node, patch);
-      markDirectorNode(node, options, false);
+      markDirectorNode(node, options, false, definitionChanged);
       continue;
     }
     if (op.op === "remove_node") {
@@ -1316,6 +1323,9 @@ export function classifyDocumentDiff(
     const before = beforeNodes.get(id)!;
     const after = afterNodes.get(id)!;
     if (after.trigger?.enabled === true && before.trigger?.enabled !== true) approve("enable_trigger", `启用触发器「${after.title}」需要确认`, `nodes.${id}.trigger.enabled`);
+    else if (after.trigger?.enabled === true && isTriggerNode(after) &&
+      (DEFINITION_FIELDS.some((field) => !deepEqual(before[field], after[field])) || !deepEqual(before.trigger, after.trigger)))
+      approve("enable_trigger", `修改已启用的触发器「${after.title}」需要确认`, `nodes.${id}`);
   }
   if (beforeDoc.settings.automaticTriggers !== true && afterDoc.settings.automaticTriggers === true) approve("enable_automatic_triggers", "开启自动触发需要确认", "settings.automaticTriggers");
   for (const id of createdEdgeIds) {

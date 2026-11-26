@@ -10565,15 +10565,15 @@ function parseDocumentPatchOps(input) {
 function issue(severity, code2, message, path) {
   return { severity, code: code2, message, ...path ? { path } : {} };
 }
-function markDirectorNode(node2, options, authored = true) {
+function markDirectorNode(node2, options, authored = true, definitionChanged = authored) {
   if (authored && options.actorNodeId) node2.authoredByDirectorNodeId = options.actorNodeId;
   if (options.directorRevision !== void 0) node2.directorRevision = options.directorRevision;
-  if (hasSideEffects(node2) || isTriggerNode(node2)) {
-    node2.agentAuthored = true;
-    clearOperationApproval(node2);
-    if (isTriggerNode(node2)) disableTrigger(node2);
-  }
+  if (!definitionChanged || !(hasSideEffects(node2) || isTriggerNode(node2))) return;
+  node2.agentAuthored = true;
+  clearOperationApproval(node2);
+  if (authored && isTriggerNode(node2)) disableTrigger(node2);
 }
+var DEFINITION_FIELDS = ["kind", "flowType", "config", "configVersion"];
 function markDirectorEdge(edge2, options, authored = true) {
   if (authored && options.actorNodeId) edge2.authoredByDirectorNodeId = options.actorNodeId;
   if (options.directorRevision !== void 0) edge2.directorRevision = options.directorRevision;
@@ -10677,8 +10677,9 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       const patch = structuredClone(op.patch);
       if (patch.parentId !== void 0) patch.parentId = resolve11(String(patch.parentId));
       if (patch.staffOf !== void 0) patch.staffOf = resolve11(String(patch.staffOf));
+      const definitionChanged = DEFINITION_FIELDS.some((field) => field in patch && !deepEqual(node2[field], patch[field]));
       Object.assign(node2, patch);
-      markDirectorNode(node2, options, false);
+      markDirectorNode(node2, options, false, definitionChanged);
       continue;
     }
     if (op.op === "remove_node") {
@@ -11607,6 +11608,8 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
     const before = beforeNodes.get(id);
     const after = afterNodes.get(id);
     if (after.trigger?.enabled === true && before.trigger?.enabled !== true) approve("enable_trigger", `\u542F\u7528\u89E6\u53D1\u5668\u300C${after.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}.trigger.enabled`);
+    else if (after.trigger?.enabled === true && isTriggerNode(after) && (DEFINITION_FIELDS.some((field) => !deepEqual(before[field], after[field])) || !deepEqual(before.trigger, after.trigger)))
+      approve("enable_trigger", `\u4FEE\u6539\u5DF2\u542F\u7528\u7684\u89E6\u53D1\u5668\u300C${after.title}\u300D\u9700\u8981\u786E\u8BA4`, `nodes.${id}`);
   }
   if (beforeDoc.settings.automaticTriggers !== true && afterDoc.settings.automaticTriggers === true) approve("enable_automatic_triggers", "\u5F00\u542F\u81EA\u52A8\u89E6\u53D1\u9700\u8981\u786E\u8BA4", "settings.automaticTriggers");
   for (const id of createdEdgeIds) {
@@ -12352,6 +12355,7 @@ var PackTrustStore = class {
   trustedOutput(pack) {
     return this.record(pack)?.trustedOutputHash === pack.codeSha256;
   }
+  /** Output trust is pinned to the exact code hash, so any code change makes process output untrusted again. */
   async setOutputTrust(pack, trusted) {
     const record = this.record(pack);
     if (!record || this.status(pack) !== "trusted") throw new Error("\u8BF7\u5148\u4FE1\u4EFB\u542F\u7528\u5F53\u524D\u5305");
@@ -22539,8 +22543,11 @@ function snapshotHash(pack) {
     hash2.update(name).update("\0").update(Buffer.from(pack.filesContent[name], "base64")).update("\0");
   return hash2.digest("hex");
 }
+function packCacheKey(codeSha256) {
+  return codeSha256.slice(0, 16);
+}
 function preparePackStage(pack, packageRoot2 = dirname3(fileURLToPath2(import.meta.resolve("dsh-flowspace/package.json")))) {
-  const cache = join5(resolveDshHome(), "flowspace", "cache"), stageDir = join5(cache, pack.codeSha256);
+  const cache = join5(resolveDshHome(), "flowspace", "cache"), stageDir = join5(cache, packCacheKey(pack.codeSha256));
   const key = stageDir + "\0" + packageRoot2;
   const current = staging.get(key);
   if (current) return current;
@@ -22726,7 +22733,7 @@ var PythonRunner = class {
     const installed = version.stdout.trim();
     if (!/^\d+\.\d+\.\d+$/.test(installed) || !versionMatches(installed, pack.manifest.python?.requires ?? ">=3.10"))
       throw new Error("Python \u7248\u672C\u4E0D\u7B26\u5408\u8282\u70B9\u5305\u8981\u6C42\uFF1A" + installed + " / " + (pack.manifest.python?.requires ?? ">=3.10"));
-    const venv = resolve8(resolveDshHome(), "flowspace", "python", pack.manifest.id, pack.codeSha256);
+    const venv = resolve8(resolveDshHome(), "flowspace", "python", pack.manifest.id, packCacheKey(pack.codeSha256));
     const executable = join7(venv, process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
     const marker = join7(venv, ".flowspace-ready.json");
     const dependencies = pack.manifest.python?.dependencies ?? [];
@@ -23131,12 +23138,17 @@ var SandboxRunner = class {
 };
 
 // packages/flowspace/src/host/packs/packService.ts
+var READ_FORBIDDEN = /* @__PURE__ */ new Set(["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"]);
+var RESIDENT_MESSAGE_METHODS = /* @__PURE__ */ new Set(["ctx.messages.peers", "ctx.messages.send", "ctx.log"]);
+var packIdOf = (node2) => node2.flowType?.split("/")[0] ?? "";
 var PackService = class {
   constructor(deps) {
     this.deps = deps;
-    this.handles = new HostHandleStore({ dispose: async (processId, handleId) => {
-      await this.supervisor.requestForProcess(processId, "handle.dispose", { handleId });
-    } });
+    this.handles = new HostHandleStore({
+      dispose: async (processId, handleId) => {
+        await this.supervisor.requestForProcess(processId, "handle.dispose", { handleId });
+      }
+    });
     this.supervisor = new ProcessSupervisor({
       subprocess: deps.subprocess,
       hasHandles: (id) => this.handles.hasProcess(id),
@@ -23144,7 +23156,8 @@ var PackService = class {
         await this.handles.releaseProcess(id);
         this.runtimeStates.set(packId2, { status: "idle" });
         this.processGenerations.set(packId2, (this.processGenerations.get(packId2) ?? 0) + 1);
-        for (const [nodeId, session] of this.messageSessions) if (session.packId === packId2) {
+        for (const [nodeId, session] of this.messageSessions) {
+          if (session.packId !== packId2) continue;
           session.controller.abort();
           this.messageSessions.delete(nodeId);
         }
@@ -23206,48 +23219,13 @@ var PackService = class {
         let error;
         if (trustState === "trusted" && !active2 && !this.supervisor.isCircuitOpen(id)) {
           try {
-            const controller = new AbortController();
-            const unregister = registerPackManifest(pack.manifest);
-            const executors = [];
-            try {
-              for (const node2 of pack.manifest.contributes.nodes ?? []) {
-                executors.push(this.deps.register(node2.flowType, async (flow, step, signal, options) => {
-                  const config = descriptorOf(flow.flowType).configSchema.parse(flow.config ?? {});
-                  let result2;
-                  if (step.triggerValues !== void 0) {
-                    const event = await this.invokeFace(flow, "manual", {
-                      callId: step.id,
-                      nodeId: flow.id,
-                      runId: options?.runId ?? "",
-                      config,
-                      flowType: node2.flowType,
-                      values: step.triggerValues
-                    }, signal, options);
-                    result2 = await packNodeOutputs(flow, event === null ? { outputs: {}, routes: [] } : event, this.deps.values, options?.listLimit);
-                  } else result2 = await createPackExecutor(async (request, signal2, options2) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), signal2, options2), this.deps.values)(flow, step, signal, options);
-                  if ((this.deps.tainted?.(step.id) || pack.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(pack)) && !("awaiting" in result2)) {
-                    result2.source = inheritTaint(result2.source, { taint: "untrusted" });
-                    if (result2.portOutputs) result2.portOutputs = Object.fromEntries(Object.entries(result2.portOutputs).map(([key, value]) => [key, inheritTaint(value, { taint: "untrusted" })]));
-                  }
-                  return result2;
-                }, pack.codeSha256));
-              }
-            } catch (failure) {
-              executors.forEach((dispose) => dispose());
-              unregister();
-              throw failure;
-            }
-            this.active.set(id, { hash: pack.codeSha256, controller, dispose: () => {
-              controller.abort(new Error("\u8282\u70B9\u5305\u5DF2\u505C\u7528\u6216\u9700\u8981\u91CD\u65B0\u786E\u8BA4"));
-              void this.supervisor.closePack(id).catch(this.deps.log);
-              executors.forEach((dispose) => dispose());
-              unregister();
-            } });
+            this.activate(pack);
           } catch (failure) {
             error = failure instanceof Error ? failure.message : String(failure);
           }
         }
         const widgets = trustState === "trusted" && !error ? pack.widgets : {};
+        const runtime = this.runtimeStates.get(id);
         this.deps.catalog.updatePack({
           id,
           version: pack.manifest.version,
@@ -23259,8 +23237,8 @@ var PackService = class {
           permissions: pack.manifest.permissions,
           ...pack.manifest.connections ? { connections: pack.manifest.connections } : {},
           trustState: this.supervisor.isCircuitOpen(id) ? "circuit_open" : error ? "error" : trustState,
-          runtimeStatus: this.runtimeStates.get(id)?.status ?? "idle",
-          runtimeDetail: this.runtimeStates.get(id)?.detail,
+          runtimeStatus: runtime?.status ?? "idle",
+          runtimeDetail: runtime?.detail,
           trustedOutput: this.deps.trust.trustedOutput(pack),
           devMode: this.deps.trust.record(pack)?.devMode ?? false,
           ...error ? { error } : {}
@@ -23286,8 +23264,59 @@ var PackService = class {
       this.summaryIds = nextIds;
     });
   }
+  /** Registers every node executor of a trusted pack; any failure rolls the whole pack back. */
+  activate(pack) {
+    const id = pack.manifest.id;
+    const controller = new AbortController();
+    const unregister = registerPackManifest(pack.manifest);
+    const executors = [];
+    try {
+      for (const node2 of pack.manifest.contributes.nodes ?? []) {
+        executors.push(this.deps.register(node2.flowType, async (flow, step, signal, options) => {
+          const config = descriptorOf(flow.flowType).configSchema.parse(flow.config ?? {});
+          let result;
+          if (step.triggerValues !== void 0) {
+            const event = await this.invokeFace(flow, "manual", {
+              callId: step.id,
+              nodeId: flow.id,
+              runId: options?.runId ?? "",
+              config,
+              flowType: node2.flowType,
+              values: step.triggerValues
+            }, signal, options);
+            result = await packNodeOutputs(flow, event === null ? { outputs: {}, routes: [] } : event, this.deps.values, options?.listLimit);
+          } else {
+            const invoke = async (request, faceSignal, faceOptions) => this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })), faceSignal, faceOptions);
+            result = await createPackExecutor(invoke, this.deps.values)(flow, step, signal, options);
+          }
+          const untrusted = this.deps.tainted?.(step.id) || pack.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(pack);
+          if (untrusted && !("awaiting" in result)) {
+            result.source = inheritTaint(result.source, { taint: "untrusted" });
+            if (result.portOutputs) {
+              result.portOutputs = Object.fromEntries(Object.entries(result.portOutputs).map(([key, value]) => [key, inheritTaint(value, { taint: "untrusted" })]));
+            }
+          }
+          return result;
+        }, pack.codeSha256));
+      }
+    } catch (failure) {
+      executors.forEach((dispose) => dispose());
+      unregister();
+      throw failure;
+    }
+    this.active.set(id, {
+      hash: pack.codeSha256,
+      controller,
+      dispose: () => {
+        controller.abort(new Error("\u8282\u70B9\u5305\u5DF2\u505C\u7528\u6216\u9700\u8981\u91CD\u65B0\u786E\u8BA4"));
+        void this.supervisor.closePack(id).catch(this.deps.log);
+        executors.forEach((dispose) => dispose());
+        unregister();
+      }
+    });
+  }
   validateHandle(value, node2) {
-    const packId2 = node2.flowType?.split("/")[0] ?? "", processId = this.supervisor.processId(packId2);
+    const packId2 = packIdOf(node2), processId = this.supervisor.processId(packId2);
     if (!processId) throw new Error("\u53E5\u67C4\u6240\u5C5E\u8FDB\u7A0B\u5DF2\u7ED3\u675F");
     this.handles.validate(value, { packId: packId2, processId });
   }
@@ -23310,24 +23339,29 @@ var PackService = class {
   syncMessageSession(node2, peers) {
     return this.messageQueue.run(node2.id, () => this.syncMessageSessionLocked(node2, peers));
   }
+  async closeMessageSession(nodeId, session) {
+    this.messageSessions.delete(nodeId);
+    this.availability.delete(nodeId);
+    session.controller.abort();
+    await this.supervisor.closeSession(session.packId, session.token);
+  }
+  /** Keeps at most one resident message session per process node, reopened when config, peers or the process change. */
   async syncMessageSessionLocked(node2, peers) {
-    const id = node2.flowType?.split("/")[0] ?? "", pack = this.packs.get(id), existing = this.messageSessions.get(node2.id);
+    const id = packIdOf(node2), pack = this.packs.get(id), existing = this.messageSessions.get(node2.id);
+    const trusted = () => !!pack && this.deps.trust.status(pack) === "trusted";
     const fingerprint = this.fingerprint(node2) + JSON.stringify(peers);
-    if (existing && (existing.fingerprint !== fingerprint || !this.supervisor.processId(existing.packId) || !peers.length || !pack || this.deps.trust.status(pack) !== "trusted")) {
-      this.messageSessions.delete(node2.id);
-      this.availability.delete(node2.id);
-      existing.controller.abort();
-      await this.supervisor.closeSession(existing.packId, existing.token);
-    }
-    if (!pack || pack.manifest.runtime === "sandbox" || !peers.length || this.messageSessions.has(node2.id) || this.deps.trust.status(pack) !== "trusted") return;
+    if (existing && (existing.fingerprint !== fingerprint || !this.supervisor.processId(existing.packId) || !peers.length || !trusted()))
+      await this.closeMessageSession(node2.id, existing);
+    if (!pack || pack.manifest.runtime === "sandbox" || !peers.length || this.messageSessions.has(node2.id) || !trusted()) return;
     const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
     if (current.codeSha256 !== pack.codeSha256) return;
     const active2 = this.active.get(id);
     if (!active2) return;
-    const controller = new AbortController(), token = crypto.randomUUID(), signal = AbortSignal.any([controller.signal, active2.controller.signal]);
+    const controller = new AbortController(), token = crypto.randomUUID();
+    const signal = AbortSignal.any([controller.signal, active2.controller.signal]);
     const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
     signal.throwIfAborted();
-    if (this.active.get(id) !== active2 || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u5728\u51C6\u5907\u671F\u95F4\u5DF2\u505C\u7528");
+    if (this.active.get(id) !== active2 || !trusted()) throw new Error("\u8282\u70B9\u5305\u5728\u51C6\u5907\u671F\u95F4\u5DF2\u505C\u7528");
     this.messageSessions.set(node2.id, { packId: id, token, fingerprint, controller });
     const bridge = async (method, params, context) => {
       const session = this.messageSessions.get(node2.id);
@@ -23338,7 +23372,7 @@ var PackService = class {
         this.deps.catalog.invalidate();
         return null;
       }
-      if (!["ctx.messages.peers", "ctx.messages.send", "ctx.log"].includes(method)) throw new Error("\u5E38\u9A7B\u6D88\u606F\u4F1A\u8BDD\u4E0D\u5141\u8BB8\u6B64\u80FD\u529B");
+      if (!RESIDENT_MESSAGE_METHODS.has(method)) throw new Error("\u5E38\u9A7B\u6D88\u606F\u4F1A\u8BDD\u4E0D\u5141\u8BB8\u6B64\u80FD\u529B");
       return this.deps.capability(pack, node2.id, void 0, token)(method, params, context.signal);
     };
     try {
@@ -23350,28 +23384,31 @@ var PackService = class {
     }
   }
   async syncRemovedMessageSessions(liveIds) {
-    for (const [nodeId, session] of this.messageSessions) if (!liveIds.has(nodeId)) await this.messageQueue.run(nodeId, async () => {
-      if (this.messageSessions.get(nodeId) !== session) return;
-      this.messageSessions.delete(nodeId);
-      this.availability.delete(nodeId);
-      session.controller.abort();
-      await this.supervisor.closeSession(session.packId, session.token);
-    });
+    for (const [nodeId, session] of this.messageSessions) {
+      if (liveIds.has(nodeId)) continue;
+      await this.messageQueue.run(nodeId, async () => {
+        if (this.messageSessions.get(nodeId) === session) await this.closeMessageSession(nodeId, session);
+      });
+    }
   }
   processOutputUntrusted(node2) {
-    const p = this.packs.get(node2.flowType?.split("/")[0] ?? "");
-    return !!p && p.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(p);
+    const pack = this.packs.get(packIdOf(node2));
+    return !!pack && pack.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(pack);
   }
+  /** Upgrades stored configs (canvas, templates and snapshots) through each trusted pack's `migrate` face. */
   async migrateDocument(document) {
-    const nodes = [...document.nodes, ...(document.templates ?? []).flatMap((template3) => template3.nodes), ...(document.snapshots ?? []).flatMap((snapshot4) => snapshot4.nodes)];
+    const nodes = [
+      ...document.nodes,
+      ...(document.templates ?? []).flatMap((template3) => template3.nodes),
+      ...(document.snapshots ?? []).flatMap((snapshot4) => snapshot4.nodes)
+    ];
     for (const node2 of nodes) {
       const descriptor = descriptorOf(node2.flowType), version = node2.configVersion ?? 1;
-      if (!descriptor?.manifest?.faces.includes("migrate") || version >= descriptor.version || !this.active.has(node2.flowType.split("/")[0])) continue;
+      if (!descriptor?.manifest?.faces.includes("migrate") || version >= descriptor.version || !this.active.has(packIdOf(node2))) continue;
       try {
         const result = await this.invokeFace(node2, "migrate", { callId: crypto.randomUUID(), oldConfig: node2.config ?? {}, fromVersion: version }, AbortSignal.timeout(3e4));
         if (!result || typeof result !== "object" || Array.isArray(result) || !result.config) throw new Error("\u8FC1\u79FB\u9762\u6CA1\u6709\u8FD4\u56DE\u914D\u7F6E");
-        const config = descriptor.configSchema.parse(result.config);
-        node2.config = config;
+        node2.config = descriptor.configSchema.parse(result.config);
         node2.configVersion = descriptor.version;
       } catch (error) {
         this.deps.log(error);
@@ -23379,21 +23416,30 @@ var PackService = class {
     }
   }
   fingerprint(node2) {
-    const pack = this.packs.get(node2.flowType?.split("/")[0] ?? "");
-    return createHash14("sha256").update(canonicalJson({ flowType: node2.flowType, config: node2.config ?? {}, hash: pack?.codeSha256 ?? "", generation: this.processGenerations.get(pack?.manifest.id ?? "") ?? 0 })).digest("hex");
+    const pack = this.packs.get(packIdOf(node2));
+    return createHash14("sha256").update(canonicalJson({
+      flowType: node2.flowType,
+      config: node2.config ?? {},
+      hash: pack?.codeSha256 ?? "",
+      generation: this.processGenerations.get(pack?.manifest.id ?? "") ?? 0
+    })).digest("hex");
   }
+  /** Prompt reads are cached for 5 s per node fingerprint and time out after 2 s. */
   read(node2, signal) {
-    const id = node2.flowType?.split("/")[0] ?? "", pack = this.requirePack(id);
+    const id = packIdOf(node2), pack = this.requirePack(id);
     if (!this.active.has(id) || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6388\u6743");
     const key = this.fingerprint(node2), current = this.readCache.get(node2.id);
     if (current && current.fingerprint === key && Date.now() - current.at < 5e3) return current.result;
     const callId = crypto.randomUUID();
-    const result = this.invokeFace(node2, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => (this.deps.tainted?.(callId) || this.processOutputUntrusted(node2)) && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value);
+    const result = this.invokeFace(node2, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => {
+      const untrusted = this.deps.tainted?.(callId) || this.processOutputUntrusted(node2);
+      return untrusted && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value;
+    });
     this.readCache.set(node2.id, { fingerprint: key, at: Date.now(), result });
     return result;
   }
   async invokeFace(node2, face, params, signal, options) {
-    const id = node2.flowType?.split("/")[0] ?? "";
+    const id = packIdOf(node2);
     const pack = this.requirePack(id), active2 = this.active.get(id);
     const declaration = pack.manifest.contributes.nodes?.find((declaration2) => declaration2.flowType === node2.flowType);
     if (!active2 || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted" || this.supervisor.isCircuitOpen(id)) throw new Error("\u8282\u70B9\u5305\u672A\u542F\u7528\u6216\u4E0D\u63D0\u4F9B\u6B64\u6267\u884C\u9762");
@@ -23403,36 +23449,13 @@ var PackService = class {
     if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active2) throw new Error("\u8282\u70B9\u5305\u4EE3\u7801\u5DF2\u53D8\u5316\uFF0C\u8BF7\u7B49\u5F85\u91CD\u8F7D\u5E76\u91CD\u65B0\u786E\u8BA4");
     const config = face === "migrate" ? node2.config ?? {} : descriptorOf(node2.flowType).configSchema.parse(node2.config ?? {});
     const request = { ...params, config, flowType: node2.flowType, nodeId: node2.id };
-    if (pack.manifest.runtime !== "sandbox") {
-      this.runtimeStates.set(id, { status: "preparing" });
-      await this.reload();
-      try {
-        const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
-        this.runtimeStates.set(id, { status: "running" });
-        await this.reload();
-        const bridge = async (method, params2, context) => {
-          if (method === "ctx.handles.register") {
-            const customType = String(params2.customType);
-            const token = this.handles.register({ packId: id, processId: context.processId, runId: context.runId ?? "", customType, ...typeof params2.summary === "string" ? { summary: params2.summary } : {} });
-            return { handleId: token.handleId };
-          }
-          if (method === "ctx.files.openReadPath") {
-            if (!["workspace-read", "workspace-write"].includes(pack.manifest.permissions.files ?? "")) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u5DE5\u4F5C\u533A\u8BFB\u53D6\u6743\u9650");
-            if (!this.deps.values.resolveFile) throw new Error("\u6587\u4EF6\u89E3\u6790\u4E0D\u53EF\u7528");
-            return this.deps.values.resolveFile(String(params2.locatorOrPath), node2);
-          }
-          if (face === "read" && ["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"].includes(method)) throw new Error("read \u9762\u7981\u6B62\u6B64\u80FD\u529B");
-          return this.deps.capability(pack, node2.id, typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options)(method, params2, context.signal);
-        };
-        return await this.supervisor.request(spec, face === "actions" ? "node.action" : "node." + face, request, bridge, signal, face === "read" ? 2e3 : face === "message" ? 1e4 : pack.manifest.isolation?.timeoutMs);
-      } catch (error) {
-        this.runtimeStates.set(id, { status: "error", detail: error instanceof Error ? error.message : String(error) });
-        await this.reload();
-        throw error;
-      }
-    }
-    return this.runner.run(
-      {
+    const runId = typeof request.runId === "string" ? request.runId : void 0;
+    const capability = (method, capabilityParams, capabilitySignal) => {
+      if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read \u9762\u4E0D\u5141\u8BB8\u6A21\u578B\u3001\u7F51\u7EDC\u6216\u5199\u5165\u8C03\u7528");
+      return this.deps.capability(pack, node2.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
+    };
+    if (pack.manifest.runtime === "sandbox") {
+      return this.runner.run({
         packId: id,
         packDir: pack.packDir,
         entry: pack.manifest.entry,
@@ -23441,13 +23464,40 @@ var PackService = class {
         face,
         request,
         isolation: pack.manifest.isolation
-      },
-      async (method, params2, capabilitySignal) => {
-        if (face === "read" && ["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"].includes(method)) throw new Error("read \u9762\u4E0D\u5141\u8BB8\u6A21\u578B\u6216\u7F51\u7EDC\u8C03\u7528");
-        return this.deps.capability(pack, node2.id, typeof request.runId === "string" ? request.runId : void 0, String(request.callId), options)(method, params2, capabilitySignal);
-      },
-      signal
-    );
+      }, capability, signal);
+    }
+    this.runtimeStates.set(id, { status: "preparing" });
+    await this.reload();
+    try {
+      const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
+      this.runtimeStates.set(id, { status: "running" });
+      await this.reload();
+      const bridge = async (method2, bridgeParams, context) => {
+        if (method2 === "ctx.handles.register") {
+          const token = this.handles.register({
+            packId: id,
+            processId: context.processId,
+            runId: context.runId ?? "",
+            customType: String(bridgeParams.customType),
+            ...typeof bridgeParams.summary === "string" ? { summary: bridgeParams.summary } : {}
+          });
+          return { handleId: token.handleId };
+        }
+        if (method2 === "ctx.files.openReadPath") {
+          if (!["workspace-read", "workspace-write"].includes(pack.manifest.permissions.files ?? "")) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u5DE5\u4F5C\u533A\u8BFB\u53D6\u6743\u9650");
+          if (!this.deps.values.resolveFile) throw new Error("\u6587\u4EF6\u89E3\u6790\u4E0D\u53EF\u7528");
+          return this.deps.values.resolveFile(String(bridgeParams.locatorOrPath), node2);
+        }
+        return capability(method2, bridgeParams, context.signal);
+      };
+      const method = face === "actions" ? "node.action" : "node." + face;
+      const timeoutMs = face === "read" ? 2e3 : face === "message" ? 1e4 : pack.manifest.isolation?.timeoutMs;
+      return await this.supervisor.request(spec, method, request, bridge, signal, timeoutMs);
+    } catch (error) {
+      this.runtimeStates.set(id, { status: "error", detail: error instanceof Error ? error.message : String(error) });
+      await this.reload();
+      throw error;
+    }
   }
   requirePack(id) {
     const pack = this.packs.get(id);
@@ -25807,46 +25857,72 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
+    const packReadResult = z37.object({
+      type: z37.string(),
+      value: z37.json(),
+      version: z37.string().optional(),
+      name: z37.string().optional(),
+      description: z37.string().optional(),
+      taint: z37.literal("untrusted").optional()
+    });
+    const packCheckResult = z37.object({ ok: z37.boolean(), feedback: z37.string().optional(), taint: z37.literal("untrusted").optional() });
+    const isPackReadSource = (source) => nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/");
     const readPackSlot = async (source, signal = AbortSignal.timeout(2e3)) => {
-      const read = z37.object({ type: z37.string(), value: z37.json(), version: z37.string().optional(), name: z37.string().optional(), description: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(await this.packs.read(source, signal));
+      const read = packReadResult.parse(await this.packs.read(source, signal));
       const content = read.type === "list" ? contentList(read.value) : { dataType: read.type, value: read.value };
       return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source, read) };
     };
+    const skillField = (header, key) => header?.[1].split(/\r?\n/).find((line) => line.startsWith(key + ":"))?.slice(key.length + 1).trim().replace(/^["']|["']$/g, "");
     this.agentSlots = new AgentSlotService({
       document: () => this.state.doc,
       read: async (source, edge2, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : void 0;
-        const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step) : source.kind === "agent" ? await this.runtime.capture(source, edge2.mode) : nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/") ? (await readPackSlot(source)).snapshot : await readStaticSlot(this.state.doc, source, edge2, target, this.runtime);
+        const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step) : source.kind === "agent" ? await this.runtime.capture(source, edge2.mode) : isPackReadSource(source) ? (await readPackSlot(source)).snapshot : await readStaticSlot(this.state.doc, source, edge2, target, this.runtime);
         const hydrated = await this.runtime.hydrateContent(captured);
         const expanded = this.variables.prepare(target, hydrated.text, owner?.run, owner?.step);
         return inheritTaint(hydrated, expanded, source);
       },
       readSkill: async (source, edge2, target, sessionId) => {
-        if (nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/")) {
+        if (isPackReadSource(source)) {
           const { read, snapshot: snapshot4 } = await readPackSlot(source);
           if (!read.name || !read.description) throw new Error("\u6280\u80FD read \u9762\u5FC5\u987B\u63D0\u4F9B name \u4E0E description");
-          return { name: read.name, description: read.description, content: snapshot4.text, ...isUntrusted(snapshot4) ? { taint: "untrusted" } : {} };
+          return {
+            name: read.name,
+            description: read.description,
+            content: snapshot4.text,
+            ...isUntrusted(snapshot4) ? { taint: "untrusted" } : {}
+          };
         }
         let text = source.text;
         if (source.kind === "file") {
-          const paths2 = await this.runtime.reference(source, edge2, target);
-          const values = paths2.content?.value;
+          const values = (await this.runtime.reference(source, edge2, target)).content?.value;
           const files = Array.isArray(values) ? values.filter((path) => typeof path === "string") : [];
-          text = (await Promise.all(files.map((path) => this.workspaceFs.readFullText(path, source.worktreePath ?? source.cwd)))).join("\n\n");
+          const cwd = source.worktreePath ?? source.cwd;
+          text = (await Promise.all(files.map((path) => this.workspaceFs.readFullText(path, cwd)))).join("\n\n");
         }
         const owner = sessionId ? this.scheduler.activeSessionStep(sessionId) : void 0;
         const expanded = this.variables.prepare(target, text, owner?.run, owner?.step);
         text = expanded.resolvedTask;
         const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
-        const field = (key) => header?.[1].split(/\r?\n/).find((line) => line.startsWith(key + ":"))?.slice(key.length + 1).trim().replace(/^["']|["']$/g, "");
-        return { name: field("name"), description: field("description") ?? source.title, content: header ? text.slice(header[0].length) : text, ...isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" } : {} };
+        return {
+          name: skillField(header, "name"),
+          description: skillField(header, "description") ?? source.title,
+          content: header ? text.slice(header[0].length) : text,
+          ...isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" } : {}
+        };
       },
       check: async (source, output, round, signal, sessionId) => {
         if (source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source, output, signal);
         const owner = this.scheduler.activeSessionStep(sessionId), callId = crypto.randomUUID();
-        const result = await this.packs.invokeFace(source, "check", { callId, output: output.content?.value ?? output.text, round, ...owner ? { runId: owner.run.id } : {} }, AbortSignal.any([signal, AbortSignal.timeout(3e4)]));
-        const checked = z37.object({ ok: z37.boolean(), feedback: z37.string().optional(), taint: z37.literal("untrusted").optional() }).parse(result);
-        return inheritTaint(checked, this.packs.processOutputUntrusted(source) || this.taintedPackCalls.delete(callId) ? { taint: "untrusted" } : void 0);
+        const result = await this.packs.invokeFace(
+          source,
+          "check",
+          { callId, output: output.content?.value ?? output.text, round, ...owner ? { runId: owner.run.id } : {} },
+          AbortSignal.any([signal, AbortSignal.timeout(3e4)])
+        );
+        const checked = packCheckResult.parse(result);
+        const taintedCall = this.taintedPackCalls.delete(callId);
+        return inheritTaint(checked, this.packs.processOutputUntrusted(source) || taintedCall ? { taint: "untrusted" } : void 0);
       },
       markUntrusted: (sessionId) => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -26150,7 +26226,12 @@ ${resolvedTask}` : resolvedTask;
         const step = run?.steps.find((step2) => step2.id === callId);
         const node2 = run?.graph.nodes.find((node3) => node3.id === nodeId) ?? this.state.doc.nodes.find((node3) => node3.id === nodeId);
         const lane = step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
-        const spillLocators = new Set((step?.sources ?? []).flatMap((source) => [source.textSpill?.locator, source.content?.spill?.locator, ...source.content?.items?.map((item) => item.spill?.locator) ?? []]).filter((value) => !!value));
+        const spillLocators = new Set((step?.sources ?? []).flatMap((source) => [
+          source.textSpill?.locator,
+          source.content?.spill?.locator,
+          ...source.content?.items?.map((item) => item.spill?.locator) ?? []
+        ]).filter((value) => !!value));
+        const callTainted = () => this.taintedPackCalls.has(callId) || !!node2 && this.packs.processOutputUntrusted(node2);
         return createCapabilityBridge({ pack: pack.manifest, canvasId: this.state.doc.id, nodeId, runId, callId }, {
           state: this.domain.table("pack_states"),
           log: (level, message) => this.ctx.logger.info("Pack %s [%s]: %s", pack.manifest.id, level, message),
@@ -26168,7 +26249,18 @@ ${resolvedTask}` : resolvedTask;
             }
             return value.value;
           },
-          writeVariable: (name, operation, value) => this.scheduler.transact(() => this.variables.packWrite(name, operation, value, runId, lane, pack.manifest.id, this.taintedPackCalls.has(callId) || isUntrusted(step) || step?.sources.some(isUntrusted) || !!node2 && this.packs.processOutputUntrusted(node2) ? "untrusted" : void 0)),
+          writeVariable: (name, operation, value) => {
+            const taint = callTainted() || isUntrusted(step) || step?.sources.some(isUntrusted) ? "untrusted" : void 0;
+            return this.scheduler.transact(() => this.variables.packWrite(
+              name,
+              operation,
+              value,
+              runId,
+              lane,
+              pack.manifest.id,
+              taint
+            ));
+          },
           complete: async (request, signal) => {
             const provider = request.provider ?? (typeof node2?.config?.provider === "string" ? node2.config.provider : void 0);
             const model = request.model ?? (typeof node2?.config?.model === "string" ? node2.config.model : void 0);
@@ -26184,7 +26276,11 @@ ${resolvedTask}` : resolvedTask;
             return { text: result.text, inputTokens: result.inputTokens, outputTokens: result.outputTokens };
           },
           messagePeers: async () => await this.messages.peers(nodeId),
-          sendMessage: async (request) => await this.messages.send({ nodeId, portId: "message" }, request, { hop: this.messageHops.get("call:" + callId) ?? 0, tainted: this.taintedPackCalls.has(callId) || !!node2 && this.packs.processOutputUntrusted(node2) }),
+          sendMessage: async (request) => await this.messages.send(
+            { nodeId, portId: "message" },
+            request,
+            { hop: this.messageHops.get("call:" + callId) ?? 0, tainted: callTainted() }
+          ),
           fetchConnection: async (request) => {
             const response3 = await this.connections.fetch(pack.manifest.id, request.connectionKey, request, request.signal);
             this.taintedPackCalls.add(callId);
@@ -26237,7 +26333,11 @@ ${resolvedTask}` : resolvedTask;
     if (web) this.ctx.effect(() => web.register({ kind: "exact", path: OAUTH_CALLBACK_PATH, handler: async (req, res) => {
       const url = new URL(req.url ?? OAUTH_CALLBACK_PATH, web.getOrigin());
       try {
-        await this.connections.handleCallback({ state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? void 0, error: url.searchParams.get("error") ?? void 0 });
+        await this.connections.handleCallback({
+          state: url.searchParams.get("state") ?? "",
+          code: url.searchParams.get("code") ?? void 0,
+          error: url.searchParams.get("error") ?? void 0
+        });
         res.statusCode = 200;
         res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.end("\u6388\u6743\u5B8C\u6210\uFF0C\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u3002");
@@ -26249,7 +26349,11 @@ ${resolvedTask}` : resolvedTask;
     await this.packs.start();
     this.triggerDomain = await this.ctx.storageDomain.open(flowspaceTriggersDomain);
     this.externalTriggers = new TriggerRuntime({
-      tables: { records: this.triggerDomain.table("trigger_records"), bootstrapped: this.triggerDomain.table("trigger_bootstrapped"), endpoints: this.triggerDomain.table("webhook_endpoints") },
+      tables: {
+        records: this.triggerDomain.table("trigger_records"),
+        bootstrapped: this.triggerDomain.table("trigger_bootstrapped"),
+        endpoints: this.triggerDomain.table("webhook_endpoints")
+      },
       document: () => this.state.doc,
       runs: () => this.state.runs,
       invoke: (node2, face, params, signal) => this.packs.invokeFace(node2, face, { ...params, callId: crypto.randomUUID() }, signal),
@@ -26264,13 +26368,19 @@ ${resolvedTask}` : resolvedTask;
     await this.externalTriggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
     this.messageAdapters.register(new DshAgentAdapter(this.ctx, (id) => this.state.doc.nodes.find((node2) => node2.id === id)));
-    this.messageAdapters.register(new PackMessageAdapter(this.packs, (node2, envelope) => {
-      this.messageHops.set("call:" + envelope.id, envelope.hop + 1);
-      if (envelope.taint) this.taintedPackCalls.add(envelope.id);
-    }, (envelope) => {
-      this.messageHops.delete("call:" + envelope.id);
-      this.taintedPackCalls.delete(envelope.id);
-    }, (nodeId) => this.messages.peers(nodeId), (error) => this.ctx.logger.warn("FlowSpace process message session: %s", error)));
+    this.messageAdapters.register(new PackMessageAdapter(
+      this.packs,
+      (_node, envelope) => {
+        this.messageHops.set("call:" + envelope.id, envelope.hop + 1);
+        if (envelope.taint) this.taintedPackCalls.add(envelope.id);
+      },
+      (envelope) => {
+        this.messageHops.delete("call:" + envelope.id);
+        this.taintedPackCalls.delete(envelope.id);
+      },
+      (nodeId) => this.messages.peers(nodeId),
+      (error) => this.ctx.logger.warn("FlowSpace process message session: %s", error)
+    ));
     this.messages = new MessageService({
       store: new MessageStore(
         { records: this.messageDomain.table("message_records"), grants: this.messageDomain.table("message_link_grants"), endpoints: this.messageDomain.table("message_endpoint_state") },
@@ -26470,7 +26580,10 @@ ${resolvedTask}` : resolvedTask;
         this.slotSyncQueued = false;
         if (this.disposed) return;
         for (const node2 of this.state.doc.nodes) if (node2.sessionId) void this.taintGuard.bindRoot(node2.sessionId).catch((error) => this.ctx.logger.warn("FlowSpace family binding: %s", error));
-        for (const run of this.state.runs) if (["completed", "cancelled", "error", "interrupted"].includes(run.state)) void this.packs?.releaseRun(run.id).catch((error) => this.ctx.logger.warn("FlowSpace handle cleanup: %s", error));
+        for (const run of this.state.runs) {
+          if (!["completed", "cancelled", "error", "interrupted"].includes(run.state)) continue;
+          void this.packs?.releaseRun(run.id).catch((error) => this.ctx.logger.warn("FlowSpace handle cleanup: %s", error));
+        }
         if (this.packs) void this.packs.syncRemovedMessageSessions(new Set(this.state.doc.nodes.map((node2) => node2.id))).catch((error) => this.ctx.logger.warn("FlowSpace message session cleanup: %s", error));
         this.packTools?.refresh();
         if (this.externalTriggers) void this.externalTriggers.sync().catch((error) => this.ctx.logger.warn("FlowSpace trigger sync: %s", error));
@@ -26556,18 +26669,29 @@ ${resolvedTask}` : resolvedTask;
   async revokeConnectionAccount(request) {
     await this.connections.revoke(request.id);
   }
-  async nodeAction(request) {
-    const node2 = this.state.doc.nodes.find((node3) => node3.id === request.nodeId);
+  requireDocumentNode(nodeId) {
+    const node2 = this.state.doc.nodes.find((candidate) => candidate.id === nodeId);
     if (!node2) throw new Error("\u8282\u70B9\u5DF2\u79FB\u9664");
-    const action = descriptorOf(node2.flowType)?.manifest?.actions?.find((action2) => action2.id === request.actionId);
-    if (!action) throw new Error("\u8282\u70B9\u672A\u58F0\u660E\u6B64\u64CD\u4F5C");
-    const result = await this.packs.invokeFace(node2, "actions", { callId: crypto.randomUUID(), actionId: request.actionId, ...request.payload === void 0 ? {} : { payload: request.payload } }, AbortSignal.timeout(3e4));
+    return node2;
+  }
+  async nodeAction(request) {
+    const node2 = this.requireDocumentNode(request.nodeId);
+    if (!descriptorOf(node2.flowType)?.manifest?.actions?.some((action) => action.id === request.actionId)) throw new Error("\u8282\u70B9\u672A\u58F0\u660E\u6B64\u64CD\u4F5C");
+    const result = await this.packs.invokeFace(node2, "actions", {
+      callId: crypto.randomUUID(),
+      actionId: request.actionId,
+      ...request.payload === void 0 ? {} : { payload: request.payload }
+    }, AbortSignal.timeout(3e4));
     return z37.object({ configPatch: z37.record(z37.string(), z37.json()).optional(), summary: z37.string().optional(), data: z37.json().optional() }).parse(result);
   }
   async nodeOptions(request) {
-    const node2 = this.state.doc.nodes.find((node3) => node3.id === request.nodeId);
-    if (!node2) throw new Error("\u8282\u70B9\u5DF2\u79FB\u9664");
-    const result = await this.packs.invokeFace({ ...node2, config: request.config }, "options", { callId: crypto.randomUUID(), field: request.field }, AbortSignal.timeout(3e4));
+    const node2 = this.requireDocumentNode(request.nodeId);
+    const result = await this.packs.invokeFace(
+      { ...node2, config: request.config },
+      "options",
+      { callId: crypto.randomUUID(), field: request.field },
+      AbortSignal.timeout(3e4)
+    );
     return z37.array(z37.object({ label: z37.string(), value: z37.string() })).parse(result);
   }
   sampleTrigger(request) {

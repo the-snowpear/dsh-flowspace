@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ScannedPack } from "./packScanner.ts";
 import type { JsonObject, JsonValue, NodeFace } from "../../sdk/index.ts";
-import { preparePackStage } from "./packStage.ts";
+import { packCacheKey, preparePackStage } from "./packStage.ts";
 import { runSetupCommand, type PackSubprocess, type ProcessLaunchSpec, type ProcessCapabilityBridge, type ProcessSupervisor } from "./processSupervisor.ts";
 import { resolveDshHome } from "../dshHome.ts";
 
@@ -68,7 +68,7 @@ export class PythonRunner {
     const installed = version.stdout.trim();
     if (!/^\d+\.\d+\.\d+$/.test(installed) || !versionMatches(installed, pack.manifest.python?.requires ?? ">=3.10"))
       throw new Error("Python 版本不符合节点包要求：" + installed + " / " + (pack.manifest.python?.requires ?? ">=3.10"));
-    const venv = resolve(resolveDshHome(), "flowspace", "python", pack.manifest.id, pack.codeSha256);
+    const venv = resolve(resolveDshHome(), "flowspace", "python", pack.manifest.id, packCacheKey(pack.codeSha256));
     const executable = join(venv, process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
     const marker = join(venv, ".flowspace-ready.json");
     const dependencies = pack.manifest.python?.dependencies ?? [];

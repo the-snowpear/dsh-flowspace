@@ -24,7 +24,8 @@
     "sandbox:dsh": "node scripts/sandbox.mjs dsh",
     "pack:plugin": "pnpm build && pnpm --dir packages/flowspace pack --pack-destination ../../artifacts",
     "install:market": "node scripts/install.mjs --profile web --github",
-    "test:integration": "tsx scripts/integration.ts"
+    "test:integration": "tsx scripts/integration.ts && tsx scripts/native-smoke.ts",
+    "test:native": "tsx scripts/native-smoke.ts"
   },
   "devDependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.3",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyDocument, newEdge, newNode } from "../src/core/document.ts";
+import { emptyDocument, newEdge, newFlowNode, newNode } from "../src/core/document.ts";
 import {
   applyDocumentPatch,
   classifyDocumentDiff,
@@ -76,4 +76,39 @@ test("template expansion strips control identity and disables triggers", () => {
   const created = result.document.nodes.filter((node) => result.createdNodeIds.includes(node.id));
   assert.equal(created.some((node) => node.canvasRole), false);
   assert.equal(created.find((node) => node.flowType === "flowspace/trigger")?.trigger?.enabled, false);
+});
+
+test("director edits keep the user's trigger switch and review only definition changes", () => {
+  const { doc, director } = directorDocument();
+  director.trustTier = "autonomous";
+  const trigger = newFlowNode("flowspace/trigger", 400, 0);
+  trigger.trigger = { enabled: true };
+  const terminal = newFlowNode("flowspace/exec-terminal", 400, 300);
+  terminal.config = { ...terminal.config, approved: ["reviewed"] };
+  doc.nodes.push(trigger, terminal);
+  const diff = (after: typeof doc) => classifyDocumentDiff(doc, after, director, new Set(), "full").approvals.map((item) => item.code);
+
+  const renamed = applyDocumentPatch(doc, [
+    { op: "update_node", nodeId: trigger.id, patch: { title: "每日汇总" } },
+    { op: "group_nodes", groupClientId: "$group", nodeIds: [trigger.id, terminal.id], title: "分组" },
+  ], { actorNodeId: director.id, directorRevision: 1 });
+  const keptTrigger = renamed.document.nodes.find((node) => node.id === trigger.id)!;
+  const keptTerminal = renamed.document.nodes.find((node) => node.id === terminal.id)!;
+  assert.equal(keptTrigger.trigger?.enabled, true);
+  assert.equal(keptTrigger.agentAuthored, undefined);
+  assert.deepEqual(keptTerminal.config?.approved, ["reviewed"]);
+  assert.equal(diff(renamed.document).includes("enable_trigger"), false);
+
+  const rescheduled = applyDocumentPatch(doc, [
+    { op: "update_node", nodeId: trigger.id, patch: { config: { ...trigger.config, intervalSec: 5 } } },
+  ], { actorNodeId: director.id, directorRevision: 2 });
+  assert.equal(rescheduled.document.nodes.find((node) => node.id === trigger.id)!.trigger?.enabled, true);
+  assert.ok(diff(rescheduled.document).includes("enable_trigger"));
+
+  trigger.trigger = { enabled: false };
+  const enabled = applyDocumentPatch(doc, [
+    { op: "update_node", nodeId: trigger.id, patch: { trigger: { enabled: true } } },
+  ], { actorNodeId: director.id, directorRevision: 3 });
+  assert.equal(enabled.document.nodes.find((node) => node.id === trigger.id)!.trigger?.enabled, true);
+  assert.ok(diff(enabled.document).includes("enable_trigger"));
 });

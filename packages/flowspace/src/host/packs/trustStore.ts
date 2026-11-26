@@ -101,10 +101,14 @@ export class PackTrustStore {
   }
 
   trustedOutput(pack: ScannedPack): boolean { return this.record(pack)?.trustedOutputHash === pack.codeSha256; }
+  /** Output trust is pinned to the exact code hash, so any code change makes process output untrusted again. */
   async setOutputTrust(pack: ScannedPack, trusted: boolean): Promise<void> {
-    const record=this.record(pack);if(!record||this.status(pack)!=="trusted")throw new Error("请先信任启用当前包");
-    const next={...record,updatedAt:Date.now()};if(trusted)next.trustedOutputHash=pack.codeSha256;else delete next.trustedOutputHash;
-    await this.table.put(next.id,next);
+    const record = this.record(pack);
+    if (!record || this.status(pack) !== "trusted") throw new Error("请先信任启用当前包");
+    const next = { ...record, updatedAt: Date.now() };
+    if (trusted) next.trustedOutputHash = pack.codeSha256;
+    else delete next.trustedOutputHash;
+    await this.table.put(next.id, next);
   }
 
   async setEnabled(pack: ScannedPack, enabled: boolean): Promise<void> {
