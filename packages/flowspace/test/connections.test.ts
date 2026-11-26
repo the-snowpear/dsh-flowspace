@@ -9,7 +9,7 @@ import { Context } from "@deepseek-ai/cordis";
 import { createServer, request as httpRequest, type IncomingMessage } from "node:http";
 import test, { type TestContext } from "node:test";
 import type { CredentialKey, CredentialRecord } from "@deepseek-ai/dsh-credentials/types";
-import { Connections, connectionAccountSchema, OAUTH_CALLBACK_PATH, rejectTraversal } from "../src/host/connections.ts";
+import { Connections, connectionAccountSchema, isBrowserBlockedPort, listenLoopback, OAUTH_CALLBACK_PATH, rejectTraversal } from "../src/host/connections.ts";
 import { checkedHttpUrl, httpRequestOnce, type HttpOnceResult } from "../src/host/packs/http.ts";
 import { KeyedSerialQueue } from "../src/host/serialQueue.ts";
 import type { ConnectionAccountRecord, ConnectionDeclaration, JsonValue } from "../src/sdk/index.ts";
@@ -241,4 +241,20 @@ test("OAuth grants without optional refresh/expiry fields survive the real nativ
   assert.deepEqual((stored as { payload: unknown }).payload, { connectionType: "oauth2-pkce", accessToken: "access-only", tokenType: "Bearer", clientId: "client" });
   assert.match(await readFile(path, "utf8"), /access-only/);
   await service.revoke(account.id); assert.equal(await ctx.credentials.readRecord(account.credentialKey as CredentialKey), undefined);
+});
+
+test("OAuth loopback fallback skips ports that browsers refuse to open", async () => {
+  const ports = [6000, 10080, 51234];
+  const closed: number[] = [];
+  let current = 0;
+  const server = {
+    once() { return server; }, off() { return server; },
+    listen(_port: number, _host: string, done: () => void) { current = ports.shift()!; done(); return server; },
+    address() { return { address: "127.0.0.1", family: "IPv4", port: current }; },
+    close(done: () => void) { closed.push(current); done(); return server; },
+  };
+  assert.equal(await listenLoopback(server as never), 51234);
+  assert.deepEqual(closed, [6000, 10080]);
+  assert.equal(isBrowserBlockedPort(6667), true);
+  assert.equal(isBrowserBlockedPort(51234), false);
 });

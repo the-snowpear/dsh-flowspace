@@ -50,6 +50,27 @@ const secretSchema = z.object({ connectionType: z.enum(["api-key", "basic", "oau
 const b64url = (bytes: Buffer) => bytes.toString("base64url");
 
 /** Check before URL parsing normalizes encoded path segments. */
+/** Ports browsers and fetch refuse to open (WHATWG Fetch "bad port"); a loopback callback must avoid them. */
+const BLOCKED_PORTS = new Set([
+  0, 1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111, 113,
+  115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556,
+  563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667,
+  6668, 6669, 6679, 6697, 10080,
+]);
+export function isBrowserBlockedPort(port: number): boolean { return BLOCKED_PORTS.has(port); }
+
+/** Binds an OS-assigned loopback port that a browser is allowed to open. */
+export async function listenLoopback(server: Server, attempts = 8): Promise<number> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", () => { server.off("error", reject); resolve(); }); });
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("OAuth 回调端口不可用");
+    if (!isBrowserBlockedPort(address.port)) return address.port;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  throw new Error("OAuth 回调端口不可用");
+}
+
 export function rejectTraversal(raw: string): void {
   let decoded = raw;
   for (let round = 0; round < 8; round++) {
@@ -161,10 +182,9 @@ export class Connections {
         void this.handleCallback({ state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? undefined,
           error: url.searchParams.get("error") ?? undefined }).then(() => { response.writeHead(200, { "content-type": "text/plain; charset=utf-8" }); response.end("授权完成，可以关闭此页面。"); }, () => { response.writeHead(400); response.end("授权未完成，请返回应用重试。"); });
       });
-      await new Promise<void>((resolve, reject) => { server!.once("error", reject); server!.listen(0, "127.0.0.1", () => resolve()); });
-      server.unref(); const address = server.address();
-      if (!address || typeof address === "string") throw new Error("OAuth 回调端口不可用");
-      redirectUri = "http://127.0.0.1:" + address.port + OAUTH_CALLBACK_PATH;
+      const port = await listenLoopback(server);
+      server.unref();
+      redirectUri = "http://127.0.0.1:" + port + OAUTH_CALLBACK_PATH;
     }
     const expiresAt = this.now() + 5 * 60_000;
     const timer = setTimeout(() => this.removePending(id), 5 * 60_000); timer.unref();

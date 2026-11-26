@@ -12816,6 +12816,110 @@ var secretSchema = z20.object({
   clientSecret: z20.string().optional()
 });
 var b64url = (bytes) => bytes.toString("base64url");
+var BLOCKED_PORTS = /* @__PURE__ */ new Set([
+  0,
+  1,
+  7,
+  9,
+  11,
+  13,
+  15,
+  17,
+  19,
+  20,
+  21,
+  22,
+  23,
+  25,
+  37,
+  42,
+  43,
+  53,
+  69,
+  77,
+  79,
+  87,
+  95,
+  101,
+  102,
+  103,
+  104,
+  109,
+  110,
+  111,
+  113,
+  115,
+  117,
+  119,
+  123,
+  135,
+  137,
+  139,
+  143,
+  161,
+  179,
+  389,
+  427,
+  465,
+  512,
+  513,
+  514,
+  515,
+  526,
+  530,
+  531,
+  532,
+  540,
+  548,
+  554,
+  556,
+  563,
+  587,
+  601,
+  636,
+  989,
+  990,
+  993,
+  995,
+  1719,
+  1720,
+  1723,
+  2049,
+  3659,
+  4045,
+  4190,
+  5060,
+  5061,
+  6e3,
+  6566,
+  6665,
+  6666,
+  6667,
+  6668,
+  6669,
+  6679,
+  6697,
+  10080
+]);
+function isBrowserBlockedPort(port) {
+  return BLOCKED_PORTS.has(port);
+}
+async function listenLoopback(server, attempts = 8) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    await new Promise((resolve11, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        server.off("error", reject);
+        resolve11();
+      });
+    });
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
+    if (!isBrowserBlockedPort(address.port)) return address.port;
+    await new Promise((resolve11) => server.close(() => resolve11()));
+  }
+  throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
+}
 function rejectTraversal(raw) {
   let decoded = raw;
   for (let round = 0; round < 8; round++) {
@@ -12963,14 +13067,9 @@ var Connections = class {
           response3.end("\u6388\u6743\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FD4\u56DE\u5E94\u7528\u91CD\u8BD5\u3002");
         });
       });
-      await new Promise((resolve11, reject) => {
-        server.once("error", reject);
-        server.listen(0, "127.0.0.1", () => resolve11());
-      });
+      const port = await listenLoopback(server);
       server.unref();
-      const address = server.address();
-      if (!address || typeof address === "string") throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
-      redirectUri = "http://127.0.0.1:" + address.port + OAUTH_CALLBACK_PATH;
+      redirectUri = "http://127.0.0.1:" + port + OAUTH_CALLBACK_PATH;
     }
     const expiresAt = this.now() + 5 * 6e4;
     const timer = setTimeout(() => this.removePending(id), 5 * 6e4);
