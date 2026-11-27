@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import type { MessageLink } from "../../sdk/index.ts";
 import type { BoardEdit } from "../../core/board.ts";
 import type {
   CanvasPrefs,
@@ -39,6 +40,19 @@ export interface ConnectingState {
 }
 
 export type ConnectSession = Pick<ConnectingState, "kind" | "fromIds" | "anchor">;
+
+export interface MessageDragState {
+  fromNodeId: string;
+  from: { x: number; y: number };
+  current: { x: number; y: number };
+  targetNodeId?: string;
+  direction?: MessageLink["direction"];
+}
+
+export interface MessageWaypointEdit {
+  linkId: string;
+  waypoints: NonNullable<MessageLink["waypoints"]>;
+}
 
 export interface StaffDragState {
   roleId?: string;
@@ -105,6 +119,7 @@ export interface CardActionHandlers {
   ) => void;
   startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge) => void;
   revealNode: (id: string) => void;
+  inspectEdge: (edgeId: string) => void;
   openDetailCard: (sourceNodeId: string) => void;
   bindAgentSession: (node: FlowNode) => void;
   refreshProjectStructures: () => void;

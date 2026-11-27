@@ -267,7 +267,8 @@ export function portY(
       }
     }
   }
-  if (kind === "continuation") return border + (compact ? 21 : 24);
+  if (kind === "continuation") return border + (compact ? 21 : 24) +
+    (node.kind === "agent" && direction !== "in" && portId === "error" ? 24 : 0);
   return border + (compact ? (node.kind === "agent" ? 78 : 56) : 62);
 }
 

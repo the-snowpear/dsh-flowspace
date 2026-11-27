@@ -82,7 +82,7 @@ export function WelcomeStudio({
                 }}
               >
                 <div className="template-graph" style={{ height: 88 }}>
-                  <MiniGraph nodes={tpl.nodes} edges={tpl.edges} wireRouting={doc?.prefs?.wireRouting} />
+                  <MiniGraph nodes={tpl.nodes} edges={tpl.edges} messageLinks={tpl.messageLinks} wireRouting={doc?.prefs?.wireRouting} />
                 </div>
                 <div style={{ padding: "10px 12px 12px" }}>
                   <b

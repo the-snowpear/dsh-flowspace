@@ -18,6 +18,7 @@ export interface RuntimeAdapter {
   contextText?(sources: ContextSnapshot[], sessionId?: string): Promise<string>;
   ensure(node: FlowNode, fork?: ContextSnapshot, sessionTitle?: string): Promise<string>;
   send(step: RunStep): Promise<void>;
+  retryCheck?(step: RunStep): Promise<void>;
   observeRequest?(sessionId: string, requestId: string): Promise<{ queued: boolean; started: boolean }>;
   cancel(step: RunStep): Promise<void>;
   capture(

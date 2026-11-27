@@ -1,8 +1,7 @@
-import { hasSlotPanel } from "./agentSlotLayout.ts";
+import { agentAssembly, hasSlotPanel } from "./agentSlotLayout.ts";
 import { MessagePortButton } from "./MessagePortButton.tsx";
 import { messagePortOf } from "../../core/messages.ts";
-import type { MessageDragState } from "./useMessageLinks.ts";
-import { isInjectReference } from "../../core/agentSlots.ts";
+import type { MessageDragState } from "./canvasTypes.ts";
 import { labelOf } from "../nodes/FlowShell.tsx";
 import {
   useCallback,
@@ -24,6 +23,7 @@ import type {
   WorkspaceStructureBrief,
 } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
+import { isContainer } from "../../core/containers.ts";
 import { hasStatusPort, isTriggerNode, triggerKind } from "../../core/nodes/policy.ts";
 import { descriptorOf, portsOf } from "../../core/nodes/registry.ts";
 import { isTeamNode } from "../../core/team.ts";
@@ -333,6 +333,8 @@ export function useNodeCardRenderer({
         );
         if (socketY !== center) return null;
         const input = direction === "in";
+        const errorPort = node.kind === "agent" && kind === "continuation" && !input && portId === "error";
+        const writePort = input && kind === "continuation" && isContainer(node);
         const edges =
           (input ? edgeIndex.incoming : edgeIndex.outgoing).get(node.id) ?? [];
         const atPort = edges.filter(
@@ -353,7 +355,7 @@ export function useNodeCardRenderer({
           atPort.length > 0 ||
           (kind === "reference" &&
             (input
-              ? node.kind === "display" && !!node.sourceNodeId
+              ? node.kind === "display" && !!edgeIndex.incoming.get(node.id)?.some(edge => edge.kind === "reference")
               : contentIndex.referenceSources.has(node.id)));
         const fromHere = connectSession?.fromIds.includes(node.id);
         const target =
@@ -362,7 +364,7 @@ export function useNodeCardRenderer({
           (available(kind, portId) ||
             (input && kind === "continuation" && available("event", portId)));
         const name =
-          label ??
+          (writePort ? t("flow_write_input") : label) ??
           (kind === "reference"
             ? t(input ? "refInput" : "refOutput")
             : t(input ? "contInput" : "contOutput"));
@@ -384,6 +386,8 @@ export function useNodeCardRenderer({
               "port",
               `port-${kind}`,
               `port-${direction}`,
+              errorPort && "fs-agent-error-port",
+              writePort && "fs-container-write-port",
               linked && "is-linked",
               lastEdge && !connectSession && "is-draggable-in",
               multi && "is-multi",
@@ -447,7 +451,10 @@ export function useNodeCardRenderer({
               }
             }}
           >
-            {multi ? (
+            {errorPort ? <svg className="fs-agent-error-mark" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="3" />
+              <path d="M10 6v5 M10 13h.01" />
+            </svg> : writePort ? <Icon name="edit" /> : multi ? (
               <span className="port-multi-count">{incoming.length}</span>
             ) : (
               <PortMark kind={kind} />
@@ -488,8 +495,7 @@ export function useNodeCardRenderer({
       ).at(-1);
       const incoming = edgeIndex.incoming.get(node.id) ?? [];
       const incomingRefs = incoming.filter(
-        (e) => e.kind === "reference" && e.target === node.id &&
-          !!nodesById.get(e.source) && isInjectReference(nodesById.get(e.source)!, e),
+        (e) => e.kind === "reference" && e.target === node.id && !!nodesById.get(e.source),
       );
       const hasForkInbound = incoming.some(
         (e) => e.target === node.id && e.mode === "fork",
@@ -615,6 +621,7 @@ export function useNodeCardRenderer({
               nodeSteps={nodeSteps}
               waitingGates={waitingGates}
               incomingRefs={incomingRefs}
+              references={incomingRefs.length ? agentAssembly(doc, node.id).references : []}
               hasForkInbound={hasForkInbound}
               hasActiveInboundContinuation={hasActiveInboundContinuation}
               latestOutput={latestOutput}
@@ -888,14 +895,14 @@ export function useNodeCardRenderer({
               )}
               {waitingWatch ? (
                 <span className="fs-watch-waiting-capsule" title={waitingWatch.summary}>
-                  等待 {waitingWatch.targetRunIds.length} 个目标
+                  {t("ctrl_watch_wait_targets", { count: waitingWatch.targetRunIds.length })}
                   {waitingWatch.resumeRequired && awaiting && (
                     <button
                       type="button"
                       className="fs-watch-resume-button"
                       onClick={() => bridge.resumeWatchedStep(awaiting.run.id, awaiting.step.id).catch(reportError)}
                     >
-                      继续唤醒
+                      {t("ctrl_resume_watch")}
                     </button>
                   )}
                 </span>
@@ -1110,6 +1117,7 @@ export function useNodeCardRenderer({
                   connectionPort(node, "continuation", "in") &&
                   renderPort("continuation", "in")}
                 {node.kind === "agent" && renderPort("continuation", "out")}
+                {node.kind === "agent" && renderPort("continuation", "out", "error", t("flow_error"))}
                 {(node.kind === "agent" || node.kind === "display") &&
                   renderPort("reference", "in")}
                 {node.kind !== "flow" && renderPort("reference", "out")}

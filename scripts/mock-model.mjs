@@ -108,7 +108,11 @@ export function apply(ctx) {
       ).length;
       const accumulator = /FLOWSPACE_DATA_ACC_([AB])/.exec(input)?.[1];
       const emissionFixture = input.includes("FLOWSPACE_EMIT_SPIKE") || Boolean(accumulator);
-      const fixtureCall = containerActions[containerCallCount] ?? (emissionFixture && emitted < 2
+      const namedFixture = /^FLOWSPACE_NAMED_TOOLS (.+)/.exec(input);
+      const namedActions = namedFixture ? JSON.parse(namedFixture[1]) : [];
+      const namedCount = recent.flatMap(message => message.content)
+        .filter(block => block.type === "tool-call" && block.name.startsWith("fs_")).length;
+      const fixtureCall = namedActions[namedCount] ?? containerActions[containerCallCount] ?? (emissionFixture && emitted < 2
         ? { name: "flow_emit", args: { items: accumulator ? [`${accumulator}:${emitted + 1}`] :
             emitted === 0 ? ["first", { nested: [null, 2] }] : ["last"] } }
         : input.includes("FLOWSPACE_TEAM_SPIKE")
@@ -123,7 +127,7 @@ export function apply(ctx) {
           : undefined);
       const tool = options.tools?.find((candidate) => candidate.name === fixtureCall?.name);
       const settled = recent.some((message) => message.source?.kind === "subagent-settled");
-      if (tool && !settled && (container || tool.name === "flow_emit" || !recent.some((message) => message.content.some(
+      if (tool && !settled && (namedFixture || container || tool.name === "flow_emit" || !recent.some((message) => message.content.some(
             (block) => block.type === "tool-call" && block.name === tool.name,
           )))) {
         const block = {

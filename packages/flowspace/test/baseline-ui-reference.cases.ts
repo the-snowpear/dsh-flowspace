@@ -25,7 +25,7 @@ test("D: human and watch steps remain visible as waiting while awaiting a decisi
       task: "", sources: [], createdAt: 1,
     })),
   };
-  const snapshot: FlowspaceSnapshot = { document, runs: [run], live: [] };
+  const snapshot: FlowspaceSnapshot = { document, runs: [run], live: [], pendingItems: [] };
   for (const node of document.nodes) {
     assert.equal(nodeStatusOf(snapshot, node.id), "awaiting");
     assert.equal(isWaitingNodeStatus(nodeStatusOf(snapshot, node.id)), true);

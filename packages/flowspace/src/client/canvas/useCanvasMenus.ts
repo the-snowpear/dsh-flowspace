@@ -47,11 +47,13 @@ import {
   type SubgraphClipboard,
 } from "../subgraphs.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
-import { allTemplates } from "../templates.ts";
+import { catalogVersion } from "../catalog.ts";
+import { matchesCreateQuery, nodeCreateCatalog, nodeCreateCategoryKeys } from "../nodeCreateCatalog.ts";
 import type { MenuItem, MenuState } from "../ui/ContextMenu.tsx";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import {
   addWire,
+  addNodeMention,
   linkWireDrop,
   removeCanvasNodes,
   type PaletteEntry,
@@ -339,87 +341,15 @@ export function useCanvasMenus({
 
   const openAddMenu = useCallback(
     (anchor: AnchorTarget, worldPt?: { x: number; y: number }) => {
-      openAnchoredMenu(anchor, [
-        { heading: t("create") },
-        {
-          label: t("flow_fanout_group"),
-          icon: "fanout",
-          fn: () => insertFanout(worldPt),
-        },
-        {
-          label: t("newAgent"),
-          icon: "agent",
-          fn: () => createCanvasNode("agent", worldPt),
-        },
-        {
-          label: t("ctrl_new_director"),
-          icon: "lead",
-          fn: () => focusDirector([], worldPt),
-        },
-        {
-          label: t("newTeam"),
-          icon: "team",
-          fn: () => setTeamPicker({ at: worldPt }),
-        },
-        {
-          label: t("existingSession"),
-          icon: "chat",
-          fn: () =>
-            void bridge.sessions().then(setSessionModal).catch(reportError),
-        },
-        {
-          label: t("newGit"),
-          icon: "git",
-          fn: () => createCanvasNode("git", worldPt),
-        },
-        {
-          label: t("newChanges"),
-          icon: "diff",
-          fn: () => createCanvasNode("changes", worldPt),
-        },
-        {
-          label: t("newFile"),
-          icon: "file",
-          fn: () => createCanvasNode("file", worldPt),
-        },
-        {
-          label: t("newTerminal"),
-          icon: "term",
-          fn: () => createCanvasNode("terminal", worldPt),
-        },
-        {
-          label: t("newNote"),
-          icon: "note",
-          fn: () => createCanvasNode("note", worldPt),
-        },
-        {
-          label: t("newBoard"),
-          icon: "board",
-          fn: () => createCanvasNode("board", worldPt),
-        },
-        { divider: true },
-        { heading: t("workflows") },
-        ...allTemplates(docRef.current)
-          .slice(0, 3)
-          .map((tpl) => ({
-            label: tpl.builtin ? t(tpl.title) : tpl.title,
-            icon: "canvas",
-            fn: () => handleInstantiateTemplate(tpl),
-          })),
-      ]);
-    },
-    [
-      openAnchoredMenu,
-      createCanvasNode,
-      bridge,
-      focusDirector,
-      reportError,
-      handleInstantiateTemplate,
-      insertFanout,
-      setTeamPicker,
-      setSessionModal,
-      docRef,
-    ],
+      const rect = anchor instanceof HTMLElement ? anchor.getBoundingClientRect() : undefined;
+      const clientPt = rect ? { x: rect.left, y: rect.bottom + 6 } : anchor as { x: number; y: number };
+      const viewport = viewportRef.current?.getBoundingClientRect();
+      const world = worldPt ?? (viewport ? toWorld(docRef.current.viewport, viewport,
+        viewport.left + viewport.width / 2, viewport.top + viewport.height / 2) : { x: 120, y: 160 });
+      setMenu(null);
+      setPayloadPeek(null);
+      setQuickCreate({ anchor: clientPt, world, wire: null, useDefaultPlacement: worldPt === undefined });
+    }, [docRef, viewportRef, setMenu, setPayloadPeek, setQuickCreate],
   );
 
   const openQuickCreate = useCallback(
@@ -444,12 +374,11 @@ export function useCanvasMenus({
     [viewportRef, docRef, setMenu, setPayloadPeek, setQuickCreate],
   );
 
-  const handleQuickCreateSelect = useCallback(
-    (sel: QuickCreateSelection) => {
-      const qc = quickCreate;
-      setQuickCreate(null);
-      if (!qc) return;
-      const { world, wire } = qc;
+  const executeCreateSelection = useCallback(
+    (sel: QuickCreateSelection, context?: QuickCreateState | null) => {
+      const qc = context;
+      const world = qc?.useDefaultPlacement ? undefined : qc?.world;
+      const wire = qc?.wire;
       if (sel.action === "create-fanout") {
         insertFanout(world, wire);
         return;
@@ -468,7 +397,7 @@ export function useCanvasMenus({
         ? nodeBox(anchorNode, lod, keepExpandedIds.has(anchorNode.id))
         : undefined;
       const placeAligned =
-        anchorNode && anchorBox && portKind
+        anchorNode && anchorBox && portKind && world
           ? (n: FlowNode) =>
               alignedWireDropPosition(anchorBox, portKind, world, n.kind, {
                 direction: wire!.direction,
@@ -490,7 +419,7 @@ export function useCanvasMenus({
         void bridge
           .sessions()
           .then((sessions) => {
-            sessionWireDrop.current = qc;
+            sessionWireDrop.current = qc ?? null;
             setSessionModal(sessions);
           })
           .catch(reportError);
@@ -544,11 +473,11 @@ export function useCanvasMenus({
           patch: source
             ? {
                 title: `${source.title} · ${t("newDisplay")}`,
-                sourceNodeId: source.id,
                 text: latestText,
                 fixed: sel.fixed || source.kind !== "agent",
               }
             : { fixed: sel.fixed },
+          link: source ? (d, created) => addWire(d, source, created, "reference", { sourcePort: wire?.portId }) : undefined,
         });
         return;
       }
@@ -577,8 +506,6 @@ export function useCanvasMenus({
       }
     },
     [
-      quickCreate,
-      setQuickCreate,
       branchScroll,
       insertFanout,
       lod,
@@ -600,6 +527,12 @@ export function useCanvasMenus({
       selectNode,
     ],
   );
+
+  const handleQuickCreateSelect = useCallback((selection: QuickCreateSelection) => {
+    if (!quickCreate) return;
+    setQuickCreate(null);
+    executeCreateSelection(selection, quickCreate);
+  }, [quickCreate, setQuickCreate, executeCreateSelection]);
 
   const openNodeContextMenu = useCallback(
     (node: FlowNode, anchor: AnchorTarget) => {
@@ -995,21 +928,13 @@ export function useCanvasMenus({
     const list: PaletteEntry[] = [];
 
     if (!targetId) {
+      list.push(...nodeCreateCatalog(doc, getLanguage()).map(entry => ({
+        id: entry.id, label: entry.label, detail: entry.description, keywords: entry.keywords,
+        section: t(nodeCreateCategoryKeys[entry.category]), icon: entry.icon,
+        fn: () => executeCreateSelection(entry.selection),
+      })));
       const cmds: [string, string, () => void][] = [
-        ["newAgent", "agent", () => createCanvasNode("agent")],
         ["ctrl_ask_director", "lead", () => focusDirector([...selection.nodes, ...selection.groups])],
-        ["newTeam", "team", () => setTeamPicker({})],
-        [
-          "existingSession",
-          "chat",
-          () => void bridge.sessions().then(setSessionModal).catch(reportError),
-        ],
-        ["newGit", "git", () => createCanvasNode("git")],
-        ["newChanges", "diff", () => createCanvasNode("changes")],
-        ["newFile", "file", () => createCanvasNode("file")],
-        ["newTerminal", "term", () => createCanvasNode("terminal")],
-        ["newNote", "note", () => createCanvasNode("note")],
-        ["newBoard", "board", () => createCanvasNode("board")],
         ["runAll", "play", () => launchScope({ kind: "global", nodeIds: [] })],
         ["groupSelection", "group", groupSelected],
         [tidyLabel, "tidy", () => arrangeTopology()],
@@ -1021,19 +946,12 @@ export function useCanvasMenus({
       ];
       for (const [key, glyph, fn] of cmds) {
         list.push({
+          id: `command-${key}`,
           label: t(key),
+          keywords: [key],
           section: t("command"),
           icon: glyph,
           fn,
-        });
-      }
-      for (const tpl of allTemplates(doc)) {
-        list.push({
-          label: tpl.builtin ? t(tpl.title) : tpl.title,
-          detail: tpl.builtin ? t(tpl.description) : tpl.description,
-          section: t("workflows"),
-          icon: "canvas",
-          fn: () => handleInstantiateTemplate(tpl),
         });
       }
     }
@@ -1042,6 +960,7 @@ export function useCanvasMenus({
       if (node.kind === "group") continue;
       if (targetId && node.id === targetId) continue;
       list.push({
+        id: `node-focus-${node.id}`,
         label: node.title,
         detail: node.kind.toUpperCase(),
         section: t("canvas"),
@@ -1051,29 +970,11 @@ export function useCanvasMenus({
             revealNode(node.id);
             return;
           }
-          if (node.kind === "agent") {
-            edit((d) => {
-              const tgt = d.nodes.find((x) => x.id === targetId);
-              if (
-                tgt &&
-                !d.edges.some(
-                  (e) => e.source === node.id && e.target === targetId,
-                )
-              ) {
-                addWire(d, node, tgt, "continuation", { trigger: "off" });
-              }
-              if (tgt) {
-                tgt.draft = `${tgt.draft ? tgt.draft + " " : ""}@${node.title} `;
-                tgt.task = tgt.draft;
-              }
-            });
-          } else {
-            connectNodes([node.id], [targetId], "reference");
-            editNode(targetId, {
-              draft: `${docRef.current.nodes.find((x) => x.id === targetId)?.draft ?? ""}@${node.title} `,
-              task: `${docRef.current.nodes.find((x) => x.id === targetId)?.draft ?? ""}@${node.title} `,
-            });
-          }
+          edit(d => {
+            const target = d.nodes.find(candidate => candidate.id === targetId);
+            const source = d.nodes.find(candidate => candidate.id === node.id);
+            if (target && source) addNodeMention(d, source, target);
+          });
         },
       });
     }
@@ -1081,6 +982,7 @@ export function useCanvasMenus({
     if (targetId) {
       for (const filePath of workspaceFilesList) {
         list.push({
+          id: `file-mention-${filePath}`,
           label: filePath.split("/").pop() ?? filePath,
           detail: filePath,
           section: t("newFile"),
@@ -1110,17 +1012,12 @@ export function useCanvasMenus({
       }
     }
 
-    return list
-      .filter(
-        (item) =>
-          !needle ||
-          `${item.label} ${item.detail ?? ""} ${item.section}`
-            .toLowerCase()
-            .includes(needle),
-      )
-      .slice(0, 20);
+    return list.filter(item => matchesCreateQuery(item, needle));
   }, [
     paletteDialog,
+    catalogVersion,
+    getLanguage(),
+    executeCreateSelection,
     doc,
     workspaceFilesList,
     createCanvasNode,
@@ -1153,6 +1050,7 @@ export function useCanvasMenus({
     openAddMenu,
     openQuickCreate,
     handleQuickCreateSelect,
+    executeCreateSelection,
     openNodeContextMenu,
     openGroupContextMenu,
     paletteEntries,

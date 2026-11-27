@@ -24,7 +24,7 @@ test("the Agent reminder targets an outstanding step in its original run", () =>
   });
   const first = step("first"), second = step("second");
   const runs = [run("first-run", first), run("second-run", second), run("cancelled", step("cancelled"), "cancelled")];
-  const snapshot = (): FlowspaceSnapshot => ({ document, runs, live: [], nativeMessages: [], subagents: [], sourceVersions: {} });
+  const snapshot = (): FlowspaceSnapshot => ({ document, runs, live: [], pendingItems: [], nativeMessages: [], subagents: [], sourceVersions: {} });
   assert.deepEqual(runtimeIndex(snapshot()).missingEmissions.get(node.id), { runId: "second-run", step: second });
   second.emission!.reminderStepId = "follow-up";
   assert.deepEqual(runtimeIndex(snapshot()).missingEmissions.get(node.id), { runId: "first-run", step: first });
@@ -45,9 +45,11 @@ test("Agent wire labels follow the receiving port and prefer retained list items
     source: { id: "snapshot", kind: "conclusion", sourceNodeId: source.id, title: source.title,
       text: '["old"]', capturedAt: 1, content: contentList(["one", "two", "three"], 2) },
   };
-  const list = translate("flow_data_list");
+  const list = translate("flow_emit_list_label");
   assert.equal(edgeLabels(edge, source, target, token).type, list + "·2");
   delete token.source.content;
   assert.equal(edgeLabels(edge, source, target, token).type, list + "·1");
   assert.equal(edgeLabels(edge, source, target, { ...token, skip: true }).type, list);
+  assert.equal(edgeLabels({ ...edge, emitMode: "stream" }, source, target).type,
+    list + " · " + translate("flow_emit_stream_label"));
 });

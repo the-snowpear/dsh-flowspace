@@ -19,6 +19,7 @@ import type {
 } from "../types.ts";
 import { budgetHit } from "./budget.ts";
 import { DEFAULT_LIST_LIMIT } from "./content.ts";
+import { connectionPort } from "./connect.ts";
 import {
   members,
   syncUntitledAgentNode,
@@ -48,7 +49,8 @@ import {
   deliverContainers,
 } from "./graphAdvance.ts";
 import { HumanGateController } from "./humanGate.ts";
-import { forwardInput } from "./nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "./nodes/input.ts";
+import { inheritTaint } from "./untrusted.ts";
 import { emitsTriggers, isAgentToolReference, nodeFaces } from "./nodes/policy.ts";
 import { descriptorOf, isExecutable, portsOf } from "./nodes/registry.ts";
 import type { ExecResult } from "./nodes/types.ts";
@@ -58,6 +60,7 @@ import {
   consumeToken,
   emitDownstreamTokens,
   hasDurableWait,
+  hasAgentErrorOutlet,
   markTokenReady,
   pushToken,
   settleRun,
@@ -255,6 +258,7 @@ export class Scheduler {
       schedule: (id, deadline, action) => this.schedule(id, deadline, action),
       clearTimer: (id) => this.clearTimer(id),
       execute: (run, step, node) => this.execute(run, step, node),
+      answerCheckLimit: (run, step, option) => this.answerCheckLimit(run, step, option),
       finishExecStep: (run, step, result, skipped) =>
         this.finishExecStep(run, step, result, skipped),
     });
@@ -479,8 +483,23 @@ export class Scheduler {
   }
 
   /** A manual face is a real root step so validation and execution approvals precede pack code. */
-  startManualTrigger(nodeId: string, values: JsonObject = {}, invocation?: InvocationContext): Promise<FlowspaceRun> {
+  startManualTrigger(nodeId: string, values: JsonObject = {}, invocation?: InvocationContext, options?: { runId: string }): Promise<FlowspaceRun> {
     return this.transact(async () => {
+      if (options) {
+        const existing = this.runs.find(run => run.id === options.runId);
+        if (existing) {
+          if (existing.triggerId !== nodeId) throw new Error("运行 ID 已被其他触发器占用");
+          this.validateRunBoundary(existing, invocation);
+          if (!existing.steps.length) this.runs.splice(this.runs.indexOf(existing), 1);
+          else {
+            await this.store.changed();
+            await this.advance(existing);
+            settleRun(existing);
+            await this.store.changed();
+            return structuredClone(existing);
+          }
+        }
+      }
       const doc = this.store.document();
       const access = this.agentAccess(invocation);
       if (access && !access.visible.has(nodeId)) throw new Error("触发器超出操作员作用域");
@@ -489,7 +508,7 @@ export class Scheduler {
       if (!node || node.kind !== "flow") throw new Error("手动触发器已移除或不支持 manual 面");
       if (node.participation === "paused" || node.participation === "bypassed") throw new Error("手动触发器已暂停或旁路");
       const run = this.create([nodeId], access ? [...access.visible] : null, "trigger", node.title, invocation,
-        access ? [...access.visible] : undefined);
+        access ? [...access.visible] : undefined, options?.runId);
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       run.triggerId = nodeId;
       await this.store.changed();
@@ -616,36 +635,18 @@ export class Scheduler {
     summary: string,
     runId?: string,
     stepId?: string,
+    taint?: "untrusted",
   ): Promise<void> {
     return this.transact(async () => {
-      if (!runId && !this.store.document().settings.automaticTriggers) return;
-      const graph = runId
-        ? this.runs.find((run) => run.id === runId)?.graph
-        : this.store.document();
-      if (
-        !graph?.edges.some(
-          (edge) =>
-            edge.source === nodeId &&
-            edge.kind === "event" &&
-            edge.event?.kinds.includes("container"),
-        )
-      ) {
-        return;
-      }
-      const owner = runId && this.runs.find((run) => run.id === runId);
-      const run =
-        owner ||
-        this.create(
-          [nodeId],
-          null,
-          "trigger",
-          graph.nodes.find((node) => node.id === nodeId)?.title,
-        );
-      if (!owner) run.triggerId = nodeId;
+      if (!runId) return;
+      const run = this.runs.find(candidate => candidate.id === runId);
+      if (!run || ["cancelled", "interrupted", "error"].includes(run.state)) return;
+      if (!run.graph.edges.some(edge => edge.source === nodeId && edge.kind === "event" &&
+          edge.event?.kinds.includes("container"))) return;
       const now = Date.now();
       const original = run.steps.find((step) => step.id === stepId);
       const step: RunStep = original
-        ? { ...original, nodeId }
+        ? { ...original, nodeId, ...(taint ? { taint } : {}) }
         : {
             id: uid(),
             nodeId,
@@ -657,6 +658,7 @@ export class Scheduler {
             task: "",
             sources: [],
             output: summary,
+            ...(taint ? { taint } : {}),
           };
       if (!original) run.steps.push(step);
       await this.events.recordStatus(run, step, "container", summary);
@@ -940,8 +942,9 @@ export class Scheduler {
       const owned = requestId
         ? candidates.find(({ step }) => step.requestId === requestId)
           ?? candidates.find(({ step }) => step.turn === turn && !step.sideTurns?.includes(turn))
+          ?? candidates.find(({ step }) => step.turn === undefined && step.checkRetries && step.state === "running")
         : candidates.find(({ step }) => step.turn === turn && !step.sideTurns?.includes(turn))
-          ?? candidates.find(({ step }) => step.turn === undefined && step.watching?.pendingWakeup);
+          ?? candidates.find(({ step }) => step.turn === undefined && (step.watching?.pendingWakeup || step.checkRetries && step.state === "running"));
       const pending = owned?.step.watching?.pendingWakeup;
       const sideTurn = owned?.step.sideTurns?.includes(turn) === true;
       if (!owned) return;
@@ -1323,6 +1326,37 @@ export class Scheduler {
       .catch((error) => console.error("FlowSpace team settlement:", error));
   }
 
+  recordAgentChecks(sessionId: string, checks: NonNullable<RunStep["checks"]>, limitReached: boolean): Promise<void> {
+    return this.transact(async () => {
+      const owner = this.activeSessionStep(sessionId);
+      if (!owner) return;
+      (owner.step.checks ??= []).push(...checks);
+      owner.step.checkLimitReached = limitReached;
+      await this.store.changed();
+    });
+  }
+
+  private async answerCheckLimit(run: FlowspaceRun, step: RunStep, option: string): Promise<void> {
+    const feedback = step.human!.question;
+    delete step.human;
+    step.checkLimitReached = false;
+    if (option === "retry-check") {
+      step.checkRetries = (step.checkRetries ?? 0) + 1;
+      (step.requestHistory ??= []).push(step.requestId);
+      step.requestId = uid();
+      delete step.turn;
+      delete step.turnStartedRequestId;
+      delete step.endedAt;
+      step.state = "running";
+      run.state = "running";
+      await this.store.changed();
+      if (this.runtime.retryCheck) await this.runtime.retryCheck(step);
+      else await this.runtime.send({ ...step, task: "请根据收尾检查反馈修正后重新检查。\n" + feedback });
+      return;
+    }
+    await this.finishStep(run, step, step.sessionId!, option === "error" ? "error" : "completed", option === "error" ? feedback : undefined);
+  }
+
   private async finishStep(
     run: FlowspaceRun,
     step: RunStep,
@@ -1332,6 +1366,18 @@ export class Scheduler {
   ): Promise<void> {
     if (ending !== "completed" && step.watching) {
       await this.watchHooks?.onStepFinished?.(run, step, ending);
+    }
+    if (ending === "completed" && step.checkLimitReached && !["cancelled", "interrupted"].includes(run.state)) {
+      const lastRound = Math.max(0, ...(step.checks ?? []).map(check => check.round));
+      const failures = (step.checks ?? []).filter(check => check.round === lastRound && !check.ok);
+      step.state = "awaiting";
+      step.human = { humanOnly: true, question: "收尾检查已达上限，请决定后续操作。\n" + failures.map(check => check.feedback || check.error || "检查未通过").join("\n"),
+        options: ["proceed", "retry-check", ...(hasAgentErrorOutlet(run, step.nodeId) ? ["error"] : [])] };
+      run.state = "waiting";
+      this.clearTimer(`budget:${run.id}:${step.id}`);
+      await this.events.recordStatus(run, step, "waiting");
+      await this.store.changed();
+      return;
     }
     if (
       ending === "completed" &&
@@ -1412,6 +1458,25 @@ export class Scheduler {
       if (!run.watchOnly) await this.emissions.deliverAgentResult(run, step, node, planGateActive);
       await this.store.changed();
       if (run.state !== "error") await this.advance(run);
+    } else if (
+      ["error", "aborted"].includes(step.state) &&
+      !["cancelled", "interrupted"].includes(run.state) &&
+      hasAgentErrorOutlet(run, step.nodeId)
+    ) {
+      if (step.emission) step.emission.closed = true;
+      const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
+      step.route = "error";
+      step.routes = ["error"];
+      step.error ??= ending;
+      const input = step.output?.trim()
+        ? snapshotWithContent(node, { dataType: "text", value: step.output }, step.endedAt)
+        : await mergePrimaryInputs(node, step, this.runtime.contextText?.bind(this.runtime));
+      const source = withSnapshotMeta(inheritTaint(input, step, step.sources), { error: step.error, route: "error" });
+      step.portOutputs = { error: source };
+      await emitDownstreamTokens(this.runtime, (r, t) => this.armDelay(r, t), run, step,
+        node, sessionId, step.endSeq, step.output ?? "", false, source);
+      await this.store.changed();
+      await this.advance(run);
     } else {
       if (step.emission) step.emission.closed = true;
       if (
@@ -1469,9 +1534,12 @@ export class Scheduler {
       portsOf(node).some((port) => port.id === "out" && port.role === "continuation" && port.direction === "out") ? ["out"] : []);
     step.routes = [...new Set(routes)];
     step.route = result.route ?? (step.routes.length === 1 ? step.routes[0] : undefined);
-    if (result.portOutputs) step.portOutputs = result.portOutputs;
     const errorRoute = step.routes.includes("error");
-    if (errorRoute) step.error ??= result.output;
+    if (errorRoute) step.error ??= result.source.meta?.error ?? result.output;
+    if (errorRoute) result.source = withSnapshotMeta(result.source, { error: step.error, route: "error" });
+    step.portOutputs = result.portOutputs ?? Object.fromEntries(step.routes.map((route) => [route, result.source]));
+    if (step.portOutputs.error && errorRoute)
+      step.portOutputs.error = withSnapshotMeta(step.portOutputs.error, { error: step.error, route: "error" });
     step.output = result.output;
     step.verdict = result.verdict;
     if (result.dataCalls) step.dataCalls = result.dataCalls;
@@ -1564,7 +1632,7 @@ export class Scheduler {
         result = {
           route: "error",
           output: step.error,
-          source: await forwardInput(node, step),
+          source: withSnapshotMeta(await mergePrimaryInputs(node, step, this.runtime.contextText?.bind(this.runtime)), { error: step.error }),
         };
       }
       if (result.operation) step.operation = result.operation;
@@ -1665,11 +1733,12 @@ export class Scheduler {
     stepId: string,
     option: string,
     values?: JsonObject,
+    caller: "human" | "agent" = "human",
   ): Promise<void> {
     return this.transact(async () => {
       const run = this.requireRun(runId);
       const step = run.steps.find((entry) => entry.id === stepId);
-      await this.humanGate.answer(run, stepId, option, values);
+      await this.humanGate.answer(run, stepId, option, values, caller);
       if (step) this.controlHooks?.onHumanAnswered?.(run, step);
     });
   }
@@ -1680,8 +1749,9 @@ export class Scheduler {
     stepId: string,
     option: string,
     values?: JsonObject,
+    caller: "human" | "agent" = "human",
   ): Promise<void> {
-    return this.humanGate.answer(this.requireRun(runId), stepId, option, values);
+    return this.humanGate.answer(this.requireRun(runId), stepId, option, values, caller);
   }
 
   private async advance(run: FlowspaceRun): Promise<void> {
@@ -1955,19 +2025,20 @@ export class Scheduler {
     try {
       const pendingSentUpdates: { edge: FlowEdge; version: string }[] = [];
       const references = reminder ? [] : node.kind === "agent"
-        ? [...expandAgentReferences(run.graph, nodeId), ...run.graph.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation" && edge.trigger === "off")
-          .map(edge => ({ edge, source: run.graph.nodes.find(source => source.id === edge.source) }))]
-        : run.graph.edges.filter(edge => edge.target === nodeId && (edge.kind === "reference" || edge.trigger === "off"))
-          .map(edge => ({ edge, source: run.graph.nodes.find(source => source.id === edge.source) }));
+        ? [...expandAgentReferences(liveDoc, nodeId), ...liveDoc.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation" && edge.trigger === "off")
+          .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }))]
+        : liveDoc.edges.filter(edge => edge.target === nodeId && (edge.kind === "reference" || edge.kind === "continuation" && edge.trigger === "off"))
+          .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }));
       for (const { edge, source } of references) {
         if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
+        const referencePort = edge.targetPort ?? connectionPort(liveNode ?? node, "reference", "in")?.id ?? "ref";
         if (
           reuseReferences &&
           sources.some(
             (saved, index) =>
               saved.sourceNodeId === edge.source &&
               (!origin.sourcePorts ||
-                origin.sourcePorts[index] === (edge.targetPort ?? "in")),
+                origin.sourcePorts[index] === referencePort),
           )
         ) {
           continue;
@@ -1975,24 +2046,30 @@ export class Scheduler {
         const variable =
           source.flowType === "flowspace/variable" &&
           this.store.variableReference?.(run, step, source);
+        const fanoutInput = node.flowType === "flowspace/fanout"
+          ? staticFanoutContent({ nodes: liveDoc.nodes, edges: [edge], settings: liveDoc.settings }, nodeId)
+          : undefined;
+        if (fanoutInput?.items && references.length > 1) {
+          fanoutInput.items = fanoutInput.items.map(item => ({ ...item, key: JSON.stringify([edge.id, item.key]) }));
+        }
         const captured =
           variable ||
           (source.kind === "agent"
             ? await this.runtime.capture(source, edge.mode)
-            : await this.runtime.reference(source, edge, node, run.listLimit));
+            : await this.runtime.reference(source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge, liveNode ?? node, run.listLimit));
         if (captured.referenceKind === "board-card" && captured.missing)
           continue;
         const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
         edge.currentVersion = version;
-        if (source.kind === "display" && source.sourceNodeId) {
-          const replaced = source.sourceNodeId;
+        if (source.kind === "display") {
+          const replaced = liveDoc.edges.find(candidate => candidate.kind === "reference" && candidate.target === source.id)?.source;
           if (step.sourcePorts) {
             step.sourcePorts = step.sourcePorts.filter(
               (_, i) => step.sources[i].sourceNodeId !== replaced,
             );
           }
           step.sources = step.sources.filter(
-            (s) => s.sourceNodeId !== source.sourceNodeId,
+            (s) => s.sourceNodeId !== replaced,
           );
         }
         if (
@@ -2004,7 +2081,7 @@ export class Scheduler {
           continue;
         }
         step.sources.push(captured);
-        step.sourcePorts?.push(edge.targetPort ?? "in");
+        step.sourcePorts?.push(referencePort);
         pendingSentUpdates.push({ edge, version });
       }
       if (
@@ -2042,6 +2119,8 @@ export class Scheduler {
       step.state = "error";
       step.error = String(e);
       step.endedAt = Date.now();
+      if (node.kind === "agent" && hasAgentErrorOutlet(run, node.id))
+        await this.finishStep(run, step, step.sessionId ?? "", "error", step.error);
     }
   }
 
@@ -2055,12 +2134,12 @@ export class Scheduler {
     >,
   ): Promise<void> {
     const { originalTask, continuation, references } = prepared;
+    const liveDoc = this.store.document();
     const pendingSentUpdates = references.flatMap(({ edgeId, version }) => {
-      const edge = run.graph.edges.find((e) => e.id === edgeId) ??
-        (node.kind === "agent" ? expandAgentReferences(run.graph, node.id).find(reference => reference.edge.id === edgeId)?.edge : undefined);
+      const edge = liveDoc.edges.find((e) => e.id === edgeId) ??
+        (node.kind === "agent" ? expandAgentReferences(liveDoc, node.id).find(reference => reference.edge.id === edgeId)?.edge : undefined);
       return edge ? [{ edge, version }] : [];
     });
-    const liveDoc = this.store.document();
     const nodeId = node.id;
     const fork = step.sources.find((s) => s.kind === "fork");
     step.startedAt = Date.now();
@@ -2106,7 +2185,6 @@ export class Scheduler {
     await this.runtime.send(step);
     const currentDoc = this.store.document();
     for (const { edge, version } of pendingSentUpdates) {
-      markAgentReferenceSent(run.graph, nodeId, edge.id, version);
       markAgentReferenceSent(currentDoc, nodeId, edge.id, version);
     }
     if (!step.reminderFor) {
@@ -2143,6 +2221,8 @@ export class Scheduler {
           step.state = "error";
           step.endedAt = Date.now();
           step.error = String(error);
+          if (node.kind === "agent" && hasAgentErrorOutlet(run, node.id))
+            await this.finishStep(run, step, step.sessionId ?? "", "error", step.error);
         }
       }
       settleRun(run);

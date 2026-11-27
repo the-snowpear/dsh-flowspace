@@ -1,11 +1,11 @@
-import { messagePath } from "./messageLinkScene.ts";
+import { messageWireProjection } from "./messageLinkScene.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { staffPath } from "../childTree.ts";
 import { collapsedAncestor, exchangeRoute, expandedGroupBox, nodeBox, type Box } from "../geometry.ts";
 import { pathExtent, sampleWirePath, type CachedPath, type GuideRoute } from "../sceneWires.ts";
 import { WireWorker } from "../wireWorker.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
-import type { WireInk } from "./wireCanvasPalette.ts";
+import { messageLinkInk, messageLinkMarkers, nativeExchangeInk, type WireInk } from "./wireCanvasPalette.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
 
 export interface StageGuide {
@@ -19,10 +19,12 @@ export interface StageGuide {
   shape?: "guide" | "staff" | "line" | "message";
   messageId?: string;
   messageWaypoints?: { x: number; y: number }[];
+  messageObstacles?: Box[];
   pulseAt?: number;
   pulsePath?: string;
   exchange?: { a: Box; b: Box; direction: "out" | "back" };
   arrow?: boolean;
+  startArrow?: boolean;
   dots?: boolean;
   staffId?: string;
   clip?: Box[];
@@ -90,12 +92,12 @@ export function useStageGuides(props: StageSceneProps) {
         const boxA = fg ? expandedGroupBox(doc, fg) : nodeBox(fromNode!, lod, keepExpandedIds.has(ex.from));
         const boxB = tg ? expandedGroupBox(doc, tg) : nodeBox(toNode!, lod, keepExpandedIds.has(ex.to));
         const geom = exchangeRoute(boxA, boxB);
-        for (const [direction, id, color] of [["out", ex.from, "msgOut"], ["back", ex.to, "msgBack"]] as const) {
+        for (const [direction, id] of [["out", ex.from], ["back", ex.to]] as const) {
           if (!ex.items.some(item => item.fromId === id)) continue;
           const path = geom[direction];
           items.push({ id: `${ex.id}:${direction}`, entry: { path, extent: pathExtent(path) },
             sourceId: fg?.id ?? ex.from, targetId: tg?.id ?? ex.to, exchange: { a: boxA, b: boxB, direction },
-            ink: { color, width: 1.6, alpha: 0.85, dash: [0.01, 5.5], animation: 2 }, arrow: true, clip: [boxA, boxB] });
+            ink: nativeExchangeInk(), arrow: true, clip: [boxA, boxB] });
         }
       }
       for (const operation of snapshot?.nativeOperations ?? []) {
@@ -115,17 +117,12 @@ export function useStageGuides(props: StageSceneProps) {
       }
     }
     for (const wire of messageWires) {
-      const delivered = wire.link.enabled && wire.pulseAt !== undefined && Date.now() - wire.pulseAt < 1600;
-      const backwards = wire.link.direction === "b-to-a";
-      const from = backwards ? wire.to : wire.from, to = backwards ? wire.from : wire.to;
-      const waypoints = backwards ? wire.link.waypoints?.toReversed() : wire.link.waypoints;
-      const path = messagePath(from, to, waypoints);
-      items.push({ id: "message:" + wire.link.id, messageId: wire.link.id, shape: "message", from, to, messageWaypoints: waypoints,
-        sourceId: backwards ? wire.targetId : wire.sourceId, targetId: backwards ? wire.sourceId : wire.targetId,
-        entry: { path, extent: wire.extent }, arrow: wire.link.direction !== "both",
-        pulseAt: wire.pulseAt, pulsePath: wire.pulseBack ? messagePath(wire.to, wire.from, wire.link.waypoints?.toReversed()) : wire.path,
-        ink: { color: wire.broken || wire.held ? "amber" : delivered ? "accent" : "message", width: selection.messageLink === wire.link.id ? 2.5 : 1.6,
-          alpha: wire.link.enabled ? .85 : .35, dash: wire.broken ? [3, 5] : wire.link.enabled ? [8, 4] : [3, 6] } });
+      const { path, ...projection } = messageWireProjection(wire);
+      items.push({ id: "message:" + wire.link.id, messageId: wire.link.id, shape: "message", ...projection,
+        messageObstacles: prefs.wireRouting === "avoid" ? cache.obstacles.all() : undefined,
+        entry: { path, extent: wire.extent }, ...messageLinkMarkers(wire.link.direction),
+        pulseAt: wire.pulseAt,
+        ink: messageLinkInk({ broken: wire.broken, held: wire.held, enabled: wire.link.enabled, selected: selection.messageLink === wire.link.id }) });
     }
     for (const link of childTree.links) {
       const path = staffPath(link.from, link.to);

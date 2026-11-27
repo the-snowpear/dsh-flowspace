@@ -33,9 +33,26 @@ import { inferGroupPorts } from "./geometry.ts";
 import { createFanoutPair } from "./fanout.ts";
 import { authoredPairHeight, remapFanout, remapLaneNode } from "./laneIds.ts";
 import { tFor, type Locale } from "./i18n.ts";
+import { defaultSlotForSource } from "./agentSlots.ts";
+import { isLoadoutNode } from "./nodes/loadout.ts";
+import { portsOf } from "./nodes/registry.ts";
+import { migrateGraph } from "./migrate.ts";
 
 const pick = <T,>(locale: Locale, zh: T, en: T): T =>
   locale === "en" ? en : zh;
+
+/** Newly authored template wires persist the same natural slots used by canvas drops. */
+function assignReferenceSlots(nodes: readonly FlowNode[], edges: FlowEdge[]): FlowEdge[] {
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  for (const edge of edges) {
+    const source = byId.get(edge.source), target = byId.get(edge.target);
+    if (edge.kind !== "reference" || edge.slot !== undefined || !source || isLoadoutNode(source) ||
+        target?.kind !== "agent" && !isLoadoutNode(target)) continue;
+    edge.slot = defaultSlotForSource(source, { port: portsOf(source).find(port => port.role === "reference" &&
+      port.direction === "out" && port.id === (edge.sourcePort ?? "out")) });
+  }
+  return edges;
+}
 
 function tplAgent(
   slotId: string,
@@ -786,7 +803,7 @@ export function builtinTemplates(
     },
   ];
 
-  return [
+  const templates: WorkflowTemplate[] = [
     {
       id: "builtin-review",
       title: "implementationReview",
@@ -994,6 +1011,11 @@ export function builtinTemplates(
     contentFlowTemplate(locale),
     ...playModes.map(mode => playTemplate(locale, mode)),
   ];
+  for (const template of templates) {
+    migrateGraph(template, { legacyContinuations: false });
+    assignReferenceSlots(template.nodes, template.edges);
+  }
+  return templates;
 }
 
 /**
@@ -1145,7 +1167,7 @@ export function localizedStarterDocument(
   ];
 
   copy.nodes.push(group, specNote, analyzeAgent, reviewAgent, deliverAgent);
-  copy.edges.push(...edges);
+  copy.edges.push(...assignReferenceSlots(copy.nodes, edges));
   return copy;
 }
 
@@ -1243,7 +1265,7 @@ export function captureTemplate(
     })
     .filter((p) => p.nodes.length > 0);
 
-  return {
+  const template: WorkflowTemplate = {
     id: uid(),
     title,
     description,
@@ -1253,10 +1275,12 @@ export function captureTemplate(
     h: authoredPairHeight(group, doc.nodes),
     ...(group.fanout ? { fanout: remapFanout(group.fanout, slotOf) } : {}),
     nodes,
-    edges,
+    edges: assignReferenceSlots(nodes, edges),
     ...(doc.messageLinks ? { messageLinks: cloneMessageLinks(doc.messageLinks, slotOf, { x: -group.x, y: -group.y }) } : {}),
     ports,
   };
+  migrateGraph(template, { legacyContinuations: false });
+  return template;
 }
 
 export function teamDependenciesFor(nodes: FlowNode[], snapshot: FlowspaceSnapshot | null): TeamDependencies {
@@ -1359,8 +1383,9 @@ export function instantiateTemplate(
 
   group.ports = remapGroupPorts(template.ports, idMap);
 
+  migrateGraph({ nodes: createdNodes, edges: createdEdges }, { legacyContinuations: false });
   doc.nodes.push(group, ...createdNodes);
-  doc.edges.push(...createdEdges);
+  doc.edges.push(...assignReferenceSlots(createdNodes, createdEdges));
   const messageLinks = cloneMessageLinks(template.messageLinks, idMap, { x, y, allocateId });
   if (messageLinks.length) (doc.messageLinks ??= []).push(...messageLinks);
   return group;
@@ -1570,8 +1595,9 @@ export function synchronizeTemplate(
         e.waypoints?.map((p) => ({ x: group.x + p.x, y: group.y + p.y })),
     };
     remapAgentReleasePolicy(clone, slotToNodeId);
-    doc.edges.push(clone);
+    doc.edges.push(...assignReferenceSlots(doc.nodes, [clone]));
   }
+  migrateGraph({ nodes: doc.nodes.filter(node => mappedIds.has(node.id)), edges: doc.edges }, { legacyContinuations: false });
 
   if (doc.messageLinks || template.messageLinks) {
     const keep = (doc.messageLinks ?? []).filter(link => !(mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId)));

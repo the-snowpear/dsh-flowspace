@@ -131,14 +131,15 @@ test("whole-canvas tidy includes workflows, satellite cards, loose tools, and fi
   const first = { ...newNode("agent", 10, 10), parentId: group.id, width: 700, height: 610 };
   const second = { ...newNode("agent", 10, 10), parentId: group.id, sessionId: "bound", tab: "conversation" as const };
   const role = { ...newNode("role", 10, 10), parentId: group.id, staffOf: first.id };
-  const result = { ...newNode("display", 10, 10), parentId: group.id, sourceNodeId: second.id };
+  const result = { ...newNode("display", 10, 10), parentId: group.id };
   const collapsed = { ...newNode("group", 4, 6), collapsed: true };
   const hidden = { ...newNode("agent", 44, 88), parentId: collapsed.id };
   const blocked = { ...newNode("git", 0, 0), pinned: true };
   const stub = { ...newNode("agent", 470, 0), window: { x: 20, y: 30, w: 500, h: 320, z: 2 } };
   const loose = newNode("note", 40, 40);
   doc.nodes = [group, first, second, input, role, result, collapsed, hidden, blocked, stub, loose];
-  doc.edges = [newEdge(input.id, first.id, "reference"), newEdge(first.id, second.id, "continuation"), newEdge(second.id, hidden.id, "continuation")];
+  doc.edges = [newEdge(input.id, first.id, "reference"), newEdge(first.id, second.id, "continuation"), newEdge(second.id, hidden.id, "continuation"),
+    newEdge(second.id, result.id, "reference")];
   const edges = structuredClone(doc.edges);
   const fixed = structuredClone([blocked, stub]);
   assert.equal(arrangeCanvas(doc), true);

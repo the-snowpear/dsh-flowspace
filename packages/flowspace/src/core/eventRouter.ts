@@ -9,6 +9,8 @@ import type {
   JsonObject,
   RunStep,
 } from "../types.ts";
+import { isStreamingEvent } from "./eventPolicy.ts";
+import { inheritTaint } from "./untrusted.ts";
 import { uid } from "./document.ts";
 import { isWithinHardBoundary, reachable } from "./graph.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
@@ -31,8 +33,7 @@ export interface EventRouterHost {
 }
 
 /**
- * Routes status/telemetry/container events over `event` wires with mode filtering
- * (`end`, `change`, `continuous`), cooldown batching, and `maxTimes` limits.
+ * Routes subscribed events within one Run with cooldown batching and maxTimes limits.
  */
 export class EventRouter {
   constructor(private readonly host: EventRouterHost) {}
@@ -49,7 +50,7 @@ export class EventRouter {
       (edge) => edge.kind === "event" && edge.source === step.nodeId,
     );
     if (!edges.length && ["tool", "output", "usage"].includes(kind)) return;
-    const event: FlowEvent = {
+    const event: FlowEvent = inheritTaint({
       id: uid(),
       nodeId: step.nodeId,
       stepId: step.id,
@@ -61,16 +62,13 @@ export class EventRouter {
       sessionId: step.sessionId,
       seq: seq ?? step.endSeq,
       telemetry: step.telemetry && { ...step.telemetry },
-    };
+    }, step, step.sources, step.portOutputs && Object.values(step.portOutputs));
     (run.events ??= []).push(event);
     for (const edge of edges) {
       const policy = edge.event;
-      const mode = policy?.mode ?? "end";
+      const streaming = isStreamingEvent(kind);
       if (
         edge.trigger === "off" ||
-        (mode === "end" && !["done", "error"].includes(kind)) ||
-        (mode === "change" && ["output", "usage", "tool"].includes(kind)) ||
-        (mode === "continuous" && !["output", "usage", "tool"].includes(kind)) ||
         !(policy?.kinds ?? ["done", "error"]).includes(kind) ||
         (policy?.reasons?.length && (!reason || !policy.reasons.includes(reason)))
       ) {
@@ -87,7 +85,7 @@ export class EventRouter {
           batch.event.kind === kind &&
           batch.event.stepId === step.id,
       );
-      if (mode === "continuous" && (pending || dueAt > event.at)) {
+      if (streaming && (pending || dueAt > event.at)) {
         const batch = pending ?? {
           edgeId: edge.id,
           event,
@@ -119,7 +117,7 @@ export class EventRouter {
       !step ||
       !target ||
       target.participation === "paused" ||
-      (target.kind === "agent" && target.participation === "bypassed") ||
+      target.participation === "bypassed" ||
       !isWithinHardBoundary(run, edge.target) ||
       !isWithinHardBoundary(run, edge.source)
     ) {
@@ -142,16 +140,16 @@ export class EventRouter {
     const value = JSON.parse(
       JSON.stringify({
         ...event,
-        ...(edge.event?.full || edge.event?.mode === "continuous"
+        ...(edge.event?.full || isStreamingEvent(event.kind)
           ? { content }
           : {}),
       }),
     ) as JsonObject;
-    const snapshot = {
+    const snapshot = inheritTaint({
       ...snapshotWithContent(origin, { dataType: "record", value }),
       seq: event.seq,
       sourceSessionId: event.sessionId,
-    };
+    }, event, step, step.sources, step.portOutputs && Object.values(step.portOutputs));
     const frozen =
       (await this.host.runtime.freezeContent?.(
         snapshot,
@@ -213,7 +211,7 @@ export class EventRouter {
       const target = run.graph.nodes.find((node) => node.id === edge.target);
       if (!isWithinHardBoundary(run, edge.target) ||
           target?.participation === "paused" ||
-          (target?.kind === "agent" && target.participation === "bypassed")) {
+          target?.participation === "bypassed") {
         token.dismissed = true;
         consumeToken(token);
         continue;
@@ -244,8 +242,8 @@ export function isStreamingOutputObserved(
     (edge) =>
       edge.kind === "event" &&
       edge.source === owner.step.nodeId &&
-      edge.event?.mode === "continuous" &&
-      edge.event.kinds.includes("output"),
+      edge.trigger !== "off" &&
+      edge.event?.kinds.includes("output"),
   );
 }
 
@@ -257,8 +255,8 @@ export function isNativeEventSubscribed(
     (edge) =>
       edge.kind === "event" &&
       edge.source === owner.step.nodeId &&
-      edge.event?.mode === "continuous" &&
-      edge.event.kinds.includes(kind),
+      edge.trigger !== "off" &&
+      edge.event?.kinds.includes(kind),
   );
 }
 

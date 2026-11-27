@@ -7,7 +7,7 @@ import { toWorld } from "../geometry.ts";
 import { t } from "../i18n.ts";
 import { insertWireWaypoint } from "../wireRouting.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
-import { useCanvasInteractionStore } from "./interactionStore.ts";
+import { useCanvasInteractionStore, type CanvasInteractionStore } from "./interactionStore.ts";
 
 const DOM_TARGETS = ".node, .fs-struct-card, .workflow-group, .floating-window, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
 
@@ -15,8 +15,13 @@ export interface WireHoverPoint {
   x: number;
   y: number;
   blocked: boolean;
+  pointerEpoch: number;
   tag?: string;
   staff?: string;
+}
+
+export function currentPointerHover(store: CanvasInteractionStore, epoch: number): boolean {
+  return !store.getPointerSession() && store.getPointerEpoch() === epoch;
 }
 
 export function useWirePointer(props: CanvasWorldProps) {
@@ -31,6 +36,14 @@ export function useWirePointer(props: CanvasWorldProps) {
   const latest = useRef({ props, candidates, staffing, messageIndex });
   latest.current = { props, candidates, staffing, messageIndex };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => store.subscribePointerSession(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    pointer.current = undefined;
+    down.current = undefined;
+    const vp = latest.current.props.viewportRef.current;
+    if (vp) vp.style.cursor = "";
+  }), [store]);
   useEffect(() => {
     if (props.spacePressed || props.tool === "hand" || props.connecting) {
       const vp = props.viewportRef.current;
@@ -42,6 +55,7 @@ export function useWirePointer(props: CanvasWorldProps) {
     return vp ? toWorld(store.getCamera(), vp.getBoundingClientRect(), x, y) : { x: 0, y: 0 };
   };
   const blocked = (event: MouseEvent) => !!(event.target as Element).closest(DOM_TARGETS) ||
+    !!store.getPointerSession() ||
     latest.current.props.spacePressed || latest.current.props.tool === "hand" ||
     !!latest.current.props.connecting || !!latest.current.props.staffDrag || !!latest.current.props.messageDrag;
   const hit = (x: number, y: number) => {
@@ -80,13 +94,15 @@ export function useWirePointer(props: CanvasWorldProps) {
     const target = event.target as HTMLElement;
     return {
       x: event.clientX, y: event.clientY, blocked: blocked(event),
+      pointerEpoch: store.getPointerEpoch(),
       tag: target.closest<HTMLElement>(".edge-tag,.fs-input-satellite,.waypoint,.port[data-edge-id]")?.dataset.edgeId,
       staff: target.closest<HTMLElement>("[data-staff-id]")?.dataset.staffId,
     };
   };
   const evaluateHover = (point: WireHoverPoint) => {
     const vp = latest.current.props.viewportRef.current;
-    if (store.getDrag() || store.getCamera().moving || latest.current.props.connecting) {
+    if (!currentPointerHover(store, point.pointerEpoch) || store.getDrag() || store.getCamera().moving || latest.current.props.connecting || latest.current.props.messageDrag || latest.current.props.staffDrag) {
+      store.setHover({ edgeId: null, portKey: null });
       if (vp && vp.style.cursor) vp.style.cursor = "";
       return;
     }
@@ -102,6 +118,7 @@ export function useWirePointer(props: CanvasWorldProps) {
   };
   const leave = () => {
     cancelHover();
+    pointer.current = undefined;
     down.current = undefined;
     store.setHover({ edgeId: null, portKey: null });
     const vp = latest.current.props.viewportRef.current;

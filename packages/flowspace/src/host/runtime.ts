@@ -11,7 +11,7 @@ import type {} from "@deepseek-ai/dsh-plan-mode";
 import { foldSurface, type SessionId } from "@deepseek-ai/dsh-session";
 import type { SessionRequestId } from "@deepseek-ai/dsh-api-session-controller/types";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
-import type { ContentBlock } from "@deepseek-ai/dsh-llm";
+import type { ContentBlock, UserMessage } from "@deepseek-ai/dsh-llm";
 import type { WorkspaceId } from "@deepseek-ai/dsh-workspace/types";
 import type {
   ContextMode,
@@ -47,6 +47,7 @@ import {
   getWorkingDirectory,
   getWorkspaceChanges,
   resolveAgentOptional,
+  resolveAgentOrThrow,
   shortHash,
 } from "./dshServices.ts";
 import { sameFsPath } from "./git.ts";
@@ -312,6 +313,22 @@ export class DshRuntime implements RuntimeAdapter {
       },
       new AbortController().signal,
     );
+  }
+
+  async retryCheck(step: RunStep): Promise<void> {
+    if (!step.sessionId) throw new Error("收尾检查步骤尚未绑定会话");
+    const agent = await resolveAgentOrThrow(this.ctx, step.sessionId);
+    const round = Math.max(0, ...(step.checks ?? []).map(check => check.round));
+    const failures = (step.checks ?? []).filter(check => check.round === round && !check.ok);
+    const feedback = failures.map(check => (this.findNode(check.nodeId)?.title ?? check.nodeId) + ": " +
+      (check.feedback || check.error || "检查未通过，请修正后重试。")).join("\n\n");
+    await this.gateOptions?.beforeInput?.(step.sessionId, step.sources, isUntrusted(step));
+    const source = { kind: "flowspace-check" as const, form: "instructions" as const,
+      nodeId: step.nodeId, requestId: step.requestId, round: round + 1 };
+    agent.steer({ id: step.requestId as UserMessage["id"], role: "user", source,
+      content: [{ type: "text", text: "请根据最后一次收尾检查反馈修正，再给出完整结论。\n" +
+        (isUntrusted(step) || isUntrusted(step.sources) || this.gateOptions?.isTainted?.(step.sessionId)
+          ? wrapUntrustedData(feedback, this.findNode(step.nodeId)?.title ?? step.nodeId) : feedback) }] });
   }
 
   async observeRequest(sessionId: string, requestId: string): Promise<{ queued: boolean; started: boolean }> {
@@ -650,20 +667,31 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   async reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT): Promise<ContextSnapshot> {
-    const doc=this.gateOptions?.document?.();
-    if(doc&&edge&&target&&dataDescriptors.some(descriptor=>descriptor.flowType===node.flowType)&&dataMode(node)==="rule")
-      return this.freezeContent(await readStaticSlot(doc,node,edge,target,this),limit);
     const result = await this.readReference(node, edge, limit, target);
-    return this.freezeContent(inheritTaint(result, node), limit);
+    return this.freezeContent(result, limit);
   }
 
 
   /** A preview reads the configured file through the same workspace boundary without persisting a spill. */
   async previewFile(node: FlowNode, edge: FlowEdge, target: FlowNode, limit: number): Promise<ContextSnapshot> {
-    return this.readReference(node, edge, limit, target);
+    return this.readReference(node, edge, limit, target, false);
   }
 
-  private async readReference(node: FlowNode, edge: FlowEdge | undefined, limit: number, frozenTarget?: FlowNode): Promise<ContextSnapshot> {
+  private async readReference(node: FlowNode, edge: FlowEdge | undefined, limit: number, targetNode?: FlowNode,
+    liveLookup = true, displayPath = new Set<string>()): Promise<ContextSnapshot> {
+    const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
+    const current = liveLookup ? this.findNode(node.id) ?? doc?.nodes.find(candidate => candidate.id === node.id) : undefined;
+    if (!current && doc && edge?.snapshotContent === undefined && edge?.snapshotText === undefined)
+      throw new Error("引用来源节点已删除：" + node.title);
+    node = current ?? node;
+    const target = liveLookup && targetNode
+      ? this.findNode(targetNode.id) ?? doc?.nodes.find(candidate => candidate.id === targetNode.id) ?? targetNode : targetNode;
+    const result = await this.readReferenceSource(node, edge, limit, target, displayPath, liveLookup);
+    return inheritTaint(result, node);
+  }
+
+  private async readReferenceSource(node: FlowNode, edge: FlowEdge | undefined, limit: number, target: FlowNode | undefined,
+    displayPath: Set<string>, liveLookup: boolean): Promise<ContextSnapshot> {
     const refKind = this.inferReferenceKind(node);
     if (edge?.snapshotContent) {
       return {
@@ -673,44 +701,53 @@ export class DshRuntime implements RuntimeAdapter {
         version: shortHash(JSON.stringify(edge.snapshotContent)), capturedAt: Date.now(),
       };
     }
+    if (edge?.snapshotText !== undefined) {
+      return {
+        id: uid(), kind: "text", referenceKind: refKind,
+        sourceNodeId: node.id, title: edge.snapshotTitle || node.title,
+        text: edge.snapshotText, version: shortHash(edge.snapshotText), capturedAt: Date.now(),
+      };
+    }
+    const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
+    if (doc && edge && target && dataDescriptors.some(descriptor => descriptor.flowType === node.flowType) && dataMode(node) === "rule")
+      return readStaticSlot(doc, node, edge, target, this);
     if (node.flowType === "flowspace/constant" && edge?.snapshotText === undefined) {
       const content = transformData(node, [], limit);
       return { ...snapshotWithContent(node, content), version: shortHash(JSON.stringify(node.config)) };
     }
-    if (node.kind === "board" && (edge?.sourceItemKey !== undefined || !edge?.snapshotText)) {
-      const board = frozenTarget?.kind === "flow" ? node : this.findNode(node.id) ?? node;
+    if (node.kind === "board") {
       const itemKey = edge?.sourceItemKey;
-      const ref = resolveBoardReference(board, itemKey, limit);
+      const ref = resolveBoardReference(node, itemKey, limit);
       return {
         id: uid(),
         kind: "text",
         referenceKind: itemKey === undefined ? "board" : "board-card",
         sourceNodeId: node.id,
         ...ref,
-        content: boardContent(board, itemKey, limit),
-        version: shortHash(resolveBoardReference(board, itemKey).text),
+        content: boardContent(node, itemKey, limit),
+        version: shortHash(resolveBoardReference(node, itemKey).text),
         capturedAt: Date.now(),
       };
     }
-    if (edge?.snapshotText !== undefined && edge.snapshotText.length > 0) {
-      return {
-        id: uid(),
-        kind: "text",
-        referenceKind: refKind,
-        sourceNodeId: node.id,
-        title: edge.snapshotTitle || node.title,
-        text: edge.snapshotText,
-        version: shortHash(edge.snapshotText),
-        capturedAt: Date.now(),
-      };
+    if (node.kind === "agent") return this.capture(node, edge?.mode ?? "conclusion");
+    if (node.kind === "display" && !node.fixed && !node.pinned) {
+      const input = doc?.edges.find(candidate => candidate.kind === "reference" && candidate.target === node.id);
+      const source = input && (this.findNode(input.source) ?? doc?.nodes.find(candidate => candidate.id === input.source));
+      if (input) {
+        if (!source && input.snapshotContent === undefined && input.snapshotText === undefined)
+          throw new Error("引用来源节点已删除：" + input.source);
+        if (displayPath.has(node.id)) throw new Error("展示引用不能构成循环");
+        const captured = await this.readReference(source ?? node, input, limit, node, liveLookup, new Set([...displayPath, node.id]));
+        return { ...captured, kind: "text", referenceKind: "display", sourceNodeId: node.id, title: node.title };
+      }
     }
     if (
-      (node.kind === "display" || node.kind === "detail") &&
+      node.kind === "detail" &&
       !node.fixed &&
       !node.pinned &&
-      node.sourceNodeId
+      node.sourceNodeId && liveLookup
     ) {
-      const source = this.findNode(node.sourceNodeId);
+      const source = this.findNode(node.sourceNodeId) ?? doc?.nodes.find(candidate => candidate.id === node.sourceNodeId);
       if (source?.sessionId) {
         const cap = await this.capture(source, "conclusion");
         return {
@@ -728,9 +765,9 @@ export class DshRuntime implements RuntimeAdapter {
       const counts = paths.length < configured.length ? { originalCount: configured.length } : {};
       const baseCwd = node.worktreePath ?? node.cwd;
       const version = computeFileNodeFingerprint(node, baseCwd);
-      const target = frozenTarget ?? (edge && this.findNode(edge.target));
-      const inputType = edge && target && descriptorOf(target.flowType)?.family === "data"
-        ? connectionPort(target, edge.kind, "in", edge.targetPort)?.dataType : undefined;
+      const receiver = target ?? (liveLookup && edge ? this.findNode(edge.target) : undefined);
+      const inputType = edge && receiver && descriptorOf(receiver.flowType)?.family === "data"
+        ? connectionPort(receiver, edge.kind, "in", edge.targetPort)?.dataType : undefined;
       if (inputType === "list")
         return { ...snapshotWithContent(node, selectedFileContent(node, limit)), referenceKind: "file", version };
       if (this.readDataFile && inputType === "text") {

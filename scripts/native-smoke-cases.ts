@@ -191,7 +191,72 @@ export const cases: Record<string, SmokeCase> = {
       unlinked.edges = [];
       await svc.save(unlinked);
       await assert.rejects(registered.execute({ text: "denied" }, toolCall(live)));
-      return "scoped Agent tool calls the trusted sandbox face and a stale registration cannot execute after unlink";
+
+      const operations = svc.snapshot().document;
+      const loadout = newFlowNode("flowspace/loadout", 0, 300);
+      const terminal = newFlowNode("flowspace/exec-terminal", 0, 600);
+      terminal.config = { ...terminal.config, cwd: host.workspace, program: process.execPath, parameters: [
+        { name: "option", source: "fixed", value: "-p" },
+        { name: "expression", source: "upstream", value: "" },
+      ] };
+      const git = newFlowNode("flowspace/exec-git", 0, 900);
+      git.config = { ...git.config, cwd: host.workspace, action: "init", parameters: [] };
+      const mount = newEdge(loadout.id, agent.id, "reference");
+      operations.nodes.push(loadout, terminal, git);
+      operations.edges = [mount, ...[terminal, git].map(source => ({
+        ...newEdge(source.id, loadout.id, "reference"), targetPort: "ref", slot: "tool" as const,
+      }))];
+      const executed: Array<{ name: string; isError: boolean; value?: unknown }> = [];
+      const stopResults = host.ctx.on("tools/result", (exec, result) => {
+        if (exec.name.startsWith("fs_")) executed.push({ name: exec.name, isError: result.isError, value: result.value });
+      });
+      let approvals = 0;
+      const stop = host.ctx.on("approval/request", (request, next) => {
+        if (!request.toolName?.startsWith("fs_")) return next();
+        approvals++;
+        return Promise.resolve("allowed-once" as const);
+      }, { prepend: true });
+      try {
+        await svc.save(operations);
+        const service = svc as unknown as { packTools: { tools(id: string): Array<{ name: string; nodeId: string }> } };
+        const bindingFor = async (source: FlowNode) => {
+          const binding = service.packTools.tools(live.id).find(binding => binding.nodeId === source.id);
+          assert.ok(binding);
+          assert.match(binding.name, /^fs_[a-zA-Z0-9_]+_[a-f0-9]{10}$/);
+          const inspection = await svc.inspectEdgePayload({ edgeId: mount.id });
+          assert.equal(inspection.freshness, "live");
+          assert.ok(inspection.content.includes(binding.name), "X-Ray uses the registered virtual tool name");
+          const definition = host.ctx.tools.get(binding.name, live);
+          assert.ok(definition);
+          assert.equal(host.ctx.tools.get(binding.name, otherLive), undefined);
+          return { binding, definition };
+        };
+        const result = await bindingFor(terminal), gitTool = await bindingFor(git);
+        assert.deepEqual(Object.keys(result.definition.parameters.properties), ["expression"]);
+        const next = svc.snapshot().document;
+        next.nodes.find(node => node.id === agent.id)!.task = "FLOWSPACE_NAMED_TOOLS " + JSON.stringify([
+          { name: result.binding.name, args: { expression: "6 * 7" } }, { name: gitTool.binding.name, args: {} },
+        ]);
+        await svc.save(next);
+        const run = await waitRun(svc, (await svc.start({ kind: "single", nodeIds: [agent.id] })).id, ["completed", "error"], 30_000);
+        assert.equal(run.state, "completed", JSON.stringify(run.steps));
+        using observed = await host.ctx.sessionQuery.observeSession(live.id);
+        const calls = observed.events.filter(event => event.type === "tool/call" && [result.binding.name, gitTool.binding.name].includes(event.data.name));
+        assert.deepEqual(calls.map(event => event.data.name), [result.binding.name, gitTool.binding.name]);
+        const results = observed.events.filter(event => event.type === "tool/result" && calls.some(call => call.data.callId === event.data.message.source.callId));
+        assert.equal(results.length, 2);
+        const text = results.map(event => event.data.message.content.filter(block => block.type === "text").map(block => block.text).join(" "));
+        assert.match(text[0], /42/);
+        assert.doesNotMatch(text.join(" "), /Error:|执行失败|exit code [1-9]/);
+        assert.equal(approvals, 2, "each named operation asks once inside its native turn");
+        assert.equal(host.ctx.tools.get("flow_execute", live), undefined);
+        const readonly = svc.snapshot().document;
+        readonly.edges.find(edge => edge.id === mount.id)!.readOnlyOverride = true;
+        await svc.save(readonly);
+        assert.equal(service.packTools.tools(live.id).some(binding => binding.nodeId === terminal.id || binding.nodeId === git.id), false);
+        await assert.rejects(result.definition.execute({ expression: "1" }, toolCall(live)), /引用|变化/);
+      } finally { stop(); stopResults(); }
+      return "scoped pack and builtin terminal/Git tools share loadout registration, named parameters and one approval; unlink/read-only revokes retained definitions";
     }, (env) => installPack(env, "tool-spec", {
       "pack.json": JSON.stringify({
         protocol: 1, id: "tool-spec", version: "1.0.0", title: "Tool", runtime: "sandbox", entry: "./index.js", permissions: {},
@@ -329,14 +394,38 @@ export const cases: Record<string, SmokeCase> = {
       assert.ok((await skills.list({ scope: live })).some((item) => item.description === "Check sources before replying"));
       assert.ok((await svc.agentPromptPreview({ nodeId: agent.id })).sections.some((section) => section.text.includes(identity.text)));
 
-      const run = await waitRun(svc, (await svc.start({ kind: "single", nodeIds: [agent.id] })).id, ["completed", "error"], 30_000);
-      assert.equal(run.state, "completed", JSON.stringify(run));
-      assert.equal(run.steps[0].checkLimitReached, true);
-      assert.equal(run.steps[0].checks?.length, 2);
+      const runId = (await svc.start({ kind: "single", nodeIds: [agent.id] })).id;
+      const waiting = await waitRun(svc, runId, ["waiting", "completed", "error"], 30_000);
+      assert.equal(waiting.state, "waiting", JSON.stringify(waiting));
+      assert.equal(waiting.steps.length, 1);
+      const step = waiting.steps[0];
+      assert.equal(step.state, "awaiting");
+      assert.equal(step.human?.humanOnly, true);
+      assert.deepEqual(step.human?.options, ["proceed", "retry-check"]);
+      assert.equal(step.checkLimitReached, true);
+      assert.deepEqual(step.checks?.map(check => check.round), [1, 2]);
+      await live.whenIdle();
+      await svc.answerHuman({ runId, stepId: step.id, option: "retry-check" });
+      const retried = await waitRun(svc, runId, ["waiting", "completed", "error"], 30_000);
+      assert.equal(retried.state, "waiting", JSON.stringify(retried));
+      assert.equal(retried.steps.length, 1);
+      assert.equal(retried.steps[0].id, step.id);
+      assert.equal(retried.steps[0].state, "awaiting");
+      assert.equal(retried.steps[0].human?.humanOnly, true);
+      assert.equal(retried.steps[0].checkRetries, 1);
+      assert.deepEqual(retried.steps[0].checks?.map(check => check.round), [1, 2, 3]);
+      await live.whenIdle();
       using observed = await host.ctx.sessionQuery.observeSession(sessionId!);
-      assert.equal(observed.events.filter((event) => event.type === "turn/start").length, 1);
+      assert.equal(observed.events.filter((event) => event.type === "turn/start").length, 2);
       assert.equal(observed.events.filter((event) => event.type === "user/message" && event.data.source.kind === "flowspace-check").length, 2);
-      return "loadout registers scoped skill/identity; two failed checks steer within one turn, then release at the limit";
+      await svc.answerHuman({ runId, stepId: step.id, option: "proceed" });
+      const completed = await waitRun(svc, runId, ["completed", "error"]);
+      assert.equal(completed.state, "completed", JSON.stringify(completed));
+      assert.equal(completed.steps.length, 1);
+      assert.equal(completed.steps[0].id, step.id);
+      assert.equal(completed.steps[0].state, "completed");
+      assert.equal(svc.snapshot().runs.length, 1);
+      return "loadout scoped skill/identity; failed checks await a human at two rounds, retry-check steers one idle turn in the same step, and proceed completes";
     }),
   },
 

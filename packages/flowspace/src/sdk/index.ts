@@ -24,6 +24,14 @@ export interface ContextSnapshot {
   title: string;
   text: string;
   content?: FlowContent;
+  meta?: {
+    reason?: string;
+    confidence?: number;
+    error?: string;
+    exitCode?: number;
+    route?: string;
+    mergedCount?: number;
+  };
   textSpill?: FlowSpill;
   capturedAt: number;
   version?: string;
@@ -445,7 +453,7 @@ export interface TriggerDurableRecord {
   checkpointSeq: number;
   day?: string;
   hits: number;
-  missed: number;                        // 仅纯时钟触发器(interval/cron/rrule)累加 missed
+  missed: number;                        // 错过的时钟及 busy:skip 丢弃数
   lastAt?: number;
   nextAt?: number;
   inbox: Array<{

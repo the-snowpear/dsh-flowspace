@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type {
   CanvasPrefs,
@@ -161,7 +162,8 @@ export function CanvasDialogsHost({
             {paletteEntries.length ? (
               paletteEntries.map((entry, idx) => (
                 <button
-                  key={idx}
+                  key={entry.id ?? idx}
+                  data-command-id={entry.id}
                   type="button"
                   className={`command-result ${paletteDialog.index === idx ? "active" : ""}`}
                   onClick={() => {
@@ -578,6 +580,7 @@ export function CanvasDialogsHost({
             <MiniGraph
               nodes={templatePreviewModal.nodes}
               edges={templatePreviewModal.edges}
+              messageLinks={templatePreviewModal.messageLinks}
               wireRouting={prefs.wireRouting}
             />
           </div>
@@ -906,7 +909,7 @@ export function CanvasDialogsHost({
                   ["ungroup", "Ctrl Shift G"],
                   ["undo", "Ctrl Z"],
                   ["redo", "Ctrl Shift Z"],
-                  ["deleteNode", "Delete"],
+                  ["deleteNode", "Delete / Backspace"],
                 ],
               ],
               [
@@ -943,45 +946,30 @@ export function CanvasDialogsHost({
             </section>
           ))}
           <div className="help-legend">
-            <svg viewBox="0 0 64 16">
-              <path
-                d="M2 8H62"
-                stroke="var(--text-2)"
-                strokeWidth="2.8"
-              />
-            </svg>
-            <b>{t("legendContinuation")}</b>
-            <svg viewBox="0 0 64 16">
-              <path
-                d="M2 8H62"
-                stroke="var(--accent)"
-                strokeWidth="1.6"
-                strokeDasharray="5 4"
-              />
-            </svg>
-            <b>{t("legendReference")}</b>
-            <svg viewBox="0 0 64 16">
-              <path
-                d="M2 8C20 1 44 1 62 8"
-                stroke="var(--m-f)"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M2 8C20 15 44 15 62 8"
-                stroke="var(--m-b)"
-                strokeWidth="1.5"
-              />
-            </svg>
-            <b>{t("legendExchange")}</b>
-            <svg viewBox="0 0 64 16">
-              <path
-                d="M2 8H62"
-                stroke="var(--k-display)"
-                strokeWidth="1.4"
-                strokeDasharray="1.5 4"
-              />
-            </svg>
-            <b>{t("legendDisplay")}</b>
+            {([
+              ["legendContinuation", "var(--wire-flow)", 1.8, ""],
+              ["legendError", "var(--wire-error-active)", 1.8, ""],
+              ["legendReference", "var(--wire-context)", 1.3, "5 4"],
+              ["legendReferenceSlots", "var(--violet)", 1.3, "5 4"],
+              ["legendLoadout", "var(--accent)", 1.8, "8 3 2 3"],
+              ["legendEvent", "var(--text-3)", 1.2, "2 4"],
+              ["legendMessage", "var(--teal)", 1.6, "8 4"],
+              ["legendExchange", "var(--team-ink)", 1.6, ""],
+              ["legendDisplay", "var(--k-display)", 1.2, "1 5"],
+            ] as const).map(([label, color, width, dash]) => (
+              <Fragment key={label}>
+                <svg viewBox="0 0 64 16" aria-hidden="true" data-wire-legend={label}>
+                  {label === "legendExchange" ? <>
+                    <path d="M2 8C20 1 44 1 62 8" fill="none" stroke={color} strokeWidth={width} />
+                    <path d="M2 8C20 15 44 15 62 8" fill="none" stroke={color} strokeWidth={width} />
+                  </> : <>
+                    <path d="M2 8H62" stroke={color} strokeWidth={width} strokeDasharray={dash} />
+                    {label === "legendMessage" && <path d="m8 4-6 4 6 4m48-8 6 4-6 4" fill="none" stroke={color} strokeWidth={width} />}
+                  </>}
+                </svg>
+                <b>{t(label)}</b>
+              </Fragment>
+            ))}
           </div>
         </CanvasDialog>
       )}

@@ -1574,6 +1574,82 @@
   padding: 2px 0;
 }
 
+/* One pending queue, shared by the dock and the Activity page. */
+.fs-root .fs-pending-list {
+  display: grid;
+  gap: 10px;
+}
+.fs-root .fs-pending-item {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-8);
+  background: var(--surface);
+}
+.fs-root .fs-pending-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fs-root .fs-pending-heading > .ic {
+  color: var(--amber);
+}
+.fs-root .fs-pending-title {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.fs-root .fs-pending-title b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.fs-root .fs-pending-heading time {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.fs-root .fs-pending-detail {
+  margin: 10px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.fs-root .fs-pending-run {
+  max-width: 100%;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.fs-root .fs-pending-run span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-pending-actions:empty {
+  display: none;
+}
+.fs-root .fs-pending-checks {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.fs-root .fs-pending-item .fs-human-approval {
+  margin-top: 8px;
+}
+.fs-root .fs-pending-count {
+  padding: 1px 5px;
+  margin-left: 6px;
+  border-radius: var(--r-4);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 10px;
+}
+.fs-root .bottom-panel-content .fs-pending-empty {
+  padding: 20px;
+}
+
 /* ---------- Container & Viewport Responsive Rules ---------- */
 @container flowspace (max-width: 1060px) {
   .fs-root .canvas-hint,
@@ -1649,3 +1725,5 @@
     display: none;
   }
 }
+
+.fs-root .mg-message { fill: none; stroke: var(--wire-message, #26b9c8); stroke-width: 1.5; }

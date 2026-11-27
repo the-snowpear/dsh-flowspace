@@ -1,7 +1,7 @@
 import type { FlowEdge, NativeAgentMessage, Waypoint, WireRoutingMode } from "../types.ts";
 import { BoxIndex } from "./boxIndex.ts";
 import { bounds, encloses, intersects, padded, type Box } from "./boxes.ts";
-import { route, routePath, type WireRoute } from "./wireRouting.ts";
+import { route, routePath, routeMessagePath, type WireRoute } from "./wireRouting.ts";
 
 export interface ExchangePair {
   id: string;
@@ -46,6 +46,7 @@ export interface WireHitResult {
 const boxKey = (box: Box) => `${box.x},${box.y},${box.w},${box.h}`;
 
 export interface GuideRoute {
+  message?: boolean;
   id: string;
   key: string;
   from: WireEnd;
@@ -121,7 +122,7 @@ export class RouteObstacles {
 export function buildGuideRoute(task: GuideRoute, obstacles: RouteObstacles): CachedPath {
   const { from, to, mode, kind, key } = task;
   const corridor = mode === "avoid" ? obstacles.corridor(padded(bounds([from.box, to.box]), 320)) : undefined;
-  const path = routePath(from, to, { mode, kind, obstacles: corridor?.boxes });
+  const path = task.message ? routeMessagePath(from, to, corridor?.boxes ?? []) : routePath(from, to, { mode, kind, obstacles: corridor?.boxes });
   return { key, region: corridor?.region, path, extent: padded(pathExtent(path), 24) };
 }
 

@@ -177,6 +177,7 @@ test("edge inspection uses the requested completed outlet before a wire has a de
   state.runs = f.scheduler.runs;
   const preview = await inspectEdgePayload({
     state, ctx: {} as never, runtime: { reference: () => { throw new Error("no current source read"); } } as never,
+    variables: { reference() { throw new Error("no variable read"); } }, readPack: async () => { throw new Error("no pack read"); },
     references: { invalidateFileFingerprints() {}, computeSourceVersions: () => new Map() } as never, workspaceFs: {} as never,
   }, { edgeId: edge.id });
   assert.equal(preview.content, "R");

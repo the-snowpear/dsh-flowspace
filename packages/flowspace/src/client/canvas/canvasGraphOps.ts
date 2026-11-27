@@ -18,6 +18,8 @@ export type RouteId =
   | "team";
 
 export interface PaletteEntry {
+  id?: string;
+  keywords?: string[];
   label: string;
   detail?: string;
   section: string;
@@ -28,6 +30,7 @@ export interface PaletteEntry {
 export interface QuickCreateState {
   anchor: { x: number; y: number };
   world: { x: number; y: number };
+  useDefaultPlacement?: boolean;
   wire: WireDropContext | null;
 }
 
@@ -99,6 +102,7 @@ export function wirePortIds(
       .filter((port) => port.direction === direction && port.role === kind)
       .map((port) => port.id);
   }
+  if (node.kind === "agent" && kind === "continuation" && direction === "out") return ["out", "error"];
   return connectionPort(node, kind, direction) ? [direction] : [];
 }
 
@@ -146,6 +150,24 @@ export function addWire(
   if (check.ok && !doc.edges.some((candidate) => matchesWire(candidate, edge))) {
     doc.edges.push(edge);
   }
+}
+
+/** Connecting Agents references the source session directly, just like mentions and explicit slot drops. */
+export function connectCanvasNodes(doc: FlowspaceDocument, fromIds: string[], toIds: string[], kind: FlowEdge["kind"], ends: WireEnds = {}): void {
+  for (const source of doc.nodes.filter(node => fromIds.includes(node.id))) {
+    const capture = kind === "reference" && ["git", "changes", "terminal"].includes(source.kind) && source.text.trim()
+      ? { snapshotTitle: source.title, snapshotText: source.text } : {};
+    for (const target of doc.nodes.filter(node => toIds.includes(node.id) && node.id !== source.id))
+      addWire(doc, source, target, kind, { ...ends, ...capture });
+  }
+}
+
+/** Mentions attach context; they never create an execution edge. */
+export function addNodeMention(doc: FlowspaceDocument, source: FlowNode, target: FlowNode): void {
+  if (!doc.edges.some(edge => edge.kind === "reference" && edge.source === source.id && edge.target === target.id))
+    addWire(doc, source, target, "reference");
+  target.draft = `${target.draft ? target.draft + " " : ""}@${source.title} `;
+  target.task = target.draft;
 }
 
 export function removeCanvasNodes(doc: FlowspaceDocument, selected: string[]) {

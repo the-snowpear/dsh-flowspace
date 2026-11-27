@@ -6,6 +6,7 @@ import { snapshotWithContent } from "../src/core/nodes/input.ts";
 import { Scheduler, type RuntimeAdapter, type SchedulerStore } from "../src/core/scheduler.ts";
 import { OperatorService } from "../src/host/operatorService.ts";
 import { createHostState } from "../src/host/state.ts";
+import { triggerFixture } from "./trigger-fixture.ts";
 import type { FlowEdge, FlowspaceRun, RunStep } from "../src/types.ts";
 
 function fixture(count = 3) {
@@ -205,10 +206,16 @@ test("baseline H: scheduler treats exec references as tools without injecting em
   assert.equal(f.sent[0].sources.length, 0);
 });
 
-test("baseline variableChanged: the automatic trigger switch only gates new runs", async () => {
+test("baseline variableChanged: only unified triggers create runs; the global switch does not gate in-run events", async t => {
   const f = fixture(1);
   f.doc.nodes.unshift(newFlowNode("flowspace/variable", 0, 0));
   f.edge(0, 1, { kind: "event", event: { mode: "change", kinds: ["container"] } });
+  const trigger = newFlowNode("flowspace/trigger", 800, 0);
+  trigger.config = { mode: "variable", sourceNodeId: f.doc.nodes[0].id }; trigger.trigger = { enabled: true };
+  f.doc.nodes.push(trigger); f.edge(2, 1);
+  const unified = triggerFixture(f.doc); t.after(() => unified.runtime.dispose()); t.after(() => f.scheduler.dispose());
+  unified.deps.runs = () => f.scheduler.runs;
+  unified.deps.dispatch = (id, item) => f.scheduler.startTriggered(id, item.source, undefined, undefined, { runId: item.runId });
   await f.scheduler.variableChanged(f.doc.nodes[0].id, "disabled by default");
   assert.equal(f.scheduler.runs.length, 0);
   f.doc.settings.automaticTriggers = false;
@@ -216,6 +223,12 @@ test("baseline variableChanged: the automatic trigger switch only gates new runs
   assert.equal(f.scheduler.runs.length, 0);
   f.doc.settings.automaticTriggers = true;
   await f.scheduler.variableChanged(f.doc.nodes[0].id, "enabled");
+  assert.equal(f.scheduler.runs.length, 0);
+  f.doc.settings.automaticTriggers = false;
+  await unified.runtime.variableChanged(f.doc.nodes[0].id, snapshotWithContent(f.doc.nodes[0], { dataType: "text", value: "enabled" }), "write-1");
+  assert.equal(f.scheduler.runs.length, 0); assert.equal(unified.runtime.inbox(trigger.id).length, 1);
+  f.doc.settings.automaticTriggers = true;
+  await unified.runtime.tick();
   assert.equal(f.scheduler.runs.length, 1);
   assert.equal(f.sent.length, 1);
   await f.finish(0);

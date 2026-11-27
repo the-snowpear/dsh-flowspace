@@ -3,7 +3,7 @@ import type {} from "@deepseek-ai/dsh-llm";
 import { z } from "zod";
 import { contentList, DEFAULT_LIST_LIMIT } from "../../core/content.ts";
 import { dataItems, dataMode, dataText, transformData, type DataInput } from "../../core/nodes/data/index.ts";
-import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "../../core/nodes/input.ts";
 import { inheritTaint } from "../../core/untrusted.ts";
 import type { ExecResult, ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
 import type { ContextSnapshot, DataCallTrace, FlowContent, FlowItem, FlowNode, JsonObject, JsonValue, RunStep } from "../../types.ts";
@@ -140,7 +140,8 @@ export async function evaluateData(ctx: ModelContext, node: FlowNode, inputs: Da
   } catch (error) {
     signal.throwIfAborted();
     const reason = error instanceof Error ? error.message : String(error);
-    return { source: inputs[0]?.source ?? snapshotWithContent(node, { dataType: "text", value: "" }),
+    const source = await mergePrimaryInputs(node, { sources: inputs.map(input => input.source), createdAt: Date.now() });
+    return { source: withSnapshotMeta(source, { route: "error", error: reason }),
       route: "error", output: reason, ...accounting() };
   }
 }

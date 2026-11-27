@@ -65,7 +65,7 @@ export function defaultSlotForSource(source: FlowNode, options: SlotOptions = {}
   const descriptor = sourceDescriptor(source, options);
   if (isOperation(source.flowType) || descriptor?.faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool)
     return "tool";
-  if (["note", "board", "git", "changes", "terminal"].includes(source.kind) ||
+  if (["note", "board", "git"].includes(source.kind) ||
       source.kind === "flow" && (source.flowType === "flowspace/variable" || source.flowType === "flowspace/constant"))
     return "context";
   return "inject";
@@ -98,43 +98,50 @@ export interface ExpandedAgentReference {
   order: number;
 }
 
-/** Equipment comes first, then direct attachments. Each source/slot pair contributes exactly once. */
+/** Direct attachments win deduplication; equipment still appears first in the assembled order. */
 export function expandAgentReferences(graph: Pick<FlowspaceDocument, "nodes" | "edges">, targetId: string): ExpandedAgentReference[] {
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const sortedInputs = (id: string) => graph.edges.map((edge, order) => ({ edge, order }))
     .filter(({ edge }) => edge.kind === "reference" && edge.target === id)
     .sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
-  const result: ExpandedAgentReference[] = [], seen = new Set<string>();
-  const append = (edge: FlowEdge, source: FlowNode, via: string[], path: string[]) => {
+  const direct: ExpandedAgentReference[] = [], equipment: ExpandedAgentReference[] = [], seen = new Set<string>();
+  const append = (entries: ExpandedAgentReference[], edge: FlowEdge, source: FlowNode, via: string[], path: string[], readOnly: boolean) => {
     const slot = effectiveReferenceSlot(source, edge);
     if (slot === "task") throw new Error("装备包不能包含任务插槽");
     const key = JSON.stringify([source.id, slot]); if (seen.has(key)) return;
     seen.add(key);
     const virtualId = "loadout:" + JSON.stringify([...path, edge.id]);
     const mount = via.length ? graph.edges.find(candidate => candidate.id === path[0]) : undefined;
-    result.push({ source: inheritTaint(source, ...via.map(id => nodes.get(id))), slot, originEdgeId: edge.id, via: [...via], order: result.length,
-      edge: via.length ? { ...edge, id: virtualId, target: targetId, sentVersion: mount?.loadoutSentVersions?.[virtualId] } : edge });
+    entries.push({ source: inheritTaint(source, ...via.map(id => nodes.get(id))), slot,
+      originEdgeId: edge.id, via: [...via], order: 0,
+      edge: via.length ? { ...edge, id: virtualId, target: targetId, sentVersion: mount?.loadoutSentVersions?.[virtualId],
+        ...(readOnly ? { readOnlyOverride: true, permission: "read", ask: false } : {}) } : edge });
   };
-  const visit = (loadout: FlowNode, via: string[], path: string[]) => {
+  const visit = (loadout: FlowNode, via: string[], path: string[], readOnly: boolean) => {
     if (via.includes(loadout.id)) throw new Error("装备包引用形成循环");
     const ancestry = [...via, loadout.id];
     if (ancestry.length > 3) throw new Error("装备包最多嵌套三层");
-    for (const { edge } of sortedInputs(loadout.id)) {
-      const source = nodes.get(edge.source); if (!source) continue;
-      if (isLoadoutNode(source)) visit(source, ancestry, [...path, edge.id]);
-      else append(edge, source, ancestry, path);
+    const incoming = sortedInputs(loadout.id), local: ExpandedAgentReference[] = [];
+    for (const { edge } of incoming) {
+      const source = nodes.get(edge.source);
+      if (source && !isLoadoutNode(source)) append(local, edge, source, ancestry, path, readOnly);
     }
+    for (const { edge } of incoming) {
+      const source = nodes.get(edge.source);
+      if (source && isLoadoutNode(source)) visit(source, ancestry, [...path, edge.id], readOnly || edge.readOnlyOverride === true);
+    }
+    equipment.push(...local);
   };
   const incoming = sortedInputs(targetId);
   for (const { edge } of incoming) {
     const source = nodes.get(edge.source);
-    if (source && isLoadoutNode(source)) visit(source, [], [edge.id]);
+    if (source && !isLoadoutNode(source)) append(direct, edge, source, [], [], false);
   }
   for (const { edge } of incoming) {
     const source = nodes.get(edge.source);
-    if (source && !isLoadoutNode(source)) append(edge, source, [], []);
+    if (source && isLoadoutNode(source)) visit(source, [], [edge.id], edge.readOnlyOverride === true);
   }
-  return result;
+  return [...equipment, ...direct].map((reference, order) => ({ ...reference, order }));
 }
 
 export function markAgentReferenceSent(graph: Pick<FlowspaceDocument, "nodes" | "edges">, targetId: string, edgeId: string, version: string): void {

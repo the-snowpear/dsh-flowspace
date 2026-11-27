@@ -110,9 +110,9 @@ export function DirectorPresentBar({
           )}
           <button type="button" onClick={() => onContinueEditing?.(createdIds)}>{t("ctrl_continue_edit")}</button>
           {turnKey && (
-            <button type="button" onClick={() => { void bridge.revertDirectorTurn(turnKey).then((result) => onToast?.(`已撤回导演的 ${result.revertedIds.length} 个节点`)); }}>{t("ctrl_revert_turn")}</button>
+            <button type="button" onClick={() => { void bridge.revertDirectorTurn(turnKey).then((result) => onToast?.(t("ctrl_reverted_nodes", { count: result.revertedIds.length }))); }}>{t("ctrl_revert_turn")}</button>
           )}
-          <button type="button" onClick={() => groupId ? onSaveTemplate?.(groupId) : onToast?.("请先建立外层分组")}>{t("ctrl_save_template")}</button>
+          <button type="button" onClick={() => groupId ? onSaveTemplate?.(groupId) : onToast?.(t("ctrl_template_group_required"))}>{t("ctrl_save_template")}</button>
         </div>
         <button type="button" className="fs-director-present-close" title={t("ctrl_present_close")} aria-label={t("ctrl_present_close")} onClick={() => { void bridge.dismissPresentation(); onDismiss(); }}><Icon name="x" /></button>
       </div>

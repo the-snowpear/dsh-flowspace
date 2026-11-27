@@ -1,16 +1,14 @@
+import { isTriggerNode } from "../../core/nodes/policy.ts";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type {
-  FlowNode,
   FlowspaceDocument,
   FlowspaceSnapshot,
   StartRequest,
   WorkspaceBrief,
 } from "../../types.ts";
 import { t } from "../i18n.ts";
-import type { CanvasBridge } from "../bridge.ts";
 import { Icon } from "../icons.tsx";
 import { BudgetMeter } from "../nodes/PlayViews.tsx";
-import { nodeStatusOf } from "../SurfaceViews.tsx";
 import type { MenuItem } from "../ui/ContextMenu.tsx";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import type { RouteId } from "./canvasGraphOps.ts";
@@ -25,12 +23,11 @@ export interface CanvasTopBarProps {
   rootRef: RefObject<HTMLDivElement>;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
-  bridge: CanvasBridge;
   routeName: RouteId;
   workspaces: WorkspaceBrief[];
   activeWorkspaceId: string;
   setActiveWorkspaceId: Dispatch<SetStateAction<string>>;
-  waitingAgentNodes: FlowNode[];
+  onOpenPending: () => void;
   displayedTheme: "dark" | "light";
   sidebarOpen: boolean;
   setSidebarOpen: Dispatch<SetStateAction<boolean>>;
@@ -42,7 +39,6 @@ export interface CanvasTopBarProps {
   setFormModal: Dispatch<SetStateAction<PromptDialogSpec | null>>;
   edit: EditDocFn;
   openAnchoredMenu: (anchor: AnchorTarget, items: MenuItem[]) => void;
-  revealNode: (id: string) => void;
   toggleTheme: (button: HTMLElement) => void;
   handleCaptureSnapshot: () => void;
   launchScope: (scope: StartRequest) => void;
@@ -52,12 +48,11 @@ export function CanvasTopBar({
   rootRef,
   doc,
   snapshot,
-  bridge,
   routeName,
   workspaces,
   activeWorkspaceId,
   setActiveWorkspaceId,
-  waitingAgentNodes,
+  onOpenPending,
   displayedTheme,
   sidebarOpen,
   setSidebarOpen,
@@ -69,7 +64,6 @@ export function CanvasTopBar({
   setFormModal,
   edit,
   openAnchoredMenu,
-  revealNode,
   toggleTheme,
   handleCaptureSnapshot,
   launchScope,
@@ -115,7 +109,7 @@ export function CanvasTopBar({
 
       <div className="header-actions">
         <BudgetMeter snapshot={snapshot} />
-        {doc.nodes.some((node) => node.flowType === "flowspace/trigger") && (
+        {doc.nodes.some(isTriggerNode) && (
           <button
             type="button"
             className={`icon-button fs-trig-gate ${doc.settings.automaticTriggers ? "active" : ""}`}
@@ -163,34 +157,15 @@ export function CanvasTopBar({
           </button>
         )}
 
-        {waitingAgentNodes.length > 0 && (
+        {!!snapshot?.pendingItems.length && (
           <button
             type="button"
             className="waiting-button"
-            onClick={(ev) =>
-              openAnchoredMenu(
-                ev.currentTarget,
-                waitingAgentNodes.map((n) => {
-                  const pendingWatch = snapshot?.runs
-                    .flatMap((run) => run.steps
-                      .filter((step) => step.nodeId === n.id && step.state === "awaiting" && step.watching?.resumeRequired)
-                      .map((step) => ({ run, step })))
-                    .at(-1);
-                  return {
-                    label: n.title,
-                    description: pendingWatch ? "继续唤醒监听" : t(nodeStatusOf(snapshot, n.id) === "input" ? "approvalNeeded" : "waitingConfirmation"),
-                    icon: "pause" as const,
-                    fn: () => pendingWatch
-                      ? void bridge.resumeWatchedStep(pendingWatch.run.id, pendingWatch.step.id).catch((error) => console.error("FlowSpace watch resume:", error))
-                      : revealNode(n.id),
-                  };
-                }),
-              )
-            }
+            onClick={onOpenPending}
           >
             <Icon name="pause" />
             <span>
-              {t("waitingCount", { count: waitingAgentNodes.length })}
+              {t("waitingCount", { count: snapshot.pendingItems.length })}
             </span>
           </button>
         )}

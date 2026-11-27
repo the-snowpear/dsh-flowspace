@@ -1,4 +1,4 @@
-import { effectiveReferenceSlot } from "../../core/agentSlots.ts";
+import { edgeVisualState as visualStateOf } from "./edgeVisualState.ts";
 import { catalogVersion } from "../catalog.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -12,7 +12,6 @@ import type {
 import { buildChildTree } from "../childTree.ts";
 import {
   canvasItemBox,
-  capsuleStateOf,
   endpoint,
   expandedGroupBox,
   nodeBox,
@@ -328,39 +327,7 @@ export function useCanvasScene({
   const wireViewport = useMemo(() => viewportBox(view, vpSize), [view, vpSize]);
 
   const edgeVisualState = useCallback(
-    (edge: FlowEdge): string => {
-      if (runtime.edgeDiagnostics.has(edge.id)) return "broken";
-      if (edge.kind === "reference") {
-        const source = contentIndex.nodesById.get(edge.source);
-        if (source?.kind === "agent" && effectiveReferenceSlot(source, edge) === "identity") return "identity";
-        return capsuleStateOf(edge, snapshot?.sourceVersions);
-      }
-      if (runtime.latestToken.get(edge.id)?.skip) return "skipped";
-      if (
-        contentIndex.nodesById.get(edge.target)?.participation === "bypassed"
-      ) {
-        return "bypassed";
-      }
-      const activeTokens = runtime.tokens.get(edge.id) ?? [];
-      if (
-        activeTokens.some(
-          (tk) => !tk.ready && !tk.consumed && !tk.dismissed && tk.boundary,
-        )
-      )
-        return "boundary";
-      if (
-        activeTokens.some(
-          (tk) => !tk.ready && !tk.consumed && !tk.dismissed && !tk.boundary,
-        )
-      )
-        return "waiting";
-      if (activeTokens.some((tk) => tk.ready && !tk.consumed)) return "queued";
-      const targetState = nodeStatusOf(snapshot, edge.target);
-      if (targetState === "running" && runtime.runningConsumed.has(edge.id))
-        return "active";
-      if (runtime.consumed.has(edge.id)) return "done";
-      return "idle";
-    },
+    (edge: FlowEdge): string => visualStateOf(edge, { nodesById: contentIndex.nodesById, runtime, sourceVersions: snapshot?.sourceVersions }),
     [snapshot, contentIndex, runtime],
   );
 
@@ -597,7 +564,7 @@ export function useCanvasScene({
     const byId = new Map(doc.nodes.map((node) => [node.id, node]));
     return doc.nodes.flatMap((node) => {
       if (
-        (node.kind !== "display" && node.kind !== "detail") ||
+        node.kind !== "detail" ||
         !node.sourceNodeId ||
         !isNodeVisible(node, true) ||
         !isNodeVisible(byId.get(node.sourceNodeId), true)

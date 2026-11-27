@@ -34,7 +34,7 @@ export function OperationFull(props: NodeViewProps) {
       {result.timedOut ? t("flow_timeout") : t("flow_exec_exit", { code: String(result.exitCode ?? "—") })}
     </span>}
   </span>;
-  return <FlowShell {...props} lead={lead}>
+  return <FlowShell {...props} lead={lead} handlesOperationApproval>
     {awaiting ? <HumanApproval {...props} run={run!} step={awaiting} /> : <>
       {step?.operation?.preview ? <OperationCommand preview={step.operation.preview} />
         : <pre className="file-preview fs-exec-value"><span className="fs-exec-prompt" aria-hidden="true">$ </span>{configuredCommand(node)}</pre>}

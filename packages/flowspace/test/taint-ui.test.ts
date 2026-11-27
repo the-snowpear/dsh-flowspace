@@ -38,7 +38,7 @@ test("strict web setting is opt-in and updates only the executing Host setting",
 test("session taint and observed web reads remain separate derived snapshot indexes", () => {
   const agent = { ...newNode("agent", 0, 0), sessionId: "bound" };
   const doc = { ...emptyDocument(), nodes: [agent] };
-  const observed: FlowspaceSnapshot = { document: doc, runs: [], live: [], webFetchedSessionIds: ["bound"] };
+  const observed: FlowspaceSnapshot = { document: doc, runs: [], live: [], pendingItems: [], webFetchedSessionIds: ["bound"] };
   assert.equal(runtimeIndex(observed).webFetchedSessions.has("bound"), true);
   assert.equal(runtimeIndex(observed).taintedSessions.has("bound"), false);
   const tainted = { ...observed, taintedSessionIds: ["bound", "detached-child"] };

@@ -154,7 +154,7 @@ test("fan groups expose their actual bracket ports when collapsed, including sor
   const { group, fan, merge, master } = createFanoutPair(doc, 0, 0);
   group.collapsed = true;
   const ports = () => inferGroupPorts(doc, group).map(p => [p.kind, p.direction, p.portId, p.nodes[0]]);
-  assert.deepEqual(ports(), [["reference", "in", "in", fan.id], ["continuation", "in", "in", fan.id],
+  assert.deepEqual(ports(), [["reference", "in", "ref", fan.id], ["continuation", "in", "in", fan.id],
     ["continuation", "out", "out", merge.id]]);
   merge.config!.sortMode = "code";
   const sorted = ports();

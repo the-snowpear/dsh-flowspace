@@ -309,7 +309,7 @@ test("untrusted skill data never enters the native instruction catalog",async t=
   assert.match((await f.service.preview(f.node,f.agent)).sections[0].warning??"",/不可信/);
 });
 
-test("checks steer failures into the same turn, allow errors to pass, and stop at the configured round cap",async t=>{
+test("checks steer failures and errors into the same turn and stop at the configured round cap",async t=>{
   const f=await fixture(t);const checker={...newNode("flow",0,0,"Check"),flowType:"flowspace/condition"};
   f.doc.nodes.push(checker);f.doc.edges=[{...newEdge(checker.id,f.node.id,"reference"),sourcePort:"check",slot:"check"}];
   const messages:unknown[]=[];const agent=f.agent as Agent & {steer(message:unknown):void};agent.steer=message=>{messages.push(message)};
@@ -318,8 +318,8 @@ test("checks steer failures into the same turn, allow errors to pass, and stop a
     check:async()=>{calls++;if(fail)return {ok:false,feedback:"Fix the result"};throw new Error("check unavailable")}});
   t.after(()=>service.dispose());const output=snapshotWithContent(f.node,{dataType:"text",value:"draft"});const signal=new AbortController().signal;
   const first=await service.checkTurn(f.node,agent,{turn:1,output,signal});assert.equal(first.checks[0].ok,false);assert.equal(messages.length,1);
-  await service.checkTurn(f.node,agent,{turn:1,output,signal});assert.equal(messages.length,2);
-  const capped=await service.checkTurn(f.node,agent,{turn:1,output,signal});assert.equal(capped.limitReached,true);assert.equal(calls,2);assert.equal(messages.length,2);
+  const last=await service.checkTurn(f.node,agent,{turn:1,output,signal});assert.equal(last.limitReached,true);assert.equal(messages.length,1);
+  const capped=await service.checkTurn(f.node,agent,{turn:1,output,signal});assert.equal(capped.limitReached,true);assert.equal(calls,2);assert.equal(messages.length,1);
   fail=false;const error=await service.checkTurn(f.node,agent,{turn:2,output,signal});assert.match(error.checks[0].error??"",/unavailable/);assert.equal(messages.length,2);
   const controller=new AbortController();controller.abort();await service.checkTurn(f.node,agent,{turn:3,output,signal:controller.signal});assert.equal(calls,3);
 });

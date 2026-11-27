@@ -12,7 +12,7 @@ export function emissionTargets(run: FlowspaceRun, sourceId: string): EmissionTa
   if (!run.graph.nodes.some(node => node.id === sourceId && node.kind === "agent")) return [];
   const targets: EmissionTarget[] = [];
   for (const edge of run.graph.edges) {
-    if (edge.source !== sourceId || edge.kind !== "continuation" || edge.trigger === "off") continue;
+    if (edge.source !== sourceId || edge.kind !== "continuation" || edge.trigger === "off" || edge.sourcePort === "error") continue;
     const node = run.graph.nodes.find(candidate => candidate.id === edge.target);
     if (!node || node.participation === "paused") continue;
     const type = structuredInput(node, edge.targetPort);

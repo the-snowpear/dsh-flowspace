@@ -246,6 +246,6 @@ export function EdgeLogicForm({ edge, apply }: { edge: FlowEdge; apply: (logic: 
             else if (e.target.validity.valid) next[key] = e.target.valueAsNumber;
             else return;
             apply(next);
-          }} /></label>)}
+          }} />{key === "maxTimes" && <small className="fs-config-help">{t("flow_edge_max_times_hint")}</small>}</label>)}
   </fieldset>;
 }

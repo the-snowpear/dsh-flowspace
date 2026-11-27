@@ -187,9 +187,9 @@ async function initialChecks({ ctx, workspace, profile }: Host) {
     "LONG_REFERENCE_".repeat(6000);
   contextDoc.edges = [
     {
-      ...newEdge(contextDoc.nodes[0].id, contextTarget.id, "continuation"),
+      ...newEdge(contextDoc.nodes[0].id, contextTarget.id, "reference"),
       mode: "session",
-      trigger: "off",
+      slot: "inject",
     },
     newEdge(note.id, contextTarget.id, "reference"),
   ];
@@ -870,7 +870,8 @@ async function portableChecks(fresh: Host, fixture: IntegrationFixture) {
     assert.equal(decision.sources.length, 1);
     assert.equal(decision.sources[0].sourceNodeId, source.id);
     assert.match(decision.sources[0].text, /FLOWSPACE_P1_PASS/);
-    assert.deepEqual(recipient.sources, decision.sources);
+    assert.deepEqual(recipient.sources, decision.sources.map(source => ({ ...source, meta: { ...source.meta, route: branchId } })));
+    assert.equal(decision.sources[0].meta, undefined, "the original captured snapshot remains unchanged");
     const omitted = result.steps.find(step => step.nodeId === skipped.id)!;
     assert.equal(omitted.state, "skipped");
     assert.equal(omitted.sessionId, undefined);
@@ -961,7 +962,7 @@ async function portableChecks(fresh: Host, fixture: IntegrationFixture) {
   const split = newFlowNode("flowspace/split", 400, 0);
   const fileList = newFlowNode("flowspace/dedupe", 400, 300);
   filesDoc.nodes = [file, split, fileList];
-  filesDoc.edges = [split, fileList].map(node => ({ ...newEdge(file.id, node.id, "reference"), targetPort: "in" }));
+  filesDoc.edges = [split, fileList].map(node => ({ ...newEdge(file.id, node.id, "reference"), targetPort: "ref" }));
   await imported.save(filesDoc);
   const fileRun = await imported.start({ kind: "global", nodeIds: [] });
   const fileResult = () => imported.snapshot().runs.find(run => run.id === fileRun.id)!;

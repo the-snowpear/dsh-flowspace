@@ -32,7 +32,7 @@ function childrenOf(element: React.ReactNode): React.ReactElement[] {
 test("trigger summaries use the Host policy even if stale config.enabled disagrees", (t) => {
   renderSetup(t);
   const node = { ...newFlowNode("flowspace/trigger", 0, 0), config: { mode: "interval", enabled: true }, trigger: { enabled: false } };
-  const snapshot: FlowspaceSnapshot = { document: { ...emptyDocument(), nodes: [node] }, runs: [], live: [],
+  const snapshot: FlowspaceSnapshot = { document: { ...emptyDocument(), nodes: [node] }, runs: [], live: [], pendingItems: [],
     triggers: [{ id: node.id, nextAt: Date.now() + 1000 }] as never };
   const props = { node, snapshot, doc: snapshot.document, bridge: {} as never };
   assert.match(renderToStaticMarkup(React.createElement(TriggerCompact, props)), /Disabled/);

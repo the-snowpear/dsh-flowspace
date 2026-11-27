@@ -10,7 +10,7 @@ import { stripForFreshInstance, stripForPortableTemplate } from "../src/core/nod
 import { captureTemplate, instantiateTemplate } from "../src/core/templates.ts";
 import { pasteSubgraphClipboard, serializeSubgraphClipboard } from "../src/client/subgraphs.ts";
 import { checkDocument, documentSchema } from "../src/host/storage.ts";
-import { TriggerService } from "../src/host/nodes/interactions.ts";
+import { triggerFixture } from "./trigger-fixture.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
 import { OperatorService } from "../src/host/operatorService.ts";
 import { createHostState } from "../src/host/state.ts";
@@ -136,16 +136,13 @@ test("custom manual triggers delegate raw values to Scheduler without running a 
   const decl = declaration("manual"); decl.faces = ["manual"]; decl.capabilities = { resourceOnly: true, emitsTriggerTokens: true };
   t.after(registerPackManifest(pack(decl)));
   const node = newFlowNode(decl.flowType, 0, 0), doc = emptyDocument(); doc.nodes = [node];
-  const records = new Map<string, TriggerStatus>();
-  const calls: unknown[][] = [];
-  const service = new TriggerService({ logger: { warn() {} } } as never,
-    { get: (id: string) => records.get(id), entries: () => records.entries(), put: async (id: string, value: TriggerStatus) => { records.set(id, value); } } as never,
-    { startManualTrigger: async (...args: unknown[]) => { calls.push(args); return { id: "run" } as FlowspaceRun; },
-      startTriggered: async () => { throw Error("Manual package code must enter a Scheduler step"); } } as never,
-    {} as never, () => doc, () => [], () => {}, () => { throw Error("unused"); }, () => []);
-  await service.launch(node.id, { input: "go" });
+  const f = triggerFixture(doc), calls: unknown[][] = [];
+  t.after(() => f.runtime.dispose());
+  f.deps.dispatch = async (id, item) => { calls.push([id, item.manualValues, item.invocation]); return { id: item.runId } as FlowspaceRun; };
+  f.deps.invoke = async () => { throw Error("Manual package code must enter a Scheduler step"); };
+  await f.runtime.launch(node.id, { input: "go" });
   assert.deepEqual(calls, [[node.id, { input: "go" }, undefined]]);
-  assert.equal(records.get(node.id)?.hits, 1);
+  assert.equal(f.runtime.list()[0].hits, 1);
 });
 
 test("custom needsHuman nodes appear in the operator pending list", t => {
@@ -194,16 +191,12 @@ test("clock triggers read only node.trigger policy after legacy migration", asyn
   node.config = { ...node.config, mode: "interval", intervalSec: 10, enabled: true };
   node.trigger = { enabled: false, dailyLimit: 1 }; doc.nodes = [node]; doc.settings.automaticTriggers = true;
   checkDocument(doc);
-  const records = new Map<string, TriggerStatus>(), fired: string[] = [];
-  const service = new TriggerService({ logger: { warn() {} } } as never,
-    { get: (id: string) => records.get(id), entries: () => records.entries(), put: async (id: string, value: TriggerStatus) => { records.set(id, value); } } as never,
-    { startTriggered: async (id: string) => { fired.push(id); return { id: "run" } as FlowspaceRun; } } as never,
-    {} as never, () => doc, () => [], () => {}, () => { throw Error("unused"); }, () => []);
-  const start = Date.now() + 100;
-  await service.tick(start); await service.tick(start + 11000);
-  assert.equal(fired.length, 0);
+  const f = triggerFixture(doc);
+  await f.runtime.tick(); f.advance(11000); await f.runtime.tick();
+  assert.equal(f.runs.length, 0);
   node.trigger.enabled = true;
-  await service.tick(start + 12000); await service.tick(start + 23000); await service.tick(start + 34000);
-  assert.equal(fired.length, 1);
-  assert.equal(records.get(node.id)?.missed, 1);
+  f.advance(1000); await f.runtime.tick(); f.advance(11000); await f.runtime.tick(); f.advance(11000); await f.runtime.tick();
+  assert.equal(f.runs.length, 1);
+  assert.equal(f.runtime.list()[0].missed, 1);
+  await f.runtime.dispose();
 });

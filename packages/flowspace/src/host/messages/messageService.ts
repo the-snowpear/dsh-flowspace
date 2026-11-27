@@ -123,6 +123,15 @@ export class MessageService {
   }
   history(linkId: string, cursor?: string) { return this.deps.store.history(linkId, cursor); }
 
+  /** Full held queue; summary previews intentionally contain only the three latest messages. */
+  pendingMessages() {
+    const cutoff = this.now() - 7 * DAY;
+    return this.deps.store.records().filter(record => record.envelope.state === "held" && record.envelope.createdAt > cutoff)
+      .map(({ envelope, preview }) => ({ id: envelope.id, linkId: envelope.linkId,
+        fromNodeId: envelope.from.nodeId, nodeId: envelope.to.nodeId, preview,
+        reason: envelope.reason, createdAt: envelope.createdAt }));
+  }
+
   summaries(): MessageLinkSummary[] {
     const records = this.deps.store.records();
     return this.links().map(link => {
@@ -278,7 +287,7 @@ export class MessageService {
     const status = await adapter.status(target), delivery = link.a.nodeId === target.id ? link.delivery.a : link.delivery.b;
     if (status.availability === "offline" || target.kind === "agent" && !status.sessionId) { await this.hold(record, "接收端离线或未绑定会话"); return; }
     const allowWake = delivery.whenIdle === "wake" && this.grant(link, target)?.allowWake === true && this.deps.document().settings.automaticTriggers === true;
-    if (status.availability === "ready" && (!allowWake || this.restartHeld.has(id) && !released) || status.availability === "busy" && delivery.whenBusy === "hold" && !released) {
+    if (!released && (status.availability === "ready" && (!allowWake || this.restartHeld.has(id)) || status.availability === "busy" && delivery.whenBusy === "hold")) {
       await this.hold(record, status.availability === "ready" ? "等待接收端开始运行或用户放行" : "接收端忙，等待用户放行"); return;
     }
     if (status.availability === "busy") this.restartHeld.delete(id);
@@ -308,8 +317,8 @@ export class MessageService {
     const controller = new AbortController(); this.deliveries.set(id, controller);
     try {
       const result = await adapter.deliver({ ...envelope, state: "accepted", attempts: record.envelope.attempts }, {
-        node: structuredClone(currentTarget), delivery: released ? { ...delivery, whenBusy: "next-step" } : delivery,
-        allowWake, rendered: renderCanvasMessage(envelope), signal: AbortSignal.any([this.controller.signal, controller.signal]),
+        node: structuredClone(currentTarget), delivery: released ? { ...delivery, whenBusy: "next-step", whenIdle: "wake" } : delivery,
+        allowWake: allowWake || released, rendered: renderCanvasMessage(envelope), signal: AbortSignal.any([this.controller.signal, controller.signal]),
       });
       const current = this.deps.store.get(id);
       if (!current) return;

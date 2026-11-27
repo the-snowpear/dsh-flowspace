@@ -1,6 +1,5 @@
 import type { JsonObject } from "../types.ts";
 import { CanvasWidgetContext } from "./nodes/widgetContext.ts";
-import { useMessageLinks } from "./canvas/useMessageLinks.ts";
 import { PacksSurface } from "./surfaces/PacksSurface.tsx";
 import {
   useCallback,
@@ -177,6 +176,12 @@ export function CanvasApp({
   const [activityTab, setActivityTab] = useState<
     "runs" | "outputs" | "waiting" | "audit"
   >("runs");
+  const [activityRunId, setActivityRunId] = useState<string>();
+  const revealRun = useCallback((runId: string) => {
+    setActivityRunId(runId);
+    setActivityTab("runs");
+    setRouteName("activity");
+  }, []);
   const [bottomOpen, setBottomOpen] = useState(false);
   const [bottomTab, setBottomTab] = useState<"events" | "outputs" | "waiting">(
     "events",
@@ -728,9 +733,6 @@ export function CanvasApp({
     showToast,
   });
 
-  const messages = useMessageLinks({ doc, docRef, snapshot, lod, expanded: scene.keepExpandedIds, visible: scene.isNodeVisible,
-    previewHeights, viewportRef, store: interactionStore, edit, setSelection, setInspectorOpen });
-
   /* Global keyboard shortcuts & utility effects */
   useCanvasShortcuts({
     replayLocked,
@@ -748,7 +750,14 @@ export function CanvasApp({
         syncModal ||
         mergePortsModal ||
         exchangeModal ||
-        helpModal,
+        helpModal ||
+        packsOpen ||
+        variablePanel ||
+        arenaOpen ||
+        !!batchHumanId ||
+        !!reportRun ||
+        !!teamPicker ||
+        !!workflowImport,
     ),
     hasKeyModal: Boolean(paletteDialog || launchDialog || helpModal),
     menu,
@@ -886,6 +895,7 @@ export function CanvasApp({
     startPortDrag: gestures.startPortDrag,
     startInputEdgeDrag: gestures.startInputEdgeDrag,
     revealNode: actions.revealNode,
+    inspectEdge: (edgeId: string) => { setSelection({ nodes: [], groups: [], edge: edgeId }); setInspectorOpen(true); },
     openDetailCard: actions.openDetailCard,
     bindAgentSession: actions.bindAgentSession,
     refreshProjectStructures,
@@ -899,7 +909,7 @@ export function CanvasApp({
     openInputHub: gestures.openInputHub,
     scheduleCloseInputHub: gestures.scheduleCloseInputHub,
     startStaffDrag: gestures.startStaffDrag,
-    startMessageDrag: messages.start,
+    startMessageDrag: gestures.startMessageDrag,
     editBoard: actions.editBoard,
     createBoardCompanion: actions.createBoardCompanion,
     openBoardAgentMenu: menus.openBoardAgentMenu,
@@ -947,7 +957,7 @@ export function CanvasApp({
     onPresenceChange,
     passesNodeFilter: scene.passesNodeFilter,
     connectSession,
-    messageDrag: messages.drag,
+    messageDrag: gestures.messageDrag,
     staffDragSession,
     modelRoutes,
     languageRevision,
@@ -1014,7 +1024,6 @@ export function CanvasApp({
           prefs={prefs}
           selection={selection}
           conversationFocusAgent={conversationFocusAgent}
-          waitingAgentNodes={scene.waitingAgentNodes}
           gestureRef={gestureRef}
           languageRevision={languageRevision}
           passesNodeFilter={scene.passesNodeFilter}
@@ -1077,12 +1086,11 @@ export function CanvasApp({
             rootRef={rootRef}
             doc={doc}
             snapshot={snapshot}
-            bridge={bridge}
             routeName={routeName}
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}
             setActiveWorkspaceId={setActiveWorkspaceId}
-            waitingAgentNodes={scene.waitingAgentNodes}
+            onOpenPending={() => { setActivityTab("waiting"); setRouteName("activity"); }}
             displayedTheme={actions.displayedTheme}
             sidebarOpen={sidebarOpen}
             setSidebarOpen={setSidebarOpen}
@@ -1094,7 +1102,6 @@ export function CanvasApp({
             setFormModal={setFormModal}
             edit={edit}
             openAnchoredMenu={menus.openAnchoredMenu}
-            revealNode={actions.revealNode}
             toggleTheme={actions.toggleTheme}
             handleCaptureSnapshot={actions.handleCaptureSnapshot}
             launchScope={actions.launchScope}
@@ -1201,12 +1208,12 @@ export function CanvasApp({
                   activeHubLayout={gestures.activeHubLayout}
                   activeAgentSlotLayout={gestures.activeAgentSlotLayout}
                   staffWires={gestures.staffWires}
-                  messageWires={messages.wires}
-                  messageDrag={messages.drag}
-                  startMessageDrag={messages.start}
-                  editMessageLink={messages.update}
-                  selectMessageLink={messages.select}
-                  startMessageWaypointDrag={messages.startWaypoint}
+                  messageWires={gestures.messageWires}
+                  messageDrag={gestures.messageDrag}
+                  startMessageDrag={gestures.startMessageDrag}
+                  editMessageLink={gestures.editMessageLink}
+                  selectMessageLink={gestures.selectMessageLink}
+                  startMessageWaypointDrag={gestures.startMessageWaypointDrag}
                   staffDrag={gestures.staffDrag}
                   staffTip={gestures.staffTip}
                   staffTarget={gestures.staffTarget}
@@ -1267,6 +1274,9 @@ export function CanvasApp({
                   setLibraryTab={setLibraryTab}
                   activityTab={activityTab}
                   setActivityTab={setActivityTab}
+                  activityRunId={activityRunId}
+                  setActivityRunId={setActivityRunId}
+                  revealRun={revealRun}
                   conversationFocusAgent={conversationFocusAgent}
                   selectionNodeSet={selectionNodeSet}
                   quoteState={quoteState}
@@ -1287,6 +1297,7 @@ export function CanvasApp({
                   handleRestoreSnapshot={actions.handleRestoreSnapshot}
                   loadStarter={actions.loadStarter}
                   revealNode={actions.revealNode}
+                  extendLoop={actions.extendLoop}
                   extractDisplayFrom={actions.extractDisplayFrom}
                   pinDeliverable={actions.pinDeliverable}
                   reportError={reportError}
@@ -1308,11 +1319,12 @@ export function CanvasApp({
               snapshot={snapshot}
               workspaces={workspaces}
               bridge={bridge}
+              selectedStructureCard={scene.derivedStructure.cards.find(card => card.id === selectedStructureId)}
               selectedNode={selectedNode}
               selectedNodes={selectedNodesList}
               selectedEdge={selectedEdge}
               selectedMessageLink={doc.messageLinks?.find(link => link.id === selection.messageLink)}
-              onEditMessageLink={messages.update}
+              onEditMessageLink={gestures.editMessageLink}
               onSetMessagesPaused={paused => edit(document => { document.settings.messagesPaused = paused; })}
               onClose={() => setInspectorOpen(false)}
               onExtendLoop={actions.extendLoop}
@@ -1369,6 +1381,7 @@ export function CanvasApp({
               setBottomTab={setBottomTab}
               setRouteName={setRouteName}
               revealNode={actions.revealNode}
+              revealRun={revealRun}
               extendLoop={actions.extendLoop}
               extractDisplayFrom={actions.extractDisplayFrom}
               pinDeliverable={actions.pinDeliverable}

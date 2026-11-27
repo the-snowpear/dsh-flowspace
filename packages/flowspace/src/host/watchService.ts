@@ -12,6 +12,7 @@ import type { EffectiveCanvasControlPolicy } from "../core/controlPolicy.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import type { RuntimeAdapter } from "../core/schedulerTypes.ts";
 import { addNoteOnce, settleRun } from "../core/schedulerTokens.ts";
+import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
 import type { FlowspaceHostState } from "./state.ts";
 
 export interface WatchRegisterArgs {
@@ -36,6 +37,8 @@ interface WatchServiceDeps {
   runtime: RuntimeAdapter;
   publish: () => void;
   persist?: () => Promise<void>;
+  markSessionTainted?: (sessionId: string, reason: string) => Promise<void>;
+  isSessionTainted?: (sessionId: string) => boolean;
 }
 
 const DEFAULT_TERMINAL_EVENTS = ["completed", "error", "cancelled", "interrupted"];
@@ -91,6 +94,7 @@ function snapshot(run: FlowspaceRun): unknown {
       state: step.state,
       output: truncate(step.output),
       error: truncate(step.error),
+      ...(isUntrusted(step) || isUntrusted(step.sources) ? { taint: "untrusted" } : {}),
     })),
     pending: pendingKeys(run),
   };
@@ -262,16 +266,39 @@ export class WatchService {
         const currentPending = freshTargets.flatMap((run) => pendingKeys(run!));
         this.deps.state.watches.push(watch);
       if (terminalReady) {
+        const untrusted = freshTargets.some((target) =>
+          target!.steps.some((entry) => isUntrusted(entry) || isUntrusted(entry.sources) ||
+            Boolean(entry.sessionId && this.deps.isSessionTainted?.(entry.sessionId))) ||
+          target!.graph.nodes.some((node) => Boolean(node.sessionId && this.deps.isSessionTainted?.(node.sessionId))) ||
+          target!.tokens.some((token) => isUntrusted(token.source)),
+        );
+        const snapshots = freshTargets.map((run) => {
+          const raw = snapshot(run!) as { steps: Array<{ id: string; output?: string; error?: string; taint?: "untrusted" }> };
+          if (!untrusted) return raw;
+          return {
+            ...raw,
+            taint: "untrusted" as const,
+            steps: raw.steps.map((entry) => ({
+              ...entry,
+              ...(entry.output !== undefined ? { output: wrapUntrustedData(entry.output, `watch-snapshot:${entry.id}`) } : {}),
+              ...(entry.error !== undefined ? { error: wrapUntrustedData(entry.error, `watch-snapshot:${entry.id}`) } : {}),
+            })),
+          };
+        });
         watch.state = "triggered";
         watch.triggeredAt = now;
         watch.triggerPayload = JSON.stringify({ reason: args.reason ?? "目标运行已达终态", snapshot: freshTargets.map((run) => snapshot(run!)) });
+        if (untrusted) {
+          await this.deps.markSessionTainted?.(watch.watcherSessionId, "watch-snapshot");
+          holder!.step.taint = "untrusted";
+        }
         if (holder!.run.watchOnly && holder!.step.state === "awaiting" && !holder!.step.sideTurns?.length) {
           holder!.step.state = "completed";
           holder!.step.endedAt = Date.now();
           settleRun(holder!.run);
         }
         await this.deps.persist?.();
-          return { watchId: watch.id, state: watch.state, alreadyMatched: true, snapshot: freshTargets.map((run) => snapshot(run!)), currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
+        return { watchId: watch.id, state: watch.state, alreadyMatched: true, snapshot: snapshots, currentPending, remainingRegistrations: Math.max(0, maxRegistrations - activeCount) };
       }
         holder!.step.watching ??= { watchIds: [], targetRunIds: [], summary: args.reason ?? "等待目标运行", wakeups: 0, maxWakeups: limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", 10) };
         holder!.step.watching.maxWakeups = limit(policy, this.deps.state.doc.settings.agentControl?.limits, "maxWakeupsPerStep", holder!.step.watching.maxWakeups);
@@ -475,16 +502,32 @@ export class WatchService {
     step.state = "queued";
     run.state = "running";
     run.stateSeq = (run.stateSeq ?? 0) + 1;
-    const outbound = structuredClone(step);
     const safeReason = escapeXml(reason);
     let summary = payload;
+    const targets = this.deps.state.runs.filter((target) => watch.targetRunIds.includes(target.id));
+    let untrusted = targets.some((target) =>
+      target.steps.some((entry) => isUntrusted(entry) || isUntrusted(entry.sources) ||
+        Boolean(entry.sessionId && this.deps.isSessionTainted?.(entry.sessionId))) ||
+      target.graph.nodes.some((node) => Boolean(node.sessionId && this.deps.isSessionTainted?.(node.sessionId))) ||
+      target.tokens.some((token) => isUntrusted(token.source)),
+    );
     try {
       const parsed = JSON.parse(payload) as { snapshot?: unknown; reason?: string };
       summary = JSON.stringify({ reason: parsed.reason ?? reason, snapshot: parsed.snapshot ?? parsed });
+      const snapshots = Array.isArray(parsed.snapshot) ? parsed.snapshot : [parsed.snapshot ?? parsed];
+      untrusted ||= snapshots.some((target) => isUntrusted(target) ||
+        (typeof target === "object" && target !== null && "steps" in target && isUntrusted(target.steps)),
+      );
     } catch {
       summary = payload;
     }
-    outbound.task = `${step.task}\n\n<canvas-watch-wakeup watchId="${escapeXml(watch.id)}" reason="${safeReason}" attempt="${watch.deliveryAttempt}">${escapeXml(summary.slice(0, 12000))}</canvas-watch-wakeup>`;
+    const wakeup = `<canvas-watch-wakeup watchId="${escapeXml(watch.id)}" reason="${safeReason}" attempt="${watch.deliveryAttempt}">${escapeXml(summary.slice(0, 12000))}</canvas-watch-wakeup>`;
+    if (untrusted) {
+      await this.deps.markSessionTainted?.(watch.watcherSessionId, "watch-wakeup");
+      step.taint = "untrusted";
+    }
+    const outbound = structuredClone(step);
+    outbound.task = `${step.task}\n\n${untrusted ? wrapUntrustedData(wakeup, "watch-wakeup") : wakeup}`;
     // Persist the allocation before touching the native Session. A send failure
     // therefore leaves the pending wakeup durable for a later retry.
     await this.deps.persist?.();

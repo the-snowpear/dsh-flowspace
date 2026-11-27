@@ -22,9 +22,9 @@ test("judges expose JSON Schema, branch ports and valid defaults", () => {
   }
   assert.deepEqual(code.ports(code.defaultConfig).filter(port => port.role === "continuation").map(p => p.id), ["in", "pass", "else", "error"]);
   assert.deepEqual(human.ports({ ...human.defaultConfig, timeoutAction: "timeout-port", timeoutSec: 1 })
-    .map(p => p.id), ["in", "pass", "review", "timeout", "error"]);
+    .map(p => p.id), ["in", "ref", "pass", "review", "timeout", "error"]);
   assert.equal(code.configSchema.parse({ ...code.defaultConfig, timeoutMs: undefined }).timeoutMs, 1000);
-  for (const branches of [[{ id: "error", label: "A" }], [...code.defaultConfig.branches, ...code.defaultConfig.branches]]) {
+  for (const branches of [[{ id: "error", label: "A" }], [{ id: "ref", label: "A" }], [...code.defaultConfig.branches, ...code.defaultConfig.branches]]) {
     assert.equal(code.configSchema.safeParse({ ...code.defaultConfig, branches }).success, false);
   }
   assert.equal(ai.configSchema.safeParse({ ...ai.defaultConfig, lowConfidence: { threshold: .5, branch: "unknown" } }).success, false);

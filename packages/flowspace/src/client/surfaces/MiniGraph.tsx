@@ -1,3 +1,7 @@
+import type { MessageLink } from "../../sdk/index.ts";
+import { messagePortPoint } from "../../core/messages.ts";
+import { messagePath } from "../canvas/messageLinkScene.ts";
+import { pathExtent } from "../sceneWires.ts";
 import type {
   FlowEdge,
   FlowNode,
@@ -5,7 +9,7 @@ import type {
   WireRoutingMode,
 } from "../../types.ts";
 import { bounds, nodeBox, portY } from "../geometry.ts";
-import { route } from "../wireRouting.ts";
+import { route, routeMessagePath } from "../wireRouting.ts";
 import { nodeStatusOf } from "./formatters.ts";
 
 export function MiniGraph({
@@ -13,9 +17,11 @@ export function MiniGraph({
   edges,
   snapshot,
   wireRouting,
+  messageLinks = [],
 }: {
   nodes: FlowNode[];
   edges: FlowEdge[];
+  messageLinks?: MessageLink[];
   snapshot?: FlowspaceSnapshot | null;
   wireRouting?: WireRoutingMode;
 }) {
@@ -53,6 +59,16 @@ export function MiniGraph({
       }
     }
   }
+  const messages = messageLinks.flatMap(link => {
+    const a = boxes.get(link.a.nodeId)?.box, b = boxes.get(link.b.nodeId)?.box;
+    if (!a || !b) return [];
+    const from = { ...messagePortPoint(a), box: a }, to = { ...messagePortPoint(b), box: b };
+    const path = wireRouting === "avoid" && !link.waypoints?.length ? routeMessagePath(from, to, obstacles) : messagePath(from, to, link.waypoints);
+    const extent = pathExtent(path);
+    left = Math.min(left, extent.x); top = Math.min(top, extent.y);
+    right = Math.max(right, extent.x + extent.w); bottom = Math.max(bottom, extent.y + extent.h);
+    return [{ link, path }];
+  });
   const pad = 44;
 
   return (
@@ -72,6 +88,8 @@ export function MiniGraph({
           />
         )),
       )}
+      {messages.map(({ link, path }) => <path key={link.id} data-message-link-id={link.id} className="mg-message"
+        vectorEffect="non-scaling-stroke" d={path} opacity={link.enabled ? 1 : .4} />)}
       {shown.map((n) => {
         const { box: b } = boxes.get(n.id)!;
         const { x, y } = b;

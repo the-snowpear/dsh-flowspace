@@ -605,6 +605,8 @@ export interface Waypoint {
 
 export interface FlowEdge {
   loadoutSentVersions?: Record<string, string>;
+  /** A persisted loadout mount can only lower inherited container and tool permissions. */
+  readOnlyOverride?: boolean;
   id: string;
   source: string;
   target: string;
@@ -651,7 +653,8 @@ export interface FlowEdge {
 export type WireKind = "reference" | "continuation" | "event";
 export type FlowEventKind = "running" | "waiting" | "done" | "error" | "budget" | "output" | "tool" | "usage" | "container";
 export interface EventPolicy {
-  mode: "end" | "change" | "continuous";
+  /** Legacy load compatibility; runtime subscriptions are determined by kinds. */
+  mode?: "end" | "change" | "continuous";
   kinds: FlowEventKind[];
   reasons?: string[];
   cooldownMs?: number;
@@ -660,6 +663,7 @@ export interface EventPolicy {
 }
 export interface FlowEvent {
   id: string;
+  taint?: "untrusted";
   nodeId: string;
   stepId: string;
   kind: FlowEventKind;
@@ -678,6 +682,7 @@ export interface TriggerGuards {
 }
 export interface TriggerStatus {
   id: string;
+  skipped?: number;
   queuedCount?: number;
   gap?: boolean;
   samplePreview?: ContextSnapshot;
@@ -842,6 +847,14 @@ export interface ContextSnapshot {
   title: string;
   text: string;
   content?: FlowContent;
+  meta?: {
+    reason?: string;
+    confidence?: number;
+    error?: string;
+    exitCode?: number;
+    route?: string;
+    mergedCount?: number;
+  };
   textSpill?: FlowSpill;
   capturedAt: number;
   version?: string;
@@ -904,6 +917,7 @@ export interface AgentCheckRecord {
 export interface RunStep {
   checks?: AgentCheckRecord[];
   checkLimitReached?: boolean;
+  checkRetries?: number;
   taint?: "untrusted";
   webFetched?: boolean;
   debug?: { reason: "breakpoint" | "budget"; tools: string[]; originalTask: string; continuation: boolean;
@@ -969,6 +983,7 @@ export interface RunStep {
     provider?: string; model?: string; inputSummary?: string; rawOutputs?: string[];
   };
   human?: {
+    humanOnly?: boolean;
     operation?: boolean;
     fields?: HumanField[];
     initial?: JsonObject;
@@ -1331,6 +1346,25 @@ export interface MessageHistoryResponse { messages: MessageEnvelope[]; nextCurso
 export interface MessageActionRequest { id: string; }
 export interface MessageGrantRequest { linkId: string; nodeId: string; trusted?: boolean; allowWake?: boolean; }
 
+/** Host-owned, actionable queue; clients render these identities without reconstructing blockers. */
+export type PendingItem = {
+  id: string;
+  nodeId: string;
+  title: string;
+  detail: string;
+  createdAt: number;
+} & (
+  | { kind: "human"; humanKind: "approval" | "form" | "select" | "score" | "review"; runId: string; stepId: string }
+  | { kind: "execution-approval" | "check" | "watch" | "emission"; runId: string; stepId: string }
+  | { kind: "debug"; runId: string; stepId: string; reason: "breakpoint" | "budget" }
+  | { kind: "budget"; runId: string; dimension: keyof BudgetLimits; value: number; limit: number }
+  | { kind: "native-approval"; sessionId: string; interactionKind: string }
+  | { kind: "token"; runId: string; tokenId: string; edgeId: string; sourceNodeId: string;
+      gate: "confirmation" | "boundary" | "plan" | "loop-cap" }
+  | { kind: "message"; messageId: string; linkId: string; fromNodeId: string; reason?: string }
+  | { kind: "trigger"; eventId: string; queuedCount: number }
+);
+
 export interface FlowspaceSnapshot {
   taintedSessionIds?: string[];
   webFetchedSessionIds?: string[];
@@ -1339,6 +1373,7 @@ export interface FlowspaceSnapshot {
   diagnostics?: GraphDiagnostic[];
   runs: FlowspaceRun[];
   live: LiveNodeState[];
+  pendingItems: PendingItem[];
   nativeMessages?: NativeAgentMessage[];
   messageSummaries?: MessageLinkSummary[];
   nativeOperations?: NativeOperation[];
@@ -1399,6 +1434,13 @@ export interface BindRequest {
 export interface DraftRequest {
   nodeId: string;
   draft: string;
+  expectedRevision?: number;
+  expectedDraft?: string;
+}
+export interface DraftResult {
+  draft: string;
+  docRevision: number;
+  draftRevision: number;
 }
 export interface SourceRequest {
   nodeId: string;

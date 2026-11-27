@@ -9,12 +9,11 @@ import type { CanvasBridge } from "../bridge.ts";
 import { t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import {
-  formatDate,
   formatStepTelemetrySummary,
   formatTime,
-  needsManualRelease,
 } from "./formatters.ts";
-import { HumanWaitRows, summarizeRunSteps, waitingHumanSteps } from "./RunWidgets.tsx";
+import { summarizeRunSteps } from "./RunWidgets.tsx";
+import { PendingItemsView } from "./PendingItemsView.tsx";
 
 export function ActivitySurface({
   tab,
@@ -23,6 +22,9 @@ export function ActivitySurface({
   snapshot,
   bridge,
   onRevealNode,
+  onRevealRun,
+  focusedRunId,
+  onClearRunFocus,
   onRunCommand,
   onRerunFailed,
   onReleaseToken,
@@ -41,6 +43,9 @@ export function ActivitySurface({
   snapshot: FlowspaceSnapshot | null;
   bridge?: CanvasBridge;
   onRevealNode: (nodeId: string) => void;
+  onRevealRun?: (runId: string) => void;
+  focusedRunId?: string;
+  onClearRunFocus?: () => void;
   onRunCommand: (runId: string, action: "pause" | "resume" | "cancel") => void;
   onRerunFailed: (runId: string) => void;
   onReleaseToken: (runId: string, tokenId: string, accept: boolean) => void;
@@ -56,8 +61,7 @@ export function ActivitySurface({
   const [origin, setOrigin] = useState<"all" | FlowspaceRun["origin"]>("all");
   const [auditRole, setAuditRole] = useState<"all" | "director" | "operator">("all");
   const [auditStatus, setAuditStatus] = useState<"all" | "ok" | "failed">("all");
-  const runs = (snapshot?.runs ?? []).filter(run => origin === "all" || run.origin === origin).toReversed();
-  const humanWaits = waitingHumanSteps(snapshot);
+  const runs = (snapshot?.runs ?? []).filter(run => focusedRunId ? run.id === focusedRunId : origin === "all" || run.origin === origin).toReversed();
   const circumference = 2 * Math.PI * 17;
 
   const handleLoopExtend = (runId: string, edgeId: string, nodeId?: string) => {
@@ -71,24 +75,6 @@ export function ActivitySurface({
     }
   };
 
-  const waitingTokens = (snapshot?.runs ?? [])
-    .filter((r) => ["running", "waiting", "paused"].includes(r.state))
-    .flatMap((run) =>
-      run.tokens
-        .filter(needsManualRelease)
-        .map((token) => {
-          const edge = run.graph.edges.find((e) => e.id === token.edgeId);
-          return {
-            run,
-            token,
-            edge,
-            targetNode: run.graph.nodes.find((n) => n.id === edge?.target),
-          };
-        }),
-    );
-  const pendingApprovals = (snapshot?.live ?? []).filter(
-    (l) => l.pendingInput.length > 0,
-  );
   const completedOutputs = runs.flatMap((run) =>
     run.steps
       .filter((s) => s.state === "completed" && s.output?.trim())
@@ -137,7 +123,7 @@ export function ActivitySurface({
             onClick={() => onTabChange("waiting")}
           >
             {t("waitingTab")}
-            <span>{waitingTokens.length + pendingApprovals.length + humanWaits.length}</span>
+            <span>{snapshot?.pendingItems?.length ?? 0}</span>
           </button>
           <button
             type="button"
@@ -151,8 +137,9 @@ export function ActivitySurface({
 
         <div className="activity-list">
           {tab === "runs" && <div className="button-row">
+            {focusedRunId && <button type="button" className="button-quiet" onClick={onClearRunFocus}><Icon name="chevronLeft" />{t("allRuns")}</button>}
             <select className="select-field" aria-label={t("flow_run_origin")} value={origin}
-              onChange={event => setOrigin(event.target.value as typeof origin)}>
+              onChange={event => { setOrigin(event.target.value as typeof origin); onClearRunFocus?.(); }}>
               {(["all", "canvas", "chat", "trigger"] as const).map(value => <option key={value} value={value}>
                 {t(value === "all" ? "all" : `flow_origin_${value}`)}
               </option>)}
@@ -553,78 +540,9 @@ export function ActivitySurface({
                 <p>{t("noActivityDescription")}</p>
               </div>
             )
-          ) : waitingTokens.length || pendingApprovals.length || humanWaits.length ? (
-            <>
-              <HumanWaitRows waits={humanWaits} reveal={onRevealNode} bridge={bridge} />
-              {pendingApprovals.map((live) => {
-                const node = doc.nodes.find((n) => n.id === live.nodeId);
-                if (!node) return null;
-                return (
-                  <article key={live.nodeId} className="queue-row">
-                    <Icon name="pause" />
-                    <div>
-                      <b className="user-content">{node.title}</b>
-                      <p>{t("approvalDescription")}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="button button-amber"
-                      onClick={() => onRevealNode(node.id)}
-                    >
-                      <Icon name="chat" />
-                      <span>{t("openApprovalTab")}</span>
-                    </button>
-                  </article>
-                );
-              })}
-              {waitingTokens.map(({ run, token, edge, targetNode }) => (
-                <article key={token.id} className="queue-row">
-                  <Icon name={token.loopCapReached ? "loopPlus" : "pause"} />
-                  <div>
-                    <b className="user-content">
-                      {token.source.title} → {targetNode?.title ?? ""}
-                    </b>
-                    <p className="user-content">
-                      {token.source.text.slice(0, 160)}
-                    </p>
-                  </div>
-                  {token.loopCapReached && edge ? (
-                    <button
-                      type="button"
-                      className="button button-amber"
-                      onClick={() =>
-                        handleLoopExtend(run.id, edge.id, targetNode?.id)
-                      }
-                    >
-                      <Icon name="loopPlus" />
-                      <span>{t("extendLoopOne")}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="button button-amber"
-                      onClick={() => onReleaseToken(run.id, token.id, true)}
-                    >
-                      <Icon name="play" />
-                      <span>{t("release")}</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => onReleaseToken(run.id, token.id, false)}
-                  >
-                    <span>{t("dismiss")}</span>
-                  </button>
-                </article>
-              ))}
-            </>
           ) : (
-            <div className="surface-empty">
-              <Icon name="check" />
-              <h3>{t("noWaiting")}</h3>
-              <p>{t("noActivityDescription")}</p>
-            </div>
+            <PendingItemsView doc={doc} snapshot={snapshot} bridge={bridge}
+              onRevealNode={onRevealNode} onRevealRun={onRevealRun} />
           )}
         </div>
       </div>

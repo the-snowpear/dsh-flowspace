@@ -96,19 +96,21 @@ test("messages above 4KiB store private spills while full history hydrates and 6
   await assert.rejects(f.send("x".repeat(65536), "too-long"), /64 KiB/);
 });
 
-test("startup never wakes pending idle endpoints and a release cannot bypass wake grants", async t => {
+test("startup never wakes pending idle endpoints while explicit release wakes only that message", async t => {
   const f = await fixture(t); f.availability.set(f.b.id, "ready");
   const message = await f.send("wait", "wait"); await f.service.tick(); assert.equal(f.received.length, 0);
-  await f.service.release(message.id); await f.service.tick(); assert.equal(f.received.length, 0);
+  await f.service.release(message.id); await f.service.tick(); assert.equal(f.received.length, 1);
+  const held = await f.send("requires automatic wake grant", "held"); await f.service.tick();
+  assert.equal(f.store.get(held.id)?.envelope.state, "held"); assert.equal(f.received.length, 1);
   f.doc.messageLinks![0].delivery.b.whenIdle = "wake";
   await f.service.setGrant("link", f.b.id, { allowWake: true }); await f.service.tick();
-  assert.equal(f.received.length, 1);
+  assert.equal(f.received.length, 2);
   f.doc.settings.automaticTriggers = false; const later = await f.send("restart", "restart"); await f.service.tick();
   await f.service.dispose(); f.doc.settings.automaticTriggers = true;
   const restoredStore = await f.native.reopen(), restored = new MessageService({ ...f.dependencies, store: restoredStore }); t.after(() => restored.dispose());
-  await restored.start(); assert.equal(f.received.length, 1);
+  await restored.start(); assert.equal(f.received.length, 2);
   assert.equal(restoredStore.get(later.id)?.envelope.state, "held");
-  f.availability.set(f.b.id, "busy"); await restored.tick(); assert.equal(f.received.length, 2);
+  f.availability.set(f.b.id, "busy"); await restored.tick(); assert.equal(f.received.length, 3);
 });
 
 test("accepted crash outcomes are confirmed on restart and never blindly redelivered", async t => {
@@ -170,7 +172,7 @@ test("custom endpoints default to untrusted and side-effect delivery waits for t
   assert.equal(f.store.get(reply.id)?.envelope.taint, "untrusted");
 });
 
-test("an idle sandbox endpoint obeys the same wake permission as an idle Agent", async t => {
+test("an idle sandbox endpoint obeys automatic wake permission and permits an explicit release", async t => {
   const f = await fixture(t), manifest: PackManifest = { protocol: 1, id: "idle-message", version: "1.0.0", title: "Idle", runtime: "sandbox", permissions: {}, contributes: { nodes: [{
     flowType: "idle-message/chat", title: "Chat", version: 1, family: "data", icon: "chat", faces: ["message"], configSchema: { type: "object" },
     ports: [], messagePort: {}, capabilities: {},
@@ -180,10 +182,12 @@ test("an idle sandbox endpoint obeys the same wake permission as an idle Agent",
   f.availability.set(custom.id, "ready");
   const sent = await f.service.send(endpoint(f.a.id), { to: custom.id, parts: [{ type: "text", text: "hello" }] }); await f.service.tick();
   assert.equal(f.store.get(sent.id)?.envelope.state, "held"); assert.equal(f.received.length, 0);
-  await f.service.release(sent.id); await f.service.tick(); assert.equal(f.received.length, 0);
+  await f.service.release(sent.id); await f.service.tick(); assert.equal(f.received.length, 1);
+  const next = await f.service.send(endpoint(f.a.id), { to: custom.id, parts: [{ type: "text", text: "next" }] }); await f.service.tick();
+  assert.equal(f.store.get(next.id)?.envelope.state, "held"); assert.equal(f.received.length, 1);
   f.doc.messageLinks[0].delivery.b.whenIdle = "wake";
   await f.service.setGrant("link", custom.id, { allowWake: true }); await f.service.tick();
-  assert.equal(f.received.length, 1); assert.equal(f.store.get(sent.id)?.envelope.state, "delivered");
+  assert.equal(f.received.length, 2); assert.equal(f.store.get(next.id)?.envelope.state, "delivered");
 });
 
 test("an explicit per-message release can deliver to a busy paused endpoint without unpausing automatic delivery", async t => {

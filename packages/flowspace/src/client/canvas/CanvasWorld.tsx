@@ -155,6 +155,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
       {/* Canvas Viewport */}
       <div
         ref={viewportRef}
+        tabIndex={-1}
         className={[
           "fs-viewport",
           routeName !== "canvas" ? "is-hidden" : "",
@@ -166,6 +167,14 @@ export function CanvasWorld(props: CanvasWorldProps) {
         ]
           .filter(Boolean)
           .join(" ")}
+        onPointerDownCapture={(ev) => {
+          if (ev.button !== 0) return;
+          const target = ev.target as Element;
+          if (target.closest("button, input, textarea, select, a, [contenteditable], .fs-embedded")) return;
+          // Drag tracking prevents the browser's default focus change on pointerdown.
+          const focusTarget = target.closest<HTMLElement>(".node") ?? ev.currentTarget;
+          focusTarget.focus({ preventScroll: true });
+        }}
         onPointerDown={(ev) => {
           const target = ev.target as HTMLElement;
           // Any press catches a gliding / flung view, like grabbing a moving sheet.
@@ -227,7 +236,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           const target = ev.target as HTMLElement;
           if (
             target.closest(
-              ".node, .fs-struct-card, .fs-child-card, .window-stub, .workflow-group, .edge-hit, .edge-tag, .exchange-tag, .waypoint, .fs-overview-actions, .fs-overview-port, .fs-canvas-controls, .fs-minimap",
+              ".node, .fs-struct-card, .fs-child-card, .window-stub, .workflow-group, .edge-hit, .edge-tag, .exchange-tag, .waypoint, .fs-overview-actions, .fs-overview-port, .fs-canvas-controls, .fs-minimap, .fs-agent-slots, .fs-agent-slot-corridor, .fs-message-tag, .fs-message-waypoint, .fs-message-port",
             )
           )
             return;

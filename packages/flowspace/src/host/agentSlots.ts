@@ -87,7 +87,7 @@ interface SessionSlots {
 
 declare module "@deepseek-ai/dsh-llm" {
   interface MessageSourceMap {
-    "flowspace-check": { kind: "flowspace-check"; form: "instructions"; nodeId: string; round: number };
+    "flowspace-check": { kind: "flowspace-check"; form: "instructions"; nodeId: string; round: number; requestId?: string };
   }
 }
 
@@ -292,13 +292,17 @@ export class AgentSlotService {
   }
 
   /** Inspect one stop boundary and steer failing checks into the same native turn. */
-  async checkTurn(node: FlowNode, agent: Agent, context: { turn: number; output: ContextSnapshot; signal: AbortSignal }): Promise<{ checks: AgentCheckRecord[]; limitReached: boolean }> {
+  async checkTurn(node: FlowNode, agent: Agent, context: {
+    turn: number; output: ContextSnapshot; signal: AbortSignal; completedRounds?: number; extraRounds?: number;
+  }): Promise<{ checks: AgentCheckRecord[]; limitReached: boolean }> {
     if (context.signal.aborted || !this.deps.check || node.sessionId !== agent.id) return { checks: [], limitReached: false };
     const definitions = this.definitions(node).filter(entry => entry.slot === "check" && entry.source.participation !== "paused" && entry.source.participation !== "bypassed");
     if (!definitions.length) return { checks: [], limitReached: false };
     let state = this.checkRounds.get(agent.id);
-    if (!state || state.turn !== context.turn) { state = { turn: context.turn, rounds: 0 }; this.checkRounds.set(agent.id, state); }
-    const maximum = Math.max(1, Math.min(5, node.maxCheckRounds ?? 2));
+    if (!state || state.turn !== context.turn) {
+      state = { turn: context.turn, rounds: context.completedRounds ?? 0 }; this.checkRounds.set(agent.id, state);
+    } else state.rounds = Math.max(state.rounds, context.completedRounds ?? 0);
+    const maximum = Math.max(1, Math.min(5, node.maxCheckRounds ?? 2)) + (context.extraRounds ?? 0);
     if (state.rounds >= maximum) return { checks: [], limitReached: true };
     const round = ++state.rounds;
     const checks: AgentCheckRecord[] = [];
@@ -325,8 +329,10 @@ export class AgentSlotService {
         if (!result.ok) failures.push((entry.edge.slotLabel ?? entry.source.title) + ": " + (result.feedback || "检查未通过，请修正后重试。"));
       } catch (error) {
         if (context.signal.aborted) return { checks, limitReached: false };
+        const message = error instanceof Error ? error.message : String(error);
         checks.push({ nodeId: entry.source.id, edgeId: entry.edge.id, round, ok: false,
-          error: error instanceof Error ? error.message : String(error), at: this.now() });
+          error: message, at: this.now() });
+        failures.push((entry.edge.slotLabel ?? entry.source.title) + ": " + message);
       } finally { if (timer) clearTimeout(timer); if (abort) context.signal.removeEventListener("abort", abort); }
     }
     if (!failures.length || context.signal.aborted) return { checks, limitReached: false };
@@ -337,6 +343,7 @@ export class AgentSlotService {
       return { checks, limitReached: false };
     const body = failures.join("\n\n");
     if (untrusted) await this.deps.markUntrusted?.(agent.id);
+    if (round >= maximum) return { checks, limitReached: true };
     agent.steer({ id: crypto.randomUUID() as UserMessage["id"], role: "user", source: { kind: "flowspace-check", form: "instructions", nodeId: node.id, round },
       content: [{ type: "text", text: "画布收尾检查未通过，请在本回合修正后再给出完整结论。\n" + (untrusted ? wrapUntrustedData(body, node.title) : body) }] });
     return { checks, limitReached: false };

@@ -1,6 +1,7 @@
 import { customTypeOf, localizedText } from "../../core/nodes/catalog.ts";
 import type { FlowEdge, FlowNode, FlowToken } from "../../types.ts";
 import { connectionOutput, connectionPort } from "../../core/connect.ts";
+import { isContainer } from "../../core/containers.ts";
 import { getLanguage, t } from "../i18n.ts";
 
 export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode, token?: FlowToken) {
@@ -8,6 +9,13 @@ export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode,
   const input = target && connectionPort(target, edge.kind, "in", edge.targetPort);
   const customType = output && customTypeOf(output.dataType);
   let type = customType ? localizedText(customType.title, getLanguage()) : output ? t("flow_data_" + output.dataType) : "";
+  if (edge.kind === "continuation" && isContainer(target)) {
+    type = t(target?.kind === "board" ? `flow_delivery_${edge.delivery?.mode ?? "lines"}` : "flow_delivery_overwrite");
+  } else if (edge.kind === "continuation" && source?.kind === "agent" &&
+      (input?.dataType === "list" || input?.dataType === "record")) {
+    type = t(input.dataType === "list" ? "flow_emit_list_label" : "flow_emit_record_label") +
+      (edge.emitMode === "stream" ? ` · ${t("flow_emit_stream_label")}` : "");
+  }
   if (output?.dataType === "list" && token && !token.skip) {
     if (token.source.content?.items) {
       type += `·${token.source.content.items.length}`;
@@ -26,7 +34,8 @@ export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode,
     if (logic.maxTimes !== undefined) flags.push(t("flow_edge_limit", { n: logic.maxTimes }));
     if (logic.delayMs) flags.push(t("flow_edge_delay", { seconds: logic.delayMs / 1000 }));
   }
-  return { type, list: output?.dataType === "list" && !token?.skip,
+  return { type, list: output?.dataType === "list" && !token?.skip && !isContainer(target) &&
+      !(edge.kind === "continuation" && source?.kind === "agent"),
     conversion: edge.kind === "reference" && output && input && output.dataType !== input.dataType
     ? "→ " + t("flow_data_text") : "", flags: flags.join(" · ") };
 }

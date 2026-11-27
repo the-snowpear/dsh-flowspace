@@ -43,6 +43,7 @@ import {
   workflowNodes,
 } from "../../core/document.ts";
 import { canInsertFanout, createFanoutPair } from "../../core/fanout.ts";
+import { setCycleMaxRounds } from "../../core/graph.ts";
 import { isTeamNode, staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { arrangeCanvas } from "../canvasLayout.ts";
@@ -94,7 +95,7 @@ import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import { containsCodeNode } from "../WorkflowImportDialog.tsx";
 import {
   addWire,
-  canCreateWire,
+  connectCanvasNodes,
   linkWireDrop,
   removeCanvasNodes,
   type PayloadPeekState,
@@ -353,7 +354,7 @@ export function useCanvasActions({
         if (curFilter === "running" && n.kind === "agent") {
           const st = nodeStatusOf(snapshot, n.id);
           if (
-            !["running", "settling", "waiting", "queued", "input"].includes(st)
+            !["running", "settling", "waiting", "awaiting", "queued", "input"].includes(st)
           )
             return false;
         }
@@ -504,7 +505,10 @@ export function useCanvasActions({
     (id: string, changes: Partial<FlowEdge>) => {
       edit((d) => {
         const e = d.edges.find((x) => x.id === id);
-        if (e) Object.assign(e, changes);
+        if (e) {
+          Object.assign(e, changes);
+          if (changes.maxRounds !== undefined) setCycleMaxRounds(d.edges, id, changes.maxRounds);
+        }
       });
     },
     [edit],
@@ -760,53 +764,9 @@ export function useCanvasActions({
       kind: FlowEdge["kind"],
       ends: WireEnds = {},
     ) => {
-      edit((d) => {
-        for (const fromId of fromIds) {
-          const source = d.nodes.find((n) => n.id === fromId);
-          if (!source) continue;
-          const targets = d.nodes.filter(
-            (target) =>
-              toIds.includes(target.id) &&
-              target.id !== source.id &&
-              canCreateWire({ source, target, kind, ...ends, edges: d.edges }).ok,
-          );
-          if (!targets.length) continue;
-          let origin = source;
-          if (kind === "reference" && source.kind === "agent" && (!ends.slot || ends.slot === "inject")) {
-            const box = nodeBox(source);
-            origin = {
-              ...newNode(
-                "display",
-                box.x + box.w + 32,
-                box.y + box.h + 36,
-                `${source.title} · ${t("newDisplay")}`,
-              ),
-              sourceNodeId: source.id,
-              expanded: true,
-              fixed: false,
-              text:
-                snapshot?.live.find((l) => l.nodeId === fromId)?.output ||
-                snapshot?.runs
-                  .flatMap((r) => r.steps)
-                  .filter((s) => s.nodeId === fromId)
-                  .at(-1)?.output ||
-                "",
-            };
-            d.nodes.push(origin);
-          }
-          const capture =
-            kind === "reference" &&
-            ["git", "changes", "terminal"].includes(origin.kind) &&
-            origin.text.trim()
-              ? { snapshotTitle: origin.title, snapshotText: origin.text }
-              : {};
-          for (const target of targets) {
-            addWire(d, origin, target, kind, { ...ends, ...capture });
-          }
-        }
-      });
+      edit((d) => connectCanvasNodes(d, fromIds, toIds, kind, ends));
     },
-    [edit, snapshot],
+    [edit],
   );
 
   const createBoardCompanion = useCallback(
@@ -1563,7 +1523,7 @@ export function useCanvasActions({
             destination,
             wire.direction === "out"
               ? {
-                  targetPort: "in",
+                  targetPort: wire.portKind === "reference" ? "ref" : "in",
                   ...(wire.portKind === "reference" ? { always: true } : {}),
                 }
               : { sourcePort: "out" },
@@ -1691,6 +1651,7 @@ export function useCanvasActions({
             : n;
         });
         d.edges = structuredClone(snap.edges);
+        d.messageLinks = structuredClone(snap.messageLinks ?? []);
         d.viewport = structuredClone(snap.viewport);
       });
       setRouteName("canvas");

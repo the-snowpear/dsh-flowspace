@@ -633,6 +633,46 @@
   height: 22px;
   z-index: 7;
 }
+
+/* Agent error outlets stay quiet until the card is relevant, linked, or being dragged. */
+.fs-root .port.fs-agent-error-port {
+  --pc: var(--red);
+  opacity: .18;
+  scale: .72;
+}
+.fs-root .node:hover > .port.fs-agent-error-port,
+.fs-root .port.fs-agent-error-port:is(.is-linked, :hover, :focus-visible, .port-target),
+.fs-root .connecting .port.fs-agent-error-port {
+  opacity: 1;
+  scale: 1;
+  color: var(--red);
+}
+.fs-root .port.fs-container-write-port {
+  --pc: var(--accent);
+  color: var(--accent);
+}
+.fs-root .fs-agent-error-mark {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+.fs-root .fs-agent-error-mark circle {
+  fill: currentColor;
+  transition: r var(--dur-fast) var(--ease);
+}
+.fs-root .fs-agent-error-mark path {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.fs-root .node:hover > .fs-agent-error-port circle,
+.fs-root .fs-agent-error-port:is(.is-linked, :hover, :focus-visible, .port-target) circle,
+.fs-root .connecting .fs-agent-error-port circle { r: 7px; }
+.fs-root .node:hover > .fs-agent-error-port path,
+.fs-root .fs-agent-error-port:is(.is-linked, :hover, :focus-visible, .port-target) path,
+.fs-root .connecting .fs-agent-error-port path { opacity: 1; }
 .fs-root .port-in.is-multi > i {
   display: none;
 }

@@ -62,7 +62,7 @@ test("external trigger cards show durable backlog, gap and sample controls witho
   const manifest = parsePackManifest(JSON.parse(await readFile(new URL("./fixtures/packs/demo.feed-trigger/pack.json", import.meta.url), "utf8")));
   t.after(registerPackManifest(manifest));
   const node = newFlowNode("demo.feed-trigger/new-item", 0, 0); node.trigger = { enabled: true };
-  const snapshot: FlowspaceSnapshot = { document: { ...emptyDocument(), nodes: [node] }, runs: [], live: [], triggers: [
+  const snapshot: FlowspaceSnapshot = { document: { ...emptyDocument(), nodes: [node] }, runs: [], live: [], pendingItems: [], triggers: [
     { id: node.id, hits: 1, missed: 0, queuedCount: 3, gap: true, pausedReason: "cooldown", samplePreview: {
       id: "sample", sourceNodeId: node.id, title: "Sample", kind: "text", text: "Example item", capturedAt: 1,
     } },

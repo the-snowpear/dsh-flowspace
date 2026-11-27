@@ -1,6 +1,6 @@
 /* ============================================================
    FlowSpace · Four Wire Systems, Flow Particles, Pill Tags & Waypoints
-   - Solid thin Reference wires (design.md:97) + 4-state semantics
+   - Fine dashed references, colored by slot or attachment freshness
    - Thick Continuation execution wires (dashed = confirm / off)
    - Distinct --running active pulse vs --green completed
    ============================================================ */
@@ -33,11 +33,11 @@
   opacity: 1;
 }
 
-/* Reference (read-only context): thinner, tinted by capsule state */
+/* Reference assembly: thinner, with a stable color for each persistent slot. */
 .fs-root .edge-reference {
   stroke: var(--cap-pending);
   stroke-width: var(--wire-ref-w);
-  stroke-dasharray: none;
+  stroke-dasharray: 5 4;
   opacity: 1;
 }
 .fs-root .edge-reference.edge-state-pending {
@@ -46,7 +46,7 @@
 }
 .fs-root .edge-reference.edge-state-sent {
   stroke: color-mix(in oklab, var(--glyph) 60%, transparent);
-  stroke-dasharray: none;
+  stroke-dasharray: 5 4;
   opacity: 1;
 }
 .fs-root .edge-reference.edge-state-updated {
@@ -57,6 +57,15 @@
   stroke: color-mix(in oklab, var(--cap-always) 62%, transparent);
   stroke-width: var(--wire-ref-w);
   opacity: 1;
+}
+.fs-root .edge-reference:is(.edge-state-slot-identity, .edge-state-slot-skill) { stroke: var(--violet); }
+.fs-root .edge-reference.edge-state-slot-context { stroke: var(--wire-context); }
+.fs-root .edge-reference.edge-state-slot-tool { stroke: var(--amber); }
+.fs-root .edge-reference.edge-state-slot-check { stroke: var(--green); }
+.fs-root .edge-reference.edge-state-loadout { stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 8 3 2 3; }
+.fs-root .edge-reference:is(.edge-state-slot-identity, .edge-state-slot-context, .edge-state-slot-skill, .edge-state-slot-tool, .edge-state-slot-check, .edge-state-loadout).edge-flow {
+  display: none;
+  animation: none;
 }
 .fs-root .edge-reference.edge-state-pending.edge-flow {
   display: block;
@@ -82,7 +91,7 @@
   opacity: 1;
 }
 .fs-root .edge-continuation.trigger-confirm {
-  stroke-dasharray: 7 6;
+  stroke-dasharray: 8 5;
 }
 .fs-root .edge-continuation.trigger-off {
   stroke-dasharray: 0.01 6;
@@ -142,6 +151,9 @@
   stroke: color-mix(in oklab, var(--green) 62%, transparent);
   opacity: 1;
 }
+.fs-root .edge-continuation[data-error-exit] { stroke: var(--wire-error-idle); stroke-dasharray: none; }
+.fs-root .edge-continuation.edge-state-error-active { stroke: var(--wire-error-active); stroke-dasharray: none; }
+.fs-root .edge-continuation.edge-state-error-active.edge-flow { display: block; stroke: var(--wire-error-active); stroke-width: 2.1; stroke-dasharray: 26 174; animation: fs-wire-travel 1.5s linear infinite; }
 .fs-root .edge-path.edge-state-bypassed {
   stroke: color-mix(in oklab, var(--violet) 55%, transparent);
   stroke-dasharray: 5 5;
@@ -182,10 +194,10 @@
   to { stroke-dashoffset: -22; }
 }
 .fs-root .message-out {
-  stroke: var(--m-f);
+  stroke: var(--team-ink);
 }
 .fs-root .message-back {
-  stroke: var(--m-b);
+  stroke: var(--team-ink);
 }
 
 .fs-root .edge-dim {
@@ -308,6 +320,18 @@
   border-color: var(--cap-always-border);
   background: color-mix(in oklab, var(--teal) 9%, var(--surface));
 }
+.fs-root .edge-tag.reference:is(.edge-state-slot-identity, .edge-state-slot-skill) { color: var(--violet); border-color: var(--violet-border); }
+.fs-root .edge-tag.reference.edge-state-slot-context { color: var(--wire-context); border-color: color-mix(in oklab, var(--wire-context) 36%, var(--border-strong)); }
+.fs-root .edge-tag.reference.edge-state-slot-tool { color: var(--amber); border-color: var(--amber-border); }
+.fs-root .edge-tag.reference.edge-state-slot-check { color: var(--green); border-color: color-mix(in oklab, var(--green) 36%, var(--border-strong)); }
+.fs-root .edge-tag.reference.edge-state-loadout { color: var(--accent); border-color: var(--accent-border); }
+.fs-root .edge-tag[data-error-exit] { color: var(--wire-error-idle); border-color: color-mix(in oklab, var(--red) 36%, var(--border-strong)); }
+.fs-root .edge-tag.edge-state-error-active { color: var(--wire-error-active); border-color: var(--red); }
+.fs-root .edge-tag.is-compact-badge:not(:hover, :focus-within, .selected) { height: 20px; box-shadow: none; }
+.fs-root .edge-tag.is-compact-badge:not(:hover, :focus-within, .selected) > button:first-child { height: 18px; padding-inline: 5px; }
+.fs-root .edge-tag.is-compact-badge:not(:hover, :focus-within, .selected) .fs-branch-edge-type,
+.fs-root .edge-tag.is-compact-badge:not(:hover, :focus-within, .selected) .fs-branch-edge-convert,
+.fs-root .edge-tag.is-compact-badge:not(:hover, :focus-within, .selected) .fs-branch-edge-logic { display: none; }
 .fs-root .tight-tag:not(:hover, :focus-within, .selected) > button > span,
 .fs-root .tight-tag:not(:hover, :focus-within, .selected) > button > small {
   display: none;

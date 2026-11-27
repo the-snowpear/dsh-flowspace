@@ -1,16 +1,21 @@
-import { useState, type PointerEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type PointerEvent } from "react";
 import type { FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
 import { messagePortPoint } from "../../core/messages.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
 import type { Box } from "../geometry.ts";
-import { messageDirection, type MessageDragState } from "./useMessageLinks.ts";
+import { messageDirection } from "./messageLinkScene.ts";
+import type { MessageDragState } from "./canvasTypes.ts";
+import { useCanvasInteractionStore } from "./interactionStore.ts";
 
 export function MessagePortButton({ node, box, doc, snapshot, drag, start }: {
   node: FlowNode; box: Box; doc: FlowspaceDocument; snapshot: FlowspaceSnapshot | null;
   drag: MessageDragState | null; start: (event: PointerEvent, nodeId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const store = useCanvasInteractionStore();
+  const pointerSession = useSyncExternalStore(store.subscribePointerSession, store.getPointerSession, () => null);
+  useEffect(() => store.subscribePointerSession(() => setOpen(false)), [store]);
   const links = doc.messageLinks?.filter(link => link.a.nodeId === node.id || link.b.nodeId === node.id) ?? [];
   const summaries = new Map(snapshot?.messageSummaries?.map(item => [item.linkId, item]));
   const point = messagePortPoint(box);
@@ -26,7 +31,7 @@ export function MessagePortButton({ node, box, doc, snapshot, drag, start }: {
     onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
     onPointerDown={event => { setOpen(false); start(event, node.id); }}><Icon name="chat" />
     {!!held && <span className="fs-message-port-count">{held}</span>}
-    {open && !drag && <span className="fs-message-port-tip" role="tooltip"><strong>{t("message_port")}</strong>
+    {open && !pointerSession && !drag && <span className="fs-message-port-tip" role="tooltip"><strong>{t("message_port")}</strong>
       {links.map(link => { const id = link.a.nodeId === node.id ? link.b.nodeId : link.a.nodeId;
         return <span key={link.id}>{doc.nodes.find(peer => peer.id === id)?.title ?? id}</span>; })}
       <small>{links.length ? t("message_port_pending", { unread, held }) : t("message_port_drag_hint")}</small>

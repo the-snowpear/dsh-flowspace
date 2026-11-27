@@ -58,6 +58,7 @@ import { setLanguage } from "./i18n.ts";
 import type { CatalogResponse, NodeActionResult } from "../sdk/index.ts";
 import { catalogVersion, ClientCatalog } from "./catalog.ts";
 import { reuseRunHistory, shareSnapshotValue } from "./sceneModel.ts";
+import { createDraftPersistence } from "./draftPersistence.ts";
 
 export { sanitizeDocumentForWire };
 
@@ -564,19 +565,29 @@ export class FlowClient implements CanvasBridge {
   }
   watchDraft(actx: Context, nodeId: string): () => void {
     const input = this.ctx.conversation.input.for(actx);
+    const node = this.hostSnapshot?.document.nodes.find(node => node.id === nodeId);
+    const persist = createDraftPersistence(nodeId, node ? { draft: node.draft,
+      docRevision: this.hostSnapshot?.document.docRevision ?? 0 } : undefined,
+      async request => value(await this.ctx.remote.flowspace.draft(request)));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const flush = async (): Promise<void> => {
       clearTimeout(timer);
       const draft = input.state.getSnapshot().draft;
-      value(await this.ctx.remote.flowspace.draft({ nodeId, draft }));
+      await persist(draft);
     };
     this.draftSavers.set(nodeId, flush);
     const save = (): void => {
       void flush().catch((error) => input.notify("error", String(error)));
     };
+    let previousDraft = input.state.getSnapshot().draft;
     const stop = input.state.subscribe(() => {
       clearTimeout(timer);
-      timer = setTimeout(save, 400);
+      const current = input.state.getSnapshot().draft;
+      const cleared = previousDraft !== "" && current === "";
+      previousDraft = current;
+      // Native submission clears its editor before the user types another prompt.
+      // Keep that acknowledgement in the queue even when both changes happen within 400 ms.
+      if (cleared) save(); else timer = setTimeout(save, 400);
     });
     return () => {
       stop();

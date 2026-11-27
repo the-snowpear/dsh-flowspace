@@ -206,9 +206,9 @@ export const CanvasHudLayer = memo(function CanvasHudLayer(props: CanvasHudLayer
                 onPointerDown={(ev) => {
                   if (ev.button !== 0) return;
                   const svgEl = ev.currentTarget;
-                  jumpMinimap(ev.clientX, ev.clientY, svgEl);
                   trackPointer(ev, (next) =>
                     jumpMinimap(next.clientX, next.clientY, svgEl),
+                    undefined, () => jumpMinimap(ev.clientX, ev.clientY, svgEl),
                   );
                 }}
               >

@@ -48,7 +48,7 @@ export function checkAnswers(fields: readonly HumanField[], input: JsonObject): 
 
 const portsFor = (kind: string): PortTemplate[] => [
   { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
-  { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "text" },
+  { kind: "fixed", id: "ref", role: "reference", direction: "in", dataType: "text" },
   { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: kind === "review" ? "text" : "record", labelKey: "flow_human_submit" },
   { kind: "fixed", id: "timeout", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_timeout", when: { field: "timeoutAction", eq: "timeout-port" } },
   { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error" },
@@ -61,9 +61,9 @@ export const humanNodes: NodeDescriptor[] = (["form", "score", "review"] as cons
 }));
 
 export const triggerConfig = z.object({
-  mode: z.enum(["launchpad", "interval", "cron", "rrule", "file", "git", "terminal", "container"]).default("launchpad"),
+  mode: z.enum(["launchpad", "interval", "cron", "rrule", "file", "git", "terminal", "container", "variable"]).default("launchpad"),
   intervalSec: z.number().int().min(1).max(604800).default(60),
-  timeZone: z.string().default("Asia/Shanghai"),
+  timeZone: z.string().default(Intl.DateTimeFormat().resolvedOptions().timeZone),
   schedule: z.string().default(""),
   cwd: z.string().default(""),
   path: z.string().default(""),

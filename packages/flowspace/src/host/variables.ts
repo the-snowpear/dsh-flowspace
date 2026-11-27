@@ -1,12 +1,14 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
+import type { ToolExecution } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
 import { containerPermission } from "../core/containers.ts";
+import { expandAgentReferences } from "../core/agentSlots.ts";
 import { DEFAULT_LIST_LIMIT } from "../core/content.ts";
 import { inheritTaint, isUntrusted } from "../core/untrusted.ts";
 import { isAgentToolNode } from "../core/nodes/policy.ts";
 import { isOperation } from "../core/nodes/operations.ts";
-import { primaryInput, snapshotWithContent } from "../core/nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "../core/nodes/input.ts";
 import {
   VARIABLE_OPERATIONS, assignmentConfig, variableContent,
   variableNode, variableTemplate, variableValue, type VariableDefinition, type VariableOperation,
@@ -56,6 +58,20 @@ export class VariableStore {
 
   private definition(node: FlowNode) {
     return (node.config ?? variableNode.defaultConfig) as VariableDefinition;
+  }
+
+  private mounts(sessionId: string) {
+    const doc = this.document();
+    const target = doc.nodes.find(node => node.kind === "agent" && node.sessionId === sessionId);
+    if (!target) return [];
+    return expandAgentReferences(doc, target.id).flatMap(({ source: node, edge }) =>
+      node.flowType === variableNode.flowType && containerPermission(node, edge) === "edit" ? [{ node, edge }] : []);
+  }
+
+  handlesToolApproval(exec: ToolExecution): boolean {
+    if (exec.name !== "var_set" || !exec.agent || !exec.arguments || typeof exec.arguments !== "object") return false;
+    const edgeId = (exec.arguments as { edgeId?: unknown }).edgeId;
+    return typeof edgeId === "string" && this.mounts(exec.agent.id).some(mount => mount.edge.id === edgeId);
   }
 
   private named(name: string, runId?: string) {
@@ -175,15 +191,18 @@ export class VariableStore {
   assign: NodeExecutor = async (node, step, signal, options) => {
     const config = assignmentConfig.parse(node.config);
     const variable = this.named(config.name, options?.runId);
-    const input = primaryInput(node, step);
-    let value = config.inputValue && input ? input.content?.value ?? input.text : config.value;
-    if (config.inputValue && input?.content?.dataType === "list") value = input.content.items!.map(item => item.value ?? null);
+    const input = await mergePrimaryInputs(node, step);
+    const hasInput = step.sources.some((_source, index) => !step.sourcePorts || step.sourcePorts[index] === "in");
+    let value = config.inputValue && hasInput ? input.content?.value ?? input.text : config.value;
+    if (config.inputValue && hasInput && input.content?.dataType === "list") value = input.content.items!.map(item => item.value ?? null);
     signal.throwIfAborted();
     const result = await this.write(variable, config.operation, value,
       { runId: options?.runId, lane: laneKey(step), stepId: step.id, writer: node.title, writeId: step.id,
         ...(isUntrusted(step) || isUntrusted(input) ? { taint: "untrusted" as const } : {}) });
     const source = inheritTaint(snapshotWithContent(node, variableContent(result.type, result.value, options?.listLimit ?? DEFAULT_LIST_LIMIT)), result);
-    return { route: "out", output: source.text, source: { ...source, version: String(result.version) } };
+    return { route: "out", output: source.text, source: { ...withSnapshotMeta(source, {
+      ...(input.meta?.mergedCount ? { mergedCount: input.meta.mergedCount } : {}), route: "out",
+    }), version: String(result.version) } };
   };
 
   deliver(node: FlowNode, run: FlowspaceRun, step: RunStep | undefined, edgeId: string, tokenId: string, source: ContextSnapshot) {
@@ -201,16 +220,7 @@ export class VariableStore {
   }
 
   registerTools(ctx: Context, scheduler: Scheduler) {
-    const mounts = (sessionId: string) => {
-      const doc = this.document();
-      const target = doc.nodes.find(node => node.kind === "agent" && node.sessionId === sessionId);
-      if (!target) return [];
-      return doc.edges.flatMap(edge => {
-        if (edge.target !== target.id) return [];
-        const node = doc.nodes.find(node => node.id === edge.source && node.flowType === variableNode.flowType);
-        return node && containerPermission(node, edge) === "edit" ? [{ node, edge }] : [];
-      });
-    };
+    const mounts = (sessionId: string) => this.mounts(sessionId);
     const select = (sessionId: string, edgeId: string) => {
       const found = mounts(sessionId).find(item => item.edge.id === edgeId);
       if (!found) throw new Error("会话没有此变量的写入授权");
@@ -243,7 +253,7 @@ export class VariableStore {
         const id = exec.agent!.id;
         const before = select(id, args.edgeId);
         const beforeDef = structuredClone(this.definition(before.node));
-        if (before.edge.ask) await approveWrite(ctx, exec, "var_set", before.node.title, "变量修改未获批准");
+        if (this.isTaintedSession(id) || before.edge.ask) await approveWrite(ctx, exec, "var_set", before.node.title, "变量修改未获批准");
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = select(id, args.edgeId);

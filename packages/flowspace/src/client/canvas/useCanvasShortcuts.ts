@@ -220,7 +220,7 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
       } else if (ev.key === "Escape") {
         s.setMenu(null);
         s.setSelection({ nodes: [], groups: [], edge: null });
-      } else if (ev.key === "Delete" || ev.key === "Backspace") {
+      } else if (onCanvas && !ev.altKey && (ev.key === "Delete" || ev.key === "Backspace")) {
         ev.preventDefault();
         s.deleteSelection();
       } else if (ev.key.startsWith("Arrow") && s.selection.nodes.length === 1) {

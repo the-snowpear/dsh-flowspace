@@ -152,7 +152,7 @@ test("diagnostics stay derived and paint disconnected wires without changing the
   const node = newNode("agent", 0, 0);
   const document = { ...emptyDocument(), nodes: [node] };
   const diagnostic = { nodeId: node.id, edgeId: "broken-wire", code: "flow_missing_pack", message: "Missing <pack>" };
-  const snapshot: FlowspaceSnapshot = { document, runs: [], live: [], catalogRevision: 3, diagnostics: [diagnostic] };
+  const snapshot: FlowspaceSnapshot = { document, runs: [], live: [], pendingItems: [], catalogRevision: 3, diagnostics: [diagnostic] };
   const index = runtimeIndex(snapshot);
   assert.equal(index.nodeDiagnostics.get(node.id)?.[0], diagnostic);
   assert.equal(index.edgeDiagnostics.get("broken-wire")?.[0], diagnostic);

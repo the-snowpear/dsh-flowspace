@@ -2,18 +2,21 @@ import { createHash } from "node:crypto";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
-import type { FlowEdge, FlowNode, FlowspaceDocument, JsonObject } from "../types.ts";
+import type { FlowEdge, FlowNode, FlowspaceDocument, JsonObject, PreparedOperation } from "../types.ts";
 import type { ManifestNodeDecl, NodeToolResult } from "../sdk/index.ts";
 import { manifestNodeOf } from "../core/nodes/catalog.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
 import { hasSideEffects, isAgentToolReference, nodeFaces } from "../core/nodes/policy.ts";
 import { localizedText } from "../core/nodes/portTemplates.ts";
 import { canonicalJson } from "../core/utils.ts";
+import { isOperation } from "../core/nodes/operations.ts";
+import { operationToolSchema, type PreparedToolOperation } from "./nodes/operations.ts";
 import { requestToolApproval } from "./toolPrimitives.ts";
 
 export interface PackToolDependencies {
   document(): FlowspaceDocument;
-  invoke(node: FlowNode, args: JsonObject, exec: ToolRunContext): Promise<NodeToolResult>;
+  invoke(node: FlowNode, args: JsonObject, exec: ToolRunContext, preparation?: PreparedToolOperation): Promise<NodeToolResult>;
+  prepareOperation?(node: FlowNode, args: JsonObject, exec: ToolRunContext): Promise<PreparedOperation>;
   fingerprint?(node: FlowNode): string;
   isTainted?(sessionId: string): boolean;
   locale?(): string;
@@ -32,7 +35,7 @@ interface SessionTools {
 interface ToolReference {
   edge: FlowEdge;
   source: FlowNode;
-  manifest: ManifestNodeDecl;
+  descriptor: Pick<ManifestNodeDecl, "toolSchema">;
   signature: string;
 }
 const toolResultSchema = z.object({ content: z.string(), structured: z.json().optional() });
@@ -46,7 +49,7 @@ export function packToolNeedsApproval(node: FlowNode, edge: Pick<FlowEdge, "ask"
   return hasSideEffects(node) ? tainted || edge.ask !== false : edge.ask === true;
 }
 
-export function packToolName(source: FlowNode, edgeId: string, manifest: ManifestNodeDecl): string {
+export function packToolName(source: FlowNode, edgeId: string, manifest: Pick<ManifestNodeDecl, "toolSchema">): string {
   const base = (manifest.toolSchema?.name ?? source.flowType ?? "tool").replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 48);
   const suffix = createHash("sha256").update(edgeId).digest("hex").slice(0, 10);
   return "fs_" + base + "_" + suffix;
@@ -65,13 +68,14 @@ export class PackToolService {
     const edge = reference?.edge;
     const source = reference?.source;
     if (!edge || !source || source.participation === "paused" || source.participation === "bypassed" ||
-        !isAgentToolReference(source, edge)) return;
-    const manifest = manifestNodeOf(source.flowType);
-    if (!manifest?.toolSchema || !nodeFaces(source).includes("tool")) return;
+        !isAgentToolReference(source, edge) || edge.readOnlyOverride && hasSideEffects(source)) return;
+    const descriptor = isOperation(source.flowType) ? { toolSchema: operationToolSchema(source) } : manifestNodeOf(source.flowType);
+    if (!descriptor?.toolSchema || !nodeFaces(source).includes("tool")) return;
     const signature = canonicalJson({ source: source.id, participation: source.participation, flowType: source.flowType, config: source.config ?? {},
-      port: edge.sourcePort ?? "out", slot: edge.slot ?? "tool", ask: edge.ask, manifest,
-      fingerprint: this.deps.fingerprint?.(source) ?? "native" });
-    return { edge, source, manifest, signature };
+      title: source.title, cwd: source.cwd, worktreePath: source.worktreePath,
+      port: edge.sourcePort ?? "out", slot: edge.slot ?? "tool", ask: edge.ask, readOnlyOverride: edge.readOnlyOverride, descriptor,
+      fingerprint: isOperation(source.flowType) ? "native" : this.deps.fingerprint?.(source) ?? "native" });
+    return { edge, source, descriptor, signature };
   }
 
   private async execute(state: SessionTools, registration: Pick<Registration, "edgeId" | "signature" | "name">, args: unknown, exec: ToolRunContext): Promise<NodeToolResult> {
@@ -79,18 +83,24 @@ export class PackToolService {
     if (exec.agent !== state.agent || this.sessions.get(state.agent.id) !== state) throw new Error("工具不属于当前 Agent 会话");
     const current = this.reference(state, registration.edgeId);
     if (!current || current.signature !== registration.signature) throw new Error("工具引用、节点配置或包授权已变化，请刷新工具列表");
-    const parsed = z.fromJSONSchema(current.manifest.toolSchema!.parameters).parse(args) as JsonObject;
+    const parsed = z.fromJSONSchema(current.descriptor.toolSchema!.parameters).parse(args) as JsonObject;
+    let operation: PreparedOperation | undefined;
+    if (isOperation(current.source.flowType)) {
+      if (!this.deps.prepareOperation) throw new Error("内置执行工具缺少参数准备服务");
+      operation = await this.deps.prepareOperation(structuredClone(current.source), parsed, exec);
+    }
     const tainted = this.deps.isTainted?.(state.agent.id) === true;
     const ask = packToolNeedsApproval(current.source, current.edge, tainted);
     if (ask) await requestToolApproval(state.agent.ctx, exec, registration.name,
-      "允许 Agent 调用「" + current.source.title + "」？\n" + JSON.stringify(parsed, null, 2), "节点工具执行未获批准");
+      "允许 Agent 调用「" + current.source.title + "」？\n" + (operation?.preview ?? JSON.stringify(parsed, null, 2)), "节点工具执行未获批准");
     exec.signal.throwIfAborted();
     const latest = this.reference(state, registration.edgeId);
     if (!latest || latest.signature !== registration.signature || this.sessions.get(state.agent.id) !== state) throw new Error("工具引用、节点配置或包授权已变化，请重新调用");
     if (!ask && packToolNeedsApproval(latest.source, latest.edge, this.deps.isTainted?.(state.agent.id) === true)) {
       throw new Error("会话权限已变化，需要重新调用并获得批准");
     }
-    return toolResultSchema.parse(await this.deps.invoke(structuredClone(latest.source), parsed, exec));
+    return toolResultSchema.parse(await this.deps.invoke(structuredClone(latest.source), parsed, exec,
+      operation ? { operation, approved: ask } : undefined));
   }
 
   attach(target: FlowNode, agent: Agent): void {
@@ -116,13 +126,13 @@ export class PackToolService {
     }
     for (const [edgeId, reference] of wanted) {
       if (state.registrations.has(edgeId)) continue;
-      const name = packToolName(reference.source, edgeId, reference.manifest);
+      const name = packToolName(reference.source, edgeId, reference.descriptor);
       if (tools.get(name, agent)) throw new Error("工具名称与现有工具冲突：" + name);
       const registration = { edgeId, nodeId: reference.source.id, name, signature: reference.signature };
       const owner = state;
       const dispose = tools.register({
-        name, description: localizedText(reference.manifest.toolSchema!.description, this.deps.locale?.() ?? "zh"),
-        parameters: structuredClone(reference.manifest.toolSchema!.parameters), output: toolOutput,
+        name, description: localizedText(reference.descriptor.toolSchema!.description, this.deps.locale?.() ?? "zh"),
+        parameters: structuredClone(reference.descriptor.toolSchema!.parameters), output: toolOutput,
         execute: (args, exec) => this.execute(owner, registration, args, exec),
       });
       state.registrations.set(edgeId, { ...registration, dispose });

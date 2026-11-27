@@ -5,7 +5,7 @@ import { overviewGroupBox, type OverviewCard, type OverviewScene } from "./overv
 import type { OverviewPort } from "./OverviewCardAtlas.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
-import { useWirePointer, type WireHoverPoint } from "./useWirePointer.ts";
+import { currentPointerHover, useWirePointer, type WireHoverPoint } from "./useWirePointer.ts";
 
 const DOM_TARGETS = ".node, .fs-struct-card, .floating-window, .edge-tag, .exchange-tag, .group-header, .composite, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
 type Point = { x: number; y: number };
@@ -52,6 +52,11 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
   const latest = useRef({ props, dispatcher, wires });
   latest.current = { props, dispatcher, wires };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => store.subscribePointerSession(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    last.current = undefined;
+  }), [store]);
   const blocked = (event: MouseEvent) => !!(event.target as Element).closest(DOM_TARGETS);
   const world = (point: Point) => {
     const vp = latest.current.props.viewportRef.current;
@@ -80,6 +85,7 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
   const leave = () => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
+    last.current = undefined;
     store.setHover({ nodeId: null, edgeId: null, portKey: null });
     latest.current.wires.pointerLeave();
   };
@@ -121,12 +127,13 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
       frame.current = requestAnimationFrame(() => {
         frame.current = 0;
         const vp = latest.current.props.viewportRef.current;
-        if (store.getDrag() || store.getCamera().moving || latest.current.props.connecting || latest.current.props.messageDrag) {
+        const point = last.current;
+        if (!point) return;
+        if (!currentPointerHover(store, point.wire.pointerEpoch) || store.getDrag() || store.getCamera().moving || latest.current.props.connecting || latest.current.props.messageDrag || latest.current.props.staffDrag) {
+          store.setHover({ nodeId: null, edgeId: null, portKey: null });
           if (vp && vp.style.cursor) vp.style.cursor = "";
           return;
         }
-        const point = last.current;
-        if (!point) return;
         const target = !point.blocked && enabled()
           ? latest.current.dispatcher.cardAt(world(point), store.getCamera().zoom) : undefined;
         if (target) {

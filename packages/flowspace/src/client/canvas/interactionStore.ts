@@ -2,6 +2,7 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Waypoint } from "../../types.ts";
 import type { MarqueeRect } from "./canvasTypes.ts";
 import type { CachedWire } from "../sceneWires.ts";
+import type { PointerSession } from "./pointerTracker.ts";
 
 export interface CameraSnapshot {
   x: number;
@@ -59,7 +60,18 @@ export function createCanvasInteractionStore() {
   const marquee = channel<MarqueeSnapshot | null>(null);
   const overviewDom = channel<ReadonlySet<string>>(new Set());
   const elements = new Map<string, HTMLElement>();
+  const pointer = channel<PointerSession | null>(null);
+  let pointerEpoch = 0;
   return {
+    getPointerSession: pointer.get,
+    getPointerEpoch: () => pointerEpoch,
+    subscribePointerSession: pointer.subscribe,
+    setPointerSession(session: PointerSession | null) {
+      if (pointer.get() === session) return;
+      pointerEpoch++;
+      hover.set({ nodeId: null, edgeId: null, portKey: null });
+      pointer.set(session);
+    },
     getCamera: camera.get,
     setCamera: camera.set,
     subscribeCamera: camera.subscribe,

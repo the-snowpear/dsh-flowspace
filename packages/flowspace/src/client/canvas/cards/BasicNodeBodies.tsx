@@ -563,6 +563,7 @@ export function renderBasicNodeFullBody({
   }
 
   if (node.kind === "display") {
+    const sourceId = doc.edges.find(edge => edge.kind === "reference" && edge.target === node.id)?.source;
     return (
       <>
         <div className="display-content user-content">
@@ -576,8 +577,8 @@ export function renderBasicNodeFullBody({
               editNode(node.id, {
                 fixed: !node.fixed,
                 text:
-                  node.fixed && node.sourceNodeId
-                    ? snapshot?.live.find((l) => l.nodeId === node.sourceNodeId)
+                  node.fixed && sourceId
+                    ? snapshot?.live.find((l) => l.nodeId === sourceId)
                         ?.output || node.text
                     : node.text,
               })
@@ -589,8 +590,8 @@ export function renderBasicNodeFullBody({
           <button
             type="button"
             className="text-button"
-            disabled={!node.sourceNodeId || !nodesById.has(node.sourceNodeId)}
-            onClick={() => node.sourceNodeId && revealNode(node.sourceNodeId)}
+            disabled={!sourceId || !nodesById.has(sourceId)}
+            onClick={() => sourceId && revealNode(sourceId)}
           >
             <Icon name="chev" />
             <span>{t("viewSource")}</span>

@@ -12,7 +12,7 @@
   --team-hue-5: #38bdf8;
   --team-hue-6: #4ade80;
   --team-hue-7: #fb923c;
-  --team-ink: color-mix(in oklab, var(--accent) 70%, var(--text));
+  --team-ink: var(--violet);
   --team-tint: color-mix(in oklab, var(--accent) 7%, var(--surface));
   --team-panel: color-mix(in oklab, var(--surface-2) 46%, var(--surface));
   --team-sel: color-mix(in oklab, var(--accent) 10%, var(--surface));

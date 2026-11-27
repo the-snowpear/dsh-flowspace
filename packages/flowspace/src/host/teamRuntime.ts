@@ -260,7 +260,7 @@ export class TeamRuntime {
       `- ${slotId} (${label}, ${model.provider}/${model.model}, up to ${maxInstances}): ${role.description}`).join("\n");
     return `<team-brief>\n${team.title} · rev ${team.revision}\n${team.lead.persona}\n${team.norms}\n${slots}\n` +
       "Coordinate work and report the team's results. Assign new work through team_delegate(slot, task). " +
-      "Use send_message to continue with an existing member. Native notices deliver the results.\n</team-brief>";
+      "Use send_message only for internal team collaboration with an existing member. Native notices deliver the results. Use message_send only for explicitly connected persistent canvas messageLinks across Agents; these channels are separate.\n</team-brief>";
   }
 
   delegate(parent: Agent, args: unknown, signal: AbortSignal) {

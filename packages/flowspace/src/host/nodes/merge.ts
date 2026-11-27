@@ -2,7 +2,8 @@ import type { ContextSnapshot, FlowNode, JsonValue, RunStep } from "../../types.
 import { contentList, contentOf, DEFAULT_LIST_LIMIT } from "../../core/content.ts";
 import type { MergeConfig } from "../../core/nodes/fanout.ts";
 import { conditionRoute } from "../../core/nodes/judge/condition.ts";
-import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "../../core/nodes/input.ts";
+import { inheritTaint } from "../../core/untrusted.ts";
 import type { NodeExecutor } from "../../core/nodes/types.ts";
 import { aiJudge } from "./judge/ai.ts";
 import { runCode } from "./judge/code.ts";
@@ -39,7 +40,7 @@ function mergedInput(node: FlowNode, step: RunStep, format: MergeConfig["output"
     dataType: "text" as const, value: values.map(value => typeof value === "string" ? value : JSON.stringify(value)).join("\n"),
   };
   if (total > values.length) Object.assign(content, { originalCount: total });
-  return snapshotWithContent(node, content, step.createdAt);
+  return inheritTaint(snapshotWithContent(node, content, step.createdAt), step, step.sources);
 }
 
 export function mergeExecutor(ctx: { llm: Parameters<typeof aiJudge>[0] },
@@ -61,7 +62,10 @@ export function mergeExecutor(ctx: { llm: Parameters<typeof aiJudge>[0] },
           ],
           lowConfidence: { threshold: settings.threshold, branch: "fail" },
         }, source.text, signal);
-        return { ...result, source, output: result.route === "error" ? result.output : source.text };
+        const forwarded = result.route === "error" ? withSnapshotMeta(await mergePrimaryInputs(node, step), {
+          route: "error", reason: result.verdict.reason, error: result.output,
+        }) : source;
+        return { ...result, source: forwarded, output: result.route === "error" ? result.output : source.text };
       }
       let route: string;
       if (config.sortMode === "condition") {
@@ -77,7 +81,8 @@ export function mergeExecutor(ctx: { llm: Parameters<typeof aiJudge>[0] },
     } catch (error) {
       signal.throwIfAborted();
       const reason = error instanceof Error ? error.message : String(error);
-      return { source, route: "error", output: reason, verdict: { branch: "error", reason } };
+      const input = await mergePrimaryInputs(node, step);
+      return { source: withSnapshotMeta(input, { route: "error", error: reason, reason }), route: "error", output: reason, verdict: { branch: "error", reason } };
     }
   };
 }

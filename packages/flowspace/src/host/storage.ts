@@ -2,6 +2,8 @@ import { z } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
+import { hasStreamingEvents } from "../core/eventPolicy.ts";
+import { migrateGraph } from "../core/migrate.ts";
 import { canLinkMessage } from "../core/messages.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
@@ -435,6 +437,7 @@ export const flowContentSchema: z.ZodType<FlowContent> = z.object({
 
 const edge = z.object({
   loadoutSentVersions: z.record(z.string(), z.string()).optional(),
+  readOnlyOverride: z.boolean().optional(),
   id: z.string(),
   source: z.string(),
   target: z.string(),
@@ -460,7 +463,7 @@ const edge = z.object({
   }).optional(),
   kind: z.enum(["reference", "continuation", "event"]),
   event: z.object({
-    mode: z.enum(["end", "change", "continuous"]),
+    mode: z.enum(["end", "change", "continuous"]).optional(),
     kinds: z.array(z.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
     reasons: z.array(z.string()).optional(),
     cooldownMs: z.number().int().nonnegative().optional(),
@@ -737,6 +740,9 @@ const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: 
 
 /** Custom-package problems are derived diagnostics; structural errors still reject the document. */
 export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): GraphDiagnostic[] {
+  if (options.mode === "edit" && graph.edges.some(edge => edge.kind === "continuation" && edge.trigger === "off"))
+    throw new Error("接续线仅支持自动或等待确认；静态材料请使用引用线");
+  migrateGraph(graph, { legacyContinuations: options.mode !== "edit" });
   validateLoadouts(graph);
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   if (nodes.size !== graph.nodes.length) throw new Error("节点身份重复");
@@ -841,8 +847,8 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
             pending.push(link.target);
           }
         }
-        if ((target?.kind === "agent" || seen.has(edge.source)) && !edge.event?.cooldownMs)
-          report({ edgeId: edge.id, code: "flow_event_cooldown", message: "发往 Agent 或构成环路的事件线需要冷却时间" }, undefined, edge);
+        if ((target?.kind === "agent" || seen.has(edge.source) || hasStreamingEvents(edge.event)) && !edge.event?.cooldownMs)
+          report({ edgeId: edge.id, code: "flow_event_cooldown", message: "高频事件、发往 Agent 或构成环路的事件线需要冷却时间" }, undefined, edge);
         if (seen.has(edge.source) && !edge.event?.maxTimes)
           report({ edgeId: edge.id, code: "flow_event_loop_limit", message: "事件环路需要次数上限" }, undefined, edge);
       }

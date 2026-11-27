@@ -3,9 +3,11 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { mergeResultPort } from "../core/connect.ts";
+import { migrateDocument, migrateGraph } from "../core/migrate.ts";
 import { rebaseContainerChanges } from "../core/containers.ts";
 import {
   emptyDocument,
+  newEdge,
   newNode,
   sanitizeDocumentForWire,
   syncUntitledAgentNode,
@@ -25,6 +27,7 @@ import { isTeamNode, staffedIds } from "../core/team.ts";
 import type {
   BindRequest,
   DraftRequest,
+  DraftResult,
   FlowNode,
   FlowspaceDocument,
   GenerateReportRequest,
@@ -109,6 +112,7 @@ export async function loadInitialHostState(
   state.runs = [...domain.table("runs").entries()]
     .map(([, r]) => structuredClone(r))
     .sort((a, b) => a.createdAt - b.createdAt);
+  for (const run of state.runs) migrateGraph(run.graph);
   state.watches = [...domain.table("watches").entries()]
     .map(([, watch]) => structuredClone(watch))
     .sort((a, b) => a.createdAt - b.createdAt);
@@ -158,6 +162,9 @@ export class DocumentService {
   private lastTemplateJson = new Map<string, string>();
   private lastSnapshotJson = new Map<string, string>();
   private lastRunJson = new Map<string, string>();
+  private lastDirectorJson = new Map<string, string>();
+  private lastAuditJson = new Map<string, string>();
+  private lastWatchJson = new Map<string, string>();
   private settledArenaRuns = new Set<string>();
 
   constructor(private readonly deps: DocumentServiceDeps) {
@@ -193,12 +200,15 @@ export class DocumentService {
     for (const run of state.runs) {
       this.lastRunJson.set(run.id, JSON.stringify(run));
     }
+    this.lastDirectorJson = new Map(state.directorBatches.slice(-100).map(batch => [batch.id, JSON.stringify(batch)]));
+    this.lastAuditJson = new Map(state.controlAudit.slice(-MAX_CONTROL_AUDIT).map(entry => [entry.id, JSON.stringify(entry)]));
+    this.lastWatchJson = new Map(state.watches.map(watch => [watch.id, JSON.stringify(watch)]));
   }
 
   schedulePersist(): void {
     clearTimeout(this.deferredPersistTimer);
     this.deferredPersistTimer = setTimeout(() => {
-      void this.persist({ silent: true }).catch((e) =>
+      void this.deps.getScheduler().transact(() => this.persist({ silent: true })).catch((e) =>
         this.deps.ctx.logger.warn("FlowSpace deferred persist: %s", e),
       );
     }, 350);
@@ -214,6 +224,19 @@ export class DocumentService {
     const priorNodes = new Map((priorPersisted?.nodes ?? []).map((node) => [node.id, node]));
     const priorEdges = new Map((priorPersisted?.edges ?? []).map((edge) => [edge.id, edge]));
     const advance = () => { docRevision += 1; return docRevision; };
+    const priorDoc = state.doc;
+    const priorRevs = {
+      nodes: new Map(state.elementRevs.nodes),
+      edges: new Map(state.elementRevs.edges),
+      settings: state.elementRevs.settings,
+      layout: new Map(state.layoutRevs),
+      drafts: new Map(state.draftRevs),
+    };
+    const nextNodes = new Map(state.elementRevs.nodes);
+    const nextEdges = new Map(state.elementRevs.edges);
+    let nextSettings = state.elementRevs.settings;
+    const nextLayout = new Map(state.layoutRevs);
+    const nextDrafts = new Map(state.draftRevs);
     for (const node of cleanDoc.nodes) {
       const previous = priorNodes.get(node.id);
       const structureChanged = !previous || structureFingerprint(previous) !== structureFingerprint(node);
@@ -221,40 +244,55 @@ export class DocumentService {
       const draftChanged = !previous || previous.draft !== node.draft;
       if (!structureChanged && !layoutChanged && !draftChanged) continue;
       const revision = advance();
-      if (structureChanged) state.elementRevs.nodes.set(node.id, revision);
-      if (layoutChanged) state.layoutRevs.set(node.id, revision);
-      if (draftChanged) state.draftRevs.set(node.id, revision);
+      if (structureChanged) nextNodes.set(node.id, revision);
+      if (layoutChanged) nextLayout.set(node.id, revision);
+      if (draftChanged) nextDrafts.set(node.id, revision);
     }
     for (const edge of cleanDoc.edges) {
       const previous = priorEdges.get(edge.id);
-      if (!previous || structureFingerprint(previous) !== structureFingerprint(edge)) state.elementRevs.edges.set(edge.id, advance());
+      if (!previous || structureFingerprint(previous) !== structureFingerprint(edge)) nextEdges.set(edge.id, advance());
     }
     const priorLinks = new Map((priorPersisted?.messageLinks ?? []).map(link => [link.id, link]));
     for (const link of cleanDoc.messageLinks ?? []) if (structureFingerprint(link) !== structureFingerprint(priorLinks.get(link.id)))
-      state.elementRevs.edges.set("message:" + link.id, advance());
-    for (const id of priorLinks.keys()) if (!cleanDoc.messageLinks?.some(link => link.id === id)) { advance(); state.elementRevs.edges.delete("message:" + id); }
+      nextEdges.set("message:" + link.id, advance());
+    for (const id of priorLinks.keys()) if (!cleanDoc.messageLinks?.some(link => link.id === id)) { advance(); nextEdges.delete("message:" + id); }
     if (priorPersisted && structureFingerprint(priorPersisted.settings) !== structureFingerprint(cleanDoc.settings)) {
-      state.elementRevs.settings = advance();
+      nextSettings = advance();
     }
     for (const id of priorNodes.keys()) if (!cleanDoc.nodes.some((node) => node.id === id)) {
       advance();
-      state.elementRevs.nodes.delete(id);
-      state.layoutRevs.delete(id);
-      state.draftRevs.delete(id);
+      nextNodes.delete(id);
+      nextLayout.delete(id);
+      nextDrafts.delete(id);
     }
     for (const id of priorEdges.keys()) if (!cleanDoc.edges.some((edge) => edge.id === id)) {
       advance();
-      state.elementRevs.edges.delete(id);
+      nextEdges.delete(id);
     }
     if (docRevision > 0 || cleanDoc.docRevision !== undefined) cleanDoc.docRevision = docRevision;
     else delete cleanDoc.docRevision;
-    state.doc = cleanDoc;
 
     const docJson = JSON.stringify(cleanDoc);
     if (docJson !== this.lastDocJson) {
-      await domain.table("documents").put("main", structuredClone(cleanDoc));
+      try {
+        await domain.table("documents").put("main", structuredClone(cleanDoc));
+      } catch (error) {
+        state.doc = priorDoc;
+        state.elementRevs.nodes = priorRevs.nodes;
+        state.elementRevs.edges = priorRevs.edges;
+        state.elementRevs.settings = priorRevs.settings;
+        state.layoutRevs = priorRevs.layout;
+        state.draftRevs = priorRevs.drafts;
+        throw error;
+      }
       this.lastDocJson = docJson;
     }
+    state.elementRevs.nodes = nextNodes;
+    state.elementRevs.edges = nextEdges;
+    state.elementRevs.settings = nextSettings;
+    state.layoutRevs = nextLayout;
+    state.draftRevs = nextDrafts;
+    state.doc = cleanDoc;
 
     for (const batch of state.directorBatches) {
       const created = [...batch.createdNodeIds, ...batch.createdEdgeIds, ...(batch.createdMessageLinkIds ?? [])];
@@ -268,16 +306,32 @@ export class DocumentService {
     const retainedDirector = state.directorBatches.slice(-100);
     if (directorTable) {
       const retainedDirectorIds = new Set(retainedDirector.map((batch) => batch.id));
-      for (const id of directorTable.keys()) if (!retainedDirectorIds.has(id)) await directorTable.delete(id);
-      for (const batch of retainedDirector) await directorTable.put(batch.id, structuredClone(batch));
+      for (const id of directorTable.keys()) if (!retainedDirectorIds.has(id)) {
+        await directorTable.delete(id);
+        this.lastDirectorJson.delete(id);
+      }
+      for (const batch of retainedDirector) {
+        const json = JSON.stringify(batch);
+        if (this.lastDirectorJson.get(batch.id) === json) continue;
+        await directorTable.put(batch.id, structuredClone(batch));
+        this.lastDirectorJson.set(batch.id, json);
+      }
     }
     let auditTable: ReturnType<typeof domain.table> | undefined;
     try { auditTable = domain.table("control_audit"); } catch { auditTable = undefined; }
     if (auditTable) {
       const retainedAudit = state.controlAudit.slice(-MAX_CONTROL_AUDIT);
       const retainedIds = new Set(retainedAudit.map((entry) => entry.id));
-      for (const id of auditTable.keys()) if (!retainedIds.has(id)) await auditTable.delete(id);
-      for (const entry of retainedAudit) await auditTable.put(entry.id, structuredClone(entry));
+      for (const id of auditTable.keys()) if (!retainedIds.has(id)) {
+        await auditTable.delete(id);
+        this.lastAuditJson.delete(id);
+      }
+      for (const entry of retainedAudit) {
+        const json = JSON.stringify(entry);
+        if (this.lastAuditJson.get(entry.id) === json) continue;
+        await auditTable.put(entry.id, structuredClone(entry));
+        this.lastAuditJson.set(entry.id, json);
+      }
     }
 
     const templatesTable = domain.table("templates");
@@ -341,10 +395,16 @@ export class DocumentService {
     if (watchesTable) {
       const retainedWatches = new Set(state.watches.map((watch) => watch.id));
       for (const id of watchesTable.keys()) {
-        if (!retainedWatches.has(id)) await watchesTable.delete(id);
+        if (!retainedWatches.has(id)) {
+          await watchesTable.delete(id);
+          this.lastWatchJson.delete(id);
+        }
       }
       for (const watch of state.watches) {
+        const json = JSON.stringify(watch);
+        if (this.lastWatchJson.get(watch.id) === json) continue;
         await watchesTable.put(watch.id, structuredClone(watch));
+        this.lastWatchJson.set(watch.id, json);
       }
     }
     if (!options?.silent) publish();
@@ -360,8 +420,17 @@ export class DocumentService {
   }
 
   async save(document: FlowspaceDocument): Promise<FlowspaceDocument> {
+    const { state } = this.deps;
+    const submittedRevision = Math.min(document.docRevision ?? state.doc.docRevision ?? 0, state.doc.docRevision ?? 0);
     return this.deps.getScheduler().transact(() => {
       const next = documentSchema.parse(sanitizeDocumentForWire(document));
+      if (next.id === state.doc.id) {
+        const currentNodes = new Map(state.doc.nodes.map(node => [node.id, node]));
+        for (const node of next.nodes) {
+          const current = currentNodes.get(node.id);
+          if (current && (state.draftRevs.get(node.id) ?? 0) > submittedRevision) node.draft = current.draft;
+        }
+      }
       next.docRevision = this.deps.state.doc.docRevision;
       if (next.directorRevision !== undefined) {
         next.directorRevision = Math.min(next.directorRevision, this.deps.state.doc.directorRevision ?? 0);
@@ -634,6 +703,7 @@ export class DocumentService {
         delete template.builtin;
         next.templates = [...(next.templates ?? []), template];
       }
+      migrateDocument(next);
       const nodes = template?.nodes ?? workflowNodes(next);
       if (!request.enableAgentControl) {
         for (const node of nodes) {
@@ -689,20 +759,36 @@ export class DocumentService {
     });
   }
 
-  async draft(request: DraftRequest): Promise<void> {
-    const { domain, state, getScheduler, publish } = this.deps;
-    await getScheduler().transact(async () => {
+  async draft(request: DraftRequest): Promise<DraftResult> {
+    const { state, getScheduler } = this.deps;
+    // Legacy callers have no base fields: capture their base before joining the transaction queue.
+    const expectedDraft = request.expectedDraft ?? (request.expectedRevision === undefined
+      ? state.doc.nodes.find(node => node.id === request.nodeId)?.draft : undefined);
+    const expectedRevision = Math.min(request.expectedRevision ?? state.doc.docRevision ?? 0, state.doc.docRevision ?? 0);
+    return getScheduler().transact(async () => {
       const node = this.agentNode(request.nodeId);
+      const draftRevision = state.draftRevs.get(node.id) ?? 0;
+      if (node.draft !== request.draft && (expectedDraft !== undefined
+        ? node.draft !== expectedDraft : draftRevision > expectedRevision)) {
+        throw new Error("草稿已由其他操作更新，请保留当前输入并刷新后重试");
+      }
+      const previous = structuredClone(state.doc), previousJson = this.lastDocJson;
+      const revisions = { nodes: new Map(state.elementRevs.nodes), edges: new Map(state.elementRevs.edges),
+        settings: state.elementRevs.settings, layout: new Map(state.layoutRevs), drafts: new Map(state.draftRevs) };
       node.draft = request.draft;
       syncUntitledAgentNode(node);
-      const cleanDoc = sanitizeDocumentForWire(state.doc);
-      state.doc = cleanDoc;
-      const docJson = JSON.stringify(cleanDoc);
-      if (docJson !== this.lastDocJson) {
-        await domain.table("documents").put("main", structuredClone(cleanDoc));
-        this.lastDocJson = docJson;
+      try { await this.persist(); }
+      catch (error) {
+        // A later auxiliary-table failure must not roll back an already committed document.
+        if (this.lastDocJson === previousJson) {
+          state.doc = previous;
+          state.elementRevs.nodes = revisions.nodes; state.elementRevs.edges = revisions.edges;
+          state.elementRevs.settings = revisions.settings;
+          state.layoutRevs = revisions.layout; state.draftRevs = revisions.drafts;
+        }
+        throw error;
       }
-      publish();
+      return { draft: request.draft, docRevision: state.doc.docRevision ?? 0, draftRevision: state.draftRevs.get(node.id) ?? 0 };
     });
   }
 
@@ -822,11 +908,11 @@ export class DocumentService {
           source.title + " · 结果",
         ),
         text: request.text ?? captured?.text ?? "",
-        sourceNodeId: source.id,
         sourceSeq: request.seq ?? captured?.seq,
         fixed: request.fixed,
       };
       state.doc.nodes.push(node);
+      state.doc.edges.push(newEdge(source.id, node.id, "reference"));
       await this.persist();
       return structuredClone(node);
     });

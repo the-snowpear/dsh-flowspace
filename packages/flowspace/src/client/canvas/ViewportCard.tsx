@@ -1,5 +1,5 @@
 import { isTriggerNode } from "../../core/nodes/policy.ts";
-import { isInjectReference } from "../../core/agentSlots.ts";
+import { expandAgentReferences } from "../../core/agentSlots.ts";
 import {
   createContext,
   memo,
@@ -371,6 +371,9 @@ export const ViewportCard = memo(
       return false;
     }
     if (before.snapshot === after.snapshot) return true;
+    if (before.snapshot?.presentation !== after.snapshot?.presentation ||
+        before.snapshot?.controlAudit !== after.snapshot?.controlAudit ||
+        before.snapshot?.diagnostics !== after.snapshot?.diagnostics) return false;
     const node = after.node;
     if (before.snapshot?.messageSummaries !== after.snapshot?.messageSummaries) {
       const ids = new Set(after.snapshot?.document.messageLinks?.filter(link => link.a.nodeId === node.id || link.b.nodeId === node.id).map(link => link.id));
@@ -446,17 +449,15 @@ export const ViewportCard = memo(
         !current.waiting.has(id)
       );
     };
+    const sourceId = node.kind === "display" ? after.incoming?.find(edge => edge.kind === "reference")?.source : node.sourceNodeId;
+    const references = node.kind === "agent" && after.snapshot && after.incoming?.some(edge => edge.kind === "reference")
+      ? expandAgentReferences(after.snapshot.document, node.id) : [];
     return (
       sameNode(node.id) &&
-      (!node.sourceNodeId || sameNode(node.sourceNodeId)) &&
+      (!sourceId || sameNode(sourceId)) &&
       (node.kind !== "agent" ||
-        (!after.incoming?.some(
-          (edge) =>
-            edge.kind === "reference" &&
-            !!after.snapshot?.document.nodes.find(source => source.id === edge.source) &&
-            isInjectReference(after.snapshot!.document.nodes.find(source => source.id === edge.source)!, edge) &&
-            before.snapshot?.sourceVersions?.[edge.source] !==
-              after.snapshot?.sourceVersions?.[edge.source],
+        (!references.some(
+          ({ source }) => before.snapshot?.sourceVersions?.[source.id] !== after.snapshot?.sourceVersions?.[source.id],
         ) &&
           before.snapshot?.subagents === after.snapshot?.subagents))
     );

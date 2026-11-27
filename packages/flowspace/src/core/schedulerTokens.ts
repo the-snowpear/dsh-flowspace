@@ -40,6 +40,22 @@ export function stepRoutes(step: Pick<RunStep, "route" | "routes">): readonly st
   return step.routes ?? [step.route ?? "out"];
 }
 
+/** A failed producer is settled when its error branch has a concrete delivery. */
+export function errorIsRouted(run: FlowspaceRun, step: RunStep): boolean {
+  return stepRoutes(step).includes("error") && run.tokens.some(
+    (token) => token.stepId === step.id && !token.skip,
+  );
+}
+
+export function hasAgentErrorOutlet(run: FlowspaceRun, nodeId: string): boolean {
+  return activeEdges(run.graph.edges).some((edge) => {
+    if (edge.source !== nodeId || edge.sourcePort !== "error") return false;
+    const target = run.graph.nodes.find((node) => node.id === edge.target);
+    return !!target && target.participation !== "paused" &&
+      (isExecutable(target) || isContainer(target)) && isWithinHardBoundary(run, target.id);
+  });
+}
+
 export function edgeFires(
   run: FlowspaceRun,
   edge: FlowEdge,
@@ -181,8 +197,12 @@ export async function emitDownstreamTokens(
     }
     const portId = edge.sourcePort ?? "out";
     const selected = stepRoutes(step).includes(portId);
-    const fires =
-      step.state !== "skipped" && edgeFires(run, edge, step, selected);
+    const agentError = sourceNode.kind === "agent" && stepRoutes(step).includes("error");
+    const errorOutlet = sourceNode.kind === "agent" && portId === "error";
+    // Agent errors are exclusive: even a negated ordinary edge must receive skip.
+    const fires = step.state !== "skipped" && (agentError
+      ? errorOutlet && edgeFires(run, edge, step, true)
+      : !errorOutlet && edgeFires(run, edge, step, selected));
     try {
       const mode =
         target.participation === "bypassed" && edge.mode === "fork"
@@ -302,11 +322,7 @@ export function settleRun(run: FlowspaceRun): void {
       ) {
         return false;
       }
-      if (step.state === "error" && stepRoutes(step).includes("error")) {
-        return !run.tokens.some(
-          (token) => token.stepId === step.id && !token.skip,
-        );
-      }
+      if (["error", "aborted"].includes(step.state) && errorIsRouted(run, step)) return false;
       return ["error", "aborted", "interrupted"].includes(step.state);
     }) ||
     run.state === "error"

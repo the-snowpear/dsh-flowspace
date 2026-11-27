@@ -65,7 +65,14 @@ test("code sorting runs the original typed snapshot through QuickJS and routes e
     assert.ok("route" in result);
     assert.equal(result.route, route);
     assert.equal(result.verdict?.branch, route);
-    assert.equal(result.source, source);
+    if (route === "error") {
+      assert.equal(result.source.id, source.id);
+      assert.equal(result.source.content, source.content);
+      assert.equal(result.source.text, source.text);
+      assert.equal(result.source.meta?.route, "error");
+      assert.equal(result.source.meta?.error, result.output);
+      assert.equal(source.meta, undefined);
+    } else assert.equal(result.source, source);
   }
 });
 

@@ -113,7 +113,7 @@ export function WorkflowsSurface({
                     style={{ ["--i" as string]: idx }}
                   >
                     <div className="template-graph">
-                      <MiniGraph nodes={tpl.nodes} edges={tpl.edges} wireRouting={doc.prefs?.wireRouting} />
+                      <MiniGraph nodes={tpl.nodes} edges={tpl.edges} messageLinks={tpl.messageLinks} wireRouting={doc.prefs?.wireRouting} />
                     </div>
                     <div className="template-text">
                       <h3 className={tpl.builtin ? "" : "user-content"}>
@@ -197,6 +197,7 @@ export function WorkflowsSurface({
                   <MiniGraph
                     nodes={snap.nodes}
                     edges={snap.edges}
+                    messageLinks={snap.messageLinks}
                     snapshot={snapshot}
                     wireRouting={doc.prefs?.wireRouting}
                   />

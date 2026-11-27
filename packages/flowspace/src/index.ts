@@ -13,7 +13,7 @@ import { dataDescriptors } from "./core/nodes/data/index.ts";
 import { mergeSort } from "./core/nodes/fanout.ts";
 import { humanNodes, noticeNode } from "./core/nodes/interactions.ts";
 import { judges } from "./core/nodes/judge/index.ts";
-import { gitExec, terminalExec } from "./core/nodes/operations.ts";
+import { gitExec, isOperation, terminalExec } from "./core/nodes/operations.ts";
 import { randomNode } from "./core/nodes/play.ts";
 import { descriptorOf, registerDescriptor } from "./core/nodes/registry.ts";
 import type { NodeDescriptor, NodeExecutor } from "./core/nodes/types.ts";
@@ -31,13 +31,14 @@ import { dataExecutor } from "./host/nodes/data.ts";
 import {
   humanExecutor,
   noticeExecutor,
-  TriggerService,
 } from "./host/nodes/interactions.ts";
 import { judgeExecutors } from "./host/nodes/judge/index.ts";
 import { mergeExecutor } from "./host/nodes/merge.ts";
 import { OperationService } from "./host/nodes/operations.ts";
 import { ArenaStore, randomExecutor } from "./host/nodes/play.ts";
 import { OperatorService } from "./host/operatorService.ts";
+import { derivePendingItems } from "./host/pendingItems.ts";
+import { installNativePending } from "./host/nativePending.ts";
 import { WatchService } from "./host/watchService.ts";
 import { ReferenceService } from "./host/referenceService.ts";
 import { DshRuntime } from "./host/runtime.ts";
@@ -45,6 +46,8 @@ import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
 import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
 import { Connections, OAUTH_CALLBACK_PATH } from "./host/connections.ts";
+import { observeBuiltinTrigger } from "./host/builtinTriggers.ts";
+import { triggerConfig } from "./core/nodes/interactions.ts";
 import { TriggerRuntime, flowspaceTriggersDomain } from "./host/triggerRuntime.ts";
 import { getCredentials, getAuthorization, getWebServer, getPackSubprocess } from "./host/dshServices.ts";
 import { listPackManifests } from "./core/nodes/catalog.ts";
@@ -59,7 +62,7 @@ import { snapshotWithContent } from "./core/nodes/input.ts";
 import { contentList } from "./core/content.ts";
 import { readStaticSlot, checkBuiltinSlot } from "./host/slotSources.ts";
 import { hasSideEffects, nodeFaces } from "./core/nodes/policy.ts";
-import { TaintGuard } from "./host/taintGuard.ts";
+import { isFlowspaceSideEffectTool, TaintGuard } from "./host/taintGuard.ts";
 import { inheritTaint, isUntrusted, wrapUntrustedData } from "./core/untrusted.ts";
 import { httpFetch } from "./host/packs/http.ts";
 import { z } from "zod";
@@ -82,6 +85,7 @@ import { HostToolBridge } from "./host/toolBridge.ts";
 import { VariableStore } from "./host/variables.ts";
 import { WorkspaceFs } from "./host/workspaceFs.ts";
 import type {
+  ContextSnapshot,
   SaveConnectionAccountRequest,
   BeginConnectionOAuthRequest,
   CompleteConnectionOAuthRequest,
@@ -97,6 +101,7 @@ import type {
   DataPreviewRequest,
   DebugStepRequest,
   DraftRequest,
+  DraftResult,
   EdgePayloadPreview,
   ExtendLoopRequest,
   FilePreviewRequest,
@@ -185,7 +190,7 @@ export class FlowspaceService extends TypertRemoteService {
   private containers!: ContainerStore;
   private variables!: VariableStore;
   private operations!: OperationService;
-  private triggers!: TriggerService;
+  private triggers!: TriggerRuntime;
   private arena!: ArenaStore;
   private runtime!: DshRuntime;
   private dataFileWatch!: DataFileWatch;
@@ -193,15 +198,16 @@ export class FlowspaceService extends TypertRemoteService {
   private agentSlots!: AgentSlotService;
   private packs!: PackService;
   private packTools!: PackToolService;
+  private readPackReference!: (source: FlowNode) => Promise<ContextSnapshot>;
   private taintGuard!: TaintGuard;
   private taintedPackCalls = new Set<string>();
   private messageDomain!: Domain<typeof flowspaceMessagesDomain>;
   private messages!: MessageService;
+  private nativePending!: ReturnType<typeof installNativePending>;
   private messageAdapters = new MessageAdapterRegistry();
   private messageTurns = new Set<string>();
   private messageHops = new Map<string, number>();
   private connections!: Connections;
-  private externalTriggers!: TriggerRuntime;
   private triggerDomain!: Domain<typeof flowspaceTriggersDomain>;
   private slotSyncQueued = false;
   private director!: DirectorService;
@@ -285,6 +291,7 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   protected async [Service.init](): Promise<void> {
+    this.nativePending = installNativePending(this.ctx, () => this.state.doc.nodes, () => this.publish());
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
@@ -303,7 +310,8 @@ export class FlowspaceService extends TypertRemoteService {
       messageOwners: this.domain.table("family_message_owners"),
       boundSessionIds: () => this.state.doc.nodes.flatMap(node => node.sessionId ? [node.sessionId] : []),
       strictWebToolTaint: () => this.state.doc.settings.strictWebToolTaint === true,
-      isSideEffectTool: name => ["file_write", "note_write", "board_write", "var_set"].includes(name),
+      isSideEffectTool: isFlowspaceSideEffectTool,
+      handlesToolApproval: exec => !!this.containers?.handlesToolApproval(exec) || !!this.variables?.handlesToolApproval(exec),
       onChanged: () => this.publish(), log: error => this.ctx.logger.warn("FlowSpace taint: %s", error),
     });
     await this.taintGuard.start();
@@ -358,20 +366,12 @@ export class FlowspaceService extends TypertRemoteService {
       (value) => {
         const write = value.history.at(-1);
         if (!write) return;
-        void this.scheduler
-          .variableChanged(
-            value.id,
-            JSON.stringify({
-              name: value.name,
-              version: value.version,
-              value: value.value,
-            }),
-            write.runId,
-            write.stepId,
-          )
-          .catch((error) =>
-            this.ctx.logger.warn("FlowSpace 变量事件：%s", error),
-          );
+        const summary = JSON.stringify({ name: value.name, version: value.version, value: value.value });
+        const node = this.state.doc.nodes.find(node => node.id === value.id);
+        const changed = write.runId
+          ? this.scheduler.variableChanged(value.id, summary, write.runId, write.stepId, value.taint)
+          : node && this.triggers?.variableChanged(value.id, this.variables.reference(node), write.id);
+        if (changed) void changed.catch(error => this.ctx.logger.warn("FlowSpace 变量事件：%s", error));
       },
       sessionId => this.taintGuard.isTainted(sessionId),
     );
@@ -389,6 +389,7 @@ export class FlowspaceService extends TypertRemoteService {
           ?.worktreePath ??
         this.state.doc.nodes.find((node) => node.sessionId === id)?.cwd,
       () => this.documents.persist(),
+      (id) => this.scheduler.activeSessionStep(id),
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
@@ -404,6 +405,7 @@ export class FlowspaceService extends TypertRemoteService {
       const content = read.type === "list" ? contentList(read.value as JsonObject[]) : { dataType: read.type as import("./types.ts").FlowDataType, value: read.value };
       return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source, read) };
     };
+    this.readPackReference = async source => (await readPackSlot(source)).snapshot;
     const skillField = (header: RegExpExecArray | null, key: string) => header?.[1].split(/\r?\n/)
       .find((line) => line.startsWith(key + ":"))?.slice(key.length + 1).trim().replace(/^["']|["']$/g, "");
     this.agentSlots = new AgentSlotService({
@@ -446,13 +448,15 @@ export class FlowspaceService extends TypertRemoteService {
       check: async (source, output, round, signal, sessionId) => {
         if (source.flowType?.startsWith("flowspace/")) return checkBuiltinSlot(source, output, signal);
         const owner = this.scheduler.activeSessionStep(sessionId), callId = crypto.randomUUID();
-        const result = await this.packs.invokeFace(source, "check",
-          { callId, output: output.content?.value ?? output.text, round, ...(owner ? { runId: owner.run.id } : {}) },
-          AbortSignal.any([signal, AbortSignal.timeout(30_000)]));
-        const checked = packCheckResult.parse(result);
-        // Always consume the per-call taint record, even when the pack output is untrusted anyway.
-        const taintedCall = this.taintedPackCalls.delete(callId);
-        return inheritTaint(checked, this.packs.processOutputUntrusted(source) || taintedCall ? { taint: "untrusted" } : undefined);
+        try {
+          const result = await this.packs.invokeFace(source, "check",
+            { callId, output: output.content?.value ?? output.text, round, ...(owner ? { runId: owner.run.id } : {}) },
+            AbortSignal.any([signal, AbortSignal.timeout(30_000)]));
+          const checked = packCheckResult.parse(result);
+          return inheritTaint(checked, this.packs.processOutputUntrusted(source) || this.taintedPackCalls.has(callId) ? { taint: "untrusted" } : undefined);
+        } finally {
+          this.taintedPackCalls.delete(callId);
+        }
       },
       markUntrusted: sessionId => this.taintGuard.mark(sessionId, "agent-context-slot"),
       spill: (body, source, sessionId) => this.runtime.saveSlotContext(body, source, sessionId),
@@ -660,38 +664,42 @@ export class FlowspaceService extends TypertRemoteService {
       () => this.publish(),
       (request) => this.workspaceFs.workspacePath(request),
       sessionId => this.taintGuard.isTainted(sessionId),
+      change => {
+        void this.scheduler.variableChanged(change.nodeId, JSON.stringify({ revision: change.revision, after: change.after }),
+          change.runId, change.stepId, isUntrusted(change.after) ? "untrusted" : undefined).catch(error => this.ctx.logger.warn("FlowSpace 容器事件：%s", error));
+      },
     );
     await this.containers.recover();
 
-    this.triggers = new TriggerService(
-      this.ctx,
-      this.domain.table("triggers"),
-      this.scheduler,
-      this.git,
-      () => this.state.doc,
-      () => this.state.runs,
-      () => this.publish(),
-      (request) => this.workspaceFs.workspacePath(request),
-      () =>
-        [
-          ...this.containers.changes().map((change) => ({
-            key: change.id,
-            at: change.at,
-            nodeId: change.nodeId,
-            columnId:
-              change.after?.kind === "board" ? change.after.columnId : undefined,
-          })),
-          ...this.variables.list().flatMap((variable) =>
-            variable.history.map((write) => ({
-              key: write.id,
-              at: write.at,
-              nodeId: variable.id,
-              columnId: undefined,
-            })),
-          ),
-        ].sort((a, b) => a.at - b.at),
-
-    );
+    this.triggerDomain = await this.ctx.storageDomain.open(flowspaceTriggersDomain);
+    this.triggers = new TriggerRuntime({
+      tables: {
+        records: this.triggerDomain.table("trigger_records"), bootstrapped: this.triggerDomain.table("trigger_bootstrapped"),
+        endpoints: this.triggerDomain.table("webhook_endpoints"),
+      },
+      document: () => this.state.doc, runs: () => this.state.runs,
+      invoke: async (node, face, params, signal) => {
+        const callId = crypto.randomUUID();
+        try { return await this.packs.invokeFace(node, face, { ...params, callId }, signal); }
+        finally { this.taintedPackCalls.delete(callId); }
+      },
+      packEvent: (node, event) => packTriggerOutputs(node, event, this.packValueBoundary(), this.state.doc.settings.listLimit),
+      freeze: source => this.runtime.freezeTriggerContent(source),
+      legacy: this.domain.table("triggers"),
+      observe: node => observeBuiltinTrigger({
+        ctx: this.ctx, git: this.git, document: () => this.state.doc, runs: () => this.state.runs,
+        path: request => this.workspaceFs.workspacePath(request),
+        changes: () => this.containers.changes().map(change => ({
+          key: change.id, at: change.at, nodeId: change.nodeId,
+          columnId: change.after?.kind === "board" ? change.after.columnId : undefined,
+        })),
+      }, node, triggerConfig.parse(node.config)),
+      dispatch: (nodeId, item) => item.manualValues !== undefined
+        ? this.scheduler.startManualTrigger(nodeId, item.manualValues, item.invocation, { runId: item.runId })
+        : this.scheduler.startTriggered(nodeId, item.source, item.invocation, item.portOutputs, { runId: item.runId }),
+      cancelRun: id => this.scheduler.command(id, "cancel"), changed: () => this.publish(),
+      log: error => this.ctx.logger.warn("FlowSpace external trigger: %s", error),
+    });
     this.watches = new WatchService({
       ctx: this.ctx,
       state: this.state,
@@ -699,6 +707,8 @@ export class FlowspaceService extends TypertRemoteService {
       runtime: this.runtime,
       publish: () => this.publish(),
       persist: () => this.documents.persist(),
+      isSessionTainted: id => this.taintGuard.isTainted(id),
+      markSessionTainted: (id, reason) => this.taintGuard.mark(id, reason),
     });
     this.scheduler.setWatchNotifier(() => this.watches.onRunsChanged());
     this.scheduler.setWatchHooks({
@@ -715,18 +725,19 @@ export class FlowspaceService extends TypertRemoteService {
       persist: () => this.documents.persist(),
       watches: this.watches,
       containers: this.containers,
+      isSessionTainted: id => this.taintGuard.isTainted(id),
+      markSessionTainted: (id, reason) => this.taintGuard.mark(id, reason),
     });
     this.scheduler.setControlHooks({
       onHumanAnswered: (run, step) => this.operator.onHumanAnswered(run, step),
       onTokenHandled: (run, token) => this.operator.onTokenHandled(run, token),
       onRunControl: (run, action) => this.operator.onRunControl(run, action),
     });
-    this.ctx.effect(() => this.triggers.start());
 
     registerFlowEmit(this.ctx, this.scheduler);
     registerContainerTools(this.ctx, this.containers, this.scheduler);
     this.variables.registerTools(this.ctx, this.scheduler);
-    this.operations.registerTools(this.scheduler, sessionId => this.taintGuard.isTainted(sessionId));
+    this.operations.registerTools(this.scheduler);
 
     this.ctx.on("llm/stream", (options, next) => {
       const source = next();
@@ -829,15 +840,21 @@ export class FlowspaceService extends TypertRemoteService {
     this.packTools = new PackToolService({
       document: () => this.state.doc, fingerprint: node => this.packs.fingerprint(node),
       isTainted: sessionId => this.taintGuard.isTainted(sessionId),
-      invoke: async (node, args, exec) => {
+      prepareOperation: (node, args, exec) => this.operations.prepareTool(node, args, exec),
+      invoke: async (node, args, exec, preparation) => {
+        if (isOperation(node.flowType)) return this.operations.executeAsTool(node, args, exec, preparation);
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : undefined;
-        const result = await this.packs.invokeFace(node, "tool", { callId: exec.callId, args, ...(owner ? { runId: owner.run.id } : {}) }, exec.signal);
-        const output = z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
-        if ((this.taintedPackCalls.delete(exec.callId)||this.packs.processOutputUntrusted(node)) && exec.agent) {
-          await this.taintGuard.mark(exec.agent.id, "pack-network");
-          output.content = wrapUntrustedData(output.content, node.title);
+        try {
+          const result = await this.packs.invokeFace(node, "tool", { callId: exec.callId, args, ...(owner ? { runId: owner.run.id } : {}) }, exec.signal);
+          const output = z.object({ content: z.string(), structured: z.json().optional() }).parse(result);
+          if ((this.taintedPackCalls.has(exec.callId) || this.packs.processOutputUntrusted(node)) && exec.agent) {
+            await this.taintGuard.mark(exec.agent.id, "pack-network");
+            output.content = wrapUntrustedData(output.content, node.title);
+          }
+          return output;
+        } finally {
+          this.taintedPackCalls.delete(exec.callId);
         }
-        return output;
       },
     });
     this.connections = new Connections({
@@ -861,22 +878,8 @@ export class FlowspaceService extends TypertRemoteService {
       }
     } }));
     await this.packs.start();
-    this.triggerDomain = await this.ctx.storageDomain.open(flowspaceTriggersDomain);
-    this.externalTriggers = new TriggerRuntime({
-      tables: {
-        records: this.triggerDomain.table("trigger_records"), bootstrapped: this.triggerDomain.table("trigger_bootstrapped"),
-        endpoints: this.triggerDomain.table("webhook_endpoints"),
-      },
-      document: () => this.state.doc, runs: () => this.state.runs,
-      invoke: (node, face, params, signal) => this.packs.invokeFace(node, face, { ...params, callId: crypto.randomUUID() }, signal),
-      packEvent: (node, event) => packTriggerOutputs(node, event, this.packValueBoundary(), this.state.doc.settings.listLimit),
-      freeze: source => this.runtime.freezeTriggerContent(source),
-      dispatch: (nodeId, item) => this.scheduler.startTriggered(nodeId, item.source, undefined, item.portOutputs, { runId: item.runId }),
-      cancelRun: id => this.scheduler.command(id, "cancel"), changed: () => this.publish(),
-      log: error => this.ctx.logger.warn("FlowSpace external trigger: %s", error),
-    });
-    if (web) this.ctx.effect(() => this.externalTriggers.mountWebhookRoute(web));
-    await this.externalTriggers.start();
+    if (web) this.ctx.effect(() => this.triggers.mountWebhookRoute(web));
+    await this.triggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
     this.messageAdapters.register(new DshAgentAdapter(this.ctx, id => this.state.doc.nodes.find(node => node.id === id)));
     this.messageAdapters.register(new PackMessageAdapter(this.packs,
@@ -900,7 +903,15 @@ export class FlowspaceService extends TypertRemoteService {
       deliveryPaused: node => this.state.doc.settings.messagesPaused === true || this.state.runs.some(run => run.participants.includes(node.id) && run.state === "paused"),
       executionGate: async (node, message, { released }) => {
         if (!hasSideEffects(node)) return { allow: true };
-        const first = node.agentAuthored && node.agentAuthoredApproved !== executionHash(node, this.packHashes.get(node.flowType ?? ""));
+        const hash = executionHash(node, this.packHashes.get(node.flowType ?? ""));
+        const first = node.agentAuthored && node.agentAuthoredApproved !== hash;
+        if (released && first) {
+          const current = this.state.doc.nodes.find(current => current.id === node.id);
+          if (current && executionHash(current, this.packHashes.get(current.flowType ?? "")) === hash) {
+            current.agentAuthoredApproved = hash;
+            await this.documents.persist();
+          }
+        }
         return { allow: released || !message.taint && !first, reason: message.taint ? "外部消息将进入有副作用的节点，需要确认" : "Agent 创建的节点首次接收消息需要确认" };
       },
       onChanged: () => this.publish(), log: error => this.ctx.logger.warn("FlowSpace messages: %s", error),
@@ -934,6 +945,7 @@ export class FlowspaceService extends TypertRemoteService {
     await this.ingestor.hydrateBoundSessions().catch((e) =>
       this.ctx.logger.warn("FlowSpace session hydration: %s", e),
     );
+    await this.nativePending.hydrate();
     await this.teams.hydrate();
     this.documents.syncTeams();
 
@@ -959,8 +971,10 @@ export class FlowspaceService extends TypertRemoteService {
       const owner=this.scheduler.activeSessionStep(agent.id);
       if(owner&&["cancelled","interrupted"].includes(owner.run.state))return;
       const output=inheritTaint(snapshotWithContent(node,{dataType:"text",value:this.state.turnOutput.get(agent.id)??""}),this.taintGuard.isTainted(agent.id)?{taint:"untrusted"}:undefined);
-      const result=await this.agentSlots.checkTurn(node,agent,{turn,output,signal});
-      if(owner){(owner.step.checks??=[]).push(...result.checks);if(result.limitReached)owner.step.checkLimitReached=true;await this.documents.persist();}
+      const result=await this.agentSlots.checkTurn(node,agent,{turn,output,signal,
+        completedRounds: owner ? Math.max(0,...(owner.step.checks??[]).map(check=>check.round)) : undefined,
+        extraRounds: owner?.step.checkRetries});
+      await this.scheduler.recordAgentChecks(agent.id,result.checks,result.limitReached);
     });
 
     this.ctx.on("agent/inbox/inserted", ({ agent, message }) => {
@@ -1063,7 +1077,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.director.dispose();
       this.operator.dispose();
       this.watches.dispose();
-      await this.externalTriggers.dispose();
+      await this.triggers.dispose();
       this.connections.dispose();
       await this.triggerDomain.close();
       await this.messages.dispose();
@@ -1105,7 +1119,7 @@ export class FlowspaceService extends TypertRemoteService {
         if (this.packs) void this.packs.syncRemovedMessageSessions(new Set(this.state.doc.nodes.map(node => node.id)))
           .catch(error => this.ctx.logger.warn("FlowSpace message session cleanup: %s", error));
         this.packTools?.refresh();
-        if (this.externalTriggers) void this.externalTriggers.sync().catch(error => this.ctx.logger.warn("FlowSpace trigger sync: %s", error));
+        if (this.triggers) void this.triggers.sync().catch(error => this.ctx.logger.warn("FlowSpace trigger sync: %s", error));
         if (this.messages) void this.messages.syncLinks().catch(error => this.ctx.logger.warn("FlowSpace message links: %s", error));
         void this.agentSlots.refresh().catch(error => this.ctx.logger.warn("FlowSpace slot refresh: %s", error));
       });
@@ -1207,40 +1221,46 @@ export class FlowspaceService extends TypertRemoteService {
     Promise<{ configPatch?: JsonObject; summary?: string; data?: import("./types.ts").JsonValue }> {
     const node = this.requireDocumentNode(request.nodeId);
     if (!descriptorOf(node.flowType)?.manifest?.actions?.some((action) => action.id === request.actionId)) throw new Error("节点未声明此操作");
-    const result = await this.packs.invokeFace(node, "actions", {
-      callId: crypto.randomUUID(), actionId: request.actionId, ...(request.payload === undefined ? {} : { payload: request.payload }),
-    }, AbortSignal.timeout(30_000));
-    return z.object({ configPatch: z.record(z.string(), z.json()).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(result);
+    const callId = crypto.randomUUID();
+    try {
+      const result = await this.packs.invokeFace(node, "actions", {
+        callId, actionId: request.actionId, ...(request.payload === undefined ? {} : { payload: request.payload }),
+      }, AbortSignal.timeout(30_000));
+      return z.object({ configPatch: z.record(z.string(), z.json()).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(result);
+    } finally { this.taintedPackCalls.delete(callId); }
   }
 
   @Remote
   async nodeOptions(request: { nodeId: string; field: string; config: JsonObject }): Promise<Array<{ label: string; value: string }>> {
     const node = this.requireDocumentNode(request.nodeId);
-    const result = await this.packs.invokeFace({ ...node, config: request.config }, "options",
-      { callId: crypto.randomUUID(), field: request.field }, AbortSignal.timeout(30_000));
-    return z.array(z.object({ label: z.string(), value: z.string() })).parse(result);
+    const callId = crypto.randomUUID();
+    try {
+      const result = await this.packs.invokeFace({ ...node, config: request.config }, "options",
+        { callId, field: request.field }, AbortSignal.timeout(30_000));
+      return z.array(z.object({ label: z.string(), value: z.string() })).parse(result);
+    } finally { this.taintedPackCalls.delete(callId); }
   }
 
   @Remote
   sampleTrigger(request: { nodeId: string }): Promise<import("./types.ts").ContextSnapshot | null> {
-    return this.externalTriggers.sample(request.nodeId);
+    return this.triggers.sample(request.nodeId);
   }
 
   @Remote
   async drainTrigger(request: { nodeId: string }): Promise<void> {
-    await this.externalTriggers.drain(request.nodeId);
+    await this.triggers.drain(request.nodeId);
   }
 
   @Remote
   async skipTriggerInbox(request: { nodeId: string }): Promise<void> {
-    await this.externalTriggers.skip(request.nodeId);
+    await this.triggers.skip(request.nodeId);
   }
 
   @Remote
   async triggerWebhook(request: { nodeId: string; rotate?: boolean }): Promise<{ url: string }> {
     const web = getWebServer(this.ctx);
     if (!web) throw new Error("此配置未提供Web服务");
-    const result = await this.externalTriggers.ensureWebhook(request.nodeId, web.getOrigin(), request.rotate);
+    const result = await this.triggers.ensureWebhook(request.nodeId, web.getOrigin(), request.rotate);
     return { url: result.url };
   }
 
@@ -1272,15 +1292,27 @@ export class FlowspaceService extends TypertRemoteService {
         else if (step.human) delete step.human.heldByUser;
       }
     }
+    const native = this.nativePending.list();
+    const live = [...this.state.live.values()].map(item => ({ ...item,
+      pendingInput: native.filter(pending => pending.sessionId === item.sessionId).map(pending => pending.kind) }));
+    const triggers = this.triggers?.list() ?? [];
+    const pendingItems = derivePendingItems({ document: docCopy, runs, native,
+      messages: this.messages?.pendingMessages() ?? [], triggerStatuses: triggers,
+      triggers: triggers.flatMap(status => {
+        const inbox = this.triggers.inbox(status.id), first = inbox[0];
+        return first ? [{ nodeId: status.id, eventId: first.eventId, summary: first.summary, at: first.at, count: inbox.length }] : [];
+      }),
+    });
     return {
       document: docCopy,
+      pendingItems,
       messageSummaries: this.messages?.summaries() ?? [],
       taintedSessionIds: this.taintGuard.listTainted(),
       webFetchedSessionIds: this.taintGuard.listWebFetched(),
       catalogRevision: this.nodeCatalog.revision,
       diagnostics: this.nodeCatalog.diagnostics(docCopy),
       runs,
-      live: [...this.state.live.values()],
+      live,
       nativeMessages: [...this.state.nativeMessages.values()].sort(
         (a, b) => a.time - b.time || a.seq - b.seq,
       ),
@@ -1292,7 +1324,7 @@ export class FlowspaceService extends TypertRemoteService {
       teams: this.teams.snapshot(),
       containerChanges: this.containers.changes(),
       variables: this.variables.list(),
-      triggers: [...this.triggers.list(), ...(this.externalTriggers?.list() ?? [])],
+      triggers,
       notices: this.state.notices,
       arena: this.arena.list(),
       presentation: structuredClone(this.state.presentation),
@@ -1399,7 +1431,7 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
-  draft(request: DraftRequest): Promise<void> {
+  draft(request: DraftRequest): Promise<DraftResult> {
     return this.documents.draft(request);
   }
 
@@ -1522,6 +1554,8 @@ export class FlowspaceService extends TypertRemoteService {
         runtime: this.runtime,
         references: this.references,
         workspaceFs: this.workspaceFs,
+        variables: this.variables,
+        readPack: this.readPackReference,
       },
       request,
     );

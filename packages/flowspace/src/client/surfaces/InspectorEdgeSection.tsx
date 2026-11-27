@@ -1,5 +1,6 @@
 import { isAgentToolReference } from "../../core/nodes/policy.ts";
-import { effectiveReferenceSlot, isInjectReference } from "../../core/agentSlots.ts";
+import { isLoadoutNode } from "../../core/nodes/loadout.ts";
+import { effectiveReferenceSlot, expandAgentReferences, isInjectReference } from "../../core/agentSlots.ts";
 import { editableAgentSlots, hasSlotPanel, slotAccepts } from "../canvas/agentSlotLayout.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import { wirePortIds } from "../canvas/canvasGraphOps.ts";
@@ -14,6 +15,7 @@ import type {
 } from "../../types.ts";
 import { canConnect, canStreamTo, structuredInput } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
+import { cycleEdgesOf } from "../../core/graph.ts";
 import { canInsertFanout } from "../../core/fanout.ts";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import type { CanvasBridge } from "../bridge.ts";
@@ -53,9 +55,15 @@ export function InspectorEdgeSection({
 }: InspectorEdgeSectionProps) {
       const sourceNode = doc.nodes.find((n) => n.id === selectedEdge.source);
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
-      const toolReference = sourceNode && targetNode?.kind === "agent" && isAgentToolReference(sourceNode, selectedEdge);
-      const injectReference = sourceNode && isInjectReference(sourceNode, selectedEdge);
-      const referenceSlot = selectedEdge.kind === "reference" && sourceNode && hasSlotPanel(targetNode)
+      const containerTarget = isContainer(targetNode);
+      const loadoutMount = selectedEdge.kind === "reference" && isLoadoutNode(sourceNode) && hasSlotPanel(targetNode);
+      const loadoutEntries = loadoutMount && targetNode ? expandAgentReferences(doc, targetNode.id)
+        .filter(reference => reference.via[0] === sourceNode!.id) : [];
+      const cycleEdge = cycleEdgesOf(doc.edges).has(selectedEdge.id);
+      const mergedCount = runtimeIndex(snapshot).latestToken.get(selectedEdge.id)?.source.meta?.mergedCount ?? 0;
+      const toolReference = sourceNode && hasSlotPanel(targetNode) && isAgentToolReference(sourceNode, selectedEdge);
+      const injectReference = !loadoutMount && sourceNode && isInjectReference(sourceNode, selectedEdge);
+      const referenceSlot = !loadoutMount && selectedEdge.kind === "reference" && sourceNode && hasSlotPanel(targetNode)
         ? effectiveReferenceSlot(sourceNode, selectedEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
       const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
@@ -65,7 +73,7 @@ export function InspectorEdgeSection({
             ? [{ value: JSON.stringify([candidate.id, portId]), title: candidate.title + " · " + portId }] : [];
         }));
       const hasStructuredOutput = selectedEdge.kind === "continuation" && selectedEdge.trigger !== "off" &&
-        sourceNode?.kind === "agent" && targetNode && structuredInput(targetNode, selectedEdge.targetPort);
+        sourceNode?.kind === "agent" && targetNode && !containerTarget && structuredInput(targetNode, selectedEdge.targetPort);
       const waitingTokens: { run: FlowspaceRun; token: FlowToken }[] =
         snapshot?.runs
           .filter((r) => ["running", "waiting", "paused"].includes(r.state))
@@ -87,6 +95,7 @@ export function InspectorEdgeSection({
             <span>→</span>
             {titleOf(selectedEdge.target)}
           </h2>
+          {mergedCount > 1 && <p className="inspector-description" role="status">{t("flow_merged_inputs", { count: mergedCount })}</p>}
 
           <GraphDiagnostics edge diagnostics={diagnostics}>
             <button type="button" className="text-button" onClick={onDeleteSelection}>{t("flow_graph_delete_wire")}</button>
@@ -103,6 +112,19 @@ export function InspectorEdgeSection({
               </select>
             </label>;
           })}</div>}
+          {loadoutMount && <section className="fs-edge-slot-settings fs-loadout-preview">
+            <div className="switch-row"><span>{t("loadout_read_only")}</span>
+              <button type="button" role="switch" className="switch" aria-label={t("loadout_read_only")}
+                aria-checked={!!selectedEdge.readOnlyOverride} onClick={() => onEditEdge(selectedEdge.id, { readOnlyOverride: !selectedEdge.readOnlyOverride })} />
+            </div>
+            <p className="inspector-description">{t("loadout_read_only_hint")}</p>
+            <span className="field-label">{t("loadout_sources", { count: loadoutEntries.length })}</span>
+            <div className="reference-list">{loadoutEntries.map(reference => <div key={reference.edge.id} data-reference-edge={reference.edge.id}>
+              <Icon name={kindIconName(reference.source.kind, reference.source.flowType)} /><span className="user-content">{reference.edge.slotLabel ?? reference.source.title}</span>
+              <small>{t("agent_slot_" + reference.slot)}</small>
+              {reference.edge.readOnlyOverride && <small>{t("loadout_read_only")}</small>}
+            </div>)}</div>
+          </section>}
           {referenceSlot && sourceNode && <section className="fs-edge-slot-settings">
             <label className="fs-field"><span className="field-label">{t("agent_slots_title")}</span>
               <select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(selectedEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
@@ -132,7 +154,7 @@ export function InspectorEdgeSection({
             <>
               {targetNode && isContainer(targetNode)
                 ? <DeliverySettings edge={selectedEdge} target={targetNode} edit={onEditEdge} />
-                : <>
+                : sourceNode?.kind === "agent" && targetNode && !structuredInput(targetNode, selectedEdge.targetPort) && <>
               <label className="field-label">{t("mode")}</label>
               <div className="mode-options">
                 {(
@@ -141,7 +163,7 @@ export function InspectorEdgeSection({
                     ["session", "clock"],
                     ["fork", "fork"],
                   ] as const
-                ).map(([mode, glyph]) => {
+                ).filter(([mode]) => mode !== "fork" || targetNode.kind === "agent" && !targetNode.sessionId).map(([mode, glyph]) => {
                   const eligibility = canConnect({ ...selectedEdge, mode, source: sourceNode, target: targetNode,
                     edges: doc.edges, edgeId: selectedEdge.id });
                   return (
@@ -168,7 +190,6 @@ export function InspectorEdgeSection({
               <div className="choice-buttons">
                 {(
                   [
-                    ["off", "off"],
                     ["auto", "automatic"],
                     ["confirm", "confirm"],
                   ] as const
@@ -224,7 +245,7 @@ export function InspectorEdgeSection({
                   </div>
                 </>
               )}
-              <label className="field-label" htmlFor="fs-edge-rounds">
+              {!containerTarget && cycleEdge && <><label className="field-label" htmlFor="fs-edge-rounds">
                 {t("maxRounds")}
               </label>
               <div className="rounds-field">
@@ -241,9 +262,12 @@ export function InspectorEdgeSection({
                   }
                 />
                 <span>{t("rounds", { count: selectedEdge.maxRounds })}</span>
-              </div>
+              </div></>}
 
-              <EdgeLogicForm edge={selectedEdge} apply={logic => onEditEdge(selectedEdge.id, { logic })} />
+              {!containerTarget && <details className="fs-control-advanced">
+                <summary>{t("flow_edge_advanced")}</summary>
+                <EdgeLogicForm edge={selectedEdge} apply={logic => onEditEdge(selectedEdge.id, { logic })} />
+              </details>}
               {selectedEdge.originMode && (
                 <p className="muted">
                   {t("createdBy", { mode: t(selectedEdge.originMode) })}
@@ -252,7 +276,7 @@ export function InspectorEdgeSection({
             </>
           ) : (
             <>
-              {sourceNode && targetNode?.kind === "agent" && isContainer(sourceNode) &&
+              {sourceNode && hasSlotPanel(targetNode) && isContainer(sourceNode) &&
                 <PermissionSettings edge={selectedEdge} source={sourceNode} edit={onEditEdge} />}
               {toolReference && <ToolPermissionSettings edge={selectedEdge} edit={onEditEdge}
                 tainted={!!targetNode?.sessionId && runtimeIndex(snapshot).taintedSessions.has(targetNode.sessionId)} />}

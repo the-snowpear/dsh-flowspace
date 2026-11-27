@@ -501,11 +501,12 @@ export class SessionIngestor {
       });
       let displayMutated = false;
       if (!event.data.interrupted && effectiveOutput.trim().length > 0) {
+        const displayTargets = new Set(state.doc.edges.filter(edge => edge.kind === "reference" &&
+          edge.source === node.id && !edge.snapshotContent && edge.snapshotText === undefined).map(edge => edge.target));
         for (const display of state.doc.nodes.filter(
           (n) =>
-            ((n.kind === "display" && !n.fixed) ||
-              (n.kind === "detail" && !n.pinned)) &&
-            n.sourceNodeId === node.id,
+            (n.kind === "display" && !n.fixed && !n.pinned && displayTargets.has(n.id)) ||
+              (n.kind === "detail" && !n.pinned && n.sourceNodeId === node.id),
         )) {
           display.text = effectiveOutput;
           display.sourceSeq = event.seq;

@@ -16,6 +16,8 @@ import type {
   WorkspaceStructureBrief,
 } from "../../../types.ts";
 import { referenceTitle } from "../../../core/document.ts";
+import { markAgentReferenceSent, type ExpandedAgentReference } from "../../../core/agentSlots.ts";
+import { isLoadoutNode } from "../../../core/nodes/loadout.ts";
 import { isTeamNode } from "../../../core/team.ts";
 import type { CanvasBridge } from "../../bridge.ts";
 import { capsuleStateOf } from "../../geometry.ts";
@@ -23,6 +25,8 @@ import { t } from "../../i18n.ts";
 import { Icon, kindIconName } from "../../icons.tsx";
 import { formatTime } from "../../SurfaceViews.tsx";
 import { CrewFrame } from "../../TeamCanvas.tsx";
+import { AgentCheckResults } from "../../nodes/AgentCheckResults.tsx";
+import { editableAgentSlots, slotAccepts, slotIcons, slotReferenceRestricted } from "../agentSlotLayout.ts";
 import type { PayloadPeekState } from "../canvasGraphOps.ts";
 import type { CardActionHandlers } from "../canvasTypes.ts";
 import { EmbeddedSession, type CardUiState } from "../ViewportCard.tsx";
@@ -44,6 +48,7 @@ export interface AgentNodeBodyProps {
   nodeSteps: RunStep[];
   waitingGates: { run: FlowspaceRun; token: FlowToken }[];
   incomingRefs: FlowEdge[];
+  references: ExpandedAgentReference[];
   hasForkInbound: boolean;
   hasActiveInboundContinuation: boolean;
   latestOutput: string;
@@ -83,6 +88,7 @@ export function AgentNodeBody({
   nodeSteps,
   waitingGates,
   incomingRefs,
+  references,
   hasForkInbound,
   hasActiveInboundContinuation,
   latestOutput,
@@ -112,6 +118,8 @@ export function AgentNodeBody({
     openAnchoredMenu,
     extractDisplayFrom,
     launchScope,
+    openInputHub,
+    inspectEdge,
   } = cardActions;
 
   const activeTab: AgentTab = node.tab ?? "task";
@@ -131,6 +139,11 @@ export function AgentNodeBody({
       ? docSettings.nativeChatTriggers
       : node.nativeTrigger === "enabled";
   const queuedCount = nodeSteps.filter((s) => s.state === "queued").length;
+  const checkAwaiting = nodeSteps.filter(step => step.state === "awaiting" && step.checkLimitReached && step.human?.humanOnly);
+  const answerCheck = (step: RunStep, option: string) => {
+    const run = snapshot!.runs.find(run => run.steps.some(candidate => candidate.id === step.id))!;
+    void bridge.answerHuman(run.id, step.id, option).catch(reportError);
+  };
   const directorFocus = node.canvasRole === "director" ? bridge.directorFocus(node.id) : undefined;
   const hasNativeConversation = Boolean(
     node.sessionId && snapshot?.nativeMessages?.some((message) =>
@@ -148,8 +161,8 @@ export function AgentNodeBody({
   const renderCapsuleTray = () => (
     <>
       <div className="context-label">
-        <Icon name="at" />
-        <span>{t("context")}</span>
+        <Icon name="box" />
+        <span>{t("agent_slots_title")}</span>
         <button
           type="button"
           aria-label={t("addContext")}
@@ -163,28 +176,46 @@ export function AgentNodeBody({
         >
           <Icon name="plus" />
         </button>
+        <button type="button" className="fs-assembly-open" aria-label={t("agent_slots_title")} title={t("agent_prompt_preview")}
+          onClick={() => openInputHub(node.id, "reference")}><Icon name="gear" /></button>
       </div>
       <div className="reference-tray">
-        {incomingRefs.length ? (
-          incomingRefs.map((refEdge) => {
-            const src = nodesById.get(refEdge.source);
+        {incomingRefs.filter(edge => isLoadoutNode(nodesById.get(edge.source))).map(edge => <button type="button" key={edge.id}
+          className="capsule capsule-slot-loadout" data-reference-edge={edge.id} data-reference-slot="loadout"
+          title={nodesById.get(edge.source)?.title} onClick={event => openAnchoredMenu(event.currentTarget, [
+            { label: t("inspect"), icon: "eye", fn: () => inspectEdge(edge.id) },
+            { label: t("agent_slots_title"), icon: "box", fn: () => openInputHub(node.id, "reference") },
+            { label: t("loadout_read_only"), icon: "shield", checked: edge.readOnlyOverride,
+              fn: () => editEdge(edge.id, { readOnlyOverride: !edge.readOnlyOverride }) },
+            { label: t("deleteConnection"), icon: "trash", danger: true,
+              fn: () => edit(document => { document.edges = document.edges.filter(item => item.id !== edge.id); }) },
+          ])}><Icon name="box" /><small>{t("loadout_title")}</small><span>{nodesById.get(edge.source)?.title}</span>
+          {edge.readOnlyOverride && <Icon name="shield" />}</button>)}
+        {references.length ? (
+          references.map((reference) => {
+            const { edge: refEdge, source: src, slot, via, originEdgeId } = reference;
+            const inherited = !!via.length;
             const capState = capsuleStateOf(refEdge, snapshot?.sourceVersions);
             const capLabel = referenceTitle(src, refEdge);
+            const origin = via.map(id => nodesById.get(id)?.title).join(" → ");
             return (
               <button
                 key={refEdge.id}
                 type="button"
-                className={`capsule capsule-${capState}`}
-                title={`${capLabel} · ${t(`${capState}Tip`)}`}
+                className={`capsule capsule-slot-${slot}${slot === "inject" ? " capsule-" + capState : ""}`}
+                data-reference-edge={refEdge.id} data-reference-slot={slot}
+                title={[capLabel, t("agent_slot_" + slot), slot === "inject" ? t(`${capState}Tip`) : "",
+                  inherited ? t("agent_slot_from", { title: origin }) : ""].filter(Boolean).join(" · ")}
                 onClick={(ev) => {
                   const capRect = ev.currentTarget.getBoundingClientRect();
                   openAnchoredMenu(ev.currentTarget, [
+                    { label: t("inspect"), icon: "eye", fn: () => inspectEdge(originEdgeId) },
                     {
                       label: t("inspectPayload"),
                       icon: "xray",
                       fn: () =>
                         setPayloadPeek({
-                          edgeId: refEdge.id,
+                          edgeId: originEdgeId,
                           anchor: { x: capRect.left, y: capRect.bottom },
                         }),
                     },
@@ -193,16 +224,31 @@ export function AgentNodeBody({
                       icon: "chev",
                       fn: () => revealNode(refEdge.source),
                     },
-                    ...(refEdge.sentVersion && !refEdge.always
+                    ...(inherited ? [
+                      { label: t("agent_slot_from", { title: origin }), icon: "box", fn: () => openInputHub(via.at(-1)!, "reference") },
+                    ] : [
+                      { divider: true },
+                      { heading: t("agent_slot_move") },
+                      ...editableAgentSlots.filter(next => slotAccepts(src, next, refEdge.sourcePort)).map(next => ({
+                        label: t("agent_slot_" + next), icon: slotIcons[next], checked: slot === next,
+                        fn: () => editEdge(refEdge.id, { slot: next, slotOrder: 0 }),
+                      })),
+                    ]),
+                    ...(slot === "context" && !inherited ? [
+                      { divider: true },
+                      ...(["live", "turn"] as const).map(pin => ({ label: t("agent_slot_" + pin), icon: "pin",
+                        checked: (refEdge.slotPin ?? "live") === pin, fn: () => editEdge(refEdge.id, { slotPin: pin }) })),
+                    ] : []),
+                    ...(slot === "inject" && refEdge.sentVersion && !refEdge.always
                       ? [
                           {
                             label: t("rearmCapsule"),
                             icon: "refresh",
-                            fn: () => editEdge(refEdge.id, { sentVersion: "" }),
+                            fn: () => edit(document => markAgentReferenceSent(document, node.id, refEdge.id, "")),
                           },
                         ]
                       : []),
-                    {
+                    ...(slot === "inject" && !inherited ? [{
                       label: t("always"),
                       icon: "pin",
                       checked: refEdge.always,
@@ -210,8 +256,8 @@ export function AgentNodeBody({
                         editEdge(refEdge.id, {
                           always: !refEdge.always,
                         }),
-                    },
-                    {
+                    }] : []),
+                    ...(!inherited ? [{
                       label: t("deleteConnection"),
                       icon: "trash",
                       danger: true,
@@ -219,20 +265,24 @@ export function AgentNodeBody({
                         edit((d) => {
                           d.edges = d.edges.filter((x) => x.id !== refEdge.id);
                         }),
-                    },
+                    }] : []),
                   ]);
                 }}
               >
-                <Icon name={kindIconName(src?.kind ?? "file", src?.flowType)} />
+                <Icon name={slotIcons[slot]} />
+                <small>{t("agent_slot_" + slot)}</small>
                 <span>{capLabel}</span>
-                {capState === "updated" && (
+                {slotReferenceRestricted(reference) && <Icon name="shield" />}
+                {inherited && <span className="fs-slot-origin">{t("agent_slot_from", { title: nodesById.get(via[0])?.title ?? "" })}</span>}
+                {slot === "inject" && <small>{t(capState)}</small>}
+                {slot === "inject" && capState === "updated" && (
                   <i className="fs-capsule-update-dot" />
                 )}
-                {refEdge.always && <Icon name="pin" />}
+                {(slot === "inject" && refEdge.always || slot === "context" && refEdge.slotPin === "turn") && <Icon name="pin" />}
               </button>
             );
           })
-        ) : (
+        ) : !incomingRefs.length && (
           <button
             type="button"
             className="empty-reference"
@@ -503,6 +553,12 @@ export function AgentNodeBody({
         </div>
       ))}
 
+      {checkAwaiting.map(step => <section key={step.id} className="approval-box fs-card-top-gate fs-agent-check-gate" role="status">
+        <span className="approval-heading"><Icon name="hand" /><b>{t("agent_checks_human_only")}</b></span>
+        <p className="approval-snippet user-content">{step.human!.question}</p>
+        <AgentCheckResults step={step} nodes={[...nodesById.values()]} answer={option => answerCheck(step, option)} />
+      </section>)}
+
       {effectiveTab === "crew" ? (
         <CrewFrame
           node={node}
@@ -617,6 +673,7 @@ export function AgentNodeBody({
                     {t("roundBadge", { round: step.iteration })}
                   </b>
                   {step.error && <p className="danger">{step.error}</p>}
+                  <AgentCheckResults step={step} nodes={[...nodesById.values()]} answer={option => answerCheck(step, option)} />
                   {step.output && (
                     <p className="user-content">
                       {step.output.slice(0, 180)}
@@ -732,7 +789,6 @@ export function AgentNodeBody({
                 }
               }}
             />
-            {renderCapsuleTray()}
           </div>
 
           <footer className="agent-footer">
@@ -865,6 +921,8 @@ export function AgentNodeBody({
           </footer>
         </>
       )}
+
+      {placement !== "conversation" && <div className="fs-agent-assembly-tray">{renderCapsuleTray()}</div>}
 
       <div
         className={`progress-line ${state === "running" ? "is-running" : ""}`}

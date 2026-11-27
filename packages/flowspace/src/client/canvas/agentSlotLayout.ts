@@ -1,15 +1,16 @@
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
+import { hasSideEffects } from "../../core/nodes/policy.ts";
 import { connectionPort } from "../../core/connect.ts";
-import { canPlugSlot, effectiveReferenceSlot } from "../../core/agentSlots.ts";
+import { canPlugSlot, expandAgentReferences, type ExpandedAgentReference } from "../../core/agentSlots.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
-import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
+import type { AgentPromptPreview, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
 import { endpoint, type Box } from "../geometry.ts";
 
 export const agentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check", "task"];
 export const editableAgentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check"];
 export const hasSlotPanel = (node: FlowNode | undefined): boolean => node?.kind === "agent" || !!node && isLoadoutNode(node);
 export const slotIcons: Record<AgentReferenceSlot, string> = {
-  identity: "person", context: "file", inject: "chat", skill: "book", tool: "bolt", check: "check", task: "play",
+  identity: "person", context: "file", inject: "chat", skill: "star", tool: "bolt", check: "check", task: "play",
 };
 export interface AgentSlotLayout {
   nodeId: string;
@@ -18,22 +19,56 @@ export interface AgentSlotLayout {
   panelBox: Box;
   corridorBox: Box;
 }
-export function slotEdges(doc: FlowspaceDocument, nodeId: string, slot: AgentReferenceSlot): FlowEdge[] {
+/** Cards and the assembly panel consume the same expanded, deduplicated references. */
+export function agentAssembly(doc: FlowspaceDocument, nodeId: string) {
   const nodes = new Map(doc.nodes.map(node => [node.id, node]));
-  return doc.edges.filter(edge => {
-    if (edge.target !== nodeId) return false;
-    if (slot === "task") return edge.kind === "continuation";
-    const source = nodes.get(edge.source);
-    return edge.kind === "reference" && source && effectiveReferenceSlot(source, edge) === slot;
-  }).toSorted((a, b) => (a.slotOrder ?? 0) - (b.slotOrder ?? 0));
+  return {
+    mounts: doc.edges.filter(edge => edge.kind === "reference" && edge.target === nodeId && isLoadoutNode(nodes.get(edge.source))),
+    references: expandAgentReferences(doc, nodeId),
+  };
+}
+export function agentSlotPreviewKey(doc: FlowspaceDocument, nodeId: string, snapshot: FlowspaceSnapshot | null): string {
+  const nodes = new Map(doc.nodes.map(node => [node.id, node]));
+  const targets = new Set([nodeId]), ids = new Set([nodeId]);
+  for (const targetId of targets) for (const edge of doc.edges) {
+    if (edge.kind !== "reference" || edge.target !== targetId) continue;
+    ids.add(edge.source);
+    if (isLoadoutNode(nodes.get(edge.source))) targets.add(edge.source);
+  }
+  return JSON.stringify([
+    doc.nodes.filter(node => ids.has(node.id)).map(node => [node.id, node.kind, node.flowType, node.title, node.text,
+      node.config, node.configVersion, node.resolvedPorts, node.sessionId, node.identityMode, node.taint, node.participation,
+      node.columns, node.items, node.selectedItems, node.cwd, node.branch, node.gitCommitOid, node.changesSessionId,
+      node.terminalSessionId, node.terminalId, snapshot?.sourceVersions?.[node.id]]),
+    doc.edges.filter(edge => edge.kind === "reference" && targets.has(edge.target)),
+  ]);
+}
+export function slotReferenceReady(reference: ExpandedAgentReference, preview: AgentPromptPreview | undefined,
+  snapshot: FlowspaceSnapshot | null): boolean {
+  const { edge, source, slot, originEdgeId } = reference;
+  if (slotReferenceRestricted(reference)) return false;
+  if (snapshot?.diagnostics?.some(item => item.edgeId === edge.id || item.edgeId === originEdgeId)) return false;
+  if (preview?.sections.some(section => section.edgeId === edge.id)) return true;
+  // Tools and checks are runtime registrations, not system-prompt paragraphs.
+  if (slot === "tool" || slot === "check") return slotAccepts(source, slot, edge.sourcePort);
+  if (slot === "inject") return true;
+  return false;
+}
+export function slotReferenceRestricted(reference: ExpandedAgentReference): boolean {
+  return reference.slot === "tool" && !!reference.edge.readOnlyOverride && hasSideEffects(reference.source);
+}
+export function slotEdges(doc: FlowspaceDocument, nodeId: string, slot: AgentReferenceSlot): FlowEdge[] {
+  return slot === "task" ? doc.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation")
+    .toSorted((a, b) => (a.slotOrder ?? 0) - (b.slotOrder ?? 0))
+    : agentAssembly(doc, nodeId).references.filter(reference => reference.slot === slot).map(reference => reference.edge);
 }
 export function slotAccepts(source: FlowNode, slot: AgentReferenceSlot, sourcePort?: string): boolean {
   return editableAgentSlots.includes(slot) && canPlugSlot(source, slot, {
-    port: connectionPort(source, "reference", "out", sourcePort),
+    port: connectionPort(source, "reference", "out", sourcePort), taint: source.taint,
   }).ok;
 }
 export function reorderSlotEdges(doc: FlowspaceDocument, nodeId: string, slot: AgentReferenceSlot, edgeId: string, beforeId?: string): void {
-  const edges = slotEdges(doc, nodeId, slot);
+  const edges = slotEdges(doc, nodeId, slot).filter(edge => doc.edges.includes(edge));
   const moved = edges.find(edge => edge.id === edgeId);
   if (!moved || edgeId === beforeId) return;
   const ordered = edges.filter(edge => edge !== moved);

@@ -162,11 +162,14 @@ test("var_set from a tainted session persists provenance even outside an active 
   variable.config={name:"value",scope:"canvas",type:"text",initial:""};
   const edge={...newEdge(variable.id,agent.id,"reference"),permission:"edit" as const};doc.nodes=[variable,agent];doc.edges=[edge];
   const definitions=new Map<string,{execute:(args:unknown,exec:unknown)=>Promise<unknown>}>();
-  const ctx={tools:{register:(definition:{name:string;execute:(args:unknown,exec:unknown)=>Promise<unknown>})=>{definitions.set(definition.name,definition)}}};
+  let approvals=0;
+  const ctx={tools:{register:(definition:{name:string;execute:(args:unknown,exec:unknown)=>Promise<unknown>})=>{definitions.set(definition.name,definition)}},
+    get:(key:string)=>key==="approval"?{request:async()=>{approvals++;return "allowed-once"}}:undefined};
   const scheduler={activeSessionStep:()=>undefined,transact:async(fn:()=>Promise<unknown>)=>fn()};
   const store=new VariableStore(memoryTable<VariableRecord>(),()=>doc,()=>[],()=>{},()=>{},id=>id===agent.sessionId);
   store.registerTools(ctx as never,scheduler as never);
   await definitions.get("var_set")!.execute({edgeId:edge.id,operation:"set",value:"agent value"},{agent:{id:agent.sessionId},callId:"call",signal:new AbortController().signal});
+  assert.equal(approvals,1);
   assert.equal(store.read(variable,{}).taint,"untrusted");
   assert.equal(store.reference(variable).taint,"untrusted");
 });

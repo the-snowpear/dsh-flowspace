@@ -5,7 +5,7 @@ import { emptyDocument, newEdge, newFlowNode, newNode } from "../src/core/docume
 import { createFanoutPair, reconcileFanout, staticFanoutContent } from "../src/core/fanout.ts";
 import { createStaticResolver, previewLines } from "../src/core/nodes/data/preview.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
-import type { FlowContent } from "../src/types.ts";
+import type { FlowContent, FlowEdge } from "../src/types.ts";
 
 test("static draft edits propagate across transforms into keyed lanes and never replace continuation delivery", () => {
   const doc = emptyDocument();
@@ -45,7 +45,7 @@ test("named-port previews mirror dispatch order and distinguish frozen reference
   constant.config = { mode: "text", value: "static" };
   const tpl = newFlowNode("flowspace/template", 0, 0);
   tpl.config = { inputs: ["主动", "引用"], template: "{{主动}} + {{引用}}" };
-  const ref = { ...newEdge(text.id, tpl.id, "reference"), targetPort: "引用", snapshotText: "" };
+  const ref: FlowEdge = { ...newEdge(text.id, tpl.id, "reference"), targetPort: "引用" };
   const cont = { ...newEdge(constant.id, tpl.id, "continuation"), targetPort: "主动" };
   doc.nodes = [text, constant, tpl]; doc.edges = [ref, cont];
   const a = createStaticResolver(doc);
@@ -63,6 +63,49 @@ test("named-port previews mirror dispatch order and distinguish frozen reference
   text.text = "another edit";
   assert.equal(createStaticResolver(doc).signature(tpl.id), frozen);
   assert.deepEqual(createStaticResolver(doc).output(tpl.id), { state: "ready", content: { dataType: "text", value: "static + frozen" } });
+  ref.snapshotText = "";
+  const frozenEmpty = createStaticResolver(doc).signature(tpl.id);
+  text.text = "live output must remain hidden";
+  assert.equal(createStaticResolver(doc).signature(tpl.id), frozenEmpty);
+  assert.deepEqual(createStaticResolver(doc).output(tpl.id), { state: "ready", content: { dataType: "text", value: "static + " } });
+});
+
+test("nested rule references keep empty board and file snapshots frozen instead of resolving live content", () => {
+  for (const kind of ["board", "file"] as const) for (const selectedCard of [false, true]) {
+    if (kind === "file" && selectedCard) continue;
+    const doc = emptyDocument();
+    const source = { ...newNode(kind, 0, 0), text: "live.txt", selectedItems: ["live.txt"],
+      columns: [{ id: "todo", name: "Todo", cards: [{ id: "card", text: "Live board content" }] }] };
+    const split = newFlowNode("flowspace/split", 320, 0), join = newFlowNode("flowspace/join", 640, 0),
+      template = newFlowNode("flowspace/template", 960, 0);
+    template.config = { inputs: ["in"], template: "Captured: {{in}}" };
+    const frozen = { ...newEdge(source.id, split.id, "reference"), snapshotText: "", sourceItemKey: selectedCard ? "card" : undefined };
+    doc.nodes = [source, split, join, template];
+    doc.edges = [frozen, newEdge(split.id, join.id, "reference"), newEdge(join.id, template.id, "reference")];
+    const resolver = createStaticResolver(doc);
+    assert.deepEqual(resolver.edge(frozen.id), { state: "ready", content: { dataType: "text", value: "" } });
+    assert.deepEqual(resolver.output(template.id), { state: "ready", content: { dataType: "text", value: "Captured: " } });
+    const signature = resolver.signature(template.id);
+    source.text = "changed.txt";
+    source.selectedItems = ["changed.txt"];
+    source.columns[0].cards[0].text = "Changed live board content";
+    const changed = createStaticResolver(doc, {}, { [source.id]: "changed-file-version" });
+    assert.equal(changed.signature(template.id), signature);
+    assert.deepEqual(changed.output(template.id), resolver.output(template.id));
+  }
+});
+
+test("structured snapshots precede frozen text without changing live file path list resolution", () => {
+  const doc = emptyDocument(), source = { ...newNode("file", 0, 0), selectedItems: ["live.md"] },
+    map = newFlowNode("flowspace/map", 320, 0);
+  const edge = { ...newEdge(source.id, map.id, "reference"), snapshotContent: contentList(["captured.md"]), snapshotText: "" };
+  doc.nodes = [source, map]; doc.edges = [edge];
+  assert.deepEqual(createStaticResolver(doc).edge(edge.id), { state: "ready", content: contentList(["captured.md"]) });
+  const live = newEdge(source.id, map.id, "reference");
+  doc.edges = [live];
+  const paths = createStaticResolver(doc).edge(live.id);
+  assert.ok(paths.state === "ready");
+  assert.deepEqual(paths.content.items, [{ key: "live.md", value: "live.md" }]);
 });
 
 test("selected board cards, file path lists, file bytes and spills are resolved at their own receiving port", () => {

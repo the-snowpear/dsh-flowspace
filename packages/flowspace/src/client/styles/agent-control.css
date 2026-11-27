@@ -605,5 +605,31 @@
 .fs-root .fs-agent-check-result .is-warning { color: var(--amber); }
 .fs-root .fs-agent-check-result .is-passed { color: var(--green); }
 
+.fs-root .fs-agent-assembly-tray { flex-shrink: 0; display: grid; gap: 6px; padding: 9px 14px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+.fs-root .fs-agent-assembly-tray .context-label { margin: 0; padding: 0; letter-spacing: 0; }
+.fs-root .fs-agent-assembly-tray .fs-assembly-open { margin-left: 0; }
+.fs-root .fs-agent-assembly-tray .reference-tray { max-height: 84px; overflow-y: auto; overscroll-behavior: contain; }
+.fs-root .fs-agent-assembly-tray .capsule { flex-shrink: 0; cursor: pointer; max-width: 100%; font-size: 10.5px; }
+.fs-root .fs-agent-assembly-tray .capsule small { flex-shrink: 0; font-size: 9px; color: inherit; opacity: .78; }
+.fs-root .capsule-slot-identity, .fs-root .capsule-slot-skill { --slot-color: var(--violet); }
+.fs-root .capsule-slot-context { --slot-color: var(--accent-2); }
+.fs-root .capsule-slot-tool { --slot-color: var(--amber); }
+.fs-root .capsule-slot-check { --slot-color: var(--green); }
+.fs-root .capsule-slot-loadout { --slot-color: var(--accent); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject) { color: var(--text-2); background: color-mix(in oklab, var(--slot-color) 9%, var(--surface)); border-color: color-mix(in oklab, var(--slot-color) 29%, transparent); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject):hover { border-color: var(--slot-color); background: color-mix(in oklab, var(--slot-color) 15%, var(--surface)); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject) > .ic { color: var(--slot-color); }
+.fs-root .fs-slot-origin { min-width: 0; max-width: 94px; padding: 2px 4px; border-radius: var(--r-4); background: var(--hover); color: var(--text-3); font-size: 9px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-root .fs-agent-slot-source.is-inherited { padding-left: 20px; gap: 5px; }
+.fs-root .fs-loadout-mounts { padding-block: 8px 12px; border-top: 1px solid var(--border); }
+.fs-root .fs-loadout-mount { display: flex; align-items: center; gap: 5px; padding: 7px 0 0 20px; }
+.fs-root .fs-loadout-readonly { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--text-3); font-size: 9px; cursor: pointer; }
+.fs-root .fs-loadout-readonly input { width: 12px; height: 12px; margin: 0; accent-color: var(--accent); }
+.fs-root .fs-loadout-preview .inspector-description { margin: 0; }
+.fs-root .fs-agent-check-gate { flex-shrink: 0; max-height: 224px; overflow-y: auto; }
+.fs-root .fs-agent-check-gate .fs-agent-check-results { margin-top: 4px; }
+.fs-root .fs-agent-check-actions { flex-wrap: wrap; margin-top: 9px; }
+.fs-root .fs-agent-check-actions .button { min-height: 28px; padding-inline: 9px; font-size: 10px; }
+
 .fs-root .fs-loadout-field > .text-button { grid-column: 2; grid-row: 1; justify-self: end; font-size: 10px; }
 .fs-root .fs-loadout-field > strong { padding-right: 70px; }

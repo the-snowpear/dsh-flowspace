@@ -13,9 +13,11 @@ import { checkAnswers } from "../core/nodes/interactions.ts";
 import { boardIdsForReference, containerPermission } from "../core/containers.ts";
 import { normalizeBoardColumns } from "../core/board.ts";
 import { graphOrder } from "../core/graph.ts";
+import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
 import type { Scheduler } from "../core/scheduler.ts";
 import type {
   CanvasControlAction,
+  CanvasWatchRecord,
   ControlAuditEntry,
   FlowNode,
   FlowEdge,
@@ -27,11 +29,11 @@ import type {
 import { appendControlAudit, type FlowspaceHostState } from "./state.ts";
 import { requestToolApproval, jsonToolOutput, zodToolSchema } from "./toolPrimitives.ts";
 import type { ContainerStore } from "./containers.ts";
-import type { TriggerService } from "./nodes/interactions.ts";
+import type { TriggerRuntime } from "./triggerRuntime.ts";
 import type { WatchService } from "./watchService.ts";
 
 const inspectArgs = z.object({
-  view: z.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches"]).optional(),
+  view: z.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches", "triggers"]).optional(),
   ids: z.array(z.string()).optional(),
   runId: z.string().optional(),
   includeOutputs: z.boolean().optional(),
@@ -48,6 +50,7 @@ const startArgs = z.object({
   nodeIds: z.array(z.string()).optional(),
   excludeRootIds: z.array(z.string()).optional(),
   triggerNodeId: z.string().optional(),
+  triggerAction: z.enum(["launch", "drain"]).optional(),
   values: z.record(z.string(), z.unknown()).optional(),
   triggerValues: z.record(z.string(), z.unknown()).optional(),
   inputText: z.string().optional(),
@@ -113,11 +116,13 @@ export interface OperatorServiceDeps {
   ctx: Context;
   state: FlowspaceHostState;
   scheduler: Scheduler;
-  triggers: TriggerService;
+  triggers: TriggerRuntime;
   publish: () => void;
   persist?: () => Promise<void>;
   watches?: WatchService;
   containers?: ContainerStore;
+  markSessionTainted?: (sessionId: string, reason: string) => Promise<void>;
+  isSessionTainted?: (sessionId: string) => boolean;
 }
 
 function truncate(value: string | undefined, max = 2000): string | undefined {
@@ -462,11 +467,12 @@ export class OperatorService {
           return;
         }
         const scheduler = this.deps.scheduler as unknown as {
-          answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject) => Promise<void>;
+          answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject, caller?: "human" | "agent") => Promise<void>;
         };
         if (!scheduler.answerHumanInTransaction) return;
+        if (this.deps.isSessionTainted?.(proposal.actorSessionId)) step.taint = "untrusted";
         delete human.proposal;
-        await scheduler.answerHumanInTransaction(runId, stepId, proposal.option, proposal.values);
+        await scheduler.answerHumanInTransaction(runId, stepId, proposal.option, proposal.values, "agent");
       }).then(() => this.deps.publish()).catch((error) => {
         this.deps.ctx.logger.warn("FlowSpace 代答提案提交失败：%s", error);
       });
@@ -598,6 +604,14 @@ export class OperatorService {
       execute: async (args, exec) => this.pendingList(pendingArgs.parse(args), exec.agent?.id ?? "", exec),
     }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
     this.disposers.push(ctx.tools.register({
+      name: "canvas_trigger_skip", description: "Discard the pending inbox of a visible trigger. Inspect with canvas_inspect view=triggers; process one event with canvas_start triggerAction=drain.",
+      parameters: zodToolSchema(z.strictObject({ nodeId: z.string() })), output: jsonToolOutput,
+      execute: async (args, exec) => {
+        await this.skipTriggerInbox(z.object({ nodeId: z.string() }).parse(args).nodeId, exec.agent?.id ?? "", exec);
+        return { skipped: true };
+      },
+    }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
+    this.disposers.push(ctx.tools.register({
       name: "canvas_start",
       description: "Start a scope-limited FlowSpace graph or launchpad trigger as an Operator.",
       parameters: zodToolSchema(startArgs),
@@ -648,6 +662,26 @@ export class OperatorService {
     }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
   }
 
+  async skipTriggerInbox(nodeId: string, sessionId: string, exec?: ToolRunContext): Promise<void> {
+    try {
+      const access = this.requireAccess(sessionId, "control", "canvas_trigger_skip");
+      if (!access.visible.has(nodeId)) throw new Error("触发器超出操作员作用域");
+      if ((access.actor.trustTier ?? "collaborate") === "collaborate") {
+        if (!exec) throw new Error("处理收件箱需要用户批准");
+        await requestToolApproval(this.deps.ctx, exec, "canvas_trigger_skip", "允许跳过此触发器当前收件箱中的事件？", "收件箱处理未获批准");
+      }
+      const fresh = this.requireAccess(sessionId, "control", "canvas_trigger_skip");
+      if (!fresh.visible.has(nodeId)) throw new Error("触发器已超出作用域");
+      if ((fresh.actor.trustTier ?? "collaborate") === "collaborate" && access.actor.trustTier === "autonomous")
+        throw new Error("处理策略已收紧，需要重新获得用户批准");
+      await this.deps.triggers.skip(nodeId);
+      await this.audit(sessionId, "canvas_trigger_skip", [nodeId], "跳过触发器收件箱", true);
+    } catch (error) {
+      await this.audit(sessionId, "canvas_trigger_skip", [nodeId], "处理触发器收件箱失败", false, error);
+      throw error;
+    }
+  }
+
   private async watch(args: z.infer<typeof watchArgs>, sessionId: string, exec?: ToolRunContext): Promise<unknown> {
     try {
       const access = this.requireAccess(sessionId, "watch", "canvas_watch_run");
@@ -681,6 +715,16 @@ export class OperatorService {
       const view = args.view ?? "summary";
       const limit = args.limit ?? 50;
       const visible = access.visible;
+      let exposedUntrusted = false;
+      const inspectText = (text: string | undefined, untrusted: boolean, max: number, source: string) => {
+        const result = truncate(text, max);
+        if (result === undefined || !untrusted) return result;
+        exposedUntrusted = true;
+        return wrapUntrustedData(result, source);
+      };
+      const untrustedStep = (step: FlowspaceRun["steps"][number]) =>
+        isUntrusted(step) || isUntrusted(step.sources) ||
+        Boolean(step.sessionId && this.deps.isSessionTainted?.(step.sessionId));
       const selected = targets.length ? new Set(targets.filter((id) => visible.has(id))) : undefined;
       const nodes = this.deps.state.doc.nodes.filter((node) => visible.has(node.id) && (!selected || selected.has(node.id)));
       const runs = this.deps.state.runs
@@ -701,9 +745,9 @@ export class OperatorService {
           controlStats: step.controlStats,
           watching: step.watching,
           telemetry: step.telemetry,
-          sources: args.includeOutputs ? step.sources.filter((source) => !source.sourceNodeId || visible.has(source.sourceNodeId)).map((source) => ({ id: source.id, title: source.title, text: truncate(source.text, 1200) })) : [],
-          output: args.includeOutputs ? truncate(step.output, 2000) : undefined,
-          error: truncate(step.error, 1000),
+          sources: args.includeOutputs ? step.sources.filter((source) => !source.sourceNodeId || visible.has(source.sourceNodeId)).map((source) => ({ id: source.id, title: source.title, text: inspectText(source.text, untrustedStep(step) || isUntrusted(source), 1200, `canvas-inspect:${source.id}`) })) : [],
+          output: args.includeOutputs ? inspectText(step.output, untrustedStep(step), 2000, `canvas-inspect:${step.id}`) : undefined,
+          error: inspectText(step.error, untrustedStep(step), 1000, `canvas-inspect:${step.id}`),
           ...(step.human ? { human: { question: step.human.question, options: step.human.options, fields: step.human.fields, deadline: step.human.deadline } } : {}),
         }));
         const tokens = run.tokens.filter((token) => {
@@ -727,11 +771,11 @@ export class OperatorService {
           ...(view === "run_detail" ? { graph: { nodes: graphNodes.map((node) => ({ id: node.id, title: node.title, kind: node.kind, flowType: node.flowType })), edges: graphEdges } } : {}),
         };
       };
-      const runDetails = runs.map(visibleRun);
-      const nodeDetails = nodes.map((node) => {
+      const nodeDetail = (node: FlowNode) => {
         const steps = this.deps.state.runs.flatMap((run) => run.steps.filter((step) => step.nodeId === node.id));
         const latest = steps.at(-1);
         const live = this.deps.state.live.get(node.id);
+        const untrusted = Boolean(latest && untrustedStep(latest)) || isUntrusted(node) || Boolean(node.sessionId && this.deps.isSessionTainted?.(node.sessionId));
         return {
           id: node.id,
           title: node.title,
@@ -739,35 +783,77 @@ export class OperatorService {
           flowType: node.flowType,
           parentId: node.parentId,
           state: latest?.state ?? (live?.running ? "running" : "idle"),
-          output: args.includeOutputs ? truncate(latest?.output ?? live?.output, 2000) : undefined,
-          error: truncate(latest?.error, 1000),
+          output: args.includeOutputs ? inspectText(latest?.output ?? live?.output, untrusted, 2000, `canvas-inspect:${node.id}`) : undefined,
+          error: inspectText(latest?.error, untrusted, 1000, `canvas-inspect:${node.id}`),
           telemetry: latest?.telemetry,
         };
-      });
-      const waitingTokens = runs.flatMap((run) => run.tokens.filter((token) => {
-        const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
-        return edge && visible.has(edge.target) && !token.consumed && !token.dismissed;
-      }).map((token) => ({ runId: run.id, ...token, source: undefined })));
-      const base = {
-        view,
-        self: { nodeId: access.actor.id, trustTier: access.actor.trustTier ?? "collaborate", scope: access.policy.scope, limits: access.policy.limits, remainingStarts: Math.max(0, access.policy.limits.maxStartsPerTurn - (this.cached(this.startsByTurn, this.turnKey(sessionId, this.currentTurn(sessionId))) ?? 0)) },
-        runs: runDetails,
-        activeNodes: nodeDetails.filter((node) => ["running", "queued", "awaiting"].includes(node.state)),
-        waitingTokens,
-        nodeDetails,
       };
-      const result = view === "summary" ? { view, self: base.self, runs: runs.length, activeNodes: base.activeNodes.length, waitingTokens: waitingTokens.length, nodes: nodes.length } :
-        view === "nodes" ? { view, self: base.self, nodeDetails } :
-          view === "groups" ? { view, self: base.self, groups: nodeDetails.filter((node) => node.kind === "group") } :
-            view === "runs" || view === "run_detail" ? { view, self: base.self, runs: runDetails } :
-              view === "boards" ? { view, self: base.self, boards: nodeDetails.filter((node) => node.kind === "board") } :
-                view === "variables" ? { view, self: base.self, variables: nodes.filter((node) => isVariableNode(node)).map((node) => ({ id: node.id, title: node.title })) } :
-                  { view, self: base.self, watches: this.deps.state.watches
-                    .filter((watch) => watch.targetRunIds.every((id) => {
-                      const run = this.deps.state.runs.find((candidate) => candidate.id === id);
-                      return run && run.roots.some((root) => visible.has(root));
-                    }) && (!args.runId || watch.watcherRunId === args.runId))
-                    .slice(-limit) };
+      const self = { nodeId: access.actor.id, trustTier: access.actor.trustTier ?? "collaborate", scope: access.policy.scope, limits: access.policy.limits, remainingStarts: Math.max(0, access.policy.limits.maxStartsPerTurn - (this.cached(this.startsByTurn, this.turnKey(sessionId, this.currentTurn(sessionId))) ?? 0)) };
+      const untrustedWatch = (watch: CanvasWatchRecord) => {
+        const watchedRuns = this.deps.state.runs.filter((candidate) => watch.targetRunIds.includes(candidate.id));
+        if (watchedRuns.some((target) =>
+          target.steps.some((entry) => untrustedStep(entry)) ||
+          target.graph.nodes.some((node) => Boolean(node.sessionId && this.deps.isSessionTainted?.(node.sessionId))) ||
+          target.tokens.some((token) => isUntrusted(token.source)),
+        )) return true;
+        if (!watch.triggerPayload) return false;
+        try {
+          const parsed = JSON.parse(watch.triggerPayload) as { snapshot?: unknown };
+          const snapshots = Array.isArray(parsed.snapshot) ? parsed.snapshot : [parsed.snapshot ?? parsed];
+          return snapshots.some((target) => isUntrusted(target) ||
+            (typeof target === "object" && target !== null && "steps" in target && isUntrusted((target as { steps?: unknown }).steps)));
+        } catch { return false; }
+      };
+      let result: unknown;
+      if (view === "summary") {
+        const activeNodes = nodes.filter((node) => {
+          const latest = this.deps.state.runs.flatMap((run) => run.steps.filter((step) => step.nodeId === node.id)).at(-1);
+          const state = latest?.state ?? (this.deps.state.live.get(node.id)?.running ? "running" : "idle");
+          return ["running", "queued", "awaiting"].includes(state);
+        }).length;
+        const waitingTokens = runs.flatMap((run) => run.tokens.filter((token) => {
+          const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
+          return edge && visible.has(edge.target) && !token.consumed && !token.dismissed;
+        })).length;
+        result = { view, self, runs: runs.length, activeNodes, waitingTokens, nodes: nodes.length };
+      } else if (view === "nodes") {
+        result = { view, self, nodeDetails: nodes.map(nodeDetail) };
+      } else if (view === "groups") {
+        result = { view, self, groups: nodes.filter((node) => node.kind === "group").map(nodeDetail) };
+      } else if (view === "runs" || view === "run_detail") {
+        result = { view, self, runs: runs.map(visibleRun) };
+      } else if (view === "boards") {
+        result = { view, self, boards: nodes.filter((node) => node.kind === "board").map(nodeDetail) };
+      } else if (view === "variables") {
+        result = { view, self, variables: nodes.filter((node) => isVariableNode(node)).map((node) => ({ id: node.id, title: node.title })) };
+      } else if (view === "triggers") {
+        result = {
+          view,
+          self,
+          triggers: this.deps.triggers.list().filter(status => visible.has(status.id) && (!selected || selected.has(status.id)))
+            .map(status => ({ ...status, inbox: this.deps.triggers.inbox(status.id).map(item => ({
+              eventId: item.eventId, runId: item.runId, at: item.at,
+              summary: inspectText(item.summary, isUntrusted(item.source), 512, "trigger:" + status.id),
+            })) })),
+        };
+      } else {
+        result = {
+          view,
+          self,
+          watches: this.deps.state.watches
+            .filter((watch) => watch.targetRunIds.every((id) => {
+              const run = this.deps.state.runs.find((candidate) => candidate.id === id);
+              return run && run.roots.some((root) => visible.has(root));
+            }) && (!args.runId || watch.watcherRunId === args.runId))
+            .slice(-limit)
+            .map((watch) => watch.triggerPayload && untrustedWatch(watch)
+              ? { ...watch, triggerPayload: inspectText(watch.triggerPayload, true, 12000, `canvas-watch:${watch.id}`) }
+              : watch),
+        };
+      }
+      if (exposedUntrusted && view !== "summary") {
+        await this.deps.markSessionTainted?.(sessionId, "canvas-inspect");
+      }
       await this.audit(sessionId, "canvas_inspect", targets, `查看画布 ${view}`, true);
       return result;
     } catch (error) {
@@ -788,10 +874,11 @@ export class OperatorService {
         for (const step of run.steps) {
           if (!visible.has(step.nodeId)) continue;
           const node = run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
-          if (step.state === "awaiting" && step.human && node && nodeCapabilities(node).needsHuman) {
+          if (step.state === "awaiting" && step.human && node &&
+              (nodeCapabilities(node).needsHuman || step.human.humanOnly || step.checkLimitReached)) {
             if (kind !== "all" && kind !== "human") continue;
             const heldByUser = this.deps.state.humanHolds.has(this.key(run.id, step.id));
-            const effectivePolicy = resolveHumanStepPolicy(
+            const effectivePolicy = step.human.humanOnly || step.checkLimitReached ? "human-only" : resolveHumanStepPolicy(
               access.actor,
               this.deps.state.doc.settings.agentControl,
               this.targetHumanPolicy(node),
@@ -872,6 +959,7 @@ export class OperatorService {
     const step = run.steps.find((candidate) => candidate.id === args.stepId);
     const node = step && run.graph.nodes.find((candidate) => candidate.id === step.nodeId);
     if (!step || !node || step.state !== "awaiting" || !step.human) throw new Error("该步骤没有等待回答的问题");
+    if (step.human.humanOnly || step.checkLimitReached) throw new Error("该收尾检查或人工步骤要求用户亲自回答");
     if (step.human.operation || step.debug) throw new Error("B 类安全审批不能通过 canvas_answer 绕过");
     if (!nodeCapabilities(node).needsHuman) throw new Error("只有人工节点可以使用 canvas_answer");
     if (step.human.interceptedByUser) throw new Error("用户已拦截该代答提案");
@@ -929,10 +1017,11 @@ export class OperatorService {
           if (fresh.policy === "human-only") throw new Error("人工策略已收紧，需要用户亲自回答");
           if (this.userHandledHuman.delete(key)) return { ok: true, runId: args.runId, stepId: args.stepId, handledByUser: true, message: "用户已处理" };
           const scheduler = this.deps.scheduler as unknown as {
-            answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject) => Promise<void>;
+            answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject, caller?: "human" | "agent") => Promise<void>;
           };
-          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values as JsonObject | undefined);
-          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values as JsonObject | undefined);
+          if (this.deps.isSessionTainted?.(sessionId)) fresh.step.taint = "untrusted";
+          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values as JsonObject | undefined, "agent");
+          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values as JsonObject | undefined, "agent");
           return { ok: true, state: "submitted" as const, runId: args.runId, stepId: args.stepId, route: args.option };
         });
         await this.audit(sessionId, "canvas_answer", targets, `确认后提交人工回答：${args.option}`, true, undefined, true);
@@ -946,10 +1035,11 @@ export class OperatorService {
           const fresh = this.humanAnswerPrecheck(freshAccess, args);
           if (fresh.policy !== "allow") throw new Error("人工策略已变化，需要用户处理");
           const scheduler = this.deps.scheduler as unknown as {
-            answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject) => Promise<void>;
+            answerHumanInTransaction?: (runId: string, stepId: string, option: string, values?: JsonObject, caller?: "human" | "agent") => Promise<void>;
           };
-          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values as JsonObject | undefined);
-          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values as JsonObject | undefined);
+          if (this.deps.isSessionTainted?.(sessionId)) fresh.step.taint = "untrusted";
+          if (scheduler.answerHumanInTransaction) await scheduler.answerHumanInTransaction(args.runId, args.stepId, args.option, args.values as JsonObject | undefined, "agent");
+          else await this.deps.scheduler.answerHuman(args.runId, args.stepId, args.option, args.values as JsonObject | undefined, "agent");
           return { ok: true, state: "submitted" as const, runId: args.runId, stepId: args.stepId, route: args.option };
         });
         await this.audit(sessionId, "canvas_answer", targets, `立即提交人工回答：${args.option}`, true);
@@ -1095,8 +1185,29 @@ export class OperatorService {
       if (!store) throw new Error("看板存储服务尚未初始化");
       if (args.action === "read") {
         const result = store.readBoard(node, refs);
+        const rawEntries = Array.isArray(result.entries) ? result.entries : [];
+        const untrustedBoard = isUntrusted(node) || rawEntries.some((item) => isUntrusted(item.entry) || (item.entry?.kind === "board" && isUntrusted(item.entry.card)));
+        if (untrustedBoard) {
+          await this.deps.markSessionTainted?.(sessionId, "canvas-board-read");
+        }
+        const entries = untrustedBoard ? rawEntries.map((item) => {
+          if (item.entry?.kind !== "board" || !(isUntrusted(node) || isUntrusted(item.entry) || isUntrusted(item.entry.card))) return item;
+          const card = item.entry.card;
+          return {
+            ...item,
+            entry: {
+              ...item.entry,
+              card: {
+                ...card,
+                text: wrapUntrustedData(card.text, `board-card:${card.id}`),
+                ...(card.description ? { description: wrapUntrustedData(card.description, `board-card:${card.id}`) } : {}),
+                ...(card.comments ? { comments: card.comments.map((comment) => ({ ...comment, text: wrapUntrustedData(comment.text, `board-comment:${comment.id}`) })) } : {}),
+              },
+            },
+          };
+        }) : rawEntries;
         await this.audit(sessionId, "canvas_board_action", targets, "读取看板", true);
-        return { nodeId: node.id, ...result };
+        return { nodeId: node.id, ...result, ...(Array.isArray(result.entries) ? { entries } : {}) };
       }
       if ((access.actor.trustTier ?? "collaborate") === "observe") throw new Error("observe 档只能读取看板");
       if (!args.expectedVersion) throw new Error("看板写入必须提供 expectedVersion");
@@ -1105,7 +1216,7 @@ export class OperatorService {
       const permission = permissions.reduce<"read" | "advance" | "edit">((strictest, value) => {
         const rank = { read: 0, advance: 1, edit: 2 } as const;
         return rank[value] < rank[strictest] ? value : strictest;
-      }, "edit");
+      }, permissions[0] ?? "read");
       if (permission === "read") throw new Error("看板引用只有读取权限");
       const allowedIds = explicit
         ? new Set(refs.flatMap((edge) => [...boardIdsForReference(node, edge)]))
@@ -1131,7 +1242,7 @@ export class OperatorService {
         const freshPermission = freshRefs.map((edge) => containerPermission(current, edge)).reduce<"read" | "advance" | "edit">((strictest, value) => {
           const rank = { read: 0, advance: 1, edit: 2 } as const;
           return rank[value] < rank[strictest] ? value : strictest;
-        }, "edit");
+        }, freshRefs[0] ? containerPermission(current, freshRefs[0]) : "read");
         const freshReferenceIds = new Set(freshRefs.map((edge) => edge.id));
         const sameReferenceIds = freshReferenceIds.size === referenceIds.size && [...referenceIds].every((id) => freshReferenceIds.has(id));
         const sameReferenceScopes = sameReferenceIds && [...freshRefs].every((edge) => {
@@ -1276,7 +1387,9 @@ export class OperatorService {
         }
         invocation = this.resolveInvocationContext(sessionId, exec);
         if (args.triggerNodeId) {
-          run = await this.deps.triggers.launch(args.triggerNodeId, (args.values ?? args.triggerValues ?? {}) as JsonObject, invocation);
+          run = args.triggerAction === "drain"
+            ? await this.deps.triggers.launchPending(args.triggerNodeId, invocation)
+            : await this.deps.triggers.launch(args.triggerNodeId, (args.values ?? args.triggerValues ?? {}) as JsonObject, invocation);
         } else {
           run = await this.deps.scheduler.start({ kind, nodeIds: args.nodeIds ?? [], excludeRootIds: args.excludeRootIds, inputText: args.inputText }, invocation);
         }

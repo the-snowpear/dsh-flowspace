@@ -7,12 +7,12 @@ import type { AgentReferenceSlot, HostToRunnerRequest, NodeRunRequest, PortSpec,
 
 test("new reference wires choose natural slots while old wires retain injection", () => {
   const agent = newNode("agent", 0, 0);
-  for (const kind of ["note", "board", "git", "changes", "terminal"] as const) {
+  for (const kind of ["note", "board", "git"] as const) {
     const source = newNode(kind, 0, 0);
     assert.equal(defaultSlotForSource(source), "context");
     assert.equal(effectiveReferenceSlot(source, newEdge(source.id, agent.id, "reference")), "inject");
   }
-  for (const kind of ["file", "display", "agent"] as const)
+  for (const kind of ["file", "changes", "terminal", "display", "agent"] as const)
     assert.equal(defaultSlotForSource(newNode(kind, 0, 0)), "inject");
   for (const type of ["variable", "constant"])
     assert.equal(defaultSlotForSource(newFlowNode(`flowspace/${type}`, 0, 0)), "context");

@@ -1,13 +1,16 @@
 import { readFile } from "node:fs/promises";
 import type { Context } from "@deepseek-ai/cordis";
+import type { ToolRunContext } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
 import { contentList, DEFAULT_LIST_LIMIT } from "../../core/content.ts";
-import { primaryInput, snapshotWithContent } from "../../core/nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "../../core/nodes/input.ts";
+import { inheritTaint } from "../../core/untrusted.ts";
 import { gitExec, gitOperation, isOperation, terminalOperation, type GitOperation, type TerminalOperation } from "../../core/nodes/operations.ts";
 import { variableTemplate } from "../../core/nodes/variables.ts";
 import type { ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
 import type { Scheduler } from "../../core/scheduler.ts";
-import type { FlowNode, FlowspaceDocument, FlowspaceRun, GitActionRequest, PreparedOperation, RunStep } from "../../types.ts";
+import type { ContextSnapshot, FlowNode, FlowspaceDocument, FlowspaceRun, GitActionRequest, JsonObject, PreparedOperation, RunStep } from "../../types.ts";
+import type { ManifestNodeDecl, NodeToolResult } from "../../sdk/index.ts";
 import {
   getSandboxPolicy, getShell, getSubprocess, getTerminalController, resolveAgentOptional,
   type NativeTerminal, type ProcessOutput,
@@ -15,9 +18,7 @@ import {
 import { sameFsPath, type HostGitService } from "../git.ts";
 import { streamLlmText } from "../llm.ts";
 import { KeyedSerialQueue } from "../serialQueue.ts";
-import { isAgentToolReference } from "../../core/nodes/policy.ts";
-import { packToolNeedsApproval } from "../packTools.ts";
-import { approveWrite, jsonToolOutput, zodToolSchema } from "../toolPrimitives.ts";
+import { jsonToolOutput, zodToolSchema } from "../toolPrimitives.ts";
 
 declare module "@deepseek-ai/dsh-llm/types" {
   interface LlmRequestPurposeMap { "flowspace-parameters": true }
@@ -53,19 +54,36 @@ function configOf(node: FlowNode): OperationConfig {
   return node.flowType === gitExec.flowType ? gitOperation.parse(node.config) : terminalOperation.parse(node.config);
 }
 
+/** A tool call supplies named values; the configured command and fixed arguments stay authored. */
+export function operationToolSchema(node: FlowNode): NonNullable<ManifestNodeDecl["toolSchema"]> {
+  const config = configOf(node);
+  const parameters = config.parameters.filter(parameter => parameter.source !== "fixed");
+  const command = "program" in config
+    ? [config.program, ...config.parameters.map(parameter => parameter.source === "fixed" ? parameter.value : `<${parameter.name}>`)].join(" ")
+    : "git " + config.action;
+  const directory = config.cwd || node.worktreePath || node.cwd || "the calling Agent's workspace";
+  return { name: node.flowType, description: `${node.title}\nOperation: ${command}\nWorking directory: ${directory}\nSupply the named parameters; fixed arguments cannot be changed.`,
+    parameters: { type: "object", additionalProperties: false, properties: Object.fromEntries(parameters.map(parameter => [parameter.name, {
+      type: "string", minLength: 1, description: `Value for ${parameter.name} (${parameter.source}).${parameter.value ? " Configured value: " + parameter.value : ""}`,
+    }])), required: parameters.map(parameter => parameter.name) } };
+}
+
+export interface PreparedToolOperation { operation: PreparedOperation; approved: boolean; }
+type ActiveOperationStep = (sessionId: string) => { run: FlowspaceRun; step: RunStep } | undefined;
+
 function directSource(run: FlowspaceRun | undefined, step: RunStep) {
   const matches = run?.steps.filter(entry => step.upstreamStepIds?.includes(entry.id)) ?? [];
   return matches.length === 1 ? matches[0].sessionId : undefined;
 }
 
-function interpolate(text: string, node: FlowNode, step: RunStep) {
+function interpolate(text: string, input: ContextSnapshot, step: RunStep) {
   const expand = (value: string) => value.replace(variableTemplate, (_match, name: string) => {
     const variable = step.variables?.find(item => item.name === name);
     if (!variable) throw new Error(`变量不存在：${name}`);
     return typeof variable.value === "string" ? variable.value : JSON.stringify(variable.value);
   });
   return expand(text).replace(/\{\{\s*(input|task)\s*\}\}/g, (_match, key: string) =>
-    key === "task" ? step.task : primaryInput(node, step)?.text ?? "");
+    key === "task" ? step.task : input.text);
 }
 
 type ShellResult = { exitCode: number | null; timedOut: boolean; stdout: string; stderr: string };
@@ -82,6 +100,7 @@ export class OperationService {
     private readonly workdir: (directory?: string) => string,
     private readonly sessionDirectory: (id: string) => string | undefined,
     private readonly persist?: () => Promise<void>,
+    private readonly activeSessionStep?: ActiveOperationStep,
   ) {}
 
   dispose(): void {
@@ -130,15 +149,20 @@ export class OperationService {
     const values: Record<string, string> = {};
     const parent = run?.steps.findLast(entry => step.upstreamStepIds?.includes(entry.id) && entry.sessionId === sessionId);
     const prefetched = parent?.operationParameters?.[node.id] ?? {};
+    const input = await mergePrimaryInputs(node, step);
     const missing: string[] = [];
     for (const parameter of config.parameters) {
       const { name, source, value } = parameter;
-      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, node, step) : undefined;
+      if (source !== "fixed" && supplied[name] !== undefined) {
+        if (supplied[name].trim()) values[name] = supplied[name]; else missing.push(name);
+        continue;
+      }
+      let resolved = source === "fixed" ? value : source === "template" ? interpolate(value, input, step) : undefined;
       if (source === "upstream") {
-        const input = primaryInput(node, step)?.content?.value;
-        const entry = input && typeof input === "object" && !Array.isArray(input) ? input[name] : undefined;
+        const valueInput = input.content?.value;
+        const entry = valueInput && typeof valueInput === "object" && !Array.isArray(valueInput) ? valueInput[name] : undefined;
         resolved = supplied[name] ?? prefetched[name] ?? (typeof entry === "string" ? entry : undefined)
-          ?? (value === "" ? undefined : interpolate(value, node, step))
+          ?? (value === "" ? undefined : interpolate(value, input, step))
           ?? await this.generate(config, node, step, name, signal, record);
       }
       if (source === "model") resolved = await this.generate(config, node, step, name, signal, record);
@@ -169,6 +193,36 @@ export class OperationService {
     return this.prepare(node, configOf(node), step, this.runs().find(run => run.id === options?.runId), signal, undefined, {}, options?.recordCall);
   }
 
+  /** Resolve the exact preview and Git revision before the shared native tool approval. */
+  async prepareTool(node: FlowNode, args: JsonObject, exec: ToolRunContext): Promise<PreparedOperation> {
+    const sessionId = exec.agent?.id;
+    if (!sessionId) throw new Error("执行工具需要画布 Agent 会话");
+    const owner = this.activeSessionStep?.(sessionId);
+    const step: RunStep = owner?.step ?? { id: exec.callId, nodeId: node.id, requestId: exec.callId,
+      state: "running", iteration: 0, sources: [], task: "", createdAt: Date.now() };
+    const operation = await this.prepare(node, configOf(node), step, owner?.run, exec.signal, sessionId, args as Record<string, string>);
+    if (operation.missing.length) throw new Error(`需要补齐参数：${operation.missing.join(", ")}`);
+    return operation;
+  }
+
+  /** The scoped tool registry owns approval; execution reuses the same prepared boundary as workflow nodes. */
+  async executeAsTool(node: FlowNode, args: JsonObject, exec: ToolRunContext, preparation?: PreparedToolOperation): Promise<NodeToolResult> {
+    const config = configOf(node);
+    const operation = preparation?.operation ?? await this.prepareTool(node, args, exec);
+    exec.signal.throwIfAborted();
+    if (preparation?.approved) {
+      const live = this.document().nodes.find(item => item.id === node.id);
+      if (live?.agentAuthored) {
+        live.agentAuthoredApproved = configHash(config);
+        await this.persist?.();
+      }
+    }
+    const result = await this.perform(node, config, operation, exec.signal);
+    const content = [result.stdout, result.stderr].filter(Boolean).join("\n") ||
+      (result.timedOut ? "执行超时" : result.exitCode !== 0 ? `执行失败（退出码 ${result.exitCode ?? "未知"}）` : "");
+    return { content, structured: { ...result } };
+  }
+
   execute: NodeExecutor = async (node, step, signal, options) => {
     const config = configOf(node);
     const run = this.runs().find(run => run.id === options?.runId);
@@ -197,8 +251,15 @@ export class OperationService {
     const content = "outputMode" in config && config.outputMode === "lines" && result.exitCode === 0
       ? contentList(output.split(/\r?\n/).filter(Boolean), options?.listLimit ?? DEFAULT_LIST_LIMIT)
       : { dataType: "text" as const, value: output };
+    const input = await mergePrimaryInputs(node, step);
+    const route = failed ? "error" : "out";
+    const error = result.timedOut ? "执行超时" : `执行失败（退出码 ${result.exitCode ?? "未知"}）`;
+    const source = withSnapshotMeta(inheritTaint(snapshotWithContent(node, content), step, input), {
+      ...input.meta, route, ...(result.exitCode === null ? {} : { exitCode: result.exitCode }),
+      ...(failed ? { error } : {}),
+    });
     return { operation, operationResult: { ...result, stdout: result.stdout.slice(0, 4096), stderr: result.stderr.slice(0, 4096) },
-      route: failed ? "error" : "out", output, source: snapshotWithContent(node, content) };
+      route, output, source };
   };
 
   private async perform(node: FlowNode, config: OperationConfig, operation: PreparedOperation, signal: AbortSignal): Promise<ShellResult> {
@@ -309,14 +370,7 @@ export class OperationService {
     });
   }
 
-  registerTools(scheduler: Scheduler, isTainted: (sessionId: string) => boolean = () => false) {
-    const lookup = (id: string) => {
-      const target = this.document().nodes.find(node => node.sessionId === id);
-      const ids = new Set(this.document().edges.filter(edge => edge.kind === "reference" && edge.target === target?.id)
-        .map(edge => edge.source));
-      return this.document().nodes.filter(node => ids.has(node.id) && isOperation(node.flowType) &&
-        this.document().edges.some(edge => edge.source === node.id && edge.target === target?.id && isAgentToolReference(node, edge)));
-    };
+  registerTools(scheduler: Scheduler) {
     const schema = zodToolSchema(operationRequest);
     this.ctx.tools.register({
       name: "provide_flow_parameters", description: "Supply parameters to a downstream FlowSpace operation before ending this turn.",
@@ -335,34 +389,5 @@ export class OperationService {
       const owner = scheduler.activeSessionStep(agent.id);
       return !!owner && this.prefetch(owner.run, owner.step).length > 0;
     }) });
-    this.ctx.tools.register({
-      name: "flow_execute", description: "Execute a preconfigured FlowSpace operation. The operation ID and allowed parameters are defined by a reference wire.",
-      parameters: schema, output: jsonToolOutput,
-      execute: async (input, exec) => {
-        const { nodeId, values } = operationRequest.parse(input);
-        const id = exec.agent!.id;
-        const node = lookup(id).find(node => node.id === nodeId);
-        if (!node) throw new Error("当前会话没有此执行节点的工具引用");
-        const config = configOf(node);
-        const owner = scheduler.activeSessionStep(id);
-        const step: RunStep = owner?.step ?? { id: exec.callId, nodeId: node.id, requestId: exec.callId,
-          state: "running", iteration: 0, sources: [], task: "", createdAt: Date.now() };
-        const operation = await this.prepare(node, config, step, owner?.run, exec.signal, id, values);
-        if (operation.missing.length) throw new Error(`需要补齐参数：${operation.missing.join(", ")}`);
-        const target = this.document().nodes.find(node => node.sessionId === id);
-        const edge = this.document().edges.find(edge => edge.source === node.id && edge.target === target?.id && isAgentToolReference(node, edge))!;
-        if (packToolNeedsApproval(node, edge, isTainted(id))) {
-          await approveWrite(this.ctx, exec, "flow_execute", operation.preview, "执行操作未获批准");
-          const live = this.document().nodes.find((item) => item.id === node.id);
-          if (live?.agentAuthored) {
-            live.agentAuthoredApproved = configHash(config);
-            await this.persist?.();
-          }
-        }
-        if (!lookup(id).some(candidate => candidate.id === node.id && JSON.stringify(candidate.config) === JSON.stringify(node.config)))
-          throw new Error("执行节点定义或授权已变化");
-        return this.perform(node, config, operation, exec.signal);
-      },
-    }, { when: ({ agent }) => lookup(agent.id).length > 0 });
   }
 }

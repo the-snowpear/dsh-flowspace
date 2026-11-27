@@ -51,16 +51,26 @@ export interface TaintGuardDependencies {
   boundSessionIds(): readonly string[];
   strictWebToolTaint(): boolean;
   isSideEffectTool?(name: string, args: unknown): boolean;
+  handlesToolApproval?(exec: ToolExecution): boolean;
   onWebFetched?(sessionId: string): void;
   onChanged?(): void;
   log?(error: unknown): void;
 }
 
 const WEB_TOOLS = new Set(["web_fetch", "web_search"]);
+const FLOWSPACE_WRITE_TOOLS = new Set([
+  "file_write", "note_write", "board_write", "var_set",
+  "canvas_apply_changes", "canvas_trigger_skip", "canvas_start", "canvas_control", "canvas_answer", "canvas_release",
+]);
+export function isFlowspaceSideEffectTool(name: string, args: unknown): boolean {
+  return FLOWSPACE_WRITE_TOOLS.has(name) ||
+    name === "canvas_board_action" && (args as { action?: unknown } | undefined)?.action !== "read";
+}
+
 export function isHighRiskNativeTool(name: string, args: unknown): boolean {
   if (name === "str_replace_editor") return !args || typeof args !== "object" || (args as { command?: unknown }).command !== "view";
   return name === "bash" || name === "pwsh" || name.startsWith("terminal_") ||
-    ["write", "edit", "apply_patch", "write_file", "edit_file", "delete_file", "move_file", "flow_execute"].includes(name);
+    ["write", "edit", "apply_patch", "write_file", "edit_file", "delete_file", "move_file"].includes(name);
 }
 
 /** Match inherited history by immutable message identity plus payload, never by coincidentally equal text. */
@@ -267,6 +277,9 @@ export class TaintGuard {
     await this.flush();
     if (decision.kind === "deny" || decision.kind === "cancel" || !exec.agent || !this.isTainted(exec.agent.id)) return decision;
     if (!isHighRiskNativeTool(exec.name, exec.arguments) && !this.deps.isSideEffectTool?.(exec.name, exec.arguments)) return decision;
+    // Granted container/variable tools request their own approval after resolving the exact live mount.
+    // Calls without such a mount stay behind this guard, even if their tool name is normally delegated.
+    if (this.deps.handlesToolApproval?.(exec)) return decision;
     return { kind: "ask", reason: "This session has consumed untrusted external data. Confirm this side-effect operation.",
       displayReason: { en: "Untrusted data reached this session; this operation needs your approval.", zh: "此会话已接收不可信外部数据，每次执行此类操作都需要你确认。" } };
   }

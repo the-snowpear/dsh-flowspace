@@ -8,6 +8,7 @@ import { getLanguage, t } from "../i18n.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
 import { CanvasPreviewContext } from "./previewContext.ts";
 import type { NodeViewProps } from "./types.ts";
+import { HumanApproval } from "./judge/HumanApproval.tsx";
 
 export const labelOf = (port: PortSpec) => port.label === undefined
   ? (port.labelKey ? t(port.labelKey) : port.id)
@@ -25,6 +26,8 @@ export interface FlowShellProps extends NodeViewProps {
   children?: ReactNode;
   /** Data cards size themselves from their preview; everything else is measured. */
   fixedHeight?: boolean;
+  /** The view already renders its operation approval in its own work area. */
+  handlesOperationApproval?: boolean;
   /** When set, outlets listed here become answer buttons (human choice). */
   choose?: { options: readonly string[]; pick: (portId: string) => void; busy: boolean };
 }
@@ -35,7 +38,10 @@ export interface FlowShellProps extends NodeViewProps {
  * `geometry.portY` places each outlet at `flowBranchTop + (index + .5) * 32`.
  */
 export function FlowShell(props: FlowShellProps) {
-  const { node, run, lead, children, fixedHeight, choose } = props;
+  const { node, run, lead, children, fixedHeight, choose, handlesOperationApproval } = props;
+  const awaiting = awaitingStep(props);
+  const approval = !handlesOperationApproval && run && awaiting?.human?.operation && awaiting.executionApproval
+    ? <HumanApproval {...props} run={run} step={awaiting} /> : null;
   const steps = run?.steps.filter(step => step.nodeId === node.id) ?? [];
   const hits = new Map<string, number>();
   const routes = (step: RunStep) => step.routes ?? (step.route ? [step.route] : []);
@@ -45,7 +51,7 @@ export function FlowShell(props: FlowShellProps) {
   const outlets = flowOutletLayout(node).rows;
   const extra = useRef<HTMLDivElement>(null);
   const resize = useContext(CanvasPreviewContext)?.size;
-  const measured = !fixedHeight && children !== undefined && children !== null && children !== false;
+  const measured = !fixedHeight && (!!approval || (children !== undefined && children !== null && children !== false));
   useLayoutEffect(() => {
     const element = extra.current;
     if (!measured || !element || !resize) return;
@@ -79,8 +85,8 @@ export function FlowShell(props: FlowShellProps) {
             disabled={choose!.busy} onClick={event => { event.stopPropagation(); choose!.pick(port.id); }}>{body}</button>
           : <div key={port.role + ":" + port.id} data-branch-id={port.id} className={className}>{body}</div>;
       })}</div>
-    {fixedHeight ? children : measured && <div className="fs-flow-extra node-scroll">
-      <div className="fs-flow-extra-inner" ref={extra}>{children}</div>
+    {fixedHeight ? <>{approval}{children}</> : measured && <div className="fs-flow-extra node-scroll">
+      <div className="fs-flow-extra-inner" ref={extra}>{approval}{children}</div>
     </div>}
   </div>;
 }

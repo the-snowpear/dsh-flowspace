@@ -160,7 +160,7 @@ export function arrangeCanvas(doc: FlowspaceDocument, targetIds: string[] = []):
         const consumer = reference.outgoing.get(node.id)?.find((edge) => representedBy.has(edge.target));
         if (consumer && attach(inputs, representedBy.get(consumer.target), item)) continue;
         const producer = reference.incoming.get(node.id)?.find((edge) => representedBy.has(edge.source));
-        const source = node.sourceNodeId ?? producer?.source;
+        const source = node.kind === "detail" ? node.sourceNodeId ?? producer?.source : producer?.source;
         if (source) attach(outputs, representedBy.get(source), item);
       }
 
@@ -415,10 +415,8 @@ export function computeAutoLayout(
 
   for (const sat of satellites) {
     if (sat.kind === "display" || sat.kind === "detail") {
-      const producerId =
-        sat.sourceNodeId && (agentIds.has(sat.sourceNodeId) || nodes.some((n) => n.id === sat.sourceNodeId))
-          ? sat.sourceNodeId
-          : edges.find((e) => e.target === sat.id)?.source;
+      const producerId = sat.kind === "detail" ? sat.sourceNodeId
+        : edges.find(edge => edge.kind === "reference" && edge.target === sat.id)?.source;
       if (producerId && agentIds.has(producerId)) {
         const list = outputSatellitesByAgent.get(producerId) ?? [];
         list.push(sat);

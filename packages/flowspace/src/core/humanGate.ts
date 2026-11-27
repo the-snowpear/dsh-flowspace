@@ -6,7 +6,7 @@ import type {
   RunStep,
 } from "../types.ts";
 import { uid } from "./document.ts";
-import { forwardInput, snapshotWithContent } from "./nodes/input.ts";
+import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "./nodes/input.ts";
 import { checkAnswers } from "./nodes/interactions.ts";
 import { nodeCapabilities } from "./nodes/policy.ts";
 import { clearSnapshotTaint, inheritTaint } from "./untrusted.ts";
@@ -20,6 +20,7 @@ export interface HumanGateHost {
   schedule: (id: string, deadline: number, action: () => Promise<void>) => void;
   clearTimer: (id: string) => void;
   execute: (run: FlowspaceRun, step: RunStep, node: FlowNode) => void;
+  answerCheckLimit?: (run: FlowspaceRun, step: RunStep, option: string) => Promise<void>;
   finishExecStep: (
     run: FlowspaceRun,
     step: RunStep,
@@ -62,24 +63,26 @@ export class HumanGateController {
     });
   }
 
-  humanSource(
+  async humanSource(
     node: FlowNode,
     step: RunStep,
     values: JsonObject,
-  ): ContextSnapshot {
+  ): Promise<ContextSnapshot> {
+    const input = await mergePrimaryInputs(node, step, this.host.runtime.contextText?.bind(this.host.runtime));
     if (node.flowType === "flowspace/human-score") {
       values = {
         ...values,
-        reviewed:
-          step.sources[0]?.content?.value ?? step.sources[0]?.text ?? "",
+        reviewed: input.content?.dataType === "list" && input.content.items?.every(item => !item.spill)
+          ? input.content.items.map(item => item.value ?? null) : input.content?.value ?? input.text,
       };
     }
-    return snapshotWithContent(
+    const source = snapshotWithContent(
       node,
       node.flowType === "flowspace/human-review"
         ? { dataType: "text", value: String(values.text ?? "") }
         : { dataType: "record", value: values },
     );
+    return input.meta?.mergedCount ? withSnapshotMeta(source, { mergedCount: input.meta.mergedCount }) : source;
   }
 
   async resolveHuman(
@@ -88,13 +91,14 @@ export class HumanGateController {
     route: string,
     skip = false,
     reviewed = false,
+    caller: "human" | "agent" = "human",
   ): Promise<void> {
     this.host.clearTimer(step.id);
     const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
     const source =
       route === "out" && step.human?.fields && step.human.initial
-        ? this.humanSource(node, step, step.human.initial)
-        : await forwardInput(
+        ? await this.humanSource(node, step, step.human.initial)
+        : await mergePrimaryInputs(
             node,
             step,
             this.host.runtime.contextText?.bind(this.host.runtime),
@@ -102,7 +106,7 @@ export class HumanGateController {
     await this.host.finishExecStep(
       run,
       step,
-      { route, source: reviewed && nodeCapabilities(node).needsHuman ? clearSnapshotTaint(source) : inheritTaint(source, step, step.sources),
+      { route, source: withSnapshotMeta(caller === "human" && reviewed && nodeCapabilities(node).needsHuman ? clearSnapshotTaint(source) : inheritTaint(source, step, step.sources), { route }),
         output: route, verdict: { branch: route } },
       skip,
     );
@@ -113,6 +117,7 @@ export class HumanGateController {
     stepId: string,
     option: string,
     values?: JsonObject,
+    caller: "human" | "agent" = "human",
   ): Promise<void> {
     const step = run.steps.find((s) => s.id === stepId);
     if (step?.state !== "awaiting" || !step.human) {
@@ -120,6 +125,11 @@ export class HumanGateController {
     }
     if (!step.human.options.includes(option)) {
       throw new Error("无效的人工选项");
+    }
+    if ((step.human.humanOnly || step.checkLimitReached) && caller !== "human") throw new Error("该检查超限门禁仅允许真人回答");
+    if (step.checkLimitReached && this.host.answerCheckLimit) {
+      await this.host.answerCheckLimit(run, step, option);
+      return;
     }
     if (step.human.operation && option === "execute" && step.operation) {
       for (const key of step.operation.missing) {
@@ -134,8 +144,9 @@ export class HumanGateController {
     }
     if (step.human.operation && step.executionApproval) {
       if (option === "reject") {
-        const source = snapshotWithContent(run.graph.nodes.find(node => node.id === step.nodeId)!, { dataType: "text", value: "用户拒绝执行" });
-        await this.host.finishExecStep(run, step, { route: "error", source, output: source.text });
+        const node = run.graph.nodes.find(node => node.id === step.nodeId)!;
+        const source = withSnapshotMeta(await mergePrimaryInputs(node, step, this.host.runtime.contextText?.bind(this.host.runtime)), { route: "error", error: "用户拒绝执行" });
+        await this.host.finishExecStep(run, step, { route: "error", source, output: "用户拒绝执行" });
         return;
       }
       if (option === "execute") {
@@ -203,7 +214,10 @@ export class HumanGateController {
       this.host.clearTimer(step.id);
       const node = run.graph.nodes.find((n) => n.id === step.nodeId)!;
       const answer = checkAnswers(step.human.fields, values ?? {});
-      const source = clearSnapshotTaint(this.humanSource(node, step, answer));
+      const answered = await this.humanSource(node, step, answer);
+      const source = caller === "human"
+        ? clearSnapshotTaint(answered)
+        : inheritTaint(answered, step, step.sources);
       step.human.initial = answer;
       await this.host.finishExecStep(run, step, {
         route: "out",
@@ -212,6 +226,6 @@ export class HumanGateController {
       });
       return;
     }
-    await this.resolveHuman(run, step, option, false, !step.human.operation);
+    await this.resolveHuman(run, step, option, false, !step.human.operation, caller);
   }
 }

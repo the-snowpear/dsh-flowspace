@@ -83,7 +83,7 @@ function describe<C extends JsonObject>(name: string, icon: string, configSchema
   inputType: FlowDataType, output: FlowDataType): NodeDescriptor<C> {
   const inputs: PortTemplate[] = (["continuation", "reference"] as const).map(role => name === "template"
     ? { kind: "each", field: "inputs", idPrefix: "", role, direction: "in", dataType: inputType }
-    : { kind: "fixed", id: "in", role, direction: "in", dataType: inputType });
+    : { kind: "fixed", id: role === "reference" ? "ref" : "in", role, direction: "in", dataType: inputType });
   const result: PortTemplate & { kind: "fixed" } = {
     kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: output, labelKey: "flow_data_result",
     ...(name === "constant" ? { typeCases: [{ when: { field: "mode", eq: "list" }, dataType: "list" as const }] } : {}),

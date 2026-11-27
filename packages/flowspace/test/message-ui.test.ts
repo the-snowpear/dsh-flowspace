@@ -7,7 +7,7 @@ import { messagePortPoint } from "../src/core/messages.ts";
 import { launchPlan } from "../src/core/graph.ts";
 import { nodeBox } from "../src/client/geometry.ts";
 import { buildMessageWires, MessageWireIndex, messageEndpointBox, messagePath } from "../src/client/canvas/messageLinkScene.ts";
-import { messageDirection, newMessageLink } from "../src/client/canvas/useMessageLinks.ts";
+import { messageDirection, newMessageLink } from "../src/client/canvas/messageLinkScene.ts";
 import { removeCanvasNodes } from "../src/client/canvas/canvasGraphOps.ts";
 import { overviewPorts } from "../src/client/canvas/overviewScene.ts";
 import { CanvasPointerDispatcher } from "../src/client/canvas/CanvasPointerDispatcher.ts";

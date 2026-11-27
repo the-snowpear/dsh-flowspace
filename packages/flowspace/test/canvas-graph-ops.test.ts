@@ -19,7 +19,10 @@ test("canvasGraphOps addWire deduplicates matching edges and removeCanvasNodes c
   addWire(doc, a, b, "continuation");
   assert.equal(doc.edges.length, 1);
   assert.equal(matchesWire(doc.edges[0], { source: a.id, target: b.id, kind: "continuation" }), true);
-  assert.deepEqual(wirePortIds(a, "continuation", "out"), ["out"]);
+  assert.deepEqual(wirePortIds(a, "continuation", "out"), ["out", "error"]);
+  addWire(doc, a, b, "continuation", { sourcePort: "error" });
+  addWire(doc, a, b, "continuation", { sourcePort: "error" });
+  assert.equal(doc.edges.length, 2, "error and ordinary outlets retain separate deduplicated wires");
 
   const { group, fan, master, merge } = createFanoutPair(doc, 0, 400);
   removeCanvasNodes(doc, [fan.id]);

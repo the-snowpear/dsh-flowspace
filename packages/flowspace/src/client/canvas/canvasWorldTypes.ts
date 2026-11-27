@@ -1,6 +1,7 @@
 import type { MessageLink } from "../../sdk/index.ts";
 import type { MessageWireLayout } from "./messageLinkScene.ts";
-import type { MessageDragState } from "./useMessageLinks.ts";
+import type { MessageDragState } from "./canvasTypes.ts";
+import type { TrackPointer } from "./pointerTracker.ts";
 import type { AgentSlotLayout } from "./agentSlotLayout.ts";
 import type { Dispatch, MutableRefObject, PointerEvent, RefObject, SetStateAction } from "react";
 import type { ContainerChange, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, GroupPort, NodeKind, SessionBrief, StartRequest, WorkflowTemplate } from "../../types.ts";
@@ -155,11 +156,7 @@ export interface CanvasWorldProps {
   ) => void;
   startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge) => void;
   startWaypointDrag: (ev: PointerEvent, edgeId: string, index: number) => void;
-  trackPointer: (
-    ev: PointerEvent,
-    onMove: (e: globalThis.PointerEvent) => void,
-    onEnd?: (e: globalThis.PointerEvent | KeyboardEvent, canceled: boolean) => void,
-  ) => void;
+  trackPointer: TrackPointer;
   openQuickCreate: (anchor: { x: number; y: number }, wire?: WireDropContext | null) => void;
   openGroupContextMenu: (group: FlowNode, anchor: AnchorTarget) => void;
   openAnchoredMenu: (anchor: AnchorTarget, items: MenuItem[]) => void;

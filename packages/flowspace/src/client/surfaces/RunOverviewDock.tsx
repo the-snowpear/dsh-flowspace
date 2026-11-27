@@ -5,8 +5,9 @@ import type {
 import type { CanvasBridge } from "../bridge.ts";
 import { t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
-import { formatTime, needsManualRelease } from "./formatters.ts";
-import { HumanWaitRows, summarizeRunSteps, waitingHumanSteps } from "./RunWidgets.tsx";
+import { formatTime } from "./formatters.ts";
+import { summarizeRunSteps } from "./RunWidgets.tsx";
+import { PendingItemsView } from "./PendingItemsView.tsx";
 
 export interface RunOverviewDockProps {
   doc: FlowspaceDocument;
@@ -14,6 +15,7 @@ export interface RunOverviewDockProps {
   bridge?: CanvasBridge;
   tab?: "runs" | "outputs" | "waiting";
   onRevealNode: (nodeId: string) => void;
+  onRevealRun?: (runId: string) => void;
   onRunCommand: (runId: string, action: "pause" | "resume" | "cancel") => void;
   onRerunFailed: (runId: string) => void;
   onReleaseToken: (runId: string, tokenId: string, accept: boolean) => void;
@@ -28,6 +30,7 @@ export function RunOverviewDock({
   bridge,
   tab = "runs",
   onRevealNode,
+  onRevealRun,
   onRunCommand,
   onRerunFailed,
   onReleaseToken,
@@ -107,101 +110,8 @@ export function RunOverviewDock({
   }
 
   if (tab === "waiting") {
-    const humanWaits = waitingHumanSteps(snapshot);
-    const waitingTokens = (snapshot?.runs ?? [])
-      .filter((r) => ["running", "waiting", "paused"].includes(r.state))
-      .flatMap((run) =>
-        run.tokens
-          .filter(needsManualRelease)
-          .map((token) => {
-            const edge = run.graph.edges.find((e) => e.id === token.edgeId);
-            return {
-              run,
-              token,
-              edge,
-              targetNode: run.graph.nodes.find((n) => n.id === edge?.target),
-            };
-          }),
-      );
-    const pendingApprovals = (snapshot?.live ?? []).filter(
-      (l) => l.pendingInput.length > 0,
-    );
-    if (!waitingTokens.length && !pendingApprovals.length && !humanWaits.length) {
-      return <p className="muted">{t("noWaiting")}</p>;
-    }
-    return (
-      <div className="activity-list fs-run-dock">
-        <HumanWaitRows waits={humanWaits} reveal={onRevealNode} />
-        {pendingApprovals.map((live) => {
-          const node = doc.nodes.find((n) => n.id === live.nodeId);
-          if (!node) return null;
-          return (
-            <article
-              key={live.nodeId}
-              className="queue-row"
-              style={{ padding: "8px 12px" }}
-            >
-              <Icon name="pause" />
-              <div>
-                <b className="user-content">{node.title}</b>
-                <p>{t("approvalDescription")}</p>
-              </div>
-              <button
-                type="button"
-                className="button button-amber"
-                onClick={() => onRevealNode(node.id)}
-              >
-                <Icon name="chat" />
-                <span>{t("openApprovalTab")}</span>
-              </button>
-            </article>
-          );
-        })}
-        {waitingTokens.map(({ run, token, edge, targetNode }) => (
-          <article
-            key={token.id}
-            className="queue-row"
-            style={{ padding: "8px 12px" }}
-          >
-            <Icon name={token.loopCapReached ? "loopPlus" : "pause"} />
-            <div>
-              <b className="user-content">
-                {token.source.title} → {targetNode?.title ?? ""}
-              </b>
-              <p className="user-content">{token.source.text.slice(0, 140)}</p>
-            </div>
-            {token.loopCapReached && edge ? (
-              <button
-                type="button"
-                className="button button-amber"
-                onClick={() =>
-                  handleLoopExtend(run.id, edge.id, targetNode?.id)
-                }
-              >
-                <Icon name="loopPlus" />
-                <span>{t("extendLoopOne")}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button button-amber"
-                onClick={() => onReleaseToken(run.id, token.id, true)}
-              >
-                <Icon name="play" />
-                <span>{t("release")}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => onReleaseToken(run.id, token.id, false)}
-            >
-              <span>{t("dismiss")}</span>
-            </button>
-          </article>
-        ))}
-      </div>
-    );
+    return <PendingItemsView doc={doc} snapshot={snapshot} bridge={bridge}
+      onRevealNode={onRevealNode} onRevealRun={onRevealRun} />;
   }
 
   if (!runs.length) {

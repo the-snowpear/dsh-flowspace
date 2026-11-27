@@ -13,7 +13,7 @@ function fixture() {
   });
   document.nodes = [group, worker("b", 1, "b-first"), worker("b", 1, "b-last"), worker("a", 0, "a"),
     worker("c", 2), worker("gone", 3, "retired", true), { ...newNode("agent", 0, 300), sessionId: "ordinary" }];
-  return { document, runs: [], live: [] } as FlowspaceSnapshot;
+  return { document, runs: [], live: [], pendingItems: [] } as FlowspaceSnapshot;
 }
 
 test("native row seats share one ordered lane list including drafts, multiple workers and retired sessions", () => {

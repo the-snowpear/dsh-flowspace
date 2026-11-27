@@ -32,7 +32,6 @@ export interface CanvasSidebarProps {
   prefs: ResolvedCanvasPrefs;
   selection: SelectionState;
   conversationFocusAgent: FlowNode | undefined;
-  waitingAgentNodes: FlowNode[];
   gestureRef: MutableRefObject<GeometryEdit | null>;
   languageRevision: number;
   passesNodeFilter: (node: FlowNode | undefined) => boolean;
@@ -65,7 +64,6 @@ export function CanvasSidebar({
   prefs,
   selection,
   conversationFocusAgent,
-  waitingAgentNodes,
   gestureRef,
   languageRevision,
   passesNodeFilter,
@@ -127,7 +125,7 @@ export function CanvasSidebar({
               >
                 <i className={`status-dot status-${state}`} />
                 <span className="user-content">{agent.title}</span>
-                {(state === "waiting" || state === "input") && (
+                {(state === "waiting" || state === "awaiting" || state === "input") && (
                   <small>{t("confirm")}</small>
                 )}
                 {state === "draft" && <small>{t("draft")}</small>}
@@ -180,8 +178,8 @@ export function CanvasSidebar({
               onClick={() => setRouteName(id)}
             >
               <Icon name={glyph} />
-              {id === "canvas" && waitingAgentNodes.length > 0 && (
-                <span className="rail-badge">{waitingAgentNodes.length}</span>
+              {id === "activity" && !!snapshot?.pendingItems.length && (
+                <span className="rail-badge">{snapshot.pendingItems.length}</span>
               )}
             </button>
           ))}

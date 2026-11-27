@@ -200,6 +200,27 @@ export function graphOrder(
   return { component, rank, cyclic };
 }
 
+/** Active edges inside strongly connected components, optionally limited to one edge's cycle. */
+export function cycleEdgesOf(edges: FlowEdge[], edgeId?: string): Set<string> {
+  const links = activeEdges(edges);
+  const ids = [...new Set(links.flatMap(edge => [edge.source, edge.target]))];
+  const { component, cyclic } = graphOrder([], links, ids);
+  const selected = edgeId === undefined ? undefined : links.find(edge => edge.id === edgeId);
+  const selectedGroup = selected && component.get(selected.source) === component.get(selected.target)
+    ? component.get(selected.source) : undefined;
+  return new Set(links.filter(edge => {
+    const group = component.get(edge.source)!;
+    return cyclic.has(group) && group === component.get(edge.target) &&
+      (edgeId === undefined || selectedGroup === group);
+  }).map(edge => edge.id));
+}
+
+/** A loop has one effective limit; edit all edges in its SCC in the same canvas edit. */
+export function setCycleMaxRounds(edges: FlowEdge[], edgeId: string, maxRounds: number): void {
+  const peers = cycleEdgesOf(edges, edgeId);
+  for (const edge of edges) if (peers.has(edge.id)) edge.maxRounds = maxRounds;
+}
+
 export function isFanoutMaster(graph: Pick<FlowspaceDocument, "nodes">, node: FlowNode): boolean {
   if (node.masterOf) return true;
   if (node.generatedBy || !node.parentId) return false;

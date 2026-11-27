@@ -78,7 +78,7 @@ export const GroupsLayer = memo(function GroupsLayer(props: GroupsLayerProps) {
             ),
           ).length;
           const waitingCnt = memberNodes.filter((n) =>
-            ["waiting", "input"].includes(
+            ["waiting", "awaiting", "input"].includes(
               nodeStatusOf(snapshot, n.id),
             ),
           ).length;

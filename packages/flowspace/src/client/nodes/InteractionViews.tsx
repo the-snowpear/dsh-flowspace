@@ -1,3 +1,4 @@
+import { lifecycleEventKinds, streamingEventKinds } from "../../core/eventPolicy.ts";
 import type { NodeTriggerPolicy } from "../../sdk/index.ts";
 import { nodeFaces, triggerKind } from "../../core/nodes/policy.ts";
 import { useState } from "react";
@@ -27,10 +28,11 @@ export function HumanCompact({ node, run }: NodeViewProps) {
 export function HumanFull(props: NodeViewProps) {
   const { node, run } = props;
   const step = awaitingStep(props);
+  const shellApproval = step?.human?.operation && step.executionApproval;
   const last = run?.steps.findLast(entry => entry.nodeId === node.id && entry.state === "completed");
   const fields = (node.config?.fields ?? []) as unknown as HumanField[];
   return <FlowShell {...props} lead={questionLead(question(props))}>
-    {step && run ? <HumanApproval {...props} run={run} step={step} />
+    {step && run ? !shellApproval && <HumanApproval {...props} run={run} step={step} />
       : last?.output ? <pre className="file-preview fs-human-last">{last.output}</pre>
         : <div className="fs-human-idle">
           {fields.length > 0 && <div className="fs-human-chips">{fields.map(field =>
@@ -44,6 +46,7 @@ export function HumanFull(props: NodeViewProps) {
 export function HumanChoiceFull(props: NodeViewProps) {
   const { run, bridge } = props;
   const step = awaitingStep(props);
+  const shellApproval = step?.human?.operation && step.executionApproval;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pick = async (option: string) => {
@@ -55,9 +58,9 @@ export function HumanChoiceFull(props: NodeViewProps) {
     finally { setBusy(false); }
   };
   return <FlowShell {...props} lead={questionLead(step?.human?.question || question(props))}
-    choose={step?.human ? { options: step.human.options, pick: option => void pick(option), busy } : undefined}>
+    choose={step?.human && !shellApproval ? { options: step.human.options, pick: option => void pick(option), busy } : undefined}>
     {step && run && <div className="fs-human-idle">
-      {step.human?.proposal && <HumanApproval {...props} run={run} step={step} showQuestion={false} />}
+      {!shellApproval && step.human?.proposal && <HumanApproval {...props} run={run} step={step} showQuestion={false} />}
       <small className="fs-human-hint">{t("flow_human_pick")}</small>
       <UpstreamPeek {...props} run={run} step={step} />
       {error && <small role="alert" className="fs-human-error">{error}</small>}
@@ -156,22 +159,23 @@ export function TriggerPolicyFields({ node, defaults, change }: {
   </section>;
 }
 
-const kinds: Record<EventPolicy["mode"], FlowEventKind[]> = {
-  end: ["done", "error"], change: ["running", "waiting", "done", "error", "budget", "container"],
-  continuous: ["output", "tool", "usage"],
-};
 export function EventSettings({ edge, edit }: { edge: FlowEdge; edit: (id: string, changes: Partial<FlowEdge>) => void }) {
-  const config: EventPolicy = edge.event ?? { mode: "end", kinds: ["done"] };
-  const change = (patch: Partial<EventPolicy>) => edit(edge.id, { event: { ...config, ...patch } });
+  const config: EventPolicy = edge.event ?? { kinds: ["done"] };
+  const change = (patch: Partial<EventPolicy>) => {
+    const { mode: _legacyMode, ...current } = config;
+    edit(edge.id, { event: { ...current, ...patch } });
+  };
   return <>
-    <div className="choice-buttons">{(["end", "change", "continuous"] as const).map(mode =>
-      <button key={mode} type="button" className={mode === config.mode ? "selected" : ""}
-        onClick={() => change({ mode, kinds: [kinds[mode][0]] })}>{t(`flow_evt_${mode}`)}</button>)}</div>
-    <div className="fs-human-panel">{kinds[config.mode].map(kind => <label className="switch-row" key={kind}>
-      {t(`flow_event_${kind}`)}
-      <input type="checkbox" checked={config.kinds.includes(kind)} onChange={() =>
-        change({ kinds: config.kinds.includes(kind) ? config.kinds.filter(value => value !== kind) : [...config.kinds, kind] })} />
-    </label>)}</div>
+    {([["flow_evt_lifecycle", lifecycleEventKinds], ["flow_evt_streaming", streamingEventKinds]] as const).map(([label, kinds]) =>
+      <section className="fs-human-panel" key={label}>
+        <strong>{t(label)}</strong>
+        {kinds.map(kind => <label className="switch-row" key={kind}>
+          {t(`flow_event_${kind}`)}
+          <input type="checkbox" checked={config.kinds.includes(kind)} onChange={() =>
+            change({ kinds: config.kinds.includes(kind) ? config.kinds.filter(value => value !== kind) : [...config.kinds, kind] })} />
+        </label>)}
+        {label === "flow_evt_streaming" && <small>{t("flow_evt_streaming_hint")}</small>}
+      </section>)}
     <label className="field-label">{t("flow_event_cooldown")}
       <input type="number" className="text-field" min={0} value={(config.cooldownMs ?? 0) / 1000}
         onChange={event => change({ cooldownMs: Math.round((event.target.valueAsNumber || 0) * 1000) })} />
@@ -183,7 +187,7 @@ export function EventSettings({ edge, edit }: { edge: FlowEdge; edit: (id: strin
     <label className="switch-row">{t("flow_event_full")}
       <button type="button" role="switch" aria-checked={!!config.full} className="switch" onClick={() => change({ full: !config.full })} />
     </label>
-    {config.mode === "end" && <label className="field-label">{t("flow_evt_end_reasons")}
+    {config.kinds.some(kind => kind === "done" || kind === "error") && <label className="field-label">{t("flow_evt_end_reasons")}
       <input className="text-field" value={config.reasons?.join(", ") ?? ""}
         onChange={event => change({ reasons: event.target.value.split(",").map(value => value.trim()).filter(Boolean) })} />
     </label>}

@@ -1,4 +1,5 @@
 import { messagePath } from "./messageLinkScene.ts";
+import { routeMessagePath } from "../wireRouting.ts";
 import { memo, useLayoutEffect, useRef } from "react";
 import { staffPath } from "../childTree.ts";
 import { exchangeRoute } from "../geometry.ts";
@@ -12,7 +13,7 @@ import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore, type CanvasInteractionStore, type HoverSnapshot } from "./interactionStore.ts";
 import { WireImageCache, type WireImage } from "./wireImageCache.ts";
 import { previewDragWire, usePausedDragRouting } from "./layers/dragWires.tsx";
-import { readWirePalette, wireInk, type WireInk, type WirePalette } from "./wireCanvasPalette.ts";
+import { readWirePalette, wireInk, wireStrokeColors, type WireInk, type WirePalette } from "./wireCanvasPalette.ts";
 import { useStageGuides, type StageGuide, type StageSceneProps } from "./wireStageScene.ts";
 
 type StageProps = StageSceneProps & Pick<CanvasWorldProps,
@@ -26,6 +27,7 @@ interface Stroke {
   dx: number;
   dy: number;
   arrow?: boolean;
+  startArrow?: boolean;
   dots?: boolean;
   clip?: Box[];
   workflow?: boolean;
@@ -76,7 +78,8 @@ function translatedGuide(guide: StageGuide, store: CanvasInteractionStore): Stro
   const shift = (end: typeof guide.from, delta: typeof a) => ({ ...end, x: end.x + delta.dx, y: end.y + delta.dy,
     box: end.box && { ...end.box, x: end.box.x + delta.dx, y: end.box.y + delta.dy } });
   const from = shift(guide.from, a), to = shift(guide.to, b);
-  const path = guide.shape === "message" ? messagePath(from, to, guide.messageWaypoints) : guide.shape === "staff" ? staffPath(from, to) : guide.shape === "line"
+  const path = guide.shape === "message" ? guide.messageObstacles && !guide.messageWaypoints?.length
+    ? routeMessagePath(from, to, guide.messageObstacles) : messagePath(from, to, guide.messageWaypoints) : guide.shape === "staff" ? staffPath(from, to) : guide.shape === "line"
     ? `M ${from.x} ${from.y} L ${to.x} ${to.y}` : routePath(from, to, { mode: "overlap" });
   return { ...stroke, entry: { path, extent: pathExtent(path) }, dx: 0, dy: 0 };
 }
@@ -221,7 +224,7 @@ class WireSurface {
     const previousGuides = this.guideSources[key];
     const sameGuides = previousGuides?.guides.length === guides.length && previousGuides.guides.every((guide, i) =>
       guide.id === guides[i].id && guide.entry.path === guides[i].entry.path && sameInk(guide.ink, guides[i].ink) &&
-      guide.arrow === guides[i].arrow && guide.dots === guides[i].dots);
+      guide.arrow === guides[i].arrow && guide.startArrow === guides[i].startArrow && guide.dots === guides[i].dots);
     this.guideCacheToken = sameGuides ? previousGuides.token : {};
     this.staticGuides = guides;
     this.guideSources[key] = { guides, token: this.guideCacheToken };
@@ -370,9 +373,9 @@ class WireSurface {
       }
       const active = ink.animation === 0;
       const alpha = edgeId && this.dimmed() && !this.focused(edgeId) ? 0.22 : 1;
-      const color = edgeId && edgeId === this.hoverEdge ? this.palette.accent : this.palette[ink.color];
+      const { base: color, light } = wireStrokeColors(ink, this.palette, edgeId !== undefined && edgeId === this.hoverEdge);
       const scale = Math.min(1, ink.alpha / 0.45);
-      return [{ mesh, light: this.color(active && edgeId !== this.hoverEdge ? this.palette.runningBright : color, scale * alpha),
+      return [{ mesh, light: this.color(active ? light : color, scale * alpha),
         glow: this.color(color, (active ? 0.16 * scale : 0.2 * Math.min(1, ink.alpha / 0.75)) * alpha) }];
     });
     this.program.upload(meshes);
@@ -411,7 +414,7 @@ class WireSurface {
       ctx.clip(clip, "evenodd");
     }
     const hovered = stroke.edgeId !== undefined && stroke.edgeId === this.hoverEdge;
-    const baseColor = hovered ? palette.accent : palette[ink.color];
+    const { base: baseColor, light } = wireStrokeColors(ink, palette, hovered);
     ctx.strokeStyle = baseColor;
     ctx.lineWidth = ink.width;
     ctx.globalAlpha = ink.alpha;
@@ -420,7 +423,7 @@ class WireSurface {
       const seconds = now / 1000;
       ctx.lineCap = "round";
       if (ink.animation === 0) {
-        ctx.strokeStyle = hovered ? palette.accent : palette.runningBright;
+        ctx.strokeStyle = light;
         ctx.lineWidth = 2.1;
         ctx.globalAlpha = Math.min(1, ink.alpha / 0.45);
         ctx.setLineDash([26, 174]);
@@ -451,7 +454,7 @@ class WireSurface {
       }
     }
     ctx.stroke(path);
-    if (now === undefined && (stroke.arrow || stroke.dots)) {
+    if (now === undefined && (stroke.arrow || stroke.startArrow || stroke.dots)) {
       const points = sampleWirePath(entry.path);
       const last = stroke.clip ? points.findLastIndex(({ point }) => !stroke.clip!.some(box =>
         point.x > box.x && point.x < box.x + box.w && point.y > box.y && point.y < box.y + box.h)) : points.length - 1;
@@ -459,11 +462,21 @@ class WireSurface {
       ctx.setLineDash([]);
       ctx.fillStyle = baseColor;
       if (stroke.arrow && a && b) {
+        ctx.save();
         ctx.translate(b.x, b.y);
         ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-7, 3.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
       } else if (stroke.dots && b) {
         ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      if (stroke.startArrow) {
+        const start = points[0]?.point, next = points[1]?.point;
+        if (start && next) {
+          ctx.translate(start.x, start.y);
+          ctx.rotate(Math.atan2(start.y - next.y, start.x - next.x));
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-7, 3.5); ctx.closePath(); ctx.fill();
+        }
       }
     }
     ctx.restore();
@@ -481,7 +494,7 @@ class WireSurface {
     for (const stroke of strokes) {
       if (stroke.edgeId && hidden?.has(stroke.edgeId)) continue;
       if (!this.visible(stroke, area)) continue;
-      if (stroke.arrow || stroke.dots || stroke.clip) { this.stroke(stroke, undefined, area, zoom); continue; }
+      if (stroke.arrow || stroke.startArrow || stroke.dots || stroke.clip) { this.stroke(stroke, undefined, area, zoom); continue; }
       const { ink } = stroke;
       const key = `${ink.color}:${ink.width}:${ink.alpha}:${ink.dash}`;
       let bucket = buckets.get(key);
@@ -656,7 +669,7 @@ class WireSurface {
     if (this.hoverStaff) for (const guide of this.guides) {
       if (this.hoverStaff !== `staff:${guide.staffId}` && this.hoverStaff !== `message:${guide.messageId}`) continue;
       const stroke = translatedGuide(guide, this.store);
-      if (this.visible(stroke, area)) this.stroke({ ...stroke, ink: { ...stroke.ink, color: "team", width: 2.4, alpha: 1, dash: [] } });
+      if (this.visible(stroke, area)) this.stroke({ ...stroke, ink: { ...stroke.ink, color: guide.messageId ? "message" : "team", width: 2.4, alpha: 1, dash: [] } });
     }
   }
 

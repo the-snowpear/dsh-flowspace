@@ -64,7 +64,7 @@ export function createFanoutPair(doc: Graph, x: number, y: number, options: Pair
   master.workspaceId = options.workspaceId;
   group.fanout = { fanId: fan.id, mergeId: merge.id };
   group.ports = [
-    { id: uid(), direction: "in", kind: "reference", portId: "in", name: fan.title, nodes: [fan.id], hidden: false },
+    { id: uid(), direction: "in", kind: "reference", portId: "ref", name: fan.title, nodes: [fan.id], hidden: false },
     { id: uid(), direction: "in", kind: "continuation", portId: "in", name: fan.title, nodes: [fan.id], hidden: false },
     { id: uid(), direction: "out", kind: "continuation", portId: "out", name: merge.title, nodes: [merge.id], hidden: false },
   ];
@@ -74,7 +74,7 @@ export function createFanoutPair(doc: Graph, x: number, y: number, options: Pair
   if (source) {
     const kind = previousWire ? previousWire.kind : options.sourceKind ?? (["agent", "flow"].includes(source.kind) ? "continuation" : "reference");
     const sourcePort = previousWire ? previousWire.sourcePort : options.sourcePort;
-    const input = { ...newEdge(source.id, fan.id, kind), sourcePort, targetPort: "in" };
+    const input = { ...newEdge(source.id, fan.id, kind), sourcePort, targetPort: kind === "reference" ? "ref" : "in" };
     if (kind === "continuation") {
       for (const edge of doc.edges) {
         if (previousWire ? edge.id !== previousWire.id : !options.rerouteOutgoing) continue;

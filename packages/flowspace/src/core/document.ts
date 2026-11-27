@@ -245,7 +245,7 @@ export function newEdge(
     source,
     target,
     kind,
-    ...(kind === "event" ? { event: { mode: "end" as const, kinds: ["done" as const], cooldownMs: 1000, maxTimes: 10 } } : {}),
+    ...(kind === "event" ? { event: { kinds: ["done" as const], cooldownMs: 1000, maxTimes: 10 } } : {}),
     mode: "conclusion",
     trigger: kind === "reference" ? "off" : "auto",
     maxRounds: 3,

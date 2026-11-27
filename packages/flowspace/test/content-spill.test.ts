@@ -75,7 +75,7 @@ test("frozen board and file references retain their native rendering, stable ori
     { id: "a", text: "A" }, { id: "b", text: "B" }, { id: "c", text: "C", done: true },
   ] }];
   board.selectedItems = ["b", "c"];
-  const runtime = new DshRuntime(ctx, () => board, {} as never, new Map(), table, () => 1);
+  const runtime = new DshRuntime(ctx, id => id === board.id ? board : undefined, {} as never, new Map(), table, () => 1);
   const source = await runtime.reference(board);
   assert.deepEqual(source.content!.items!.map(item => item.key), ["b"]);
   assert.equal(source.content!.originalCount, 2);

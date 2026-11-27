@@ -113,7 +113,7 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
     }
   }
   const labelOf = (id: string) => human.operation
-    ? t(id === "execute" ? "flow_exec_now" : id === "retry" ? "flow_exec_retry" : "flow_exec_skip")
+    ? t(id === "execute" ? "flow_exec_now" : id === "retry" ? "flow_exec_retry" : id === "reject" ? "flow_exec_reject" : "flow_exec_skip")
     : human.fields ? t(id === "out" ? "flow_human_submit" : "flow_exec_skip")
       : localizedText(labels.find(port => port.id === id)?.label ?? id, getLanguage());
   const primary = human.operation ? "execute" : human.fields ? "out" : undefined;

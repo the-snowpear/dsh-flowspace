@@ -164,18 +164,14 @@ export class ReferenceService {
     if (edge.snapshotContent) {
       return `${edge.source}:${shortHash(JSON.stringify(edge.snapshotContent))}`;
     }
-    if (
-      source?.kind === "board" &&
-      (edge.sourceItemKey !== undefined || !edge.snapshotText)
-    ) {
+    if (edge.snapshotText !== undefined) return `${edge.source}:${shortHash(edge.snapshotText)}`;
+    if (source?.kind === "board") {
       if (edge.sourceItemKey === undefined && sourceVersions[source.id]) {
         return sourceVersions[source.id];
       }
       return `${source.id}:${shortHash(resolveBoardReference(source, edge.sourceItemKey).text)}`;
     }
-    return edge.snapshotText
-      ? `${edge.source}:${shortHash(edge.snapshotText)}`
-      : (sourceVersions[edge.source] ?? edge.currentVersion);
+    return sourceVersions[edge.source] ?? edge.currentVersion;
   }
 
   syncLiveReferenceVersions(
@@ -206,12 +202,14 @@ export class ReferenceService {
     for (const { edge, source } of references) {
       if (!source || !isInjectReference(source, edge)) continue;
       const captured =
-        isVariableNode(source)
+        edge.snapshotContent !== undefined || edge.snapshotText !== undefined
+          ? await runtime.reference(source, edge, node)
+          : isVariableNode(source)
           ? variables.reference(source)
           : source.kind === "agent"
             ? await runtime.capture(source, edge.mode)
             : source.kind === "flow" ? await readStaticSlot(state.doc, source, edge, node, runtime)
-              : await runtime.reference(source, edge);
+              : await runtime.reference(source, edge, node);
       if (captured.referenceKind === "board-card" && captured.missing) continue;
       const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
       edge.currentVersion = version;

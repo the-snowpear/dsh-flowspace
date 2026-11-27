@@ -62,15 +62,15 @@ export function createStaticResolver(
     const source = nodes.get(edge.source), target = nodes.get(edge.target);
     if (!source || !target) return dynamic;
     if (edge.snapshotContent) return fromSnapshot(edge.id, snapshot(source, edge, edge.snapshotContent, edge.snapshotText));
-    if (source.kind === "board" && (edge.sourceItemKey !== undefined || !edge.snapshotText)) {
+    if (edge.snapshotText !== undefined)
+      return fromSnapshot(edge.id, snapshot(source, edge, { dataType: "text", value: edge.snapshotText }));
+    if (source.kind === "board") {
       const ref = resolveBoardReference(source, edge.sourceItemKey, limit);
       if (ref.missing) return dynamic;
       const content = boardContent(source, edge.sourceItemKey, limit) ?? { dataType: "text", value: ref.text };
       return { state: "ready", source: { ...snapshot(source, edge, content, ref.text), title: ref.title,
         referenceKind: edge.sourceItemKey === undefined ? "board" : "board-card" } };
     }
-    if (edge.snapshotText !== undefined && edge.snapshotText !== "")
-      return fromSnapshot(edge.id, snapshot(source, edge, { dataType: "text", value: edge.snapshotText }));
     if (source.kind === "file") {
       const paths = selectedFileContent(source, limit);
       const textInput = connectionPort(target, edge.kind, "in", edge.targetPort)?.dataType === "text";
@@ -149,8 +149,8 @@ export function createStaticResolver(
       ...(node.kind === "file" ? [node.worktreePath ?? node.cwd, sourceVersions[nodeId]] : [])];
     const dependencies = (incoming.get(nodeId) ?? []).map(edge => {
       const source = nodes.get(edge.source);
-      const value = edge.snapshotContent ?? (source?.kind === "board" && edge.sourceItemKey !== undefined
-        ? boardContent(source, edge.sourceItemKey, limit) : edge.snapshotText || signature(edge.source));
+      const value = edge.snapshotContent ?? edge.snapshotText ?? (source?.kind === "board" && edge.sourceItemKey !== undefined
+        ? boardContent(source, edge.sourceItemKey, limit) : signature(edge.source));
       return [edge.id, edge.kind, edge.sourcePort, edge.targetPort, edge.trigger, edge.sourceItemKey, edge.snapshotTitle, value,
         edge.snapshotContent ? edge.snapshotText : undefined];
     });

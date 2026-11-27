@@ -584,3 +584,20 @@ export function insertWireWaypoint(waypoints: Point[], wire: WireRoute, click: P
   const point = { x: round(closest.x), y: round(closest.y) };
   return [...waypoints.slice(0, index), point, ...waypoints.slice(index)];
 }
+
+
+/** Bottom-facing message ports use the same orthogonal obstacle search as flow wires. */
+export function routeMessagePath(from: WireEnd, to: WireEnd, obstacles: Box[]): string {
+  const boxes = [...obstacles, ...(from.box ? [from.box] : []), ...(to.box ? [to.box] : [])];
+  const rects = boxes.map(box => ({ left: box.x, right: box.x + box.w, top: box.y, bottom: box.y + box.h }));
+  const start = { x: from.x, y: from.y + PORT_STUB };
+  const finish = { x: to.x, y: to.y + PORT_STUB };
+  const blockers = rects.filter(rect => !inside(start, rect) && !inside(finish, rect));
+  const bottom = Math.max(start.y, finish.y, ...blockers.map(rect => rect.bottom)) + PORT_STUB;
+  const detour = findDetour(start, finish, blockers, 14, false, false, false) ??
+    [start, { x: start.x, y: bottom }, { x: finish.x, y: bottom }, finish];
+  const vertices = [from, ...detour, to];
+  const rounded = roundedPath(vertices, CORNER_RADIUS);
+  const leg = pathIsClear(rounded.points, blockers) ? rounded : roundedPath(vertices, 0);
+  return `M ${xy(from)}` + leg.commands;
+}

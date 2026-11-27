@@ -85,6 +85,7 @@ export function CanvasReplayView({
     document: { ...doc, ...frame.graph },
     runs: [frame],
     live: [],
+    pendingItems: [],
     variables: snapshot?.variables?.map((variable) => {
       const logs = variable.history.filter((write) => write.at <= replayTime);
       const current = logs.at(-1);
@@ -198,6 +199,9 @@ export interface CanvasRouteSurfacesProps {
   >;
   activityTab: "runs" | "outputs" | "waiting" | "audit";
   setActivityTab: Dispatch<SetStateAction<"runs" | "outputs" | "waiting" | "audit">>;
+  activityRunId?: string;
+  setActivityRunId: Dispatch<SetStateAction<string | undefined>>;
+  revealRun: (runId: string) => void;
   conversationFocusAgent: FlowNode | undefined;
   selectionNodeSet: Set<string>;
   quoteState: { nodeId: string; text: string } | null;
@@ -226,6 +230,7 @@ export interface CanvasRouteSurfacesProps {
   handleRestoreSnapshot: (snap: CanvasSnapshot) => void;
   loadStarter: () => void;
   revealNode: (id: string) => void;
+  extendLoop: (runId: string, edgeId: string, nodeId?: string) => void;
   extractDisplayFrom: (
     sourceId: string,
     text?: string,
@@ -258,6 +263,9 @@ export function CanvasRouteSurfaces({
   setLibraryTab,
   activityTab,
   setActivityTab,
+  activityRunId,
+  setActivityRunId,
+  revealRun,
   conversationFocusAgent,
   selectionNodeSet,
   quoteState,
@@ -278,6 +286,7 @@ export function CanvasRouteSurfaces({
   handleRestoreSnapshot,
   loadStarter,
   revealNode,
+  extendLoop,
   extractDisplayFrom,
   pinDeliverable,
   reportError,
@@ -354,8 +363,13 @@ export function CanvasRouteSurfaces({
 
       {routeName === "activity" && (
         <ActivitySurface
+          bridge={bridge}
+          onExtendLoop={extendLoop}
           tab={activityTab}
           onTabChange={setActivityTab}
+          focusedRunId={activityRunId}
+          onClearRunFocus={() => setActivityRunId(undefined)}
+          onRevealRun={revealRun}
           doc={doc}
           snapshot={snapshot}
           onReplay={(run) => {
@@ -507,7 +521,8 @@ export interface CanvasBottomDrawerProps {
   setBottomTab: Dispatch<SetStateAction<"events" | "outputs" | "waiting">>;
   setRouteName: Dispatch<SetStateAction<RouteId>>;
   revealNode: (id: string) => void;
-  extendLoop: (runId: string, stepId: string) => void;
+  extendLoop: (runId: string, edgeId: string, nodeId?: string) => void;
+  revealRun: (runId: string) => void;
   extractDisplayFrom: (
     sourceId: string,
     text?: string,
@@ -528,6 +543,7 @@ export function CanvasBottomDrawer({
   setBottomTab,
   setRouteName,
   revealNode,
+  revealRun,
   extendLoop,
   extractDisplayFrom,
   pinDeliverable,
@@ -552,6 +568,7 @@ export function CanvasBottomDrawer({
                       ? "outputsTab"
                       : "waitingTab",
                 )}
+                {tb === "waiting" && !!snapshot?.pendingItems?.length && <span className="fs-pending-count">{snapshot.pendingItems.length}</span>}
               </button>
             ))}
           </div>
@@ -584,6 +601,7 @@ export function CanvasBottomDrawer({
                   : "waiting"
             }
             onRevealNode={revealNode}
+            onRevealRun={revealRun}
             onRunCommand={(runId, action) =>
               void bridge.command(runId, action).catch(reportError)
             }

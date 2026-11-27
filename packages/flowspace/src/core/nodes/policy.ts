@@ -14,7 +14,7 @@ export function nodeCapabilities(node: FlowNode): NodeCapabilities {
   if (node.kind === "agent") return { callsModel: true, acceptsEvents: true, emitsStatusEvents: true };
   if (node.kind === "terminal" || node.kind === "git") return { emitsStatusEvents: true };
   if (node.kind === "group") return { emitsStatusEvents: !!node.fanout };
-  if (["note", "board", "file"].includes(node.kind)) return { writableContainer: true, acceptsEvents: true };
+  if (["note", "board", "file"].includes(node.kind)) return { writableContainer: true, acceptsEvents: true, emitsStatusEvents: true };
   if (node.kind !== "flow") return {};
   const capabilities = descriptorOf(node.flowType)?.capabilities ?? {};
   return { ...capabilities, ...(dataMode(node) === "ai" ? { callsModel: true } : {}) };

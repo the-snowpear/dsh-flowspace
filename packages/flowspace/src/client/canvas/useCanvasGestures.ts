@@ -1,4 +1,9 @@
 import { agentSlotLayout, editableAgentSlots, hasSlotPanel } from "./agentSlotLayout.ts";
+import { messagePortOf } from "../../core/messages.ts";
+import type { MessageLink } from "../../sdk/index.ts";
+import { messageDirection, messageEndpointBox, messageEndpointPoint, newMessageLink, type MessageWireLayout } from "./messageLinkScene.ts";
+import { useMessageWireScene } from "./useMessageWireScene.ts";
+import { PointerTracker, type TrackPointer } from "./pointerTracker.ts";
 import {
   useCallback,
   useEffect,
@@ -57,6 +62,8 @@ import type {
   AnchorTarget,
   ConnectingState,
   EditDocFn,
+  MessageDragState,
+  MessageWaypointEdit,
   ResolvedCanvasPrefs,
   SelectionState,
   StaffDragState,
@@ -217,7 +224,21 @@ export function useCanvasGestures({
   } | null>(null);
   const hubCloseTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const hubProgressRef = useRef(0);
-  const activeTrackCancelRef = useRef<(() => void) | null>(null);
+  const pointerTracker = useRef<PointerTracker>();
+  if (!pointerTracker.current) pointerTracker.current = new PointerTracker(session => {
+    interactionStore.setPointerSession(session);
+    setIsDragging(!!session);
+    setHoveredEdgeId(null);
+    if (viewportRef.current) viewportRef.current.style.cursor = "";
+    clearTimeout(hubCloseTimerRef.current);
+    hubProgressRef.current = 0;
+    setHubTarget(null);
+    setHubState(null);
+  });
+  const [messageDrag, setMessageDrag] = useState<MessageDragState | null>(null);
+  const [messageWaypoint, setMessageWaypoint] = useState<MessageWaypointEdit | null>(null);
+  const messageWires = useMessageWireScene({ doc, snapshot, lod, expanded: keepExpandedIds, visible: isNodeVisible,
+    previewHeights: endpointIndex.previewHeights, routingBoxes, waypoint: messageWaypoint });
 
   const [staffDrag, setStaffDrag] = useState<StaffDragState | null>(null);
   const [staffTip, setStaffTip] = useState<{ x: number; y: number } | null>(
@@ -226,8 +247,7 @@ export function useCanvasGestures({
   const [staffTarget, setStaffTarget] = useState<string>();
 
   useEffect(() => () => {
-    activeTrackCancelRef.current?.();
-    activeTrackCancelRef.current = null;
+    pointerTracker.current?.cancel();
   }, []);
 
   const nodeAtPoint = useCallback(
@@ -251,75 +271,8 @@ export function useCanvasGestures({
     [docRef, isNodeVisible, lod, keepExpandedIds],
   );
 
-  /* Pointer Tracking Utility */
-  const trackPointer = useCallback(
-    (
-      startEvent: ReactPointerEvent | PointerEvent,
-      onMove: (ev: PointerEvent) => void,
-      onEnd?: (ev: PointerEvent | KeyboardEvent, canceled: boolean) => void,
-    ) => {
-      startEvent.preventDefault();
-      activeTrackCancelRef.current?.();
-      let pending: PointerEvent | undefined;
-      let frame = 0;
-      let finished = false;
-      let lastX = startEvent.clientX,
-        lastY = startEvent.clientY;
-      const pointerId = startEvent.pointerId;
-      const paint = () => {
-        frame = 0;
-        if (!pending) return;
-        lastX = pending.clientX;
-        lastY = pending.clientY;
-        onMove(pending);
-        pending = undefined;
-      };
-      const move = (ev: PointerEvent) => {
-        if (ev.pointerId !== pointerId) return;
-        pending = ev;
-        if (!frame) frame = requestAnimationFrame(paint);
-      };
-      const up = (ev: PointerEvent) => finish(ev, false);
-      const cancel = (ev: PointerEvent) => finish(ev, true);
-      const blur = () => finish(new KeyboardEvent("keydown", { key: "Escape" }), true);
-      const key = (ev: KeyboardEvent) => {
-        if (ev.key === "Escape") {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          finish(ev, true);
-        }
-      };
-      function finish(ev: PointerEvent | KeyboardEvent, canceled: boolean) {
-        if (finished) return;
-        if ("pointerId" in ev && ev.pointerId !== pointerId) return;
-        finished = true;
-        if (activeTrackCancelRef.current === abort) activeTrackCancelRef.current = null;
-        cancelAnimationFrame(frame);
-        if (
-          !canceled &&
-          "clientX" in ev &&
-          (pending || ev.clientX !== lastX || ev.clientY !== lastY)
-        ) {
-          pending = ev;
-          paint();
-        }
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
-        window.removeEventListener("pointercancel", cancel);
-        window.removeEventListener("keydown", key, true);
-        window.removeEventListener("blur", blur);
-        onEnd?.(ev, canceled);
-      }
-      const abort = () => finish(new KeyboardEvent("keydown", { key: "Escape" }), true);
-      activeTrackCancelRef.current = abort;
-      window.addEventListener("pointermove", move);
-      window.addEventListener("pointerup", up);
-      window.addEventListener("pointercancel", cancel);
-      window.addEventListener("keydown", key, true);
-      window.addEventListener("blur", blur);
-    },
-    [],
-  );
+  const trackPointer: TrackPointer = pointerTracker.current.track;
+  const cancelPointer = useCallback(() => pointerTracker.current?.cancel(), []);
 
   const previewGeometry = useCallback(
     (patch: GeometryEdit) => {
@@ -359,6 +312,7 @@ export function useCanvasGestures({
   ) => {
     const viewport = viewportRef.current;
     if (!viewport) return;
+    cancelPointer();
     const rect = viewport.getBoundingClientRect();
     const origin = toWorld(docRef.current.viewport, rect, event.clientX, event.clientY);
     const affectedEdgeIds = new Set<string>();
@@ -395,19 +349,22 @@ export function useCanvasGestures({
       const patch = canceled ? null : { nodes: new Map(originals.map(node => [
         node.id, { x: node.x + dx, y: node.y + dy },
       ])) };
-      flushSync(() => {
+      const finish = () => {
         if (!canceled) onEnd(pointer, patch);
         for (const element of movingElements) {
           settleLayer(element);
           element.classList.remove("fs-moving-card");
         }
         interactionStore.setDrag(null);
-      });
+      };
+      if (canceled) finish();
+      else flushSync(finish);
     });
-  }, [viewportRef, docRef, attachedEdges, interactionStore, trackPointer]);
+  }, [viewportRef, docRef, attachedEdges, interactionStore, trackPointer, cancelPointer]);
 
   const startPan = useCallback(
     (ev: ReactPointerEvent) => {
+      cancelPointer();
       const origin = { ...docRef.current.viewport };
       const sx = ev.clientX,
         sy = ev.clientY;
@@ -487,6 +444,7 @@ export function useCanvasGestures({
       tool,
       setSelection,
       reducedMotion,
+      cancelPointer,
     ],
   );
 
@@ -500,6 +458,7 @@ export function useCanvasGestures({
       if (!curNode?.window) return;
       const area = areaRef.current;
       if (!area) return;
+      cancelPointer();
       const originWin = structuredClone(curNode.window);
       const sx = ev.clientX,
         sy = ev.clientY;
@@ -592,6 +551,7 @@ export function useCanvasGestures({
       trackPointer,
       setSnapPreview,
       finishGeometry,
+      cancelPointer,
     ],
   );
 
@@ -698,6 +658,7 @@ export function useCanvasGestures({
     ) => {
       if (ev.button !== 0) return;
       ev.stopPropagation();
+      cancelPointer();
       const target = docRef.current.nodes.find((n) => n.id === nodeId);
       if (!target) return;
       const initialBox =
@@ -749,7 +710,7 @@ export function useCanvasGestures({
         },
       );
     },
-    [docRef, setIsDragging, trackPointer, previewGeometry, finishGeometry],
+    [docRef, setIsDragging, trackPointer, previewGeometry, finishGeometry, cancelPointer],
   );
 
   /* Multi-input fan-out hub controls & 60fps animation */
@@ -1163,6 +1124,7 @@ export function useCanvasGestures({
       if (ev.button !== 0) return;
       const vpRect = viewportRef.current?.getBoundingClientRect();
       if (!vpRect || !fromIds.length) return;
+      cancelPointer();
       const start = { x: ev.clientX, y: ev.clientY };
       const anchor: WireAnchor =
         direction === "out"
@@ -1329,6 +1291,7 @@ export function useCanvasGestures({
       setIsDragging,
       resolveSnapTarget,
       trackPointer,
+      cancelPointer,
       connectNodes,
       openQuickCreate,
       openAnchoredMenu,
@@ -1395,6 +1358,7 @@ export function useCanvasGestures({
         (n) => n.id === (from.roleId ?? from.teamId),
       );
       if (!vpRect || !origin) return;
+      cancelPointer();
       const anchor = from.roleId
         ? staffSocketPoint(origin)
         : staffPortPoint(origin);
@@ -1496,6 +1460,7 @@ export function useCanvasGestures({
       staffPortPoint,
       setIsDragging,
       trackPointer,
+      cancelPointer,
       edit,
       staffInto,
       createCanvasNode,
@@ -1547,6 +1512,7 @@ export function useCanvasGestures({
       ev.stopPropagation();
       const vpRect = viewportRef.current?.getBoundingClientRect();
       if (!vpRect) return;
+      cancelPointer();
       const startX = ev.clientX;
       const startY = ev.clientY;
       let unplugged = false;
@@ -1603,6 +1569,7 @@ export function useCanvasGestures({
         },
         (endEv, canceled) => {
           if (!unplugged) {
+            if (canceled) return;
             setSelection({ nodes: [], groups: [], edge: edge.id });
             setInspectorOpen(true);
             return;
@@ -1738,6 +1705,7 @@ export function useCanvasGestures({
       setSelection,
       setInspectorOpen,
       trackPointer,
+      cancelPointer,
       edit,
       showToast,
       nodeAtPoint,
@@ -1747,6 +1715,7 @@ export function useCanvasGestures({
   const startWaypointDrag = useCallback((ev: ReactPointerEvent, edgeId: string, wpIndex: number) => {
     if (ev.button !== 0) return;
     ev.stopPropagation();
+    cancelPointer();
     const rect = viewportRef.current?.getBoundingClientRect();
     const original = docRef.current.edges.find(edge => edge.id === edgeId)?.waypoints;
     if (!rect || !original?.[wpIndex]) return;
@@ -1758,15 +1727,18 @@ export function useCanvasGestures({
       waypointEdit = { edgeId, waypoints: original.map((waypoint, index) => index === wpIndex ? point : waypoint) };
       interactionStore.setDrag({ mode: "waypoint", deltas, affectedEdgeIds, waypointEdit });
     }, (_, canceled) => {
-      flushSync(() => {
+      const finish = () => {
         if (!canceled && waypointEdit) commitGeometry({ edge: { id: edgeId, waypoints: waypointEdit.waypoints } });
         interactionStore.setDrag(null);
-      });
+      };
+      if (canceled) finish();
+      else flushSync(finish);
     });
-  }, [viewportRef, docRef, trackPointer, interactionStore, commitGeometry]);
+  }, [viewportRef, docRef, trackPointer, interactionStore, commitGeometry, cancelPointer]);
 
   const startMarquee = useCallback(
     (ev: ReactPointerEvent) => {
+      cancelPointer();
       const vpRect = viewportRef.current?.getBoundingClientRect();
       if (!vpRect) return;
       const start = toWorld(
@@ -1830,14 +1802,94 @@ export function useCanvasGestures({
       interactionStore,
       setSelection,
       trackPointer,
+      cancelPointer,
       isNodeVisible,
       lod,
       keepExpandedIds,
     ],
   );
 
+  const selectMessageLink = useCallback((id: string) => {
+    setSelection({ nodes: [], groups: [], edge: null, messageLink: id });
+    setInspectorOpen(true);
+  }, [setSelection, setInspectorOpen]);
+
+  const editMessageLink = useCallback((id: string, patch: Partial<MessageLink>) => edit(document => {
+    const link = document.messageLinks?.find(link => link.id === id);
+    if (link) Object.assign(link, patch);
+  }), [edit]);
+
+  const startMessageDrag = useCallback((event: ReactPointerEvent, nodeId: string) => {
+    event.stopPropagation();
+    if (event.button !== 0 || !viewportRef.current) return;
+    const node = docRef.current.nodes.find(node => node.id === nodeId);
+    if (!node || !messagePortOf(node)) return;
+    cancelPointer();
+    const rect = viewportRef.current.getBoundingClientRect();
+    const from = messageEndpointPoint(docRef.current, node,
+      messageEndpointBox(docRef.current, node, lod, keepExpandedIds, endpointIndex.previewHeights));
+    const initial: MessageDragState = { fromNodeId: nodeId, from, current: from };
+    const resolve = (next: PointerEvent): MessageDragState => {
+      const document = docRef.current, camera = interactionStore.getCamera();
+      const current = toWorld(camera, rect, next.clientX, next.clientY);
+      const candidates = document.nodes.filter(candidate => candidate.id !== nodeId && isNodeVisible(candidate, true) && messagePortOf(candidate)).toReversed();
+      for (const candidate of candidates) {
+        const endpoint = messageEndpointBox(document, candidate, lod, keepExpandedIds, endpointIndex.previewHeights);
+        const box = endpoint.box, port = messageEndpointPoint(document, candidate, endpoint);
+        const near = Math.hypot(current.x - port.x, current.y - port.y) < 18 / camera.zoom;
+        if (!near && (current.x < box.x || current.x > box.x + box.w || current.y < box.y || current.y > box.y + box.h)) continue;
+        const direction = messageDirection(document, nodeId, candidate.id);
+        if (direction) return { ...initial, current: port, targetNodeId: candidate.id, direction };
+      }
+      return { ...initial, current };
+    };
+    trackPointer(event, next => setMessageDrag(resolve(next)), (last, canceled) => {
+      setMessageDrag(null);
+      if (canceled || !("clientX" in last)) return;
+      const end = resolve(last);
+      if (!end.targetNodeId) return;
+      let id: string | undefined;
+      edit(document => {
+        const direction = messageDirection(document, nodeId, end.targetNodeId!);
+        if (!direction) return;
+        const link = newMessageLink(nodeId, end.targetNodeId!, direction);
+        id = link.id;
+        (document.messageLinks ??= []).push(link);
+      });
+      if (id) selectMessageLink(id);
+    }, () => setMessageDrag(initial));
+  }, [docRef, viewportRef, lod, keepExpandedIds, endpointIndex.previewHeights, isNodeVisible, interactionStore, edit, selectMessageLink, trackPointer, cancelPointer]);
+
+  const startMessageWaypointDrag = useCallback((event: ReactPointerEvent, wire: MessageWireLayout, index: number) => {
+    event.stopPropagation();
+    if (event.button !== 0 || !viewportRef.current) return;
+    const original = docRef.current.messageLinks?.find(link => link.id === wire.link.id)?.waypoints;
+    if (!original?.[index]) return;
+    cancelPointer();
+    const rect = viewportRef.current.getBoundingClientRect();
+    let point: { x: number; y: number } | undefined;
+    trackPointer(event, next => {
+      point = toWorld(interactionStore.getCamera(), rect, next.clientX, next.clientY);
+      setMessageWaypoint({ linkId: wire.link.id, waypoints: original.map((old, i) => i === index ? { ...old, ...point! } : old) });
+    }, (_, canceled) => {
+      setMessageWaypoint(null);
+      if (canceled || !point) return;
+      edit(document => {
+        const link = document.messageLinks?.find(link => link.id === wire.link.id);
+        if (link?.waypoints?.[index]) link.waypoints = link.waypoints.map((old, i) => i === index ? { ...old, ...point! } : old);
+      });
+    });
+  }, [docRef, viewportRef, interactionStore, edit, trackPointer, cancelPointer]);
+
   return {
     trackPointer,
+    cancelPointer,
+    messageWires,
+    messageDrag,
+    startMessageDrag,
+    selectMessageLink,
+    editMessageLink,
+    startMessageWaypointDrag,
     startPan,
     startNodeMove,
     startGroupMove,

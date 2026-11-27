@@ -160,6 +160,7 @@ function compactCatalog(flowTypes?: string[]) {
               ? ["output 端口输出 list，pass 端口继续传递通过项。"]
           : [],
       capabilities: descriptor.capabilities,
+      messagePort: descriptor.manifest?.messagePort,
       ...(flowTypes?.includes(descriptor.flowType)
         ? {
             configSchema: jsonSchema(descriptor.configSchema),
@@ -167,7 +168,11 @@ function compactCatalog(flowTypes?: string[]) {
           }
         : {}),
     }));
-  return { builtinKinds, flowNodes };
+  return { builtinKinds, flowNodes,
+    messagePort: { id: "message", position: "bottom", rule: "Agent 与声明 messagePort 的包节点提供独立持久消息端口。" },
+    messageLinks: { collection: "messageLinks", operations: ["add_message_link", "update_message_link", "remove_message_link"],
+      rule: "独立于 edges；不启动 Run。message_send 仅用于显式连接的画布管道，send_message 仅用于原生团队内部协作。" },
+  };
 }
 
 function resolveActor(state: FlowspaceHostState, sessionId: string): FlowNode | undefined {
@@ -616,7 +621,7 @@ export class DirectorService {
       };
       const audit = {
         id: auditId, at: Date.now(), actorNodeId: actor.id, actorSessionId: sessionId,
-        actorRole: "director" as const, tool: "canvas_apply_changes", targetIds: [...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds],
+        actorRole: "director" as const, tool: "canvas_apply_changes", targetIds: [...freshPreview.createdNodeIds, ...freshPreview.updatedNodeIds, ...freshPreview.createdEdgeIds, ...freshPreview.updatedEdgeIds, ...freshPreview.deletedNodeIds, ...freshPreview.deletedEdgeIds, ...freshPreview.createdMessageLinkIds, ...freshPreview.updatedMessageLinkIds, ...freshPreview.deletedMessageLinkIds],
         summary: args.summary, approved: recheckDiff.approvals.length ? true : undefined, ok: true,
       };
       this.deps.state.directorBatches.push(batch);
@@ -661,34 +666,36 @@ export class DirectorService {
     const beforeLinks = new Map((batch.beforeMessageLinks ?? []).map(link => [link.id, link]));
     const afterLinks = new Map((batch.afterMessageLinks ?? []).map(link => [link.id, link]));
 
-    for (const id of batch.createdNodeIds) {
-      if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
-      const current = nodeById(id);
-      const after = afterNodeById.get(id);
-      if (!current) continue;
-      if (!after || !this.sameValue(current, after) || current.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) { skip(id); continue; }
-      next.nodes = next.nodes.filter((node) => node.id !== id);
-      const createdEdgeIds = new Set(batch.createdEdgeIds);
-      for (const edgeId of createdEdgeIds) if (afterEdgeById.has(edgeId) && next.edges.some((edge) => edge.id === edgeId)) changed.add(edgeId);
-      next.edges = next.edges.filter((edge) => !createdEdgeIds.has(edge.id));
-      changed.add(id);
-    }
+    // Restore nodes before their old connections. Created nodes stay until every
+    // owned connection has been considered, so a user's later reuse can retain them.
+    const restoreNodes = new Map<string, FlowNode>();
     for (const id of batch.updatedNodeIds) {
       if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
       const current = nodeById(id);
       const before = beforeNodeById.get(id);
       const after = afterNodeById.get(id);
       if (!current || !before || !after || !this.sameValue(current, after) || current.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) { skip(id); continue; }
-      next.nodes = next.nodes.map((node) => node.id === id ? structuredClone(before) : node);
-      changed.add(id);
+      restoreNodes.set(id, before);
     }
     for (const id of batch.deletedNodeIds) {
       if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
       const before = beforeNodeById.get(id);
-      if (!before) continue;
+      if (!before || afterNodeById.has(id)) { skip(id); continue; }
       if (nodeById(id)) { skip(id); continue; }
       if (before.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) { skip(id); continue; }
-      next.nodes.push(structuredClone(before));
+      restoreNodes.set(id, before);
+    }
+    let unresolvedParent = true;
+    while (unresolvedParent) {
+      unresolvedParent = false;
+      for (const [id, before] of restoreNodes) if (before.parentId &&
+        (restoreNodes.get(before.parentId) ?? nodeById(before.parentId))?.kind !== "group") {
+        restoreNodes.delete(id); skip(id); unresolvedParent = true;
+      }
+    }
+    for (const [id, before] of restoreNodes) {
+      if (nodeById(id)) next.nodes = next.nodes.map(node => node.id === id ? structuredClone(before) : node);
+      else next.nodes.push(structuredClone(before));
       changed.add(id);
     }
     for (const id of batch.createdEdgeIds) {
@@ -696,7 +703,7 @@ export class DirectorService {
       const current = edgeById(id);
       const after = afterEdgeById.get(id);
       if (!current) continue;
-      if (!after || !this.sameValue(current, after)) { skip(id); continue; }
+      if (beforeEdgeById.has(id) || !after || !this.sameValue(current, after)) { skip(id); continue; }
       next.edges = next.edges.filter((edge) => edge.id !== id);
       changed.add(id);
     }
@@ -705,27 +712,52 @@ export class DirectorService {
       const current = edgeById(id);
       const before = beforeEdgeById.get(id);
       const after = afterEdgeById.get(id);
-      if (!current || !before || !after || !this.sameValue(current, after)) { skip(id); continue; }
+      if (!current || !before || !after || !this.sameValue(current, after) || !nodeById(before.source) || !nodeById(before.target)) { skip(id); continue; }
       next.edges = next.edges.map((edge) => edge.id === id ? structuredClone(before) : edge);
       changed.add(id);
     }
     for (const id of batch.deletedEdgeIds) {
       if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
       const before = beforeEdgeById.get(id);
-      if (!before) continue;
+      if (!before || afterEdgeById.has(id) || !nodeById(before.source) || !nodeById(before.target)) { skip(id); continue; }
       if (edgeById(id)) { skip(id); continue; }
       next.edges.push(structuredClone(before));
       changed.add(id);
     }
-    for (const id of [...batch.createdMessageLinkIds ?? [], ...batch.updatedMessageLinkIds ?? [], ...batch.deletedMessageLinkIds ?? []]) {
+    const createdLinks = new Set(batch.createdMessageLinkIds ?? []);
+    const updatedLinks = new Set(batch.updatedMessageLinkIds ?? []);
+    for (const id of [...createdLinks, ...updatedLinks, ...batch.deletedMessageLinkIds ?? []]) {
       if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
       const current = next.messageLinks?.find(link => link.id === id), before = beforeLinks.get(id), after = afterLinks.get(id);
-      if (!this.sameValue(current, after) || before && (!nodeById(before.a.nodeId) || !nodeById(before.b.nodeId))) { skip(id); continue; }
+      const validDelta = createdLinks.has(id) ? !before && !!after
+        : updatedLinks.has(id) ? !!before && !!after : !!before && !after;
+      if (!validDelta || !this.sameValue(current, after) || before && (!nodeById(before.a.nodeId) || !nodeById(before.b.nodeId))) { skip(id); continue; }
       next.messageLinks = (next.messageLinks ?? []).filter(link => link.id !== id);
       if (before) next.messageLinks.push(structuredClone(before));
       changed.add(id);
     }
-    if (next.messageLinks) next.messageLinks = next.messageLinks.filter(link => nodeById(link.a.nodeId) && nodeById(link.b.nodeId));
+    const removableNodes = new Set<string>();
+    for (const id of batch.createdNodeIds) {
+      if (batch.elementStatuses[id] !== "applied") { if (batch.elementStatuses[id]) skip(id); continue; }
+      const current = nodeById(id), after = afterNodeById.get(id);
+      if (!current) continue;
+      if (beforeNodeById.has(id) || !after || !this.sameValue(current, after) || current.sessionId || this.hasRunStep(id) || this.deps.state.live.has(id)) { skip(id); continue; }
+      const reused = next.edges.some(edge => edge.source === id || edge.target === id) ||
+        next.messageLinks?.some(link => link.a.nodeId === id || link.b.nodeId === id);
+      if (reused) { skip(id); continue; }
+      removableNodes.add(id);
+    }
+    // A group is retained if any retained child still needs it. Propagate through
+    // nested groups before removing the eligible set, independent of batch order.
+    let retainedParent = true;
+    while (retainedParent) {
+      retainedParent = false;
+      for (const node of next.nodes) if (node.parentId && removableNodes.has(node.parentId) && !removableNodes.has(node.id)) {
+        removableNodes.delete(node.parentId); skip(node.parentId); retainedParent = true;
+      }
+    }
+    next.nodes = next.nodes.filter(node => !removableNodes.has(node.id));
+    for (const id of removableNodes) changed.add(id);
     return changed;
   }
 
@@ -820,6 +852,7 @@ export class DirectorService {
     const revision = (before.directorRevision ?? 0) + 1;
     for (const node of next.nodes) if (changed.has(node.id)) node.directorRevision = revision;
     for (const edge of next.edges) if (changed.has(edge.id)) edge.directorRevision = revision;
+    for (const link of next.messageLinks ?? []) if (changed.has(link.id)) link.directorRevision = revision;
     next.directorRevision = revision;
     const source = batches[0];
     const revertBatch = this.buildRevertBatch(source, before, next, revision, `撤回本轮：${source.summary}`);

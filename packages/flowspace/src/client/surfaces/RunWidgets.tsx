@@ -2,9 +2,7 @@ import type { FlowspaceRun, FlowspaceSnapshot, FlowToken } from "../../types.ts"
 import { isFanoutMaster } from "../../core/graph.ts";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import { t } from "../i18n.ts";
-import { Icon } from "../icons.tsx";
 import { formatStepTelemetrySummary } from "./formatters.ts";
-import type { CanvasBridge } from "../bridge.ts";
 
 export function summarizeRunSteps(
   run: FlowspaceRun,
@@ -69,28 +67,7 @@ export function summarizeRunSteps(
   const done = stepItems.filter(
     (s) => s.state === "completed" || s.state === "bypassed" || (dataFlow && (s.state === "skipped" || s.state === "cancelled")),
   ).length;
-  const blocker = stepItems.find((s) => s.state === "waiting");
+  const blocker = stepItems.find((s) => s.state === "waiting" || s.state === "awaiting");
   const active = stepItems.find((s) => ["running", "queued", "settling"].includes(s.state));
   return { stepItems, total, done, blocker, active };
-}
-
-export function waitingHumanSteps(snapshot: FlowspaceSnapshot | null) {
-  return (snapshot?.runs ?? []).filter(run => ["waiting", "running", "paused"].includes(run.state))
-    .flatMap(run => run.steps.flatMap(step => {
-      if (step.state !== "awaiting" || (!step.human && !step.debug && !step.watching?.resumeRequired)) return [];
-      const node = run.graph.nodes.find(node => node.id === step.nodeId);
-      return node ? [{ run, step, node }] : [];
-    }));
-}
-
-export function HumanWaitRows({ waits, reveal, bridge }: {
-  waits: ReturnType<typeof waitingHumanSteps>; reveal: (id: string) => void; bridge?: CanvasBridge;
-}) {
-  return <>{waits.map(({ run, step, node }) => <article key={step.id} className="queue-row fs-human-queue">
-    <Icon name={step.debug ? "pause" : step.watching?.resumeRequired ? "refresh" : "person"} />
-    <div><b className="user-content">{node.title}</b>
-      <p>{step.debug ? t(step.debug.reason === "budget" ? "flow_budget_pause" : "flow_bp_hit") : step.watching?.resumeRequired ? step.watching.summary : step.human?.question}</p></div>
-    {step.watching?.resumeRequired && bridge && <button type="button" className="button button-amber" onClick={() => void bridge.resumeWatchedStep(run.id, step.id)}>{t("ctrl_resume_watch")}</button>}
-    <button type="button" className="button-quiet" onClick={() => reveal(node.id)}>{t("locate")}</button>
-  </article>)}</>;
 }

@@ -26,8 +26,8 @@ test("loadouts collect ordered slots before direct wires and deduplicate source/
   assert.equal(isExecutable(kit), false); assert.ok(portsOf(kit).every(port => port.role === "reference"));
   const references = expandAgentReferences(doc, agent.id);
   assert.deepEqual(references.map(ref => [ref.source.id, ref.slot]), [[other.id, "context"], [note.id, "identity"], [note.id, "inject"]]);
-  assert.equal(references[1].edge.slotLabel, "kit identity"); assert.equal(references[1].edge.target, agent.id);
-  assert.equal(references[1].originEdgeId, doc.edges[3].id); assert.equal(references[1].via.length, 2);
+  assert.equal(references[1].edge.slotLabel, "direct duplicate"); assert.equal(references[1].edge.target, agent.id);
+  assert.equal(references[1].originEdgeId, doc.edges[0].id); assert.equal(references[1].via.length, 0);
   assert.deepEqual(checkDocument(doc, { mode: "edit" }), []);
   const operation = newFlowNode("flowspace/exec-terminal", 0, 0);
   assert.equal(canConnect({ source: operation, target: kit, kind: "reference", slot: "tool" }).ok, true);

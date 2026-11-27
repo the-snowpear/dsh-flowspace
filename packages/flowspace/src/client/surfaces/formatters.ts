@@ -72,6 +72,8 @@ export function formatStepTelemetrySummary(step: RunStep): string {
   }
   const dur = formatStepDuration(step);
   if (dur) parts.push(dur);
+  const merged = Object.values(step.portOutputs ?? {}).find(source => (source.meta?.mergedCount ?? 0) > 1)?.meta?.mergedCount;
+  if (merged) parts.push(t("flow_merged_inputs", { count: merged }));
   return parts.join(" · ");
 }
 

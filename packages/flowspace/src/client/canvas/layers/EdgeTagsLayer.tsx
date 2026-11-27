@@ -1,5 +1,7 @@
 import { AgentSlotPanel } from "../AgentSlotPanel.tsx";
 import { effectiveReferenceSlot } from "../../../core/agentSlots.ts";
+import { isLoadoutNode } from "../../../core/nodes/loadout.ts";
+import { referenceWireBadge } from "../edgeVisualState.ts";
 import { slotIcons } from "../agentSlotLayout.ts";
 import { memo, useMemo, useSyncExternalStore } from "react";
 import { previewDragWire } from "./dragWires.tsx";
@@ -86,17 +88,19 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     intersects(wire.extent, wireViewport) &&
     ((!rasterScene && !lod) || ["waiting", "boundary", "skipped", "broken"].includes(wire.evState) ||
       wire.edge.id === selection.edge || wire.edge.id === hoveredEdgeId ||
+      (!lod && !!referenceWireBadge(wire.edge, nodesById.get(wire.edge.source), nodesById.get(wire.edge.target))) ||
       (!rasterScene && !!wire.edge.waypoints?.length))),
-  [wireLayouts, wireViewport, rasterScene, lod, selection.edge, hoveredEdgeId]);
+  [wireLayouts, wireViewport, rasterScene, lod, selection.edge, hoveredEdgeId, nodesById]);
   const renderWire = ({ edge, geom, evState }: WireLayout) => {
     if (connecting?.reconnectingEdge?.id === edge.id) {
       return null;
     }
     const waitingTok = runtime.waitingByEdge.get(edge.id);
     const isSpotlight = hoveredEdgeId === edge.id;
+    const badge = referenceWireBadge(edge, nodesById.get(edge.source), nodesById.get(edge.target));
     const showTag =
       (!rasterScene && !lod) || !!waitingTok || evState === "boundary" || evState === "skipped" || evState === "broken" ||
-      selection.edge === edge.id || isSpotlight;
+      selection.edge === edge.id || isSpotlight || !lod && !!badge;
     const waypoints = edge.waypoints ?? [];
     if (!showTag && !waypoints.length) return null;
 
@@ -109,21 +113,22 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
         edgeTarget,
         runtime.latestToken.get(edge.id),
       );
-      const referenceSlot = edge.kind === "reference" && edgeSource && edgeTarget?.kind === "agent"
+      const loadout = edge.kind === "reference" && isLoadoutNode(edgeSource);
+      const referenceSlot = !loadout && edge.kind === "reference" && edgeSource && (edgeTarget?.kind === "agent" || isLoadoutNode(edgeTarget))
         ? effectiveReferenceSlot(edgeSource, edge) : undefined;
       const permission = containerPermission(edgeSource, edge);
       const modeLabel =
         evState === "broken" ? t("flow_graph_disconnected") : edge.kind === "event"
-          ? `${t(`flow_evt_${edge.event?.mode ?? "end"}`)} · ${edge.event?.kinds.length ?? 1}`
+          ? `${t("flow_evt_port")} · ${edge.event?.kinds.length ?? 1}`
           : evState === "skipped"
             ? t("flow_skipped")
             : edge.kind === "continuation"
               ? t(
                   isContainer(edgeTarget)
                     ? "flow_delivery"
-                    : edge.mode,
+                    : edge.sourcePort === "error" ? "flow_error" : edge.mode,
                 )
-              : referenceSlot && referenceSlot !== "inject" ? t("agent_slot_" + referenceSlot) : t(edge.always ? "always" : evState);
+              : loadout ? t("loadout_title") : referenceSlot && referenceSlot !== "inject" ? t("agent_slot_" + referenceSlot) : t(edge.always ? "always" : evState);
       const tagTitle =
         evState === "broken" ? (runtime.edgeDiagnostics.get(edge.id)?.map(item => item.message).join("\n") ?? modeLabel) : edge.kind === "continuation"
           ? `${modeLabel} · ${t(edge.trigger === "auto" ? "automatic" : edge.trigger)}`
@@ -139,10 +144,14 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
       return (
         <div
           data-edge-id={edge.id}
+          data-error-exit={edge.kind === "continuation" && edge.sourcePort === "error" || undefined}
+          data-wire-badge={badge?.labelKey}
           className={[
             "edge-tag",
             edge.kind,
             `edge-state-${evState}`,
+            badge && "fs-wire-badge",
+            badge && rasterScene && !isSpotlight && selection.edge !== edge.id && "is-compact-badge",
             dimmed ? "edge-dim" : "",
             geom.tight ? "tight-tag" : "",
             geom.portLabel && "near-ports",
@@ -184,7 +193,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
           >
             <Icon
               name={
-                edge.kind === "continuation"
+                badge ? badge.icon : edge.kind === "continuation"
+                  && edge.sourcePort === "error" ? "priorityUrgent" : edge.kind === "continuation"
                   ? {
                       conclusion: "at",
                       session: "clock",
@@ -204,14 +214,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                 labels.type
               )}
             </span>
-            <span
-              className={
-                evState === "skipped"
-                  ? "fs-branch-skipped-label"
-                  : undefined
-              }
-            >
-              {modeLabel}
+            <span className={"fs-wire-mode-label" + (evState === "skipped" ? " fs-branch-skipped-label" : "")}>
+              {badge ? t(badge.labelKey) : modeLabel}
             </span>
             {labels.conversion && (
               <span className="fs-branch-edge-convert">
@@ -223,7 +227,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                 · {labels.flags}
               </span>
             )}
-            {permission !== "read" && (
+            {permission !== "read" && badge?.labelKey !== "flow_permission_" + permission && (
               <small>
                 {t(`flow_permission_${permission}`)}
                 {edge.ask ? " ?" : ""}

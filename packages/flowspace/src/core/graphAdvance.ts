@@ -17,6 +17,7 @@ import {
   addNoteOnce,
   consumeToken,
   emitDownstreamTokens,
+  errorIsRouted,
   forwardThroughBypass,
   markTokenReady,
   stepRoutes,
@@ -229,7 +230,7 @@ export async function advanceGraph(
       .filter(
         (s) =>
           activeStep(s) ||
-          ["awaiting", "error", "interrupted", "aborted"].includes(s.state),
+          (["awaiting", "error", "interrupted", "aborted"].includes(s.state) && !errorIsRouted(run, s)),
       )
       .map((s) => s.nodeId);
     const delivered = new Set<string>();

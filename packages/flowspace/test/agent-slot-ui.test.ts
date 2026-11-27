@@ -84,7 +84,7 @@ test("slot panel presents all rows, sources, native preview action and only vali
     layout, doc, snapshot: null, bridge: {} as never, connecting: null,
     edit() {}, open() {}, close() {}, inspect() {},
   }));
-  for (const name of ["Identity", "Context", "Conversation", "Skills", "Tools", "Checks", "Task"]) assert.match(markup, new RegExp(name));
+  for (const name of ["Identity", "Live context", "Message attachment", "Skills", "Tools", "Checks", "Task"]) assert.match(markup, new RegExp(name));
   assert.match(markup, /Prompt preview/);
   assert.match(markup, /data-agent-slot="identity"/);
   assert.match(markup, /data-agent-slot="skill"/);
@@ -92,5 +92,5 @@ test("slot panel presents all rows, sources, native preview action and only vali
   assert.doesNotMatch(markup, /data-agent-slot="task"/);
   assert.match(markup, /Disconnect reference/);
   assert.match(markup, /Update each step/);
-  assert.equal(wireInk({ edge, evState: "identity" }).color, "eventError");
+  assert.equal(wireInk({ edge, evState: "slot-identity" }).color, "violet");
 });

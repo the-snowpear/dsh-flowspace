@@ -23,6 +23,8 @@
     "src/core/i18n.ts",
     "src/core/laneIds.ts",
     "src/core/layout.ts",
+    "src/core/migrate.ts",
+    "src/core/eventPolicy.ts",
     "src/core/nodeFields.ts",
     "src/core/nodes/**/*.ts",
     "src/core/team.ts",

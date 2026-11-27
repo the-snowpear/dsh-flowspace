@@ -1,3 +1,4 @@
+import { containerPermission } from "../core/containers.ts";
 import {
   useEffect,
   useLayoutEffect,
@@ -5,6 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { effectiveReferenceSlot, expandAgentReferences } from "../core/agentSlots.ts";
+import { isLoadoutNode } from "../core/nodes/loadout.ts";
+import { isVariableNode } from "../core/nodes/policy.ts";
 import { boardContent, resolveBoardReference } from "../core/board.ts";
 import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
 import { referenceTitle } from "../core/document.ts";
@@ -105,8 +109,29 @@ export function buildLocalEdgePayloadFallback(
   const captured = capturedSource ?? capturedToken?.source;
   const frozenText = edge.snapshotContent
     ? edge.snapshotText ?? textOfContent(edge.snapshotContent)
-    : edge.snapshotText || undefined;
-  const content = captured?.text ?? (boardItem && !edge.snapshotContent ? liveResolved.text : frozenText ?? liveResolved.text);
+    : edge.snapshotText;
+  const slot = src && edge.kind === "reference" && !isLoadoutNode(src) && (tgt?.kind === "agent" || isLoadoutNode(tgt))
+    ? effectiveReferenceSlot(src, edge) : undefined;
+  let content = captured?.text ?? (boardItem && frozenText === undefined ? liveResolved.text : frozenText ?? liveResolved.text);
+  // Offline previews show canvas facts. The Host supplies resolved values, virtual tool names and permissions.
+  if (!captured && frozenText === undefined && src) {
+    if (isLoadoutNode(src)) {
+      const prefix = "loadout:" + JSON.stringify([edge.id]).slice(0, -1);
+      const entries = expandAgentReferences(doc, edge.target).filter(entry => entry.edge.id.startsWith(prefix));
+      content = `${src.title}${edge.readOnlyOverride ? " · " + t("loadout_read_only") : ""}
+` +
+        entries.map(entry => `[${entry.slot}] ${entry.source.title}${entry.edge.readOnlyOverride ? " · read-only" : ""}`).join(`
+`);
+    } else if (slot === "tool" || slot === "check") {
+      content = `[${slot}] ${src.title} · ${src.flowType ?? src.kind}
+${JSON.stringify(src.config ?? {}, null, 2)}`;
+    } else if (isVariableNode(src)) {
+      const value = snapshot?.variables?.find(value => value.id === src.id && value.runId === runId && !value.lane);
+      content = `${String(src.config?.name ?? src.title)} · ${String(src.config?.scope ?? "run")}
+` +
+        (value ? JSON.stringify(value.value, null, 2) : String(src.config?.initial ?? ""));
+    }
+  }
   const structured = captured ? captured.content : edge.snapshotContent ??
     (src?.kind === "board" && (boardItem || !edge.snapshotText)
       ? boardContent(src, edge.sourceItemKey, doc.settings.listLimit) : undefined);
@@ -118,7 +143,7 @@ export function buildLocalEdgePayloadFallback(
   const willSpill = byteLength > SPILL_THRESHOLD_BYTES;
 
   const freshness: EdgePayloadPreviewData["freshness"] =
-    edge.kind === "reference"
+    slot === "inject"
       ? capsuleStateOf(edge, snapshot?.sourceVersions)
       : capturedToken && !capturedToken.consumed && !capturedToken.dismissed
         ? "pending"
@@ -144,7 +169,8 @@ export function buildLocalEdgePayloadFallback(
     originalCount: structured?.originalCount,
     willSpill,
     freshness,
-    summary: firstLine.slice(0, 120),
+    summary: [slot ? `[${slot}]` : "", firstLine.slice(0, 120),
+      src && containerPermission(src, edge) !== "read" ? `${containerPermission(src, edge)}${edge.ask ? " · approval" : ""}` : ""].filter(Boolean).join(" · "),
     content,
   };
 }
@@ -185,16 +211,16 @@ export function PayloadPeekCard({
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copied, setCopied] = useState(false);
   const srcNode = doc.nodes.find((n) => n.id === edge.source);
-  const boardLive = srcNode?.kind === "board" && !runId;
 
   useEffect(() => {
     const inspect = bridge?.inspectEdgePayload;
-    if (!inspect || boardLive || capturedSource) {
+    if (!inspect || capturedSource) {
       setRemoteData(null);
       setLoading(false);
       return;
     }
     let active = true;
+    setRemoteData(null);
     setLoading(true);
     void inspect
       .call(bridge, { edgeId: edge.id, runId })
@@ -210,9 +236,9 @@ export function PayloadPeekCard({
     return () => {
       active = false;
     };
-  }, [bridge, edge.id, edge.mode, edge.always, edge.sentVersion, runId, snapshot?.live, boardLive, capturedSource]);
+  }, [bridge, doc, edge, runId, snapshot?.live, snapshot?.sourceVersions, snapshot?.variables, capturedSource]);
 
-  const data = capturedSource || boardLive ? fallback : remoteData ?? fallback;
+  const data = capturedSource ? fallback : remoteData ?? fallback;
   const modeLabel =
     edge.kind === "continuation"
       ? t(edge.mode)
@@ -311,6 +337,7 @@ export function PayloadPeekCard({
         </span>
       </div>
 
+      {data.summary && <p className="muted fs-xray-summary" style={{ margin: 0, fontSize: 11.5 }}>{data.summary}</p>}
       {loading && !data.content ? (
         <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
           {t("loadingPayload")}

@@ -42,6 +42,16 @@ export class HostCatalog {
     this.invalidate();
   }
 
+  /** Process telemetry changes neither discovered declarations nor admitted widget bytes. */
+  updatePackRuntime(id: string, runtimeStatus: NonNullable<PackSummary["runtimeStatus"]>, runtimeDetail?: string, circuitOpen = false): void {
+    const current = this.summaries.get(id);
+    if (!current) return;
+    const trustState = circuitOpen ? "circuit_open" : current.trustState;
+    if (current.runtimeStatus === runtimeStatus && current.runtimeDetail === runtimeDetail && current.trustState === trustState) return;
+    this.summaries.set(id, { ...current, runtimeStatus, runtimeDetail, trustState });
+    this.invalidate();
+  }
+
   removePack(id: string): void {
     if (!this.summaries.delete(id)) return;
     this.removeWidgets(id);

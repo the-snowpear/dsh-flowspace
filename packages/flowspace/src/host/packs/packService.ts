@@ -30,7 +30,7 @@ export interface PackServiceDependencies {
   tainted?(callId: string): boolean;
   log(error: unknown): void;
 }
-interface ActivePack { hash: string; controller: AbortController; dispose(): void; }
+interface ActivePack { hash: string; controller: AbortController; dispose(): Promise<void>; }
 type Availability = "ready" | "busy" | "offline";
 type RuntimeState = { status: NonNullable<PackSummary["runtimeStatus"]>; detail?: string };
 interface MessageSession { packId: string; token: string; fingerprint: string; controller: AbortController; }
@@ -69,7 +69,7 @@ export class PackService {
       hasHandles: (id) => this.handles.hasProcess(id),
       onExit: async (packId, id) => {
         await this.handles.releaseProcess(id);
-        this.runtimeStates.set(packId, { status: "idle" });
+        this.updateRuntime(packId, { status: "idle" });
         // A new process generation changes read fingerprints, so cached reads from the old process expire.
         this.processGenerations.set(packId, (this.processGenerations.get(packId) ?? 0) + 1);
         for (const [nodeId, session] of this.messageSessions) {
@@ -77,11 +77,9 @@ export class PackService {
           session.controller.abort();
           this.messageSessions.delete(nodeId);
         }
-        void this.reload().catch(deps.log);
       },
       onCircuit: (id, open) => {
-        this.runtimeStates.set(id, { status: open ? "error" : "idle", ...(open ? { detail: "连续三次异常退出，点击重试恢复" } : {}) });
-        void this.reload().catch(deps.log);
+        this.updateRuntime(id, { status: open ? "error" : "idle" });
       },
       log: (id, message) => deps.log(id + ": " + message),
     });
@@ -92,11 +90,19 @@ export class PackService {
   start(): Promise<void> { return this.scanner.start(); }
   async reload(): Promise<void> { await this.scanner.scan(); }
 
+  private updateRuntime(id: string, state: RuntimeState): void {
+    if (this.disposed) return;
+    const circuit = this.supervisor.isCircuitOpen(id);
+    const next: RuntimeState = circuit ? { status: "error", detail: "连续三次异常退出，点击重试恢复" } : state;
+    this.runtimeStates.set(id, next);
+    this.deps.catalog.updatePackRuntime(id, next.status, next.detail, circuit);
+  }
+
   private apply(result: PackScanResult): Promise<void> {
     return this.queue.run(async () => {
       if (this.disposed) return;
       this.packs = new Map(result.packs.map((pack) => [pack.manifest.id, pack]));
-      for (const [id, active] of this.active) if (!this.packs.has(id)) { active.dispose(); this.active.delete(id); }
+      for (const [id, active] of this.active) if (!this.packs.has(id)) { await active.dispose(); this.active.delete(id); }
       const nextIds = new Set<string>();
       for (const pack of result.packs) {
         const id = pack.manifest.id;
@@ -105,7 +111,7 @@ export class PackService {
         if (this.disposed) return;
         let active = this.active.get(id);
         if (active && (active.hash !== pack.codeSha256 || trustState !== "trusted")) {
-          active.dispose(); this.active.delete(id); active = undefined;
+          await active.dispose(); this.active.delete(id); active = undefined;
         }
         let error: string | undefined;
         if (trustState === "trusted" && !active && !this.supervisor.isCircuitOpen(id)) {
@@ -145,6 +151,7 @@ export class PackService {
     try {
       for (const node of pack.manifest.contributes.nodes ?? []) {
         executors.push(this.deps.register(node.flowType, async (flow, step, signal, options) => {
+          try {
           const config = descriptorOf(flow.flowType)!.configSchema.parse(flow.config ?? {});
           let result: ExecResult;
           if (step.triggerValues !== undefined) {
@@ -165,6 +172,9 @@ export class PackService {
             }
           }
           return result;
+          } finally {
+            this.deps.tainted?.(step.id);
+          }
         }, pack.codeSha256));
       }
     } catch (failure) {
@@ -172,13 +182,15 @@ export class PackService {
       unregister();
       throw failure;
     }
+    let closing: Promise<void> | undefined;
     this.active.set(id, {
       hash: pack.codeSha256, controller,
       dispose: () => {
+        if (closing) return closing;
         controller.abort(new Error("节点包已停用或需要重新确认"));
-        void this.supervisor.closePack(id).catch(this.deps.log);
         executors.forEach((dispose) => dispose());
         unregister();
+        return closing = this.supervisor.closePack(id).catch(this.deps.log);
       },
     });
   }
@@ -274,12 +286,14 @@ export class PackService {
     for (const node of nodes) {
       const descriptor = descriptorOf(node.flowType), version = node.configVersion ?? 1;
       if (!descriptor?.manifest?.faces.includes("migrate") || version >= descriptor.version || !this.active.has(packIdOf(node))) continue;
+      const callId = crypto.randomUUID();
       try {
-        const result = await this.invokeFace(node, "migrate", { callId: crypto.randomUUID(), oldConfig: node.config ?? {}, fromVersion: version }, AbortSignal.timeout(30_000));
+        const result = await this.invokeFace(node, "migrate", { callId, oldConfig: node.config ?? {}, fromVersion: version }, AbortSignal.timeout(30_000));
         if (!result || typeof result !== "object" || Array.isArray(result) || !result.config) throw new Error("迁移面没有返回配置");
         node.config = descriptor.configSchema.parse(result.config);
         node.configVersion = descriptor.version;
       } catch (error) { this.deps.log(error); }
+      finally { this.deps.tainted?.(callId); }
     }
   }
 
@@ -301,55 +315,65 @@ export class PackService {
     const result = this.invokeFace(node, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2000)])).then((value) => {
       const untrusted = this.deps.tainted?.(callId) || this.processOutputUntrusted(node);
       return untrusted && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value;
-    });
+    }).catch((error) => {
+      if (this.readCache.get(node.id)?.result === result) this.readCache.delete(node.id);
+      throw error;
+    }).finally(() => { this.deps.tainted?.(callId); });
     this.readCache.set(node.id, { fingerprint: key, at: Date.now(), result });
     return result;
   }
 
   async invokeFace(node: FlowNode, face: NodeFace, params: JsonObject, signal: AbortSignal, options?: ExecutionOptions): Promise<JsonValue> {
-    const id = packIdOf(node);
-    const pack = this.requirePack(id), active = this.active.get(id);
-    const declaration = pack.manifest.contributes.nodes?.find((declaration) => declaration.flowType === node.flowType);
-    if (!active || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted" || this.supervisor.isCircuitOpen(id)) throw new Error("节点包未启用或不提供此执行面");
-    const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
-    signal = AbortSignal.any([signal, active.controller.signal]); signal.throwIfAborted();
-    if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active) throw new Error("节点包代码已变化，请等待重载并重新确认");
-    const config = face === "migrate" ? node.config ?? {} : descriptorOf(node.flowType)!.configSchema.parse(node.config ?? {});
-    const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
-    const runId = typeof request.runId === "string" ? request.runId : undefined;
-    const capability = (method: string, capabilityParams: JsonObject, capabilitySignal: AbortSignal) => {
-      if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read 面不允许模型、网络或写入调用");
-      return this.deps.capability(pack, node.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
-    };
-    if (pack.manifest.runtime === "sandbox") {
-      return this.runner.run({ packId: id, packDir: pack.packDir, entry: pack.manifest.entry!, sources: current.sources,
-        flowType: node.flowType!, face, request, isolation: pack.manifest.isolation }, capability, signal);
-    }
-
-    this.runtimeStates.set(id, { status: "preparing" }); await this.reload();
     try {
-      const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
-      this.runtimeStates.set(id, { status: "running" }); await this.reload();
-      const bridge: ProcessCapabilityBridge = async (method, bridgeParams, context) => {
-        if (method === "ctx.handles.register") {
-          const token = this.handles.register({ packId: id, processId: context.processId, runId: context.runId ?? "",
-            customType: String(bridgeParams.customType) as CustomTypeId,
-            ...(typeof bridgeParams.summary === "string" ? { summary: bridgeParams.summary } : {}) });
-          return { handleId: token.handleId };
-        }
-        if (method === "ctx.files.openReadPath") {
-          if (!["workspace-read", "workspace-write"].includes(pack.manifest.permissions.files ?? "")) throw new Error("节点包未获工作区读取权限");
-          if (!this.deps.values.resolveFile) throw new Error("文件解析不可用");
-          return this.deps.values.resolveFile(String(bridgeParams.locatorOrPath), node);
-        }
-        return capability(method, bridgeParams, context.signal);
+      const id = packIdOf(node);
+      const pack = this.requirePack(id), active = this.active.get(id);
+      const declaration = pack.manifest.contributes.nodes?.find((declaration) => declaration.flowType === node.flowType);
+      if (!active || !declaration?.faces.includes(face) || this.deps.trust.status(pack) !== "trusted" || this.supervisor.isCircuitOpen(id)) throw new Error("节点包未启用或不提供此执行面");
+      const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
+      signal = AbortSignal.any([signal, active.controller.signal]); signal.throwIfAborted();
+      if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active) throw new Error("节点包代码已变化，请等待重载并重新确认");
+      const config = face === "migrate" ? node.config ?? {} : descriptorOf(node.flowType)!.configSchema.parse(node.config ?? {});
+      const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
+      const runId = typeof request.runId === "string" ? request.runId : undefined;
+      const capability = (method: string, capabilityParams: JsonObject, capabilitySignal: AbortSignal) => {
+        if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read 面不允许模型、网络或写入调用");
+        return this.deps.capability(pack, node.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
       };
-      const method = face === "actions" ? "node.action" : "node." + face;
-      const timeoutMs = face === "read" ? 2000 : face === "message" ? 10_000 : pack.manifest.isolation?.timeoutMs;
-      return await this.supervisor.request(spec, method, request, bridge, signal, timeoutMs);
+      if (pack.manifest.runtime === "sandbox") {
+        return await this.runner.run({ packId: id, packDir: pack.packDir, entry: pack.manifest.entry!, sources: current.sources,
+          flowType: node.flowType!, face, request, isolation: pack.manifest.isolation }, capability, signal);
+      }
+
+      this.updateRuntime(id, { status: "preparing" });
+      try {
+        const spec = pack.manifest.runtime === "node" ? await this.nodeRunner.prepare(current, signal) : await this.pythonRunner.prepare(current, signal);
+        signal.throwIfAborted();
+        if (this.active.get(id) !== active || this.deps.trust.status(pack) !== "trusted") throw new Error("节点包在准备期间已停用");
+        this.updateRuntime(id, { status: "running" });
+        const bridge: ProcessCapabilityBridge = async (method, bridgeParams, context) => {
+          if (method === "ctx.handles.register") {
+            const token = this.handles.register({ packId: id, processId: context.processId, runId: context.runId ?? "",
+              customType: String(bridgeParams.customType) as CustomTypeId,
+              ...(typeof bridgeParams.summary === "string" ? { summary: bridgeParams.summary } : {}) });
+            return { handleId: token.handleId };
+          }
+          if (method === "ctx.files.openReadPath") {
+            if (!["workspace-read", "workspace-write"].includes(pack.manifest.permissions.files ?? "")) throw new Error("节点包未获工作区读取权限");
+            if (!this.deps.values.resolveFile) throw new Error("文件解析不可用");
+            return this.deps.values.resolveFile(String(bridgeParams.locatorOrPath), node);
+          }
+          return capability(method, bridgeParams, context.signal);
+        };
+        const method = face === "actions" ? "node.action" : "node." + face;
+        const timeoutMs = face === "read" ? 2000 : face === "message" ? 10_000 : pack.manifest.isolation?.timeoutMs;
+        return await this.supervisor.request(spec, method, request, bridge, signal, timeoutMs);
+      } catch (error) {
+        this.updateRuntime(id, { status: "error", detail: error instanceof Error ? error.message : String(error) });
+        throw error;
+      }
     } catch (error) {
-      this.runtimeStates.set(id, { status: "error", detail: error instanceof Error ? error.message : String(error) });
-      await this.reload();
+      // Successful callers still need to consume the taint when they handle the output.
+      this.deps.tainted?.(String(params.callId));
       throw error;
     }
   }
@@ -372,7 +396,7 @@ export class PackService {
     this.disposed = true;
     this.scanner.dispose();
     await this.queue.run(async () => {});
-    for (const active of this.active.values()) active.dispose();
+    await Promise.all([...this.active.values()].map(active => active.dispose()));
     this.active.clear();
     for (const session of this.messageSessions.values()) session.controller.abort();
     this.messageSessions.clear();

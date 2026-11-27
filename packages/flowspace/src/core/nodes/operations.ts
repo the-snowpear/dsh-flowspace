@@ -35,7 +35,7 @@ export type GitOperation = z.infer<typeof gitOperation>;
 function operationPorts(terminal = false): PortTemplate[] {
   return [
     { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
-    { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" },
+    { kind: "fixed", id: "ref", direction: "in", role: "reference", dataType: "text" },
     { kind: "fixed", id: "out", direction: "out", role: "reference", dataType: "text", purpose: "tool", labelKey: "flow_exec_tool" },
     { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_success",
       ...(terminal ? { typeCases: [{ when: { field: "outputMode", eq: "lines" }, dataType: "list" as const }] } : {}) },

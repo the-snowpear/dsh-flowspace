@@ -79,7 +79,7 @@ export function indexNodes(nodes: FlowNode[]) {
   const referenceSources = new Set<string>();
   for (const node of nodes) {
     if (node.parentId) append(children, node.parentId, node);
-    if ((node.kind === "display" || node.kind === "detail") && node.sourceNodeId) {
+    if (node.kind === "detail" && node.sourceNodeId) {
       referenceSources.add(node.sourceNodeId);
     }
   }

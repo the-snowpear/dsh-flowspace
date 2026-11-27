@@ -10,7 +10,7 @@ export const loadout: NodeDescriptor = withPortTemplates({
   capabilities: { resourceOnly: true }, faces: [],
   quickCreate: { canvas: true, afterReferenceOut: true },
   portTemplates: [
-    { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "text" },
+    { kind: "fixed", id: "ref", role: "reference", direction: "in", dataType: "text" },
     { kind: "fixed", id: "out", role: "reference", direction: "out", dataType: "text" },
   ],
 });

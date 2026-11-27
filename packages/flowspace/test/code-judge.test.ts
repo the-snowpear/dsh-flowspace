@@ -58,13 +58,21 @@ test("guest memory allocation beyond the 32 MiB budget fails in isolation", asyn
   assert.equal(await runCode("() => true", snapshot, 100, signal), true);
 });
 
-test("the executor reports an unknown branch and preserves the original snapshot on success", async () => {
+test("the executor reports an unknown branch and preserves the original snapshot fields with route metadata on success", async () => {
   const node = newFlowNode("flowspace/code", 0, 0);
+  const input: ContextSnapshot = { ...snapshot, content: { dataType: "record", value: { nested: [null, "雪"] } },
+    meta: { reason: "upstream reason" }, taint: "untrusted" };
+  const before = structuredClone(input);
   const step: RunStep = { id: "s", requestId: "r", nodeId: node.id, state: "running", iteration: 1,
-    task: "", sources: [snapshot], createdAt: 1 };
+    task: "", sources: [input], createdAt: 1 };
   const execute = judgeExecutors({} as Context, async () => "")["flowspace/code"];
   const result = await execute(node, step, signal);
-  assert.ok("route" in result && result.route === "pass" && result.source === snapshot);
+  assert.ok("route" in result);
+  assert.equal(result.route, "pass");
+  assert.deepEqual(result.source, { ...input, meta: { reason: "upstream reason", route: "pass" } });
+  assert.notEqual(result.source, input, "verdict metadata is attached to a new envelope");
+  assert.equal(result.source.content, input.content, "the original structured payload remains intact");
+  assert.deepEqual(input, before, "adding verdict metadata must not mutate the upstream snapshot");
   node.config = { ...node.config, source: "() => 'unknown'" };
   await assert.rejects(execute(node, step, signal), /未知分支/);
 });

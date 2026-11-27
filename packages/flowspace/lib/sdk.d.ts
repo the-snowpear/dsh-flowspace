@@ -37,6 +37,14 @@ export interface ContextSnapshot {
     title: string;
     text: string;
     content?: FlowContent;
+    meta?: {
+        reason?: string;
+        confidence?: number;
+        error?: string;
+        exitCode?: number;
+        route?: string;
+        mergedCount?: number;
+    };
     textSpill?: FlowSpill;
     capturedAt: number;
     version?: string;

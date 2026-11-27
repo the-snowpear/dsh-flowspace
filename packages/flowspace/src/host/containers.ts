@@ -2,12 +2,14 @@ import { createHash } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
 import type { FsTarget, FsVersion } from "@deepseek-ai/dsh-fs";
 import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
+import type { ToolExecution } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
 import {
   findBoardCard, moveBoardCard, newBoardCard, normalizeBoardColumns,
   pruneBoardReferences, removeBoardCard, toggleBoardCardDone, updateBoardCard,
 } from "../core/board.ts";
 import { boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry } from "../core/containers.ts";
+import { expandAgentReferences } from "../core/agentSlots.ts";
 import { parseEmission } from "../core/emission.ts";
 import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
 import { inheritTaint } from "../core/untrusted.ts";
@@ -49,7 +51,8 @@ export class ContainerStore {
     private readonly persist: (options?: { silent?: boolean }) => Promise<void>,
     private readonly publish: () => void,
     private readonly workspacePath: (request: { path: string; cwd?: string }) => { base: string; full: string; rel: string },
-    private readonly isTaintedSession: (sessionId: string) => boolean = () => false,
+    readonly isTaintedSession: (sessionId: string) => boolean = () => false,
+    private readonly onChanged: (change: ContainerChange) => void = () => {},
   ) {}
 
   changes(): ContainerChange[] {
@@ -65,11 +68,8 @@ export class ContainerStore {
     const doc = this.document();
     const target = doc.nodes.find(node => node.kind === "agent" && node.sessionId === sessionId);
     if (!target) return [];
-    const nodes = new Map(doc.nodes.map(node => [node.id, node]));
-    return doc.edges.flatMap(edge => {
-      if (edge.target !== target.id) return [];
-      const node = nodes.get(edge.source);
-      if (node?.kind !== kind || (kind === "file" && extractFileNodePaths(node).length !== 1)) return [];
+    return expandAgentReferences(doc, target.id).flatMap(({ source: node, edge }) => {
+      if (node.kind !== kind || (kind === "file" && extractFileNodePaths(node).length !== 1)) return [];
       const permission = containerPermission(node, edge);
       return permission === "read" ? [] : [{ node, edge, permission }];
     });
@@ -79,6 +79,13 @@ export class ContainerStore {
     const mount = this.mounts(sessionId, kind).find(item => item.edge.id === edgeId);
     if (!mount) throw new Error("当前会话没有此容器的写入授权");
     return mount;
+  }
+
+  handlesToolApproval(exec: ToolExecution): boolean {
+    const kind = exec.name === "board_write" ? "board" : exec.name === "note_write" ? "note" : exec.name === "file_write" ? "file" : undefined;
+    if (!kind || !exec.agent || !exec.arguments || typeof exec.arguments !== "object") return false;
+    const edgeId = (exec.arguments as { edgeId?: unknown }).edgeId;
+    return typeof edgeId === "string" && this.mounts(exec.agent.id, kind).some(mount => mount.edge.id === edgeId);
   }
 
   async read(mount: Mount, signal?: AbortSignal) {
@@ -179,6 +186,7 @@ export class ContainerStore {
     delete change.pending;
     await this.table.put(id, change);
     if (!silent) this.publish();
+    if (change.runId) this.onChanged(change);
     return change;
   }
 
@@ -393,7 +401,7 @@ export function registerContainerTools(ctx: Context, store: ContainerStore, sche
         if (!agent) throw new Error("容器工具需要画布 Agent 会话");
         const before = store.mount(agent.id, kind, args.edgeId);
         const beforeBoardIds = kind === "board" ? [...boardIdsForReference(before.node, before.edge)].sort() : undefined;
-        if (before.edge.ask) await approveWrite(ctx, exec, toolName, before.node.title);
+        if (store.isTaintedSession(agent.id) || before.edge.ask) await approveWrite(ctx, exec, toolName, before.node.title);
         return scheduler.transact(async () => {
           exec.signal.throwIfAborted();
           const current = store.mount(agent.id, kind, args.edgeId);

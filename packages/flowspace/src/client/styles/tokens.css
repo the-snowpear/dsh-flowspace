@@ -327,8 +327,11 @@
 
   /* Wires */
   --wire-flow: color-mix(in oklab, var(--text-3) 62%, transparent);
-  --wire-w: 1.6px;
+  --wire-w: 1.8px;
   --wire-ref-w: 1.3px;
+  --wire-context: var(--accent-2);
+  --wire-error-idle: color-mix(in oklab, var(--red) 55%, var(--surface));
+  --wire-error-active: color-mix(in oklab, var(--red) 88%, white);
 
   /* Node Kind Accents */
   --k-agent: #7a90ff;
@@ -346,8 +349,8 @@
   --k-sub-soft: rgba(255, 138, 180, 0.13);
   --k-sub-border: rgba(255, 138, 180, 0.36);
 
-  --m-f: #42d6c6;
-  --m-b: #ffa665;
+  --m-f: var(--violet);
+  --m-b: color-mix(in oklab, var(--violet) 76%, var(--text));
   --note-bg: #221f17;
   --note-border: rgba(240, 173, 66, 0.32);
   --code-bg: #0b0e14;
@@ -493,8 +496,8 @@
   --k-sub-soft: rgba(214, 51, 108, 0.08);
   --k-sub-border: rgba(214, 51, 108, 0.3);
 
-  --m-f: #0e8f88;
-  --m-b: #d2601a;
+  --m-f: var(--violet);
+  --m-b: color-mix(in oklab, var(--violet) 76%, var(--text));
   --note-bg: #fdf6e3;
   --note-border: rgba(146, 86, 4, 0.28);
   --code-bg: #f4f7fc;

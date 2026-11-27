@@ -48,7 +48,7 @@ export type VariableOperation = AssignmentConfig["operation"];
 
 const inputPorts: PortTemplate[] = [
   { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
-  { kind: "fixed", id: "in", direction: "in", role: "reference", dataType: "text" },
+  { kind: "fixed", id: "ref", direction: "in", role: "reference", dataType: "text" },
 ];
 
 export const variableNode: NodeDescriptor<VariableDefinition> = withPortTemplates({
@@ -63,7 +63,7 @@ export const variableNode: NodeDescriptor<VariableDefinition> = withPortTemplate
 export const assignmentNode: NodeDescriptor<AssignmentConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/assign", family: "data", icon: "braces",
   titleKey: "flow_assign", descKey: "flow_assign_desc",
-  configSchema: assignmentConfig, defaultConfig: assignmentConfig.parse({}), capabilities: { sideEffects: true, acceptsStream: true },
+  configSchema: assignmentConfig, defaultConfig: assignmentConfig.parse({}), capabilities: { sideEffects: true, acceptsStream: true, acceptsEvents: true },
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [...inputPorts,
     { kind: "fixed", id: "out", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_data_result" },

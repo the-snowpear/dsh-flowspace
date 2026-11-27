@@ -18,6 +18,7 @@ import type { CanvasBridge } from "../bridge.ts";
 import { catalogVersion, hydrateCanvasPorts } from "../catalog.ts";
 import { receiveGeneration, reconcileLaneChanges } from "../generationHistory.ts";
 import { receiveDirectorBatches } from "../directorHistory.ts";
+import { reconcileCanvasDrafts } from "../draftPersistence.ts";
 import { inferGroupPorts, nodeBox, reflowCanvasItem } from "../geometry.ts";
 import { useCanvasPreviews } from "../nodes/DataPreview.tsx";
 import {
@@ -164,7 +165,7 @@ export function useCanvasDocument({
           (accepted.generationRevision ?? 0) >=
           (current.generationRevision ?? 0)
         ) {
-          const reconciled = reconcileLaneChanges(submitted, current, accepted);
+          const reconciled = reconcileCanvasDrafts(submitted, reconcileLaneChanges(submitted, current, accepted), accepted);
           if (reconciled !== docRef.current) {
             docRef.current = reconciled;
             setDoc(reconciled);
@@ -267,11 +268,11 @@ export function useCanvasDocument({
             withConfig(before, { config, configVersion }),
           );
           const local = acceptGeneration(docRef.current, savedDocument);
-          const latest =
+          const latest = reconcileCanvasDrafts(before,
             (savedDocument.generationRevision ?? 0) >=
             (local.generationRevision ?? 0)
               ? reconcileLaneChanges(before, local, savedDocument)
-              : local;
+              : local, savedDocument);
           if (!latest.nodes.some((node) => node.id === id)) return;
           setHistory((h) => [...h.slice(-39), local]);
           setFuture([]);
@@ -323,7 +324,8 @@ export function useCanvasDocument({
       (snapshot.document.generationRevision ?? 0) >=
         (docRef.current.generationRevision ?? 0) &&
       (snapshot.document.directorRevision ?? 0) >=
-        (docRef.current.directorRevision ?? 0);
+        (docRef.current.directorRevision ?? 0) &&
+      (snapshot.document.docRevision ?? 0) >= (docRef.current.docRevision ?? 0);
     const rebased = rebaseContainerChanges(
       docRef.current,
       snapshot.containerChanges ?? [],
@@ -335,9 +337,9 @@ export function useCanvasDocument({
       docRef.current = snapshot.document;
       setDoc(snapshot.document);
     } else if (incoming || rebased !== docRef.current) {
-      const local = lastHostDoc.current
+      const local = reconcileCanvasDrafts(lastHostDoc.current ?? generated, lastHostDoc.current
         ? reconcileLaneChanges(lastHostDoc.current, generated, snapshot.document)
-        : generated;
+        : generated, snapshot.document);
       const hostNodes = byId(snapshot.document.nodes);
       const hostEdges = byId(snapshot.document.edges);
       const merged: FlowspaceDocument = {

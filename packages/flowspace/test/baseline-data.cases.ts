@@ -89,7 +89,7 @@ test("single input selection prefers the continuation source before appended ref
   assert.equal(primaryInput(node, stepFor(node)), undefined);
 });
 
-test("assignment reads continuation input when a reference shares the in port", async () => {
+test("assignment reads continuation input while references use the isolated ref port", async () => {
   const doc = emptyDocument();
   const variable = newFlowNode("flowspace/variable", 0, 0);
   variable.config = { name: "result", scope: "canvas", type: "text", initial: "" };
@@ -98,19 +98,19 @@ test("assignment reads continuation input when a reference shares the in port", 
   doc.nodes = [variable, assignment];
   const store = new VariableStore(memoryTable<VariableRecord>(), () => doc, () => [], () => {}, () => {});
   const sources = ["continuation", "reference"].map(value => snapshotWithContent(variable, { dataType: "text", value }));
-  await store.assign(assignment, stepFor(assignment, sources, ["in", "in"]), new AbortController().signal);
+  await store.assign(assignment, stepFor(assignment, sources, ["in", "ref"]), new AbortController().signal);
   assert.equal(store.read(variable, {}).value, "continuation");
 });
 
 test("human review and notice use the primary input, not the last reference", async () => {
   const review = newFlowNode("flowspace/human-review", 0, 0);
   const sources = ["continuation", "reference"].map(value => snapshotWithContent(review, { dataType: "text", value }));
-  const result = await humanExecutor({} as never)(review, stepFor(review, sources, ["in", "in"]), new AbortController().signal);
+  const result = await humanExecutor({} as never)(review, stepFor(review, sources, ["in", "ref"]), new AbortController().signal);
   assert.ok("awaiting" in result);
   assert.deepEqual(result.awaiting.initial, { text: "continuation" });
   const notice = newFlowNode("flowspace/notice", 0, 0);
   const notices: string[] = [];
-  await noticeExecutor(value => notices.push(value.text))(notice, stepFor(notice, sources, ["in", "in"]), new AbortController().signal);
+  await noticeExecutor(value => notices.push(value.text))(notice, stepFor(notice, sources, ["in", "ref"]), new AbortController().signal);
   assert.deepEqual(notices, ["continuation"]);
 });
 
@@ -124,7 +124,7 @@ test("operation templates and upstream parameters use continuation input before 
   doc.nodes = [node];
   const service = new OperationService({} as never, {} as never, () => doc, () => [], () => "/workspace", () => undefined);
   const sources = ["continuation", "reference"].map(arg => snapshotWithContent(node, { dataType: "record", value: { arg } }));
-  const result = await service.execute(node, stepFor(node, sources, ["in", "in"]), new AbortController().signal);
+  const result = await service.execute(node, stepFor(node, sources, ["in", "ref"]), new AbortController().signal);
   assert.ok("awaiting" in result);
   assert.deepEqual(result.operation?.values, { arg: "continuation", text: sources[0].text });
   service.dispose();

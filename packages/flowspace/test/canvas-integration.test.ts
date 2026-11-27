@@ -96,7 +96,7 @@ test("merge item and list sockets stay individually selectable in both levels of
     assert.ok(list.y - ordinary.y >= 28);
     assert.equal(list.y - list.box.y, portY(merge, "continuation", compact, "list", 0, list.box.h, "in"));
     const fan = newFlowNode("flowspace/fanout", 0, 0);
-    assert.notEqual(portY(fan, "reference", compact, "in", 0, undefined, "in"),
+    assert.notEqual(portY(fan, "reference", compact, "ref", 0, undefined, "in"),
       portY(fan, "continuation", compact, "in", 0, undefined, "in"));
   }
 });

@@ -43,7 +43,7 @@ export const fanout: NodeDescriptor<FanConfig> = withPortTemplates({
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
   portTemplates: [
     { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "list" },
-    { kind: "fixed", id: "in", role: "reference", direction: "in", dataType: "list" },
+    { kind: "fixed", id: "ref", role: "reference", direction: "in", dataType: "list" },
     { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_fanout_item" },
   ],
 });
