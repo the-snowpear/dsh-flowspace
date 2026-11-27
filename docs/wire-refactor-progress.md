@@ -371,4 +371,18 @@ Python、Webhook、具名 Terminal/Git、污点审批、消息适配器冷重启
 - `builtin-protocol-compatibility.test.ts` 保持接手时 SHA-256；两份原始 JSON 基线与 `deab1c5` 字节相同，未删除、注释或跳过测试。
 - 六个原有未跟踪文件 SHA-256 与主仓库全部一致；三处原有 UI 源码修改逐行核对保留。正式 `packages/flowspace/src/client/nodes/InteractionViews.tsx` 完整保留。
 - 收尾源码编辑前备份 `.backups/2026-11-27T14-12-01-365Z`；构建前备份 lib。主仓库全部 **171** 个现有合回目标备份于 `.backups/2026-11-27T14-19-07-676Z`，原始脏文件另有 `.backups/2026-11-27T14-16-55-587Z`。
-- 当前待合回范围 **211** 项；`.backups/`、`artifacts/`、`output/`、`.local/` 等产物均排除。master 合回后的完整复验结果将续记于本节。
+- 实现提交 `a8ac1dc` 共 **211** 项，已用 `git merge --ff-only codex/wire-architecture-step0-4` 合回 master；`.backups/`、`artifacts/`、`output/`、`.local/` 等产物均排除。
+
+### master 合回复验
+
+- 主仓库原有 4 个已跟踪修改和 7 个未跟踪文件额外留存于 stash `263d6f718f81206aef05f6bf2f573d225af5a2a9`（`wire-refactor-pre-merge-2026-11-27`），未自动 pop 或删除；六个需交付文件已纳入提交，根目录 0 字节 `InteractionViews.tsx` 已移出工作区，正式节点视图保持完整。
+- `pnpm install --prefer-offline --frozen-lockfile` 成功，`dsh-user-questions` 为 `0.2.2-rc.3`，锁文件和包清单未改变。
+- 暂存检查清理了 `builtinTriggers.ts` 与本记录末尾各一个多余空行；master 重建同步 `lib/index.js.map` 的内嵌源码。仅该源码末尾空白变化，运行时代码与接口不变。
+- master `pnpm check` **992/992**，0 fail / 0 cancelled / 0 skip；证据 `artifacts/wire-refactor/review-master-check.log` / `.exit`。
+- 首次 master integration 在 portable 阶段复现 `SetNamedSecurityInfoW Win32 5`，沙箱未能给 workspace 授权，终端命令未执行。原始失败记录保留为 `review-master-integration-acl-failure.log` / `.exit`。
+- 仅对主仓库 `.local` 添加当前用户 `DESKTOP-P7JN2K9/the_snowpear` 的可继承 FullControl，已确认测试 workspace 获得继承权限；原 ACL SDDL 记录于 `review-master-local-acl.json`。未修改 DSH 安装包或沙箱策略。修复后从头重跑完整 `pnpm test:integration`。
+- 最终 master `pnpm test:integration` **49/49**：initial **17/17**、restored **3/3**、portable **18/18**、native **11/11**，0 fail / 0 skip，退出码 0。Python、Webhook、污点审批、具名工具和常驻进程消息均实际执行；环境 `.local/integration-1795790312665-47516`。
+- 最终证据为主仓库 `artifacts/wire-refactor/review-master-integration.log` / `.exit` 与 `review-master-acceptance.json`；失败日志单独保留，不替代最终结果。原工作树验收证据也已复制到主仓库同目录。
+- master 源码、测试、配置与提交清单完全匹配；重建产物仅 `lib/index.js.map` 的 `builtinTriggers.ts` 内嵌源码少一个末尾空行，随本次验收记录同步。全部源码 LF、客户端无 `node:*`、兼容测试及原始 JSON 基线不变、六个原有文件 SHA-256 一致。
+
+**收尾状态：Step 0–5 与审查修复已提交并合回 master；worktree 与 master 完整门禁均通过（992/992 单测、49/49 集成，零失败、零跳过）。备份和原始 stash 保留，未推送远端。**
