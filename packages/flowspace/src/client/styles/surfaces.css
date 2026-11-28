@@ -122,14 +122,8 @@
   margin: 0 0 18px;
 }
 
-/* ---------- Workflow Library & Snapshot MiniGraph Cards ---------- */
-.fs-root .template-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
-}
-.fs-root .template-card,
-.fs-root .snapshot-card {
+/* ---------- Blueprint MiniGraph Cards (welcome studio, template preview) ---------- */
+.fs-root .template-card {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -144,8 +138,7 @@
     translate var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease);
 }
-.fs-root .template-card:hover,
-.fs-root .snapshot-card:hover {
+.fs-root .template-card:hover {
   border-color: var(--accent-border);
   translate: 0 -3px;
   box-shadow:
@@ -242,21 +235,6 @@
   stroke-dasharray: 6 6;
   animation: cv-flow var(--loop-spin) linear infinite;
 }
-.fs-root .template-text {
-  flex: 1;
-  min-width: 0;
-  padding: 14px 16px 4px;
-}
-.fs-root .template-text h3 {
-  font: 600 15px/1.35 var(--font-display);
-  margin: 0 0 5px;
-}
-.fs-root .template-text p {
-  font-size: 12.5px;
-  color: var(--text-3);
-  margin: 0;
-  line-height: 1.65;
-}
 .fs-root .template-meta {
   display: flex;
   flex-wrap: wrap;
@@ -278,39 +256,8 @@
   color: var(--red);
   background: var(--red-soft);
 }
-.fs-root .template-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 12px 16px 16px;
-}
-.fs-root .template-actions .button {
-  flex: 1;
-}
-.fs-root .snapshot-recent {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 11.5px;
-  color: var(--text-3);
-  line-height: 1.7;
-}
-.fs-root .snapshot-recent li {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fs-root .snapshot-recent .ic {
-  width: 11px;
-  height: 11px;
-  color: var(--accent);
-  flex: none;
-}
 
-/* ---------- Activity Overview: One Launch, One Card ---------- */
+/* ---------- Run overview dock cards ---------- */
 .fs-root .activity-list {
   display: flex;
   flex-direction: column;
@@ -349,36 +296,6 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-}
-.fs-root .run-ring {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  rotate: -90deg;
-}
-.fs-root .run-ring circle {
-  fill: none;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-.fs-root .run-ring .ring-track {
-  stroke: var(--surface-3);
-}
-.fs-root .run-ring .ring-value {
-  stroke: var(--rc);
-  transition: stroke-dashoffset var(--dur-hero) var(--ease-out);
-  filter: drop-shadow(0 0 3px var(--rc));
-}
-.fs-root .run-ring-wrap {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.fs-root .run-ring-wrap > b {
-  position: absolute;
-  font: 700 11px var(--font-mono);
-  color: var(--rc);
 }
 .fs-root .run-head-title {
   flex: 1;
@@ -507,39 +424,6 @@
 }
 .fs-root .step-pending > small {
   color: var(--text-faint);
-}
-.fs-root .run-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.fs-root .run-blocker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 220px;
-  font-size: 12px;
-  color: var(--amber);
-}
-.fs-root .run-blocker .ic {
-  width: 13px;
-  height: 13px;
-}
-.fs-root .run-blocker .button {
-  min-height: 26px;
-  font-size: 11.5px;
-  margin-left: 4px;
-}
-.fs-root .run-next {
-  flex: 1;
-  min-width: 160px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 .fs-root .run-timeline {
   border-top: 1px solid var(--border);

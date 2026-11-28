@@ -11,6 +11,7 @@
 @import "./styles/teams.css" layer(surfaces);
 @import "./styles/team-room.css" layer(surfaces);
 @import "./styles/team-canvas.css" layer(surfaces);
+@import "./styles/pages.css" layer(surfaces);
 @import "./styles/compact.css" layer(compact);
 @import "./styles/extensions.css" layer(extensions);
 @import "./styles/flow-ext.css" layer(extensions);
