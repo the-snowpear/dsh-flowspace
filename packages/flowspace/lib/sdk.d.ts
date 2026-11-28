@@ -286,9 +286,19 @@ export interface PackSummary {
     trustedOutput?: boolean;
     trustState: "trusted" | "untrusted" | "modified" | "disabled" | "error" | "circuit_open";
     devMode: boolean;
+    /** Suggested choice for the first explicit trust review of a stock workspace scaffold. */
+    suggestDevMode?: boolean;
+    warnings?: string[];
     permissions: PackManifest["permissions"];
     connections?: Record<string, ConnectionDeclaration>;
     error?: string;
+}
+export interface CreatePackRequest {
+    workspace: string;
+    id: string;
+    title: string;
+    description?: string;
+    template: "sandbox-step" | "sandbox-poll-trigger" | "python-process";
 }
 export interface CatalogResponse {
     catalogRevision: number;

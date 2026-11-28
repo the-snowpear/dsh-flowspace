@@ -461,6 +461,8 @@ const dsh_flowspace_flowspace_catalog_result$schema = () => (dsh_flowspace_flows
   'trustedOutput': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'trustState': z.union([z.literal("error"), z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("circuit_open")]),
   'devMode': z.boolean(),
+  'suggestDevMode': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('Suggested choice for the first explicit trust review of a stock workspace scaffold.'),
+  'warnings': z.union([z.undefined(), z.array(z.string())]).optional(),
   'permissions': z.object({
   'hosts': z.union([z.undefined(), z.array(z.string())]).optional(),
   'connections': z.union([z.undefined(), z.array(z.string())]).optional(),
@@ -730,6 +732,16 @@ const dsh_flowspace_flowspace_completeConnectionOAuth_result$schema = () => (dsh
   'createdAt': z.number(),
   'updatedAt': z.number(),
 }))
+let dsh_flowspace_flowspace_createPack_parameter_0$schema$value
+const dsh_flowspace_flowspace_createPack_parameter_0$schema = () => (dsh_flowspace_flowspace_createPack_parameter_0$schema$value ??= z.object({
+  'workspace': z.string(),
+  'id': z.string(),
+  'title': z.string(),
+  'description': z.union([z.undefined(), z.string()]).optional(),
+  'template': z.union([z.literal("sandbox-step"), z.literal("sandbox-poll-trigger"), z.literal("python-process")]),
+}))
+let dsh_flowspace_flowspace_createPack_result$schema$value
+const dsh_flowspace_flowspace_createPack_result$schema = () => (dsh_flowspace_flowspace_createPack_result$schema$value ??= z.void())
 let dsh_flowspace_flowspace_debugStep_parameter_0$schema$value
 const dsh_flowspace_flowspace_debugStep_parameter_0$schema = () => (dsh_flowspace_flowspace_debugStep_parameter_0$schema$value ??= z.object({
   'runId': z.string(),
@@ -8268,6 +8280,8 @@ const dsh_flowspace_flowspace_reloadPacks_result$schema = () => (dsh_flowspace_f
   'trustedOutput': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'trustState': z.union([z.literal("error"), z.literal("trusted"), z.literal("untrusted"), z.literal("modified"), z.literal("disabled"), z.literal("circuit_open")]),
   'devMode': z.boolean(),
+  'suggestDevMode': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('Suggested choice for the first explicit trust review of a stock workspace scaffold.'),
+  'warnings': z.union([z.undefined(), z.array(z.string())]).optional(),
   'permissions': z.object({
   'hosts': z.union([z.undefined(), z.array(z.string())]).optional(),
   'connections': z.union([z.undefined(), z.array(z.string())]).optional(),
@@ -17492,6 +17506,14 @@ const dsh_flowspace_flowspace_completeConnectionOAuth_parameter_0_strict$schema 
   'pendingId': z.string(),
   'code': z.string(),
 }))
+let dsh_flowspace_flowspace_createPack_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_createPack_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_createPack_parameter_0_strict$schema$value ??= z.strictObject({
+  'workspace': z.string(),
+  'id': z.string(),
+  'title': z.string(),
+  'description': z.union([z.undefined(), z.string()]).optional(),
+  'template': z.union([z.literal("sandbox-step"), z.literal("sandbox-poll-trigger"), z.literal("python-process")]),
+}))
 let dsh_flowspace_flowspace_debugStep_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_debugStep_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_debugStep_parameter_0_strict$schema$value ??= z.strictObject({
   'runId': z.string(),
@@ -20751,7 +20773,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_answerHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1554,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1559,"column":3},
     },
     'flowspace/archiveRole': {
       service: 'flowspace',
@@ -20780,7 +20802,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1436,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1441,"column":9},
     },
     'flowspace/archiveTeam': {
       service: 'flowspace',
@@ -20809,7 +20831,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1461,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1466,"column":9},
     },
     'flowspace/beginConnectionOAuth': {
       service: 'flowspace',
@@ -20838,7 +20860,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_beginConnectionOAuth_result$schema,
         jsonSchema: {"type":"object","properties":{"pendingId":{"type":"string"},"authorizationUrl":{"type":"string"},"redirectUri":{"type":"string"},"expiresAt":{"type":"number"}},"required":["pendingId","authorizationUrl","redirectUri","expiresAt"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1192,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1197,"column":3},
     },
     'flowspace/bind': {
       service: 'flowspace',
@@ -20867,7 +20889,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_bind_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1648,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1653,"column":3},
     },
     'flowspace/canvasPresence': {
       service: 'flowspace',
@@ -20896,7 +20918,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_canvasPresence_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1735,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1740,"column":3},
     },
     'flowspace/catalog': {
       service: 'flowspace',
@@ -20909,7 +20931,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_catalog_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1270,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1275,"column":3},
     },
     'flowspace/command': {
       service: 'flowspace',
@@ -20938,7 +20960,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_command_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1544,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1549,"column":3},
     },
     'flowspace/completeConnectionOAuth': {
       service: 'flowspace',
@@ -20967,7 +20989,36 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_completeConnectionOAuth_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1197,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1202,"column":3},
+    },
+    'flowspace/createPack': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace/sdk#CreatePackRequest',
+            create: dsh_flowspace_flowspace_createPack_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"workspace":{"type":"string"},"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"template":{"type":"string","enum":["sandbox-step","sandbox-poll-trigger","python-process"]}},"required":["workspace","id","title","template"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace/sdk#CreatePackRequest',
+            create: dsh_flowspace_flowspace_createPack_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"workspace":{"type":"string"},"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"template":{"type":"string","enum":["sandbox-step","sandbox-poll-trigger","python-process"]}},"required":["workspace","id","title","template"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace#flowspace/createPack:result',
+        create: dsh_flowspace_flowspace_createPack_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported void value',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1151,"column":9},
     },
     'flowspace/debugStep': {
       service: 'flowspace',
@@ -20996,7 +21047,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_debugStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1495,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1500,"column":3},
     },
     'flowspace/discardMessage': {
       service: 'flowspace',
@@ -21025,7 +21076,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_discardMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1267,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1272,"column":9},
     },
     'flowspace/dismissPresentation': {
       service: 'flowspace',
@@ -21038,7 +21089,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_dismissPresentation_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1615,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1620,"column":3},
     },
     'flowspace/display': {
       service: 'flowspace',
@@ -21067,7 +21118,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_display_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1653,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1658,"column":3},
     },
     'flowspace/draft': {
       service: 'flowspace',
@@ -21096,7 +21147,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_draft_result$schema,
         jsonSchema: {"type":"object","properties":{"draft":{"type":"string"},"docRevision":{"type":"number"},"draftRevision":{"type":"number"}},"required":["draft","docRevision","draftRevision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1517,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1522,"column":3},
     },
     'flowspace/drainTrigger': {
       service: 'flowspace',
@@ -21125,7 +21176,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_drainTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1243,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1248,"column":9},
     },
     'flowspace/explainNode': {
       service: 'flowspace',
@@ -21154,7 +21205,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_explainNode_result$schema,
         jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"state":{"type":"string","enum":["idle","running","error","waiting","blocked","off","bypass"]},"headline":{"type":"string"},"reasons":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["run_mode_off","run_mode_bypass","run_mode_confirm","waiting_inputs","edge_confirm","plan_gate","loop_cap","breakpoint","budget","human_wait","execution_approval","check_limit","native_approval","emission_missing","watch_wait","message_wait","trigger_wait","trigger_disabled","automatic_triggers_off","native_chat_triggers_off","no_prompt","rerun_unchanged","upstream_skipped","upstream_error","out_of_scope","missing_pack","graph_diagnostic"]},"summary":{"type":"string"},"detail":{"type":"string"},"severity":{"type":"string","enum":["error","waiting","blocked","info"]},"edgeId":{"type":"string"},"runId":{"type":"string"},"pendingItemId":{"type":"string"}},"required":["code","summary","severity"],"additionalProperties":true}}},"required":["nodeId","state","reasons"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1294,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1299,"column":3},
     },
     'flowspace/extendLoop': {
       service: 'flowspace',
@@ -21183,7 +21234,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_extendLoop_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1539,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1544,"column":3},
     },
     'flowspace/follow': {
       service: 'flowspace',
@@ -21198,7 +21249,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_follow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1752,"column":10},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1757,"column":10},
     },
     'flowspace/generateReport': {
       service: 'flowspace',
@@ -21227,7 +21278,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_generateReport_result$schema,
         jsonSchema: {"type":"object","properties":{"summary":{"type":"string"},"seconds":{"type":"number"},"tokens":{"type":"number"},"rounds":{"type":"number"},"bestNode":{"type":"string"},"artifacts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"nodeId":{"type":"string"},"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"time":{"type":"number"},"path":{"type":"string"},"description":{"type":"string"}},"required":["id","nodeId","sessionId","turn","seq","time","path"],"additionalProperties":true}}},"required":["summary","seconds","tokens","rounds","artifacts"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1505,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1510,"column":3},
     },
     'flowspace/gitAction': {
       service: 'flowspace',
@@ -21256,7 +21307,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitAction_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1683,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1688,"column":3},
     },
     'flowspace/gitDiff': {
       service: 'flowspace',
@@ -21285,7 +21336,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"truncated":{"type":"boolean"}},"required":["title","text","hunks","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1678,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1683,"column":3},
     },
     'flowspace/gitInspect': {
       service: 'flowspace',
@@ -21314,7 +21365,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitInspect_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1673,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1678,"column":3},
     },
     'flowspace/holdHuman': {
       service: 'flowspace',
@@ -21343,7 +21394,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_holdHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1564,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1569,"column":3},
     },
     'flowspace/importWorkflow': {
       service: 'flowspace',
@@ -21372,7 +21423,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_importWorkflow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1510,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1515,"column":3},
     },
     'flowspace/inspectEdgePayload': {
       service: 'flowspace',
@@ -21401,7 +21452,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_inspectEdgePayload_result$schema,
         jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["pending","always","live","sent","updated"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1630,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1635,"column":3},
     },
     'flowspace/interceptHumanProposal': {
       service: 'flowspace',
@@ -21430,7 +21481,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_interceptHumanProposal_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1569,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1574,"column":3},
     },
     'flowspace/launchTrigger': {
       service: 'flowspace',
@@ -21459,7 +21510,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_launchTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1490,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1495,"column":9},
     },
     'flowspace/listConnectionAccounts': {
       service: 'flowspace',
@@ -21488,7 +21539,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listConnectionAccounts_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1182,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1187,"column":3},
     },
     'flowspace/listModelRoutes': {
       service: 'flowspace',
@@ -21501,7 +21552,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listModelRoutes_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"provider":{"type":"string"},"providerName":{"type":"string"},"model":{"type":"string"},"name":{"type":"string"}},"required":["provider","providerName","model","name"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1470,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1475,"column":9},
     },
     'flowspace/listRoles': {
       service: 'flowspace',
@@ -21514,7 +21565,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listRoles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1422,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1427,"column":3},
     },
     'flowspace/listTeams': {
       service: 'flowspace',
@@ -21527,7 +21578,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listTeams_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1447,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1452,"column":3},
     },
     'flowspace/messageHistory': {
       service: 'flowspace',
@@ -21556,7 +21607,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_messageHistory_result$schema,
         jsonSchema: {"type":"object","properties":{"messages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"linkId":{"type":"string"},"seq":{"type":"number"},"from":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"to":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"parts":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true}},"replyTo":{"type":"string"},"hop":{"type":"number"},"taint":{"type":"string","const":"untrusted"},"state":{"type":"string","enum":["pending","held","accepted","delivered","failed","expired","cancelled"]},"reason":{"type":"string"},"attempts":{"type":"number"},"createdAt":{"type":"number"},"updatedAt":{"type":"number"}},"required":["id","linkId","seq","from","to","parts","hop","state","attempts","createdAt","updatedAt"],"additionalProperties":true}},"nextCursor":{"type":"string"}},"required":["messages"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1261,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1266,"column":3},
     },
     'flowspace/nodeAction': {
       service: 'flowspace',
@@ -21585,7 +21636,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeAction_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1213,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1218,"column":9},
     },
     'flowspace/nodeOptions': {
       service: 'flowspace',
@@ -21614,7 +21665,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeOptions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1227,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1232,"column":9},
     },
     'flowspace/openSessionTerminal': {
       service: 'flowspace',
@@ -21643,7 +21694,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_openSessionTerminal_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1707,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1712,"column":3},
     },
     'flowspace/plan': {
       service: 'flowspace',
@@ -21672,7 +21723,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_plan_result$schema,
         jsonSchema: {"type":"object","properties":{"roots":{"type":"array","items":{"type":"string"}},"later":{"type":"array","items":{"type":"string"}},"confirmation":{"type":"array","items":{"type":"string"}},"skipped":{"type":"array","items":{"type":"object","properties":{"nodeId":{"type":"string"},"reason":{"type":"string"}},"required":["nodeId","reason"],"additionalProperties":true}}},"required":["roots","later","confirmation","skipped"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1522,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1527,"column":3},
     },
     'flowspace/previewData': {
       service: 'flowspace',
@@ -21702,7 +21753,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_previewData_result$schema,
         jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["error","waiting","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1579,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1584,"column":3},
     },
     'flowspace/projectStructures': {
       service: 'flowspace',
@@ -21715,7 +21766,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_projectStructures_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"},"isGitRepo":{"type":"boolean"},"currentBranch":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}}},"required":["id","name","path","isGitRepo","branches","worktrees"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1668,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1673,"column":3},
     },
     'flowspace/readTerminalScreen': {
       service: 'flowspace',
@@ -21744,7 +21795,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readTerminalScreen_result$schema,
         jsonSchema: {"type":"object","properties":{"sessionId":{"type":"string"},"terminalId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"text":{"type":"string"},"totalLines":{"type":"number"},"truncated":{"type":"boolean"}},"required":["sessionId","terminalId","title","state","text","totalLines","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1714,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1719,"column":3},
     },
     'flowspace/readWorkspaceFile': {
       service: 'flowspace',
@@ -21773,7 +21824,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readWorkspaceFile_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"truncated":{"type":"boolean"}},"required":["path","content","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1726,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1731,"column":3},
     },
     'flowspace/release': {
       service: 'flowspace',
@@ -21802,7 +21853,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_release_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1594,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1599,"column":3},
     },
     'flowspace/releaseMessage': {
       service: 'flowspace',
@@ -21831,7 +21882,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_releaseMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1265,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1270,"column":9},
     },
     'flowspace/reloadPacks': {
       service: 'flowspace',
@@ -21844,7 +21895,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_reloadPacks_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1176,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1181,"column":9},
     },
     'flowspace/remindEmission': {
       service: 'flowspace',
@@ -21873,7 +21924,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_remindEmission_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1574,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1579,"column":3},
     },
     'flowspace/rerunFailed': {
       service: 'flowspace',
@@ -21902,7 +21953,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_rerunFailed_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1534,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1539,"column":3},
     },
     'flowspace/resetPack': {
       service: 'flowspace',
@@ -21931,7 +21982,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resetPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1151,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1156,"column":9},
     },
     'flowspace/resolvePending': {
       service: 'flowspace',
@@ -21960,7 +22011,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resolvePending_result$schema,
         jsonSchema: {"type":"object","properties":{"openSessionId":{"type":"string"}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1302,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1307,"column":9},
     },
     'flowspace/restoreSnapshot': {
       service: 'flowspace',
@@ -21989,7 +22040,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_restoreSnapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1603,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1608,"column":3},
     },
     'flowspace/resumeWatchedStep': {
       service: 'flowspace',
@@ -22018,7 +22069,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resumeWatchedStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1549,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1554,"column":3},
     },
     'flowspace/revertContainerChange': {
       service: 'flowspace',
@@ -22047,7 +22098,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertContainerChange_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1480,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1485,"column":9},
     },
     'flowspace/revertDirectorBatch': {
       service: 'flowspace',
@@ -22076,7 +22127,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorBatch_result$schema,
         jsonSchema: {"type":"object","properties":{"batchId":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["batchId","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1620,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1625,"column":3},
     },
     'flowspace/revertDirectorTurn': {
       service: 'flowspace',
@@ -22105,7 +22156,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorTurn_result$schema,
         jsonSchema: {"type":"object","properties":{"turnKey":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["turnKey","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1625,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1630,"column":3},
     },
     'flowspace/revokeConnectionAccount': {
       service: 'flowspace',
@@ -22134,7 +22185,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revokeConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1202,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1207,"column":9},
     },
     'flowspace/sampleTrigger': {
       service: 'flowspace',
@@ -22163,7 +22214,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sampleTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1238,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1243,"column":3},
     },
     'flowspace/save': {
       service: 'flowspace',
@@ -22192,7 +22243,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_save_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1475,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1480,"column":3},
     },
     'flowspace/saveConnectionAccount': {
       service: 'flowspace',
@@ -22221,7 +22272,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1187,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1192,"column":3},
     },
     'flowspace/saveRole': {
       service: 'flowspace',
@@ -22250,7 +22301,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1427,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1432,"column":9},
     },
     'flowspace/saveTeam': {
       service: 'flowspace',
@@ -22279,7 +22330,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1452,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1457,"column":9},
     },
     'flowspace/sessionChangeDiff': {
       service: 'flowspace',
@@ -22308,7 +22359,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChangeDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"kind":{"type":"string","enum":["text","binary","oversized"]},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"formatted":{"type":"string"}},"required":["path","display","kind","hunks","formatted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1695,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1700,"column":3},
     },
     'flowspace/sessionChanges': {
       service: 'flowspace',
@@ -22337,7 +22388,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChanges_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"cwd":{"type":"string"},"total":{"type":"number"},"added":{"type":"number"},"deleted":{"type":"number"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"added":{"type":"number"},"deleted":{"type":"number"},"binary":{"type":"boolean","enum":[false,true]},"oversized":{"type":"boolean","enum":[false,true]}},"required":["path","display","added","deleted"],"additionalProperties":true}}},"required":["sessionId","turn","seq","cwd","total","added","deleted","files"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1688,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1693,"column":3},
     },
     'flowspace/sessions': {
       service: 'flowspace',
@@ -22350,7 +22401,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"running":{"type":"boolean"},"updatedAt":{"type":"number"}},"required":["sessionId","title","running"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1658,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1663,"column":3},
     },
     'flowspace/sessionTerminals': {
       service: 'flowspace',
@@ -22379,7 +22430,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionTerminals_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["user","agent"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1702,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1707,"column":3},
     },
     'flowspace/setDirectorFocus': {
       service: 'flowspace',
@@ -22408,7 +22459,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setDirectorFocus_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1610,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1615,"column":3},
     },
     'flowspace/setMessageGrant': {
       service: 'flowspace',
@@ -22437,7 +22488,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setMessageGrant_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1263,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1268,"column":9},
     },
     'flowspace/setPackDevMode': {
       service: 'flowspace',
@@ -22466,7 +22517,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackDevMode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1171,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1176,"column":9},
     },
     'flowspace/setPackEnabled': {
       service: 'flowspace',
@@ -22495,7 +22546,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackEnabled_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1166,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1171,"column":9},
     },
     'flowspace/setPackOutputTrust': {
       service: 'flowspace',
@@ -22524,7 +22575,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackOutputTrust_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1156,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1161,"column":9},
     },
     'flowspace/skipTriggerInbox': {
       service: 'flowspace',
@@ -22553,7 +22604,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_skipTriggerInbox_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1248,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1253,"column":9},
     },
     'flowspace/snapshot': {
       service: 'flowspace',
@@ -22566,7 +22617,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_snapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1368,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1373,"column":3},
     },
     'flowspace/start': {
       service: 'flowspace',
@@ -22595,7 +22646,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_start_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1528,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1533,"column":3},
     },
     'flowspace/stopNode': {
       service: 'flowspace',
@@ -22624,7 +22675,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_stopNode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1740,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1745,"column":9},
     },
     'flowspace/triggerWebhook': {
       service: 'flowspace',
@@ -22653,7 +22704,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_triggerWebhook_result$schema,
         jsonSchema: {"type":"object","properties":{"url":{"type":"string"}},"required":["url"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1253,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1258,"column":9},
     },
     'flowspace/trustPack': {
       service: 'flowspace',
@@ -22682,7 +22733,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_trustPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1161,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1166,"column":9},
     },
     'flowspace/workspaceFiles': {
       service: 'flowspace',
@@ -22711,7 +22762,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaceFiles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"string"}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1721,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1726,"column":3},
     },
     'flowspace/workspaces': {
       service: 'flowspace',
@@ -22724,7 +22775,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaces_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"}},"required":["id","name","path"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1663,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1668,"column":3},
     },
     'flowspace/writeVariable': {
       service: 'flowspace',
@@ -22753,7 +22804,7 @@ const $remote = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_writeVariable_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1485,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1490,"column":9},
     },
   },
 }, z)
@@ -22796,6 +22847,11 @@ export const TYPERT = {
             "kind": "method",
             "name": "agentPromptPreview",
             "signature": "@Remote async agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview>"
+          },
+          {
+            "kind": "method",
+            "name": "createPack",
+            "signature": "@Remote async createPack(request: import(\"./sdk/index.ts\").CreatePackRequest): Promise<void>"
           },
           {
             "kind": "method",
@@ -23377,6 +23433,10 @@ export const TYPERT = {
             "declaration": "export interface ControlAuditEntry {\n    id: string;\n    at: number;\n    actorNodeId: string;\n    actorSessionId: string;\n    actorRole: CanvasAgentRole;\n    runId?: string;\n    stepId?: string;\n    turn?: number;\n    tool: string;\n    targetIds: string[];\n    summary: string;\n    approved?: boolean;\n    ok: boolean;\n    error?: string;\n}"
           },
           {
+            "name": "CreatePackRequest",
+            "declaration": "export interface CreatePackRequest {\n    workspace: string;\n    id: string;\n    title: string;\n    description?: string;\n    template: \"sandbox-step\" | \"sandbox-poll-trigger\" | \"python-process\";\n}"
+          },
+          {
             "name": "CustomTypeDecl",
             "declaration": "export interface CustomTypeDecl {\n    id: CustomTypeId;\n    title: LocalizedText;\n    color?: string;\n    representation: \"json\" | \"spill\" | \"handle\";\n    schema?: JsonObject;\n    serializableToText?: boolean;\n}"
           },
@@ -23782,7 +23842,7 @@ export const TYPERT = {
           },
           {
             "name": "PackSummary",
-            "declaration": "export interface PackSummary {\n    id: string;\n    version: string;\n    title: LocalizedText;\n    description?: LocalizedText;\n    runtime: PackManifest[\"runtime\"];\n    location: \"user\" | \"workspace\";\n    directory?: string;\n    runtimeStatus?: \"idle\" | \"preparing\" | \"running\" | \"error\";\n    runtimeDetail?: string;\n    trustedOutput?: boolean;\n    trustState: \"trusted\" | \"untrusted\" | \"modified\" | \"disabled\" | \"error\" | \"circuit_open\";\n    devMode: boolean;\n    permissions: PackManifest[\"permissions\"];\n    connections?: Record<string, ConnectionDeclaration>;\n    error?: string;\n}"
+            "declaration": "export interface PackSummary {\n    id: string;\n    version: string;\n    title: LocalizedText;\n    description?: LocalizedText;\n    runtime: PackManifest[\"runtime\"];\n    location: \"user\" | \"workspace\";\n    directory?: string;\n    runtimeStatus?: \"idle\" | \"preparing\" | \"running\" | \"error\";\n    runtimeDetail?: string;\n    trustedOutput?: boolean;\n    trustState: \"trusted\" | \"untrusted\" | \"modified\" | \"disabled\" | \"error\" | \"circuit_open\";\n    devMode: boolean;\n    suggestDevMode?: boolean;\n    warnings?: string[];\n    permissions: PackManifest[\"permissions\"];\n    connections?: Record<string, ConnectionDeclaration>;\n    error?: string;\n}"
           },
           {
             "name": "PendingItem",

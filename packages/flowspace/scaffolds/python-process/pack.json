@@ -1,0 +1,64 @@
+{
+  "protocol": 1,
+  "id": "python-process",
+  "version": "0.1.0",
+  "title": "Python text step",
+  "runtime": "python",
+  "entry": "./nodes.py",
+  "python": {
+    "requires": ">=3.10",
+    "wheelsOnly": true,
+    "dependencies": []
+  },
+  "permissions": {},
+  "contributes": {
+    "nodes": [
+      {
+        "flowType": "python-process/step",
+        "version": 1,
+        "family": "data",
+        "icon": "text",
+        "title": "Python text step",
+        "faces": [
+          "run"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "prefix": {
+              "type": "string",
+              "default": "Hello, "
+            }
+          },
+          "additionalProperties": false
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {},
+        "ui": {
+          "prefix": {
+            "widget": "text",
+            "label": {
+              "zh": "前缀",
+              "en": "Prefix"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "protocol": 1,
+  "id": "sandbox-poll-trigger",
+  "version": "0.1.0",
+  "title": "Poll counter",
+  "runtime": "sandbox",
+  "entry": "./index.mjs",
+  "permissions": {},
+  "contributes": {
+    "nodes": [
+      {
+        "flowType": "sandbox-poll-trigger/tick",
+        "version": 1,
+        "family": "trigger",
+        "icon": "bolt",
+        "title": "Poll counter",
+        "faces": [
+          "poll",
+          "sample"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {
+          "emitsTriggerTokens": true,
+          "resourceOnly": true
+        }
+      }
+    ]
+  }
+}

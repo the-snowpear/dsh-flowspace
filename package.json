@@ -7,6 +7,7 @@
     "node": ">=24.9.0"
   },
   "scripts": {
+    "pack:new": "node --import tsx scripts/pack-new.mjs",
     "start": "node scripts/launcher.mjs",
     "build": "node scripts/build.mjs",
     "build:full": "node scripts/build.mjs --force --licenses",

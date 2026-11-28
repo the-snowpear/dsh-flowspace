@@ -26,7 +26,8 @@ import { type InvocationDescriptor } from "@deepseek-ai/dsh-typert-protocol/type
 import { isTypertRemoteMethod } from "@deepseek-ai/dsh-typert-protocol/remote-info";
 import { createHash } from "node:crypto";
 import { resolveDshHome } from "../src/host/dshHome.ts";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { scaffoldPack, isStockScaffold } from "../src/host/packs/scaffold.ts";
 import { setTimeout as delay } from "node:timers/promises";
 
 function manifest(): PackManifest {
@@ -200,7 +201,7 @@ test("capabilities deny undeclared variables, models, files and network before c
 
 function packTrustFixture() {
   const manifest: PackManifest = { protocol: 1, id: "trust-spec", version: "1.0.0", title: "Trust", runtime: "sandbox", entry: "index.ts", permissions: {}, contributes: {} };
-  const pack: ScannedPack = { manifest, packDir: "/tmp/trust-spec", location: "workspace", codeSha256: "a".repeat(64), permissionsHash: permissionsHash(manifest), files: ["pack.json", "index.ts"], sources: { "index.ts": "" }, widgets: {}, filesContent: {} };
+  const pack: ScannedPack = { manifest, warnings: [], packDir: "/tmp/trust-spec", location: "workspace", codeSha256: "a".repeat(64), permissionsHash: permissionsHash(manifest), files: ["pack.json", "index.ts"], sources: { "index.ts": "" }, widgets: {}, filesContent: {} };
   const records = new Map<string, TrustedPackRecord>();
   const store = new PackTrustStore({ get: id => records.get(id), entries: () => records.entries(),
     put: async (id, record) => { records.set(id, structuredClone(trustedPackSchema.parse(record))); } });
@@ -385,6 +386,86 @@ function home(t: TestContext, directory: string) {
   process.env.DSH_HOME = directory;
   t.after(() => { if (previous === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = previous; });
 }
+
+test("workspace scaffolds scan, run their bundled examples and enter development mode only on review", async t => {
+  const workspace = await temporary(t); home(t, workspace);
+  const catalog = new HostCatalog(() => {});
+  const service = new PackService({ trust: packTrustFixture().store, catalog, workspaceRoots: () => [workspace],
+    values: boundary, register: () => () => {}, capability: () => async () => null, subprocess: () => undefined, log: assert.fail });
+  t.after(async () => { await service.dispose(); catalog.dispose(); });
+  for (const template of ["sandbox-step", "sandbox-poll-trigger", "python-process"] as const) {
+    const id = "new-" + template;
+    await service.create({ workspace, id, template, title: "My node", description: "Example" });
+    const directory = join(workspace, ".flowspace", "packs", id);
+    const scanned = await scanPackDirectory(directory, "workspace", workspace);
+    assert.equal(parsePackManifest(scanned.manifest).title, "My node");
+    assert.equal(await isStockScaffold(scanned), true);
+    if (template !== "python-process") await import(pathToFileURL(join(directory, "self.test.mjs")).href);
+    const summary = () => catalog.snapshot().packs.find(pack => pack.id === id)!;
+    assert.equal(summary().trustState, "untrusted"); assert.equal(summary().suggestDevMode, true);
+    assert.equal(descriptorOf(scanned.manifest.contributes.nodes![0].flowType), undefined);
+    await service.trust(id);
+    assert.equal(summary().trustState, "trusted"); assert.equal(summary().devMode, true);
+    if (template !== "python-process") {
+      const node = newFlowNode(scanned.manifest.contributes.nodes![0].flowType, 0, 0);
+      const result = template === "sandbox-step"
+        ? await service.invokeFace(node, "run", { callId: "step", inputs: {} }, signal)
+        : await service.invokeFace(node, "poll", { callId: "poll", cursor: 0 }, signal);
+      if (template === "sandbox-step") assert.deepEqual(result, { outputs: { out: "Hello, world" } });
+      else assert.deepEqual(result, { cursor: 1, events: [await service.invokeFace(node, "sample", { callId: "sample" }, signal)] });
+    }
+    if (template !== "sandbox-step") continue;
+    const manifest = scanned.manifest;
+    manifest.permissions.llm = true;
+    await writeFile(join(directory, "pack.json"), JSON.stringify(manifest));
+    await service.reload(); assert.equal(summary().trustState, "modified");
+    assert.equal(descriptorOf(manifest.contributes.nodes![0].flowType), undefined);
+  }
+});
+
+test("scaffolding rejects invalid destinations, concurrent duplicate creation, and existing manifest IDs", async t => {
+  const workspace = await temporary(t); home(t, workspace);
+  const request = { workspace, id: "new-pack", title: "New", template: "sandbox-step" as const };
+  const create = (id: string) => scaffoldPack({ ...request, id }, [workspace]);
+  for (const id of ["../escape", "AA", "a", "flowspace", "node_modules", "con", "trailing."])
+    await assert.rejects(create(id), /reserved pack directory ID/);
+  await assert.rejects(scaffoldPack({ ...request, workspace: dirname(workspace) }, [workspace]), /Unknown workspace/);
+  const racing = await Promise.allSettled([create(request.id), create(request.id)]);
+  assert.equal(racing.filter(result => result.status === "fulfilled").length, 1);
+  await writePack(join(workspace, ".flowspace/packs/other-directory"), "alias-id");
+  await assert.rejects(create("alias-id"), /already exists/);
+  const alternate = join(workspace, "other"); await mkdir(alternate);
+  await symlink(workspace, join(alternate, ".flowspace"), process.platform === "win32" ? "junction" : "dir");
+  await assert.rejects(scaffoldPack({ ...request, workspace: alternate }, [alternate]), /workspace directory/);
+});
+
+test("ignored contributions warn individually in scan and catalog while the pack still activates", async t => {
+  const workspace = await temporary(t); home(t, workspace);
+  const directory = join(workspace, "flowspace/packs/warning-spec"); await writePack(directory, "warning-spec");
+  const file = join(directory, "pack.json"); const manifest = JSON.parse(await readFile(file, "utf8"));
+  const catalog = new HostCatalog(() => {});
+  const service = new PackService({ trust: packTrustFixture().store, catalog, workspaceRoots: () => [], values: boundary,
+    register: () => () => {}, capability: () => async () => null, subprocess: () => undefined, log: assert.fail });
+  t.after(async () => { await service.dispose(); catalog.dispose(); });
+  assert.deepEqual((await scanPackDirectory(directory)).warnings, []);
+  Object.assign(manifest.contributes, { templates: [], commands: [], locales: {}, agentStrategies: [] });
+  await writeFile(file, JSON.stringify(manifest)); assert.deepEqual((await scanPackDirectory(directory)).warnings, []);
+  Object.assign(manifest.contributes, { templates: [{}], commands: [{}], locales: { zh: { hi: "你好" } }, agentStrategies: [1] });
+  await writeFile(file, JSON.stringify(manifest)); await service.reload(); await service.trust("warning-spec");
+  const scanned = await scanPackDirectory(directory), summary = catalog.snapshot().packs[0];
+  assert.deepEqual(scanned.manifest.contributes, manifest.contributes);
+  assert.equal(summary.trustState, "trusted"); assert.deepEqual(summary.warnings, scanned.warnings);
+  assert.deepEqual(summary.warnings?.map(message => message.split(" ")[0]),
+    ["contributes.templates", "contributes.commands", "contributes.locales", "contributes.agentStrategies"]);
+});
+
+test("authoring examples pass their bundled offline tests against the shipped entries", async () => {
+  for (const id of ["minimal-step", "gmail"]) {
+    const root = new URL(`../../../examples/packs/${id}/`, import.meta.url);
+    assert.equal((await scanPackDirectory(fileURLToPath(root))).manifest.id, id);
+    await import(new URL("self.test.mjs", root).href);
+  }
+});
 
 test("static scanning never executes entry code and hashes deterministic UTF-8 sorted paths and bytes", async t => {
   const directory = await temporary(t); await writePack(directory);

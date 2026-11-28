@@ -131,6 +131,7 @@ async function fixture(t: TestContext) {
   }
   const pack: ScannedPack = {
     manifest,
+    warnings: [],
     packDir: dir,
     location: "user",
     codeSha256: hash.digest("hex"),

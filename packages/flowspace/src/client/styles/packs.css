@@ -60,6 +60,19 @@
 @media (max-width: 600px) { .fs-root .fs-packs-drawer .dialog-header { padding: 20px 16px 14px; } .fs-root .fs-packs-drawer .dialog-body { padding-inline: 16px; } .fs-root .fs-pack-permissions dl > div { grid-template-columns: 84px 1fr; gap: 10px; } }
 
 .fs-root .fs-pack-notice { margin: 0; color: var(--text-3); font-size: 11px; }
+.fs-root .fs-pack-form { display: grid; gap: 14px; }
+.fs-root .fs-pack-form fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+.fs-root .fs-pack-form legend { margin-bottom: 6px; }
+.fs-root .fs-pack-form fieldset label { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-inline-start: 2px solid var(--border); cursor: pointer; }
+.fs-root .fs-pack-form fieldset label.is-selected { background: var(--accent-soft); border-color: var(--accent); }
+.fs-root .fs-pack-form input[type="radio"] { accent-color: var(--accent); }
+.fs-root .fs-pack-form code, .fs-root .fs-pack-form small { font-size: 11px; color: var(--text-3); overflow-wrap: anywhere; }
+.fs-root .fs-pack-form fieldset code { margin-inline-start: auto; }
+.fs-root .fs-pack-form small.fs-pack-error { color: var(--red); }
+.fs-root .fs-pack-form footer { border-top: 1px solid var(--border); padding-top: 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.fs-root .fs-pack-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fs-root .fs-pack-warnings { border-inline-start: 2px solid var(--amber); padding-inline-start: 22px; color: var(--text-2); font-size: 12px; line-height: 1.7; }
+@media (max-width: 500px) { .fs-root .fs-packs-toolbar { flex-wrap: wrap; } .fs-root .fs-pack-search { flex-basis: 100%; } .fs-root .fs-pack-names { grid-template-columns: 1fr; } }
 .fs-root[data-perf-tier="L1"] .fs-pack-detail { animation: none; }
 .fs-root[data-perf-tier="L1"] .fs-pack-row { transition: none; }
 

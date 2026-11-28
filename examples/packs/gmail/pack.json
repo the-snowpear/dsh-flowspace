@@ -1,0 +1,248 @@
+{
+  "protocol": 1,
+  "id": "gmail",
+  "version": "0.1.0",
+  "title": {
+    "zh": "Gmail 邮件",
+    "en": "Gmail"
+  },
+  "description": {
+    "zh": "收取、搜索并回复邮件。",
+    "en": "Receive, search and reply to mail."
+  },
+  "runtime": "sandbox",
+  "entry": "./index.mjs",
+  "isolation": { "timeoutMs": 120000 },
+  "permissions": {
+    "connections": [
+      "gmail"
+    ]
+  },
+  "connections": {
+    "gmail": {
+      "type": "oauth2-pkce",
+      "title": "Gmail",
+      "hosts": [
+        "gmail.googleapis.com"
+      ],
+      "oauth2": {
+        "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+        "tokenUrl": "https://oauth2.googleapis.com/token",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.send"
+        ],
+        "client": "user-provided",
+        "allowClientSecret": true,
+        "extraAuthParams": {
+          "access_type": "offline",
+          "prompt": "consent"
+        }
+      }
+    }
+  },
+  "contributes": {
+    "nodes": [
+      {
+        "flowType": "gmail/inbox",
+        "version": 1,
+        "family": "trigger",
+        "icon": "bolt",
+        "title": {
+          "zh": "收到新邮件",
+          "en": "New inbox message"
+        },
+        "faces": [
+          "poll",
+          "sample"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "required": [
+            "account"
+          ],
+          "additionalProperties": false
+        },
+        "ui": {
+          "account": {
+            "widget": "connection",
+            "connectionKey": "gmail",
+            "label": {
+              "zh": "Gmail 账号",
+              "en": "Gmail account"
+            }
+          }
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "record"
+          }
+        ],
+        "capabilities": {
+          "resourceOnly": true,
+          "emitsTriggerTokens": true
+        }
+      },
+      {
+        "flowType": "gmail/search",
+        "version": 1,
+        "family": "exec",
+        "icon": "tool",
+        "title": {
+          "zh": "搜索邮件",
+          "en": "Search messages"
+        },
+        "faces": [
+          "tool"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "required": [
+            "account"
+          ],
+          "additionalProperties": false
+        },
+        "ui": {
+          "account": {
+            "widget": "connection",
+            "connectionKey": "gmail",
+            "label": {
+              "zh": "Gmail 账号",
+              "en": "Gmail account"
+            }
+          }
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "tool",
+            "role": "reference",
+            "direction": "out",
+            "dataType": "signal",
+            "purpose": "tool"
+          }
+        ],
+        "capabilities": {
+          "resourceOnly": true,
+          "exposesAgentTool": true,
+          "sideEffects": false
+        },
+        "toolSchema": {
+          "name": "gmail_search",
+          "description": {
+            "zh": "按 Gmail 查询语法搜索，可用返回的页令牌继续。",
+            "en": "Search Gmail and return message summaries and a next page token."
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pageToken": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "flowType": "gmail/reply",
+        "version": 1,
+        "family": "exec",
+        "icon": "tool",
+        "title": {
+          "zh": "回复邮件",
+          "en": "Reply to message"
+        },
+        "faces": [
+          "tool"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "required": [
+            "account"
+          ],
+          "additionalProperties": false
+        },
+        "ui": {
+          "account": {
+            "widget": "connection",
+            "connectionKey": "gmail",
+            "label": {
+              "zh": "Gmail 账号",
+              "en": "Gmail account"
+            }
+          }
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "tool",
+            "role": "reference",
+            "direction": "out",
+            "dataType": "signal",
+            "purpose": "tool"
+          }
+        ],
+        "capabilities": {
+          "resourceOnly": true,
+          "exposesAgentTool": true,
+          "sideEffects": true
+        },
+        "toolSchema": {
+          "name": "gmail_reply",
+          "description": {
+            "zh": "回复指定邮件的发件人，邮件将被发送。",
+            "en": "Send a reply to the sender of the specified message."
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "messageId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "messageId",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ]
+  }
+}

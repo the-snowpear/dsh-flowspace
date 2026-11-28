@@ -1394,7 +1394,8 @@ export function CanvasApp({
           )}
         </div>
 
-        {packsOpen && <PacksSurface bridge={bridge} catalogRevision={snapshot?.catalogRevision} onClose={() => setPacksOpen(false)} />}
+        {packsOpen && <PacksSurface bridge={bridge} catalogRevision={snapshot?.catalogRevision} workspaces={workspaces}
+          activePath={activeWorkspaceCwd} onClose={() => setPacksOpen(false)} />}
 
         <CanvasOverlays
           doc={doc}

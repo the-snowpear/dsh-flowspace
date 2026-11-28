@@ -3,13 +3,15 @@ import { watch, type FSWatcher } from "node:fs";
 import { appendFile, copyFile, lstat, mkdir, readFile, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parsePackManifest } from "../../core/nodes/catalog.ts";
+import { parsePackManifest, unsupportedContributions } from "../../core/nodes/catalog.ts";
+import { tFor } from "../../core/i18n.ts";
 import { canonicalJson } from "../../core/utils.ts";
 import type { PackManifest } from "../../sdk/index.ts";
 import { resolveDshHome } from "../dshHome.ts";
 import { SerialQueue } from "../serialQueue.ts";
 
 export interface ScannedPack {
+  warnings: string[];
   manifest: PackManifest;
   packDir: string;
   location: "user" | "workspace";
@@ -31,7 +33,7 @@ export interface PackScanError {
   packId?: string;
 }
 export interface PackScanResult { packs: ScannedPack[]; errors: PackScanError[]; }
-export interface PackScanOptions { workspaceRoots: readonly string[]; packageRoot?: string; }
+export interface PackScanOptions { workspaceRoots: readonly string[]; packageRoot?: string; readOnly?: boolean; }
 
 const ignoredDirectories = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache"]);
 const ignoredFiles = new Set([".DS_Store", "Thumbs.db"]);
@@ -110,7 +112,9 @@ export async function scanPackDirectory(
     return [id, { html: bytes.get(name)!.toString("utf8"), surface: widget.surface }];
   }));
   const filesContent = Object.fromEntries([...bytes].map(([name, content]) => [name, content.toString("base64")]));
-  return { manifest, packDir, location, ...(workspaceRoot ? { workspaceRoot: resolve(workspaceRoot) } : {}),
+  const warnings = unsupportedContributions.filter(key => Object.keys(manifest.contributes[key] ?? {}).length > 0)
+    .map(key => tFor("en", "packs_ignored", { field: "contributes." + key }));
+  return { manifest, packDir, location, warnings, ...(workspaceRoot ? { workspaceRoot: resolve(workspaceRoot) } : {}),
     ...hashFiles(bytes), sources, widgets, filesContent, permissionsHash: permissionsHash(manifest) };
 }
 
@@ -161,14 +165,19 @@ function defaultPackageRoot(): string {
 export async function scanPackRoots(options: PackScanOptions): Promise<PackScanResult> {
   const packageRoot = options.packageRoot ?? defaultPackageRoot();
   const userRoot = join(resolveDshHome(), "flowspace", "packs");
-  await mkdir(userRoot, { recursive: true });
-  await ensureSdkLink(userRoot, packageRoot);
-  const roots: Array<{ directory: string; location: ScannedPack["location"]; workspaceRoot?: string }> = [{ directory: userRoot, location: "user" }];
+  if (!options.readOnly) {
+    await mkdir(userRoot, { recursive: true });
+    await ensureSdkLink(userRoot, packageRoot);
+  }
+  const roots: Array<{ directory: string; location: ScannedPack["location"]; workspaceRoot?: string }> = [];
+  if (await directoryExists(userRoot)) roots.push({ directory: userRoot, location: "user" });
   for (const workspaceRoot of [...new Set(options.workspaceRoots.map(root => resolve(root)))]) {
     const directory = join(workspaceRoot, ".flowspace", "packs");
     if (!await directoryExists(directory)) continue;
-    await ensureSdkLink(join(workspaceRoot, ".flowspace"), packageRoot);
-    await ensureWorkspaceIgnore(workspaceRoot);
+    if (!options.readOnly) {
+      await ensureSdkLink(join(workspaceRoot, ".flowspace"), packageRoot);
+      await ensureWorkspaceIgnore(workspaceRoot);
+    }
     roots.push({ directory, location: "workspace", workspaceRoot });
   }
   const result: PackScanResult = { packs: [], errors: [] };

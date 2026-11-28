@@ -1,0 +1,59 @@
+{
+  "protocol": 1,
+  "id": "sandbox-step",
+  "version": "0.1.0",
+  "title": "Text step",
+  "runtime": "sandbox",
+  "entry": "./index.mjs",
+  "permissions": {},
+  "contributes": {
+    "nodes": [
+      {
+        "flowType": "sandbox-step/step",
+        "version": 1,
+        "family": "data",
+        "icon": "text",
+        "title": "Text step",
+        "faces": [
+          "run"
+        ],
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "prefix": {
+              "type": "string",
+              "default": "Hello, "
+            }
+          },
+          "additionalProperties": false
+        },
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {},
+        "ui": {
+          "prefix": {
+            "widget": "text",
+            "label": {
+              "zh": "前缀",
+              "en": "Prefix"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

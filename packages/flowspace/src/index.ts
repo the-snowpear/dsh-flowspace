@@ -1148,6 +1148,11 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
+  async createPack(request: import("./sdk/index.ts").CreatePackRequest): Promise<void> {
+    await this.packs.create(request);
+  }
+
+  @Remote
   async resetPack(request: { packId: string }): Promise<void> {
     await this.packs.reset(request.packId);
   }

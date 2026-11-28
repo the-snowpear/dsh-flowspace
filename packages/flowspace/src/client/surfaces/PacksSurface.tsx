@@ -1,10 +1,13 @@
 import { ConnectionsSurface } from "./ConnectionsSurface.tsx";
+import { CreatePackDialog } from "./CreatePackDialog.tsx";
+import type { WorkspaceBrief } from "../../types.ts";
 import { useCallback, useEffect, useState } from "react";
 import type { CatalogResponse, PackSummary } from "../../sdk/index.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { CanvasDialog } from "../CanvasDialog.tsx";
-import { getLanguage, t } from "../i18n.ts";
+import { getLanguage, t, tFor } from "../i18n.ts";
+import { unsupportedContributions } from "../../core/nodes/catalog.ts";
 import { Icon } from "../icons.tsx";
 
 export function packPermissionRows(pack: PackSummary): Array<{ label: string; value: string }> {
@@ -54,12 +57,14 @@ export function ProcessPackControls({ pack, pending, setOutputTrust, reset }: {
 }
 
 /** An unset review choice follows the Host, including dev-mode changes made while this drawer stays open. */
-export function packDevelopmentMode(pack: Pick<PackSummary, "devMode"> | undefined, reviewChoice?: boolean): boolean {
-  return reviewChoice ?? pack?.devMode ?? false;
+export function packDevelopmentMode(pack: Pick<PackSummary, "devMode" | "suggestDevMode"> | undefined, reviewChoice?: boolean): boolean {
+  return reviewChoice ?? pack?.suggestDevMode ?? pack?.devMode ?? false;
 }
 
-export function PacksSurface({ bridge, catalogRevision, onClose }: {
+export function PacksSurface({ bridge, catalogRevision, workspaces, activePath, onClose }: {
   bridge: CanvasBridge;
+  workspaces: WorkspaceBrief[];
+  activePath?: string;
   catalogRevision?: number;
   onClose: () => void;
 }) {
@@ -71,6 +76,7 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
   const [devChoice, setDevChoice] = useState<boolean>();
   const [notice, setNotice] = useState("");
   const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const load = useCallback(async () => {
     const next = await bridge.catalog();
     setCatalog(current => current && current.catalogRevision > next.catalogRevision ? current : next);
@@ -106,10 +112,14 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
       <div className="fs-packs-toolbar">
         <label className="fs-pack-search"><Icon name="search" /><input className="text-field" placeholder={t("packs_search")}
           aria-label={t("packs_search")} value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <button type="button" className="button button-primary" onClick={() => setCreating(true)}>{t("packs_create")}</button>
         <button type="button" className="button-quiet" disabled={!!pending} onClick={() => void perform("reload", async () => {
           setCatalog(await bridge.reloadPacks());
         })}><Icon name="refresh" />{t(pending === "reload" ? "packs_reloading" : "packs_reload")}</button>
       </div>
+      {creating && <CreatePackDialog workspaces={workspaces} activePath={activePath} onClose={() => setCreating(false)} create={async request => {
+        await bridge.createPack(request); await load(); setQuery(""); choose(request.id);
+      }} />}
       {error && <p className="fs-pack-error" role="alert">{error}</p>}
       {notice && <p className="fs-pack-notice" role="status">{notice}</p>}
       {!catalog ? <p className="fs-packs-empty" role="status">{t("packs_loading")}</p>
@@ -128,6 +138,10 @@ export function PacksSurface({ bridge, catalogRevision, onClose }: {
         {pack.description && <p className="fs-pack-description">{localizedText(pack.description, getLanguage())}</p>}
         {pack.directory && <div className="fs-pack-directory"><Icon name="file" /><code>{pack.directory}</code></div>}
         {pack.error && <p className="fs-pack-error" role="status">{pack.error}</p>}
+        {!!pack.warnings?.length && <ul className="fs-pack-warnings" aria-label={t("packs_warnings")}>{pack.warnings.map(warning => {
+          const key = unsupportedContributions.find(key => warning === tFor("en", "packs_ignored", { field: "contributes." + key }));
+          return <li key={warning}>{key ? t("packs_ignored", { field: "contributes." + key }) : warning}</li>;
+        })}</ul>}
         {pack.trustState === "modified" && <p className="fs-pack-review-note">{t("packs_review_changed")}</p>}
         <PackPermissions pack={pack} />
         <ProcessPackControls pack={pack} pending={!!pending}

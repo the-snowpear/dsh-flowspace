@@ -68,6 +68,7 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 
 ## 可扩展节点包、Agent 插槽与消息线
 
+- 编写第一个节点包、接入 Gmail、排查游标或权限问题，见[节点包作者指南](pack-authoring.md)和[可执行示例包](../examples/packs/)。`pnpm pack:new` 与面板「新建节点包」共用[模板生成器](../packages/flowspace/src/host/packs/scaffold.ts)和[随插件发布的模板](../packages/flowspace/scaffolds/)。[CLI 入口](../scripts/pack-new.mjs) · [阶段 B 验收记录](architecture-followup-progress.md)
 - 节点包协议、清单与端口：`src/sdk/index.ts`、`src/core/nodes/catalog.ts`、`portTemplates.ts`；内置端口和连线契约见 [connect-protocol.test.ts](../packages/flowspace/test/connect-protocol.test.ts)。
 - Host 扫描和信任：`src/host/packs/packScanner.ts`、`trustStore.ts`、`packService.ts`；沙箱 `sandboxRunner.ts`，进程 `processSupervisor.ts`、`nodeRunner.ts`、`pythonRunner.ts`、`handleStore.ts`。Python引导在 `python/py_runner.py`，构建输出 `lib/sdk.*`、`lib/sandbox-worker.js`、`lib/node-pack-runner.js`。
 - Agent身份/背景/技能/收尾：`src/host/agentSlots.ts`、`slotSources.ts`、`promptPreview.ts`；装备包展开 `src/core/agentSlots.ts`。

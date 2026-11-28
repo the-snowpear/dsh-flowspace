@@ -15,6 +15,8 @@ import { createPackExecutor } from "./executor.ts";
 import { packNodeOutputs, type PackValueBoundary } from "./values.ts";
 import { PackScanner, scanPackDirectory, type PackScanResult, type ScannedPack } from "./packScanner.ts";
 import { PackTrustStore } from "./trustStore.ts";
+import { scaffoldPack, isStockScaffold } from "./scaffold.ts";
+import type { CreatePackRequest } from "../../sdk/index.ts";
 import { SandboxRunner, type SandboxCapabilityBridge } from "./sandboxRunner.ts";
 import type { HostCatalog } from "../catalog.ts";
 import { SerialQueue, KeyedSerialQueue } from "../serialQueue.ts";
@@ -90,6 +92,11 @@ export class PackService {
   start(): Promise<void> { return this.scanner.start(); }
   async reload(): Promise<void> { await this.scanner.scan(); }
 
+  async create(request: CreatePackRequest): Promise<void> {
+    await this.queue.run(() => scaffoldPack(request, this.deps.workspaceRoots()));
+    await this.reload();
+  }
+
   private updateRuntime(id: string, state: RuntimeState): void {
     if (this.disposed) return;
     const circuit = this.supervisor.isCircuitOpen(id);
@@ -124,6 +131,8 @@ export class PackService {
           id, version: pack.manifest.version, title: pack.manifest.title,
           ...(pack.manifest.description ? { description: pack.manifest.description } : {}), runtime: pack.manifest.runtime,
           location: pack.location, directory: pack.packDir, permissions: pack.manifest.permissions,
+          ...(pack.warnings.length ? { warnings: pack.warnings } : {}),
+          ...(trustState === "untrusted" && await isStockScaffold(pack) ? { suggestDevMode: true } : {}),
           ...(pack.manifest.connections ? { connections: pack.manifest.connections } : {}),
           trustState: this.supervisor.isCircuitOpen(id) ? "circuit_open" : error ? "error" : trustState,
           runtimeStatus: runtime?.status ?? "idle", runtimeDetail: runtime?.detail,
@@ -387,7 +396,8 @@ export class PackService {
     const pack = this.requirePack(id);
     const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
     if (current.codeSha256 !== pack.codeSha256) throw new Error("节点包已变化，请重新扫描并审阅");
-    await this.deps.trust.trust(current, { devMode });
+    const firstReview = !this.deps.trust.record(current);
+    await this.deps.trust.trust(current, { devMode: devMode ?? (firstReview ? await isStockScaffold(current) : undefined) });
     await this.reload();
   }
   async setEnabled(id: string, enabled: boolean): Promise<void> { await this.deps.trust.setEnabled(this.requirePack(id), enabled); await this.reload(); }

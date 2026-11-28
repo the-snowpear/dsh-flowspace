@@ -1,0 +1,17 @@
+{
+  "profile": { "historyId": "100", "emailAddress": "author@example.invalid" },
+  "firstPage": { "historyId": "199", "nextPageToken": "p+/2", "history": [
+    { "id": "101", "messagesAdded": [{ "message": { "id": "m1", "threadId": "t1" } }] }
+  ] },
+  "lastPage": { "historyId": "199", "history": [
+    { "id": "106", "messagesAdded": [{ "message": { "id": "m2", "threadId": "t1" } }] }
+  ] },
+  "list": { "messages": [{ "id": "m1", "threadId": "t1" }], "nextPageToken": "more" },
+  "message": { "id": "m1", "threadId": "t1", "snippet": "Agenda", "payload": { "headers": [
+    { "name": "Subject", "value": "下次会议" },
+    { "name": "From", "value": "Team <team@example.invalid>" },
+    { "name": "Reply-To", "value": "Coordinator <reply@example.invalid>" },
+    { "name": "Message-ID", "value": "<m1@example.invalid>" },
+    { "name": "References", "value": "<first@example.invalid>" }
+  ] } }
+}

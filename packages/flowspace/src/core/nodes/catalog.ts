@@ -10,7 +10,14 @@ import { tFor } from "../i18n.ts";
 import type { NodeDescriptor } from "./types.ts";
 export { evalPortTemplates, localizedText, matchesPortCondition } from "./portTemplates.ts";
 
-const packId = /^(?!flowspace$)[a-z0-9][a-z0-9._-]{1,62}$/;
+export const packId = /^(?!flowspace$)[a-z0-9][a-z0-9._-]{1,62}$/;
+export const scaffoldTemplates = ["sandbox-step", "sandbox-poll-trigger", "python-process"] as const;
+export const unsupportedContributions = ["templates", "commands", "locales", "agentStrategies"] as const;
+
+export function scaffoldIdValid(id: string): boolean {
+  return packId.test(id) && !id.endsWith(".") && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/.test(id) &&
+    id !== "node_modules" && id !== "venv";
+}
 const namespacedId = /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/;
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
 const localized = z.union([z.string(), z.object({ zh: z.string(), en: z.string() }).catchall(z.string())]);

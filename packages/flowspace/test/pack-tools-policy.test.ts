@@ -25,6 +25,14 @@ import { type FlowEdge, type GitActionRequest, type RunStep, type FlowspaceRun }
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
 import { TaintGuard } from "../src/host/taintGuard.ts";
 import { expandAgentReferences } from "../src/core/agentSlots.ts";
+import { scanPackDirectory } from "../src/host/packs/packScanner.ts";
+import { SandboxRunner } from "../src/host/packs/sandboxRunner.ts";
+import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
+import { packTriggerOutputs } from "../src/host/packs/values.ts";
+import { triggerRecordKey } from "../src/host/triggerRuntime.ts";
+import { triggerFixture } from "./trigger-fixture.ts";
+import { fileURLToPath } from "node:url";
+import recording from "../../../examples/packs/gmail/recordings.json" with { type: "json" };
 
 const requireTools = createRequire(import.meta.resolve("@deepseek-ai/dsh-tools"));
 
@@ -212,7 +220,7 @@ type StubRequest = { url: URL; headers: IncomingMessage["headers"]; body: string
 
 type StubReply = { status?: number; headers?: Record<string, string>; body?: unknown };
 
-async function connectionsFixture(t: TestContext, declarations: Record<string, ConnectionDeclaration>, handler: (request: StubRequest) => StubReply | Promise<StubReply>) {
+async function connectionsFixture(t: TestContext, declarations: Record<string, ConnectionDeclaration>, handler: (request: StubRequest) => StubReply | Promise<StubReply>, owner = "connections-spec") {
   const seen: StubRequest[] = [];
   const server = createServer((request, response) => {
     const chunks: Buffer[] = []; request.on("data", chunk => chunks.push(chunk));
@@ -236,7 +244,7 @@ async function connectionsFixture(t: TestContext, declarations: Record<string, C
   let now = 1000; const waits: number[] = [], nativeCommits: string[] = [];
   const transport: Parameters<NonNullable<ConstructorParameters<typeof Connections>[0]["requestOnce"]>>[0][] = [];
   const service = new Connections({ accounts: { get: id => accounts.get(id), entries: () => accounts.entries(), put: async (id, account) => { accounts.set(id, connectionAccountSchema.parse(account)); } },
-    credentials: () => credentials, connection: (packId, key) => packId === "connections-spec" ? declarations[key] : undefined,
+    credentials: () => credentials, connection: (packId, key) => packId === owner ? declarations[key] : undefined,
     callbackOrigin: () => "http://127.0.0.1:3191", now: () => now,
     requestOnce: async (options, allowed, signal) => {
       const logical = new URL(options.url); assert.ok(allowed.includes(logical.hostname)); transport.push(structuredClone(options));
@@ -261,6 +269,97 @@ async function connectionsFixture(t: TestContext, declarations: Record<string, C
 }
 
 const api: ConnectionDeclaration = { type: "api-key", title: "API", hosts: ["api.example.com", "cdn.example.com"], apiKey: { in: "header", name: "X-Api-Key", prefix: "Key " } };
+
+test("Gmail inbox runs recorded exchanges through QuickJS, Connections and the durable trigger inbox", async t => {
+  const pack = await scanPackDirectory(fileURLToPath(new URL("../../../examples/packs/gmail/", import.meta.url)));
+  t.after(registerPackManifest(pack.manifest));
+  let profile = recording.profile, history: (url: URL) => StubReply = () => ({ body: recording.firstPage });
+  let profileStatus: number | undefined;
+  const f = await connectionsFixture(t, pack.manifest.connections!, req => {
+    if (req.url.hostname === "oauth2.googleapis.com") {
+      const refresh = new URLSearchParams(req.body).get("grant_type") === "refresh_token";
+      return { body: { access_token: refresh ? "fixture-renewed" : "fixture-original", refresh_token: "fixture-refresh" } };
+    }
+    if (req.url.pathname.endsWith("/history")) return history(req.url);
+    if (req.url.pathname.endsWith("/profile")) {
+      if (profileStatus) { const status = profileStatus; profileStatus = undefined; return { status }; }
+      return { body: profile };
+    }
+    if (req.url.pathname.endsWith("/messages")) return { body: recording.list };
+    if (req.url.pathname.endsWith("/messages/m1")) return { body: recording.message };
+    if (req.url.pathname.endsWith("/messages/send")) return { body: { id: "reply", threadId: "t1" } };
+    return { status: 500 };
+  }, "gmail");
+  const pending = await f.service.beginOAuth({ packId: "gmail", connectionKey: "gmail", label: "Recording", clientId: "fixture-client" });
+  const account = await f.service.completeOAuth({ pendingId: pending.pendingId, code: "fixture-code" });
+  const node = newFlowNode("gmail/inbox", 0, 0); node.config = { account: account.id }; node.trigger = { enabled: true };
+  const env = triggerFixture({ ...emptyDocument(), nodes: [node] });
+  const runner = new SandboxRunner(); t.after(async () => { await env.runtime.dispose(); await runner.dispose(); });
+  const bridge = createCapabilityBridge({ pack: pack.manifest, nodeId: node.id, canvasId: env.doc.id, callId: "fixture" }, {
+    state: { get: () => undefined, put: assert.fail, delete: assert.fail }, log() {},
+    fetchConnection: async request => await f.service.fetch("gmail", request.connectionKey, request, request.signal) as unknown as JsonValue,
+  });
+  const invoke = (flowType: string, face: "poll" | "sample" | "tool", args: import("../src/sdk/index.ts").JsonObject, signal = new AbortController().signal) =>
+    runner.run({ packId: "gmail", packDir: pack.packDir, entry: pack.manifest.entry!, sources: pack.sources,
+      flowType, face, request: { flowType, config: node.config!, ...args } }, bridge, signal);
+  env.deps.invoke = (source, face, params, signal) => invoke(source.flowType!, face as "poll" | "sample", params, signal);
+  env.deps.packEvent = (source, event) => packTriggerOutputs(source, event, { freeze: async value => value, hydrate: async value => value });
+  const poll = () => env.runtime.poll(node.id);
+  const record = () => env.records.get(triggerRecordKey(node.id))!;
+
+  await t.test("first poll establishes the mailbox baseline without enumerating old mail", async () => {
+    await poll(); assert.deepEqual(record().cursor, { historyId: "100" }); assert.deepEqual(record().inbox, []);
+    assert.deepEqual(f.seen.filter(r => r.url.hostname === "gmail.googleapis.com").map(r => r.url.pathname), ["/gmail/v1/users/me/profile"]);
+  });
+  await t.test("each history page commits its events with the continuation token, then advances the watermark", async () => {
+    await poll(); assert.deepEqual(record().cursor, { historyId: "100", pageToken: "p+/2" });
+    assert.deepEqual(record().inbox.map(item => item.eventId), ["m1"]);
+    history = () => ({ body: recording.lastPage });
+    const update = env.records.update;
+    env.records.update = async (...args) => { env.records.update = update; throw Error("recording storage unavailable"); };
+    await poll(); assert.match(record().error!, /storage unavailable/);
+    assert.deepEqual(record().cursor, { historyId: "100", pageToken: "p+/2" });
+    assert.deepEqual(record().inbox.map(item => item.eventId), ["m1"]);
+    await poll();
+    assert.equal(f.seen.at(-1)!.url.searchParams.get("pageToken"), "p+/2");
+    assert.equal(f.seen.at(-1)!.url.searchParams.get("startHistoryId"), "100");
+    assert.deepEqual(record().cursor, { historyId: "199" }); assert.deepEqual(record().inbox.map(item => item.eventId), ["m1", "m2"]);
+  });
+  await t.test("redelivery of the same message ID creates no second run", async () => {
+    await env.runtime.drain(node.id); assert.equal(env.runs.length, 2);
+    await poll(); await env.runtime.drain(node.id); assert.equal(env.runs.length, 2); assert.deepEqual(record().inbox, []);
+  });
+  await t.test("persistent 429 backs off, records failure and keeps the checkpoint for retry", async () => {
+    const before = record(); history = () => ({ status: 429, headers: { "retry-after": "2" } }); await poll();
+    assert.deepEqual(f.waits, [2000, 2000, 2000]); assert.match(record().error!, /429/);
+    assert.equal(record().checkpointSeq, before.checkpointSeq); assert.deepEqual(record().cursor, before.cursor);
+    history = () => ({ body: { historyId: "200" } }); await poll();
+    assert.equal(record().error, undefined); assert.deepEqual(record().cursor, { historyId: "200" });
+  });
+  await t.test("expired history marks a gap and re-establishes the baseline without replay", async () => {
+    profile = { ...profile, historyId: "300" }; history = () => ({ status: 404 }); await poll();
+    assert.equal(record().gap, true); assert.deepEqual(record().cursor, { historyId: "300" }); assert.deepEqual(record().inbox, []);
+  });
+  await t.test("401 refreshes the grant at the connection layer and retries the original request", async () => {
+    profileStatus = 401; const before = f.seen.length; await poll();
+    assert.deepEqual(f.seen.slice(before).map(r => r.url.pathname.split("/").at(-1)), ["history", "profile", "token", "profile"]);
+    assert.equal(f.seen.at(-1)!.headers.authorization, "Bearer fixture-renewed"); assert.equal(record().error, undefined);
+  });
+  await t.test("an undeclared redirect is denied before credentials or requests leave the Gmail origin", async () => {
+    history = () => ({ status: 302, headers: { location: "https://undeclared.example.invalid/mail" } }); await poll();
+    assert.match(record().error!, /HTTPS origin/); assert.deepEqual(record().cursor, { historyId: "300" });
+    assert.ok(!f.transport.some(attempt => new URL(attempt.url).hostname === "undeclared.example.invalid"));
+  });
+  await t.test("sampling leaves inbox and cursor intact, and both tools work inside QuickJS", async () => {
+    const preview = await env.runtime.sample(node.id); assert.equal(preview?.taint, "untrusted");
+    assert.deepEqual(record().cursor, { historyId: "300" }); assert.deepEqual(record().inbox, []);
+    const found = await invoke("gmail/search", "tool", { args: { query: "from:team" } });
+    assert.ok(JSON.stringify(found).includes("Agenda"));
+    const result = await invoke("gmail/reply", "tool", { args: { messageId: "m1", body: "收到" } });
+    assert.deepEqual(result, { content: "Sent reply reply", structured: { id: "reply", threadId: "t1" } });
+    assert.equal(JSON.parse(f.seen.at(-1)!.body).threadId, "t1");
+  });
+});
 
 const oauth: ConnectionDeclaration = { type: "oauth2-pkce", title: "OAuth", hosts: ["api.example.com"], oauth2: {
   authorizeUrl: "https://auth.example.com/authorize", tokenUrl: "https://auth.example.com/token", scopes: ["read"],

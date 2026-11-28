@@ -56,7 +56,8 @@
     "THIRD_PARTY_NOTICES.md",
     "lib/sdk.js",
     "lib/sdk.d.ts",
-    "python"
+    "python",
+    "scaffolds"
   ],
   "dsh": {
     "bundle": {

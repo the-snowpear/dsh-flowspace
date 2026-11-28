@@ -5,7 +5,7 @@ import type {
   TypertRemoteInfo,
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
-import type { CatalogResponse, ConnectionAccountRecord } from 'dsh-flowspace/sdk'
+import type { CatalogResponse, ConnectionAccountRecord, CreatePackRequest } from 'dsh-flowspace/sdk'
 import type { AgentPromptPreview, ArchiveTeamAssetRequest, BeginConnectionOAuthRequest, BindRequest, CompleteConnectionOAuthRequest, ConnectionOAuthPending, ContextSnapshot, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, DraftResult, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, JsonObject, JsonValue, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, NodeExplanation, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, ResolvePendingRequest, ResolvePendingResult, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveConnectionAccountRequest, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -20,6 +20,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     catalog: () => Promise<RemoteResult<CatalogResponse>>
     command: (request: RunCommand) => Promise<RemoteResult<void>>
     completeConnectionOAuth: (request: CompleteConnectionOAuthRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
+    createPack: (request: import('./sdk/index.ts').CreatePackRequest) => Promise<RemoteResult<void>>
     debugStep: (request: DebugStepRequest) => Promise<RemoteResult<void>>
     discardMessage: (request: MessageActionRequest) => Promise<RemoteResult<void>>
     dismissPresentation: () => Promise<RemoteResult<void>>
@@ -99,6 +100,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/catalog': () => Promise<RemoteResult<CatalogResponse>>
     'flowspace/command': (request: RunCommand) => Promise<RemoteResult<void>>
     'flowspace/completeConnectionOAuth': (request: CompleteConnectionOAuthRequest) => Promise<RemoteResult<import('./sdk/index.ts').ConnectionAccountRecord>>
+    'flowspace/createPack': (request: import('./sdk/index.ts').CreatePackRequest) => Promise<RemoteResult<void>>
     'flowspace/debugStep': (request: DebugStepRequest) => Promise<RemoteResult<void>>
     'flowspace/discardMessage': (request: MessageActionRequest) => Promise<RemoteResult<void>>
     'flowspace/dismissPresentation': () => Promise<RemoteResult<void>>
@@ -183,6 +185,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/catalog': TypertRemoteMethod<{  }, CatalogResponse>
   readonly 'flowspace/command': TypertRemoteMethod<{ readonly 'request': RunCommand }, void>
   readonly 'flowspace/completeConnectionOAuth': TypertRemoteMethod<{ readonly 'request': CompleteConnectionOAuthRequest }, import('./sdk/index.ts').ConnectionAccountRecord>
+  readonly 'flowspace/createPack': TypertRemoteMethod<{ readonly 'request': import('./sdk/index.ts').CreatePackRequest }, void>
   readonly 'flowspace/debugStep': TypertRemoteMethod<{ readonly 'request': DebugStepRequest }, void>
   readonly 'flowspace/discardMessage': TypertRemoteMethod<{ readonly 'request': MessageActionRequest }, void>
   readonly 'flowspace/dismissPresentation': TypertRemoteMethod<{  }, void>
