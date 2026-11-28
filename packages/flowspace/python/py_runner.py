@@ -357,7 +357,18 @@ def dispatch(method, params):
         if face == "migrate":
             result = handler(params)
             return asyncio.run(result) if inspect.isawaitable(result) else result
-        return call_handler(handler, params, context)
+        result = call_handler(handler, params, context)
+        if face == "run" and inspect.isasyncgen(result):
+            async def consume():
+                last = None
+                async for part in result:
+                    signal.throw_if_aborted()
+                    if part is not None:
+                        last = part
+                        context._request("ctx.yield", {"result": part})
+                return last
+            return asyncio.run(consume())
+        return result
     finally:
         _calls.pop(call_id, None)
 

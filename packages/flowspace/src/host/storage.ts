@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
-import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
+import { canConnect, canStreamTo, supportsEmission } from "../core/connect.ts";
 import { hasStreamingEvents } from "../core/eventPolicy.ts";
 import { migrateDocument, migrateGraph, migrateRun } from "../core/migrate.ts";
 import { reconcileLoopLimits } from "../core/graph.ts";
 import { canLinkMessage } from "../core/messages.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
-import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
+import { reconcileResolvedPorts, fieldUi } from "../core/nodes/catalog.ts";
 import { isOperation } from "../core/nodes/operations.ts";
 import { isAgentToolReference, isCustomFlowNode, migrateLegacyTriggerPolicy } from "../core/nodes/policy.ts";
 import { deepEqual } from "../core/utils.ts";
@@ -44,6 +44,25 @@ import type {
 } from "../types.ts";
 
 export { sanitizeDocumentForWire };
+
+/** Legacy pack state keys are JSON arrays. A separate key space lets any old JSON object remain a guest value. */
+export function packStateAccess(table: import("./packs/capabilityBridge.ts").CapabilityDependencies["state"], tainted: () => boolean, markTainted: () => void): typeof table {
+  return {
+    get(key) {
+      const stored = table.get("v2:" + key);
+      if (stored === undefined) return table.get(key);
+      const row = packStateValue.parse(stored);
+      if (row.taint) markTainted();
+      return row.value;
+    },
+    put(key, value) { return table.put("v2:" + key, { value, ...(tainted() ? { taint: "untrusted" } : {}) }); },
+    async delete(key) {
+      await table.delete(key);
+      return table.delete("v2:" + key);
+    },
+  };
+}
+const packStateValue = z.strictObject({ value: z.json(), taint: z.literal("untrusted").optional() });
 
 export const variableRecordSchema: z.ZodType<VariableRecord> = z.object({
   taint: z.literal("untrusted").optional(),
@@ -308,6 +327,8 @@ const node = z.object({
   flowType: z.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
   config: z.record(z.string(), z.json()).optional(),
   configVersion: z.number().int().nonnegative().optional(),
+  configUiPatch: z.record(z.string(), fieldUi).optional(),
+  resolvedUi: z.record(z.string(), fieldUi).optional(),
   resolvedPorts: z.array(resolvedPortSchema).optional(),
   trigger: nodeTriggerPolicySchema.optional(),
   identityMode: z.enum(["append", "persona", "exclusive"]).optional(),
@@ -365,6 +386,7 @@ const node = z.object({
   pinned: z.boolean().optional(),
   roleLabel: z.string().optional(),
   rerun: z.enum(["change", "update", "always"]).optional(),
+  logic: z.enum(["all", "any"]).optional(),
   color: z.enum(["violet", "teal", "blue", "amber"]).optional(),
   ports: z.array(groupPort).optional(),
   templateId: z.string().optional(),
@@ -576,6 +598,8 @@ export const messageLinkSchema: z.ZodType<MessageLink> = z.object({
   title: z.string().optional(), waypoints: z.array(z.object({ x: z.number().finite(), y: z.number().finite() })).optional(),
   authoredByDirectorNodeId: z.string().optional(), directorRevision: z.number().int().nonnegative().optional(),
 });
+
+export const portableGraphSchema = z.strictObject({ nodes: z.array(node.strict()), edges: z.array(edge), loopLimits: loopLimitsSchema });
 
 export const workflowTemplateSchema: z.ZodType<WorkflowTemplate> = z.object({
   id: z.string(),
@@ -1034,11 +1058,10 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
         if (seen.has(edge.source) && !edge.event?.maxTimes)
           report({ edgeId: edge.id, code: "flow_event_loop_limit", message: "事件环路需要次数上限" }, undefined, edge);
       }
-      if (edge.kind === "continuation" && edge.emitMode && (source?.kind !== "agent" ||
-          !target || !structuredInput(target, edge.targetPort)))
-        report({ edgeId: edge.id, code: "flow_invalid_emit_mode", message: "产出模式需要 Agent 接续到列表或记录输入" }, undefined, edge);
+      if (edge.kind === "continuation" && edge.emitMode && !supportsEmission(source, target, edge.targetPort))
+        report({ edgeId: edge.id, code: "flow_invalid_emit_mode", message: "该连线不支持选择产出时机" }, undefined, edge);
       if (edge.kind === "continuation" && edge.emitMode === "stream" && target && !canStreamTo(target, edge.targetPort))
-        report({ edgeId: edge.id, code: "flow_invalid_stream_mode", message: "随出随发需要扇出、合并分拣或数据节点" }, undefined, edge);
+        report({ edgeId: edge.id, code: "flow_invalid_stream_mode", message: "目标端口不接受流式产出" }, undefined, edge);
       continue;
     }
     report({ edgeId: edge.id, code: result.reason, message: tFor("zh", result.reason) }, undefined, edge);

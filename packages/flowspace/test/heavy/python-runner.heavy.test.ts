@@ -49,6 +49,11 @@ class Node:
 
     def run(self, req, ctx):
         inputs = req["inputs"]
+        if inputs.get("stream"):
+            async def chunks():
+                yield {"outputs": {"out": "first"}}
+                yield {"outputs": {"out": "last"}}
+            return chunks()
         if "file" in inputs:
             print("中文日志")
             os.write(1, "原生库stdout日志\\n".encode("utf-8"))
@@ -170,6 +175,12 @@ async function fixture(t: TestContext) {
 
 test("isolated Python pack lifecycle", pythonTest, async (t) => {
   const f = await fixture(t);
+  await t.test("async generator yields arrive in order and the last chunk is the step result", async () => {
+    const chunks: unknown[] = [];
+    const result = await f.supervisor.request(f.spec, "node.run", { callId: "generator", flowType: "py-spec/node", nodeId: "node", runId: "run", config: {}, inputs: { stream: true } },
+      async (method, params) => { assert.equal(method, "ctx.yield"); chunks.push(params.result); return null; }, new AbortController().signal);
+    assert.deepEqual(chunks, [{ outputs: { out: "first" } }, { outputs: { out: "last" } }]); assert.deepEqual(result, chunks[1]);
+  });
   await t.test("launches approved bytes in an isolated UTF-8 environment", async () => {
     assert.ok(f.spec.argv.includes("-I") && f.spec.argv.includes("-u") && f.spec.argv.includes("utf8"));
     assert.match(f.spec.argv[0], /flowspace[\\/]python/);

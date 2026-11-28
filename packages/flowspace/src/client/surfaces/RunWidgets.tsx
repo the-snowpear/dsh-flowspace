@@ -1,3 +1,4 @@
+import { scriptType } from "../../core/nodes/script.ts";
 import type { FlowspaceRun, FlowspaceSnapshot, FlowToken } from "../../types.ts";
 import { isFanoutMaster } from "../../core/graph.ts";
 import { descriptorOf } from "../../core/nodes/registry.ts";
@@ -30,7 +31,7 @@ export function summarizeRunSteps(
   ].filter(id => {
     const node = nodes.get(id);
     return node && !node.removed && !isFanoutMaster(run.graph, node) &&
-      (node.kind === "agent" || (node.kind === "flow" && (dataFlow || node.flowType === "flowspace/script" ||
+      (node.kind === "agent" || (node.kind === "flow" && (dataFlow || node.flowType === scriptType ||
         !!run.graph.compositeOwners?.[id] || descriptorOf(node.flowType)?.manifest?.faces.includes("run"))));
   });
 

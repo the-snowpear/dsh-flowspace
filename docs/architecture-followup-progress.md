@@ -103,3 +103,67 @@
 3. 重启 Host 后从磁盘新增 v3。检查器自动提示升级。同一实例先按 v2 运行得到 `hello`，显式升级后运行得到 `Disk v3`。
 4. 在脚本检查器编辑代码并申请变量读取，保存、确认并运行。随后从卡片修改代码，再运行时进入统一待办，人工批准后继续。冷启动保留了相同代码的有效授权。在面板审阅导出包的变量读取权限，启用并放置包节点，产出与原脚本相同的 `Studio output`。
 5. 两轮均核对过实际注册的 worktree 内工作区。已停止 `3237` 端口的服务，逐文件核对并删除两个导出包和含三个版本的组合目录。记录在 `.local/stage-c-{build,check,smoke,heavy,standalone}.log`，走查截图在 `output/playwright/stage-c-export.png`。
+
+## 阶段 D　节点声明、执行面与包贡献（2026-11-28）
+
+在 `feat/architecture-followup` 的干净提交 `f4283f5` 上开工，编辑前备份到 `.backups/stage-d-baseline-f4283f5.zip`。采用已确认的方案 A。Node/Python 包用可选的 `readOnlyEntry` 提供五个只读面，Host 在现有 QuickJS 中读取冻结 JS 字节。普通原生执行面仍通过 DSH rc.3 的受管进程调用。[作者契约](pack-authoring.md) · [项目索引](ai-index.md)
+
+### D1 字面量与安全能力
+
+| 匹配位置 | 基线处数 | 基线文件数 | 完工处数 | 完工文件数 |
+| --- | ---: | ---: | ---: | ---: |
+| `core/nodes/**` 定义、子类型与节点映射 | 70 | 16 | 65 | 16 |
+| `host/nodes/**` 内置执行器 | 9 | 3 | 9 | 3 |
+| `client/nodes/**` 内置视图与表单 | 16 | 4 | 15 | 4 |
+| `core/templates.ts` 内置蓝图 | 9 | 1 | 9 | 1 |
+| 上述目录外的 `fanout`、`merge-sort` 结构语义、校验与布局 | 30 | 12 | 30 | 12 |
+| 其他位置 | 51 | 20 | 0 | 0 |
+| **合计（文件去重）** | **185** | **52** | **128** | **36** |
+
+在隔离 worktree 根目录运行以下 Git Bash 命令，每个匹配单独计数。阶段 A 前历史记录为 120 处、47 个文件。分类按上表顺序归入首个匹配项，同一个基线文件可能同时含结构节点和其他分支。
+
+```bash
+rx="['\"]flowspace/[a-z0-9_-]+['\"]"
+paths=( ':(top,glob)packages/flowspace/src/**/*.'{ts,tsx,js,mjs} )
+for rev in f4283f5 HEAD; do
+  matches=$(git grep -h -o -E "$rx" "$rev" -- "${paths[@]}" | wc -l)
+  files=$(git grep -l -E "$rx" "$rev" -- "${paths[@]}" | wc -l)
+  printf '%s %s matches, %s files\n' "$rev" "$matches" "$files"
+done
+```
+
+人工门禁、待办分类、累积、事件汇点、静态读取、Agent 插槽与流式接收均读取节点声明。包可用 `needsHuman` 和 `awaiting` 挂起步骤，通过统一待办继续。`read` 与 `staticReadable` 支持 Agent 静态资源，并在身份与技能槽保留污点检查。[调度器](../packages/flowspace/src/core/scheduler.ts) · [插槽](../packages/flowspace/src/core/agentSlots.ts) · [待办](../packages/flowspace/src/host/pendingItems.ts)
+
+### D2 执行验收
+
+| 执行语义 | 结果和回归 |
+| --- | --- |
+| 1. `fingerprint` | 复用最近成功步骤的冻结产出、路由与摘要。验证命中时 `run` 次数不增加，配置、输入和代码变化、强制重跑和空指纹都会重新执行，复用保留污点。[执行与缓存](../packages/flowspace/src/host/packs/packService.ts) |
+| 2. `needs` | 根据真实令牌和端口求值。已收到主稿时，合流先执行，人工审阅支路晚到后仍只有一个合流步骤。默认全到汇合与先到汇合可分别使用。[合流](../packages/flowspace/src/core/graphAdvance.ts) |
+| 3. 流式 `run` | 两次 `yield` 和一次最终返回在接收端依次形成 `0 preview`、`1 preview`、`2 final`。用例核对进度回调、Host 值边界和污点。QuickJS、原生 Node 和 Python 生成器均有离线测试。[QuickJS](../packages/flowspace/src/host/packs/sandbox-worker.ts) · [流式投递](../packages/flowspace/src/core/emissionController.ts) |
+| 4. `onConnect` | Host 在编辑写入前分别询问两个端点，放行连接或将否决原因回传画布。真实浏览器拖线到便签后显示作者原因并恢复原连线数。[编辑钩子](../packages/flowspace/src/host/packs/editHooks.ts) |
+| 5. `onConfigChange`、`define` | 配置补丁与编辑共同校验和保存，动态端口与字段元信息由 Host 计算。Python 测试包的原生入口故意不能加载，五个只读面的分派路径与能力限制共用 QuickJS。回归含规范化配置、随边数变化的 UI、重复端口和错误类型补丁。[清单与端口](../packages/flowspace/src/core/nodes/catalog.ts) |
+| 6. `expand` | 在运行构图期复用 C1 展开，实现稳定 ID、实例归属、端口重接、来源继承和递归检查。覆盖成功、Agent、越权脚本和自递归。实现采用声明式 `expand` 面。[子图展开](../packages/flowspace/src/host/expandComposites.ts) |
+| 7. `write`、`stream` | 容器投递经过 `executionGate`。回归确认审批前写入次数为零，批准后写入一次。流式包能按片产生下游结果。包状态新值在存储边界随值记录污点，旧键与任意旧 JSON 值可继续读取。[容器](../packages/flowspace/src/host/containers.ts) · [存储](../packages/flowspace/src/host/storage.ts) |
+
+### D3 与真实界面走查
+
+- 已信任包的词典、便携模板和命令通过 `HostCatalog` 发送。`$t:key` 覆盖包、节点、表单、动作、模板和命令。模板校验整张图并清理运行态，命令须引用本包已声明的节点动作。唯一保留的未实现贡献点是 `agentStrategies`。[Host 目录](../packages/flowspace/src/host/catalog.ts) · [离线清单](../examples/packs/editorial/pack.json)
+- 在真实 rc.3 Host 的新建目录放置「稿件审阅流程」。撤销移除模板实例，重做恢复草稿、审阅节点与连线。命令面板的「标为就绪」返回 `Draft marked ready`，实际草稿标题更新为 `Ready`。
+- 从草稿输出拖线到便签，界面显示 `Send the draft to an editorial review first.`，原来的一条接续线仍在。仅在走查用的临时包副本增加非空 `agentStrategies`，包详情确实只有相应的一条警告。
+- 启动草稿后形成审阅待办，初值为 `Ready`。重启 Host 后用运行记录中的同一待办提交新文本，待办关闭。走查发现并修正了 Host 表单动作 `submit` 与实际提交出口 `out` 的不一致，并将真实 `resolvePending` 调用纳入冷恢复回归。最终独立浏览器会话记录 0 个页面异常、0 个控制台错误。
+- 截图保存在 `output/playwright/editorial-{pack,wire,pending}.png`。已停止 `3247` 端口的服务，核对文件清单后移除走查包。源码示例保留在 `examples/packs/editorial/`。
+
+### 门禁证据
+
+| 门禁 | 退出码 | 验证结果 |
+| --- | ---: | --- |
+| `pnpm build:full`、`pnpm build` | 0 | 重建 SDK、Typert、Host 和 Client，随后日常构建通过。 |
+| `pnpm check` | 0 | Host 和 Client 类型检查通过。24 个快速领域文件，398 通过、0 失败、0 跳过。 |
+| `pnpm test:smoke` | 0 | 真实 rc.3 Host initial、restored 两阶段通过，11 条 PASS。 |
+| `pnpm test:heavy` | 0 | 4 个真实进程测试文件，21 通过、0 失败、0 跳过。 |
+| `node --test examples/packs/editorial/self.test.mjs` | 0 | 1/1 通过，并已纳入快速门禁。 |
+| `pnpm dev:mock` 与 Playwright | 走查 0，停止命令 0，服务进程 1 | 真实指针拖线、命令反馈、模板撤销重做、冷恢复表单与警告均经界面实测。服务进程退出码来自 Windows 启动器主动结束服务后 `pnpm` 的返回值；已核实端口关闭。 |
+| `git diff --check`、暂存区检查 | 0 | 空白错误 0，所有提交文本均为 LF，锁文件无差异。 |
+
+本地日志为 `.local/d-{full,build,check,example,walk,smoke-final,heavy-final}.log`。测试入口见 [包与目录回归](../packages/flowspace/test/packs-catalog.test.ts)、[调度回归](../packages/flowspace/test/scheduler.test.ts)、[Node 进程](../packages/flowspace/test/heavy/node-runner.heavy.test.ts) 和 [Python 进程](../packages/flowspace/test/heavy/python-runner.heavy.test.ts)。

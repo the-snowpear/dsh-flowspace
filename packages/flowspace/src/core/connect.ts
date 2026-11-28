@@ -1,3 +1,4 @@
+import { scriptType } from "./nodes/script.ts";
 import type {
   ContinuationEdge,
   EventEdge,
@@ -11,7 +12,7 @@ import { builtinPortsOf, builtinSpecOf } from "./builtinSpecs.ts";
 import { isContainer } from "./containers.ts";
 import { canPlugSlot, effectiveReferenceSlot } from "./agentSlots.ts";
 import { isLoadoutNode } from "./nodes/loadout.ts";
-import { hasStatusPort, isAgentToolReference, isCustomFlowNode, nodeCapabilities } from "./nodes/policy.ts";
+import { hasStatusPort, isAgentToolReference, isCustomFlowNode, nodeCapabilities, nodeFaces } from "./nodes/policy.ts";
 import { descriptorOf, portsOf } from "./nodes/registry.ts";
 import { customTypeOf } from "./nodes/catalog.ts";
 import type { PortSpec } from "./nodes/types.ts";
@@ -54,8 +55,13 @@ export function structuredInput(target: FlowNode, portId?: string): "list" | "re
   return type === "list" || type === "record" ? type : undefined;
 }
 
+export function supportsEmission(source: FlowNode, target: FlowNode, portId?: string): boolean {
+  if (source.kind === "agent") return !!structuredInput(target, portId);
+  return (source.flowType === scriptType || !!descriptorOf(source.flowType)?.manifest?.faces.some(face => face === "run" || face === "stream")) && canStreamTo(target, portId);
+}
+
 export function canStreamTo(target: FlowNode, portId?: string): boolean {
-  if (!structuredInput(target, portId)) return false;
+  if (!structuredInput(target, portId) && !(nodeFaces(target).includes("stream") && connectionPort(target, "continuation", "in", portId))) return false;
   return nodeCapabilities(target).acceptsStream === true;
 }
 

@@ -52,7 +52,8 @@ export default {
 | `runtime`、`entry` | 运行时必填，取 `sandbox`、`node`、`python`。贡献节点时必须有入口。入口和微件入口均用包内相对路径，指向实际受控文件，禁绝对路径、上行目录和越界链接。 |
 | `isolation`、`python` | 可选。隔离项为 `dedicatedProcess`、`memoryLimitMb`、`cpuSliceMs`、`timeoutMs`，数字须为正。`python` 专用于 Python，含 `requires`、`wheelsOnly`、`dependencies`，支持范围见「运行时」。 |
 | `permissions`、`connections` | 权限对象必填，无权限写空对象。可声明 `hosts`、`connections`、`llm`、`vars`、`files`、`webhook`。顶层 `connections` 按自选键定义服务，权限表引用这些键。详见「权限、污点与账号」。 |
-| `contributes` | 对象必填。已接入 `nodes`、`types`、`converters`、`widgets`。`templates`、`commands`、`agentStrategies` 接受 JSON 数组，`locales` 接受语言到字符串字典的映射。本版扫描保留这四项原始数据，每个非空项产生一条“暂不支持，已忽略”警告。空数组、空对象或缺省字段不会告警。 |
+| `contributes` | 可贡献 `nodes`、`types`、`converters`、`widgets`、`templates`、`commands` 和 `locales`。非空的 `agentStrategies` 会在包详情显示一条忽略警告。 |
+| `readOnlyEntry` | Node、Python 包提供只读面时填写包内 JS 或可擦除类型的 TS 模块路径，例如 `./hooks.mjs`。沙箱包从通常的 `entry` 导出这些面。 |
 
 `nodes[]` 中的 `flowType` 使用 `包ID/本地名`。本地名长 1–63，以小写字母或数字开头，其余可用小写字母、数字、点、短横线、下划线。类型 ID 与节点 ID 的命名空间必须属于本包。节点声明必填正整数 `version`、`family`（`logic`、`data`、`trigger`、`human`、`exec`、`container`）、`icon`、`title`、`faces`、`configSchema`、`ports`、`capabilities`。同包节点名、自定义类型名和同节点的面各自唯一。
 
@@ -76,6 +77,36 @@ JS 入口默认导出以 `flowType` 为键的对象，每个面是同步或异�
 | `read` | 引用槽需要当前资源值。只有公共请求字段。 | `{type, value}`，可附 `version`、`name`、`description`。同节点指纹缓存 5 秒，调用限时 2 秒；失败的缓存会清除。Host 禁 `llm.complete`、`http.fetch`、`connection.fetch`、`vars.set`、`files.write`。 |
 | `check` | Agent 收尾检查。`output` 为待检查值，`round` 为轮次。 | 成功返回 `ok: true`，需修订返回 `ok: false` 并给 `feedback` 字符串。检查受会话轮次和超时限制，污点随反馈传递。 |
 | `migrate` | 已信任节点的存储配置版本低于声明版本。签名 `(request)`，取 `oldConfig` 和 `fromVersion`。 | 返回 `{config}`，通过新 Schema 后才替换配置并更新 `configVersion`。迁移失败记录错误，保留旧值。当前处理文档节点、模板和快照。 |
+
+### 人工关卡与静态引用
+
+声明 `needsHuman: true` 和 `run` 后，包可以返回 `awaiting`，其中 `question` 必填。`options` 是允许提交的接续出口 ID，省略时使用 `out`。`fields`、`initial` 使用内置人工表单的字段和值格式。`humanKind` 可选 `approval`、`select`、`form`、`score`、`review`，可以在能力中指定默认值，在单次等待中覆盖。Host 保存问题、选项、初值和步骤归属。恢复后用户可以直接回答原待办。选项走对应分支，提交表单 `out` 得到经过字段校验的答案，审阅表单以 `text` 字段作为审阅后的正文。[实际审稿节点](../examples/packs/editorial/index.mjs) · [待办处理](../packages/flowspace/src/core/humanGate.ts)
+
+`read` 面可为 Agent 提供静态文字、结构化数据和技能。`staticReadable: true` 显式声明这种用途，需要提供 `read` 面。`defaultReferenceSlot` 可指定 `context`、`inject`、`tool`、`check`，拖到具体插槽仍须符合该槽的端口与能力规则。Host 校验快照和来源污点，受污染内容不能进入身份或技能槽。[插槽规则](../packages/flowspace/src/core/agentSlots.ts)
+
+### 编辑、运行与流式投递
+
+`fingerprint`、`needs`、`onConnect`、`onConfigChange`、`define` 各自列入 `faces`。这五个面统一由 Host 在 QuickJS 中加载受信任的冻结模块，单次预算为 2 秒，CPU 片 100 毫秒，内存 16 MiB。上下文提供取消信号。Node/Python 作者可在 `readOnlyEntry` 中按相同 `flowType` 导出这些函数；普通执行面沿用原生 `entry`。一次拖线或配置保存只需这个只读模块。浏览器接收端口、表单元信息和错误原因。[只读分派](../packages/flowspace/src/host/packs/packService.ts) · [Host 编辑事务](../packages/flowspace/src/host/packs/editHooks.ts)
+
+| 面 | 请求和行为 |
+| --- | --- |
+| `fingerprint` | 读取 `inputs`、`config`，返回字符串启用缓存。`null` 或 `undefined` 使本次正常执行。Host 将指纹与实例 ID、输入值、配置、端口、代码哈希、权限哈希和输出信任组合，只复用同一实例最近一次成功的冻结出口、分支和摘要。进程句柄随运行失效。节点设为 `rerun: "always"` 或局部重跑失败步骤时强制执行。复用时保留来源污点。 |
+| `needs` | `inputs` 给出已到达的数据，`availablePorts` 和 `connectedPorts` 分别是已有值和已连接的输入端口。返回仍需满足的端口 ID。返回空数组或所有请求端口已有值即可执行，晚到的其他支路归入同一轮。普通汇合默认 `logic: "all"`，`logic: "any"` 可从先到的有效分支开始。 |
+| 流式 `run` | JS `async *run` 可逐次 `yield` 具名 `outputs`、`routes`、`summary`，也可调用 `ctx.progress`。每次产出经过 Host 值边界后沿流式线递送。函数返回值作为最终结果，省略返回值时取最后一片。Python 使用异步生成器，最终结果取最后一片。普通函数继续返回一次结果。 |
+| `onConnect` | 输入含 `direction`、`portId`、`role`、`peer` 和 `existingEdges`。两个端点可分别返回 `{ ok: true }` 或 `{ ok: false, reason }`。Host 在画布编辑写入前完成检查，拖线失败时显示作者的原因。 |
+| `onConfigChange` 与 `define` | 前者接收 `oldConfig`、`newConfig` 和 `changedFields`，可返回 `configPatch`、`uiPatch`。Host 将合法补丁合入同一次保存。`define` 读取当前 `config` 和 `edges`，返回 `ports` 及可选 `ui`。端口可用解析后的规格或固定、逐项、增长模板。解析后 ID 必须唯一，每实例最多 256 个端口。 |
+| `expand` | 在运行构图时返回 `nodes`、`edges`、`portMap`、可选 `loopLimits`。每个映射包含 `name`、`nodeId`、`portId`、`direction`、`role`。Host 共用组合节点的选区校验、端口重接、路径归属和稳定 ID。可展开本包节点、内置纯计算与画布资源。生成图拒绝 Agent、团队、触发器、内联脚本和借用外部包权限；文件资源及需要额外执行权限的内置节点也受限制。每次运行展开包子图最多生成 1024 个成员，每张返回图最多 4096 条边，嵌套深度上限 16。原画布保留包实例。 |
+| `write` | 提供此面并声明 `writableContainer: true`。连线投递进入常规步骤的副作用审批，审批后调用带 `content`、可选 `operation`、来源节点 `source`、`runId`、`stepId` 的请求。可返回 `version`、`summary`、`data`。写入结果记录在步骤中，存入 `ctx.state` 的值随来源保留污点。 |
+| `stream` | 提供此面并声明 `acceptsStream: true`。将接续线的产出时机设为「随出随发」。每次收到 `chunk`、从 0 开始的 `index`、`done`、`runId`、`stepId`。最后一次调用的 `done` 为 `true`。返回普通具名输出可继续向下游传递，仅返回 `summary` 可记录本片摘要，返回 `null` 或省略返回值表示本片没有输出。同一目标的投递串行执行。 |
+
+### 包模板、命令与翻译
+
+- `locales` 的结构为语言到键值词典的映射。包、节点、表单、动作、模板和命令的文案可写成 `$t:key`。查找次序是请求语言、基础语言、`en`、`zh`，最后显示键名。直接字符串和 `{ zh, en }` 文案继续可用。配置默认值和命令 `payload` 按原始数据处理。
+- `templates[]` 填入本包命名空间内唯一的 `id`、`title`、`description`、便携 `nodes`、`edges` 和可选 `loopLimits`。Host 清理会话标识、授权等运行态并校验图。用户可从新建目录的「蓝图」放置模板，整次放置支持撤销与重做。
+- `commands[]` 填入包内唯一的命名空间 `id`、`title`、可选 `description`、本包 `flowType`、已声明的 `actionId` 及可选 JSON `payload`。目标节点须提供 `actions` 面。`target: "selected"` 是默认值；`"canvas"` 允许从画布上的匹配实例调用。存在多个候选时菜单显示实例标题。动作确认、配置补丁校验和反馈复用节点动作的 Host 接口。
+- `agentStrategies` 仍为预留项。包管理器按包显示一条警告。
+
+可在 `examples/packs/editorial` 运行 `node --test self.test.mjs`。完整清单和入口演示从草稿流到审稿表单、写入归档、惰性合流、生成子图，以及双语模板和命令。项目快速测试还将同一套只读面装入 Python 包，验证使用 `readOnlyEntry` 时原生入口保持未加载。[清单](../examples/packs/editorial/pack.json) · [入口](../examples/packs/editorial/index.mjs) · [自测](../examples/packs/editorial/self.test.mjs) · [Host 回归](../packages/flowspace/test/packs-catalog.test.ts)
 
 ## 端口、类型和配置表单
 

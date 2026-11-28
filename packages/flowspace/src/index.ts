@@ -1,3 +1,4 @@
+import { resolvePackEdit } from "./host/packs/editHooks.ts";
 import { Context, Service } from "@deepseek-ai/cordis";
 import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
@@ -44,7 +45,7 @@ import { ReferenceService } from "./host/referenceService.ts";
 import { DshRuntime } from "./host/runtime.ts";
 import { SessionIngestor } from "./host/sessionIngestor.ts";
 import { createHostState } from "./host/state.ts";
-import { assertGraphRunnable, checkGraph, flowspaceDomain } from "./host/storage.ts";
+import { assertGraphRunnable, checkGraph, flowspaceDomain, packStateAccess } from "./host/storage.ts";
 import { Connections, OAUTH_CALLBACK_PATH } from "./host/connections.ts";
 import { observeBuiltinTrigger } from "./host/builtinTriggers.ts";
 import { triggerConfig } from "./core/nodes/interactions.ts";
@@ -79,7 +80,7 @@ import { expandAgentReferences, isInjectReference } from "./core/agentSlots.ts";
 import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
 import { CompositeService } from "./host/compositeService.ts";
-import { expandComposites } from "./host/expandComposites.ts";
+import { expandComposites, packExpansion } from "./host/expandComposites.ts";
 import type { SaveCompositeRequest, ExportScriptRequest } from "./types.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
 import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
@@ -336,7 +337,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
-      { document: () => this.state.doc, scriptGrants: this.scriptGrants, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
+      { document: () => this.state.doc, readPack: node => this.readPackReference(node), scriptGrants: this.scriptGrants, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
           await this.taintGuard.bindRoot(sessionId);
@@ -513,6 +514,7 @@ export class FlowspaceService extends TypertRemoteService {
       getDataFileWatch: () => this.dataFileWatch,
       getReferences: () => this.references,
       getIngestor: () => this.ingestor,
+      resolvePackEdit: (previous, next) => resolvePackEdit(this.packs, previous, next),
       publish: () => this.publish(),
     });
 
@@ -521,9 +523,17 @@ export class FlowspaceService extends TypertRemoteService {
       {
         document: () => this.state.doc,
         validateRun: assertGraphRunnable,
-        expandRun: (run, participants) => expandComposites(run, participants, this.composites.definitions),
+        neededPorts: (node, input, ports) => this.packs.neededPorts(node, input, ports),
+        expandRun: (run, participants) => expandComposites(run, participants, this.composites.definitions, async instance => {
+          const callId = crypto.randomUUID();
+          try {
+            const raw = await this.packs.invokeFace(instance, "expand", { callId }, AbortSignal.timeout(2000));
+            if (this.taintedPackCalls.has(callId) || this.packs.processOutputUntrusted(instance)) instance.taint = "untrusted";
+            return packExpansion(instance, raw);
+          } finally { this.taintedPackCalls.delete(callId); }
+        }),
         changed: () => this.documents.persist(),
-        deliver: async (run, edge, token) => {
+        deliver: async (run, edge, token, scheduleWrite) => {
           const source = await this.runtime.hydrateContent(token.source);
           const variable = run.graph.nodes.find(
             (node) =>
@@ -539,7 +549,7 @@ export class FlowspaceService extends TypertRemoteService {
               source,
             );
           } else {
-            await this.containers.deliver(run, edge, token, source);
+            await this.containers.deliver(run, edge, token, source, scheduleWrite);
           }
         },
         variableReference: (run, step, node) =>
@@ -776,6 +786,9 @@ export class FlowspaceService extends TypertRemoteService {
       trust: new PackTrustStore(this.domain.table("trusted_packs")), subprocess:()=>getPackSubprocess(this.ctx), catalog: this.nodeCatalog,
       workspaceRoots: () => this.ctx.workspaceRegistry.list().map(workspace => workspace.path),
       values: this.packValueBoundary(),
+      previousSuccess: nodeId => this.state.runs.flatMap(run => run.steps).filter(step => step.nodeId === nodeId && step.state === "completed" && !step.error)
+        .sort((a,b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))[0],
+      isCallTainted: callId => this.taintedPackCalls.has(callId),
       tainted: callId => this.taintedPackCalls.delete(callId),
       register: (flowType, executor, hash) => {
         if (this.nodeExecutors.has(flowType)) throw new Error("节点执行器已注册：" + flowType);
@@ -793,7 +806,9 @@ export class FlowspaceService extends TypertRemoteService {
         // Anything this call read from untrusted inputs, the network or a process pack taints what it writes or sends.
         const callTainted = () => this.taintedPackCalls.has(callId) || !!node && this.packs.processOutputUntrusted(node);
         return createCapabilityBridge({ pack: pack.manifest, canvasId: this.state.doc.id, nodeId, runId, callId }, {
-          state: this.domain.table("pack_states"),
+          state: packStateAccess(this.domain.table("pack_states"), () => callTainted() || isUntrusted(step) || isUntrusted(step?.sources), () => {
+            this.taintedPackCalls.add(callId); if (step) step.taint = "untrusted";
+          }),
           log: (level, message) => this.ctx.logger.info("Pack %s [%s]: %s", pack.manifest.id, level, message),
           progress: (ratio, detail) => { if (step) { step.output = detail ?? (ratio === undefined ? step.output : Math.round(ratio * 100) + "%"); this.publish(); } },
           readVariable: async name => {
@@ -1108,6 +1123,7 @@ export class FlowspaceService extends TypertRemoteService {
     if (!this.scheduler) { this.publish(); return; }
     void this.scheduler.transact(async () => {
       await this.packs?.migrateDocument(this.state.doc);
+      await this.packs?.refreshDefinitions(this.state.doc);
       checkGraph(this.state.doc, { mode: "load" });
       await this.documents.persist();
     }).catch(error => this.ctx.logger.warn("FlowSpace catalog refresh: %s", error));
@@ -1266,7 +1282,9 @@ export class FlowspaceService extends TypertRemoteService {
       const result = await this.packs.invokeFace(node, "actions", {
         callId, actionId: request.actionId, ...(request.payload === undefined ? {} : { payload: request.payload }),
       }, AbortSignal.timeout(30_000));
-      return z.object({ configPatch: z.record(z.string(), z.json()).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(result);
+      const validated = z.object({ configPatch: z.record(z.string(), z.json()).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(result);
+      if (validated.configPatch) descriptorOf(node.flowType)!.configSchema.parse({ ...node.config, ...validated.configPatch });
+      return validated;
     } finally { this.taintedPackCalls.delete(callId); }
   }
 
@@ -1350,8 +1368,9 @@ export class FlowspaceService extends TypertRemoteService {
     const sources = this.pendingSources();
     const item = derivePendingItems(sources).find((entry) => entry.id === request.itemId);
     if (!item) throw new Error("该待处理项已不存在或已处理");
-    const allowedAction = item.actions.find((action) => action.id === request.actionId);
-    if (!allowedAction && !(item.kind === "human" && request.actionId === "submit")) {
+    const allowedAction = item.actions.find(action => action.id === request.actionId) ??
+      (item.kind === "human" && request.actionId === "submit" ? item.actions.find(action => action.id === "out" && action.mode === "human-input") : undefined);
+    if (!allowedAction) {
       throw new Error(`该待处理项不支持操作：${request.actionId}`);
     }
     const payload = request.payload;
@@ -1375,7 +1394,7 @@ export class FlowspaceService extends TypertRemoteService {
         if (allowedAction?.mode === "human-input" && payload === undefined) {
           return {};
         }
-        const option = request.actionId === "submit" ? "out" : request.actionId;
+        const option = allowedAction.id;
         await this.scheduler.answerHuman(item.runId, item.stepId, option, payload);
         return {};
       }

@@ -1,3 +1,4 @@
+import { scriptType } from "../../core/nodes/script.ts";
 import { manifestNodeOf } from "../../core/nodes/catalog.ts";
 import { ExternalTriggerCompact, ExternalTriggerFull } from "./ExternalTriggerView.tsx";
 import { LoadoutCompact, LoadoutFull } from "./LoadoutView.tsx";
@@ -30,7 +31,7 @@ views.set("flowspace/human-choice", { Compact: HumanCompact, Full: HumanChoiceFu
 views.set(triggerNode.flowType, { Compact: TriggerCompact, Full: TriggerFull });
 views.set(noticeNode.flowType, { Compact: JudgeCompact, Full: NoticeFull });
 views.set(randomNode.flowType, { Compact: JudgeCompact, Full: JudgeFull });
-views.set("flowspace/script", { Compact: GenericFlowCompact, Full: ScriptFull });
+views.set(scriptType, { Compact: GenericFlowCompact, Full: ScriptFull });
 views.set("flowspace/loadout", { Compact: LoadoutCompact, Full: LoadoutFull });
 const missing: NodeView = { Compact: MissingView, Full: MissingView };
 const generic: NodeView = { Compact: GenericFlowCompact, Full: GenericFlowFull };

@@ -1,9 +1,13 @@
+import { connectionPort } from "../core/connect.ts";
+import { scriptType } from "../core/nodes/script.ts";
+import { nodeFaces, nodeCapabilities, hasSideEffects } from "../core/nodes/policy.ts";
+import { z } from "zod";
 import type { FlowNode, FlowspaceRun } from "../types.ts";
-import { compositeId, type CompositeDefinition } from "../core/composites.ts";
-import { descriptorOf, isExecutable } from "../core/nodes/registry.ts";
+import { compositeId, type CompositeDefinition, captureComposite } from "../core/composites.ts";
+import { descriptorOf, isExecutable, flowRunsCode } from "../core/nodes/registry.ts";
 import { isFanoutMaster, reachableWithEvents, reconcileLoopLimits } from "../core/graph.ts";
 import { remapAgentReleasePolicy, remapNodeAgentPolicy } from "../core/nodeFields.ts";
-import { compositeGraphSchema } from "./storage.ts";
+import { compositeGraphSchema, checkGraph } from "./storage.ts";
 
 function allocateIds(parent: string, local: { id: string }[], occupied: Set<string>) {
   const ids = new Map<string, string>();
@@ -36,24 +40,30 @@ function entryNodes(graph: CompositeDefinition["graph"]) {
 }
 
 /** Mutates the scheduler's private graph before its first step or persistence. */
-export function expandComposites(
+export async function expandComposites(
   run: FlowspaceRun,
   participants: string[],
   definitions: ReadonlyMap<string, CompositeDefinition>,
+  packGraph?: (instance: FlowNode) => Promise<CompositeDefinition>,
 ) {
   const graph = run.graph;
-  if (!graph.nodes.some((n) => compositeId(n.flowType))) return;
+  const expands = (n: FlowNode) => compositeId(n.flowType) || nodeFaces(n).includes("expand");
+  if (!graph.nodes.some(expands)) return;
   const nodeIds = new Set(graph.nodes.map((n) => n.id)),
     edgeIds = new Set(graph.edges.map((e) => e.id));
   const needed = new Set(participants);
   for (const id of needed)
     for (const e of graph.edges) if (e.kind === "reference" && e.target === id) needed.add(e.source);
-  const expand = (instance: FlowNode, ancestors: string[]) => {
-    const id = compositeId(instance.flowType);
+  let expandedCount = 0;
+  const expand = async (instance: FlowNode, ancestors: string[], author?: string) => {
+    const isPack = nodeFaces(instance).includes("expand");
+    const id = isPack ? instance.flowType : compositeId(instance.flowType);
     if (!id) return;
     if (ancestors.includes(id))
       throw new Error("循环组合节点 / Recursive composite: " + [...ancestors, id].join(" → "));
-    const def = definitions.get(instance.flowType!);
+    if ((isPack || author) && ancestors.length >= 16) throw new Error("Expansion depth exceeds 16");
+    if (isPack) author ??= instance.flowType!.split("/")[0];
+    const def = isPack ? await packGraph?.(instance) : definitions.get(instance.flowType!);
     if (!def) throw new Error("缺少锁定的组合版本 / Missing frozen composite: " + instance.flowType);
     const inner = structuredClone(def.graph);
     const prefix = ancestors.length ? instance.id : encodeURIComponent(instance.id);
@@ -66,6 +76,17 @@ export function expandComposites(
       else Object.assign(target, { [p.field]: structuredClone(cfg[p.name]) });
     }
     if (def.params.length) compositeGraphSchema.parse(inner);
+    if (author) {
+      expandedCount += inner.nodes.length;
+      if (expandedCount > 1024) throw new Error("Expansion exceeds 1024 nodes");
+      for (const n of inner.nodes) {
+        if (n.flowType === scriptType || n.kind === "file" || (!compositeId(n.flowType) && n.flowType && !n.flowType.startsWith(author + "/") &&
+            (!n.flowType.startsWith("flowspace/") || hasSideEffects(n) || flowRunsCode(n) || nodeCapabilities(n).callsModel)))
+          throw new Error("Expansion requests unauthorized node: " + (n.flowType ?? n.kind));
+        delete n.cwd; delete n.worktreePath; delete n.agentAuthoredApproved;
+        n.agentAuthored = true;
+      }
+    }
     const owners = (graph.compositeOwners ??= {});
     const owner = Object.hasOwn(owners, instance.id) ? owners[instance.id]! : { instanceId: instance.id, path: [] };
     const path = [...owner.path, instance.title];
@@ -129,7 +150,27 @@ export function expandComposites(
     run.participants = replace(run.participants, instance.id, members);
     if (run.scope) run.scope = replace(run.scope, instance.id, members);
     if (run.hardBoundaryScope) run.hardBoundaryScope = replace(run.hardBoundaryScope, instance.id, members);
-    for (const n of inner.nodes) if (compositeId(n.flowType)) expand(n, [...ancestors, id]);
+    for (const n of inner.nodes) if (expands(n)) await expand(n, [...ancestors, id], author);
   };
-  for (const node of [...graph.nodes]) if (needed.has(node.id)) expand(node, []);
+  for (const node of [...graph.nodes]) if (needed.has(node.id)) await expand(node, []);
 }
+
+/** Both stored and generated definitions pass the same selection and port mapping checks. */
+export function packExpansion(instance: FlowNode, raw: unknown): CompositeDefinition {
+  const data = expansionSchema.parse(raw);
+  const graph = compositeGraphSchema.parse(data);
+  checkGraph(graph, { mode: "edit" });
+  const definition = captureComposite(graph, { id: instance.flowType!, title: instance.title, description: "", expectedVersion: 0,
+    nodeIds: graph.nodes.map(n => n.id), ports: data.portMap, params: [] }, true);
+  for (const p of definition.ports) {
+    const external = connectionPort(instance, p.role, p.direction, p.name);
+    const member = graph.nodes.find(n => n.id === p.nodeId)!;
+    const inside = connectionPort(member, p.role, p.direction, p.portId);
+    if (!external || !inside || external.dataType !== "any" && inside.dataType !== "any" && external.dataType !== inside.dataType)
+      throw new Error("Incompatible expansion port: " + p.name);
+  }
+  return definition;
+}
+const expansionSchema = z.strictObject({ nodes: z.array(z.json()).min(1).max(1024), edges: z.array(z.json()).max(4096),
+  portMap: z.array(z.strictObject({ name: z.string(), nodeId: z.string(), portId: z.string(), role: z.enum(["continuation", "reference", "event"]), direction: z.enum(["in", "out"]) })).max(256),
+  loopLimits: z.record(z.string(), z.number().int().positive()).optional() });

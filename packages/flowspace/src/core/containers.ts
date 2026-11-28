@@ -1,3 +1,4 @@
+import { nodeCapabilities, nodeFaces } from "./nodes/policy.ts";
 import type {
   BoardCard, ContainerChange, ContainerEntry, ContainerPermission, FlowEdge, FlowNode, FlowspaceDocument,
 } from "../types.ts";
@@ -6,7 +7,12 @@ import { deepEqual as equal } from "./utils.ts";
 import { inheritTaint } from "./untrusted.ts";
 
 export const isContainer = (node: FlowNode | undefined) =>
-  node?.kind === "board" || node?.kind === "note" || node?.kind === "file" || node?.flowType === "flowspace/variable";
+  !!node && !!nodeCapabilities(node).writableContainer;
+
+export function receivesPackWrite(node: FlowNode, edge: FlowEdge): boolean {
+  return isContainer(node) && nodeFaces(node).includes("write") &&
+    !(edge.kind === "continuation" && edge.emitMode === "stream" && nodeCapabilities(node).acceptsStream && nodeFaces(node).includes("stream"));
+}
 
 export function containerPermission(node: FlowNode | undefined, edge: FlowEdge): ContainerPermission {
   if (edge.kind !== "reference" || !isContainer(node) || edge.snapshotText !== undefined || edge.snapshotContent)

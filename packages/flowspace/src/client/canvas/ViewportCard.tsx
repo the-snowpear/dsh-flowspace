@@ -1,4 +1,4 @@
-import { isTriggerNode } from "../../core/nodes/policy.ts";
+import { isTriggerNode, isVariableNode } from "../../core/nodes/policy.ts";
 import { expandAgentReferences } from "../../core/agentSlots.ts";
 import {
   createContext,
@@ -380,7 +380,7 @@ export const ViewportCard = memo(
       if (ids.size && [...ids].some(id => before.snapshot?.messageSummaries?.find(summary => summary.linkId === id) !==
           after.snapshot?.messageSummaries?.find(summary => summary.linkId === id))) return false;
     }
-    if (node.flowType === "flowspace/variable") {
+    if (isVariableNode(node)) {
       return before.snapshot?.variables === after.snapshot?.variables;
     }
     if (isTriggerNode(node)) {

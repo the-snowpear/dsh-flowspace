@@ -24,7 +24,7 @@ export type HumanConfig = z.infer<typeof schema>;
 
 export const human: NodeDescriptor<HumanConfig> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/human-choice", titleKey: "flow_human", descKey: "flow_human_desc",
-  configSchema: schema, capabilities: { needsHuman: true, acceptsEvents: true, emitsStatusEvents: true },
+  configSchema: schema, capabilities: { needsHuman: true, humanKind: "select", acceptsEvents: true, emitsStatusEvents: true },
   defaultConfig: { question: tFor("zh", "flow_human_desc"), options: [{ id: "pass", label: "A" }, { id: "review", label: "B" }], timeoutAction: "wait" },
   portTemplates: judgePortTemplates("options", "timeout", { field: "timeoutAction", eq: "timeout-port" }),
 });

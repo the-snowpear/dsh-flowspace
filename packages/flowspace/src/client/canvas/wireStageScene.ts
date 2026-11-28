@@ -1,3 +1,4 @@
+import { descriptorOf } from "../../core/nodes/registry.ts";
 import { messageWireProjection } from "./messageLinkScene.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { staffPath } from "../childTree.ts";
@@ -104,7 +105,7 @@ export function useStageGuides(props: StageSceneProps) {
         const source = nodesById.get(operation.nodeId);
         if (!source) continue;
         for (const node of doc.nodes) {
-          if ((node.kind !== operation.kind && node.flowType !== `flowspace/exec-${operation.kind}`) ||
+          if ((node.kind !== operation.kind && descriptorOf(node.flowType)?.operationKind !== operation.kind) ||
               !(operation.kind === "terminal" ? node.terminalSessionId === source.sessionId :
                 operation.cwd && (node.worktreePath ?? node.cwd ?? node.config?.cwd) === operation.cwd)) continue;
           const a = nodeBox(source), b = nodeBox(node);

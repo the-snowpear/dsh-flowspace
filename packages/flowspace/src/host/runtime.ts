@@ -1,3 +1,4 @@
+import { scriptType } from "../core/nodes/script.ts";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
@@ -105,7 +106,7 @@ export class DshRuntime implements RuntimeAdapter {
     spillRecords: ContentSpillTable,
     private getListLimit: () => number | undefined = () => undefined,
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
-    private gateOptions?: { codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
+    private gateOptions?: { readPack?(node: FlowNode): Promise<ContextSnapshot>; codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
       scriptGrants?: import("./packs/scriptService.ts").ScriptGrants;
       prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
       attachAgent?(node: FlowNode, sessionId: string): Promise<void>;
@@ -148,7 +149,7 @@ export class DshRuntime implements RuntimeAdapter {
   };
 
   execute: NodeExecutor = async (node, step, signal, options) => {
-    if (node.flowType === "flowspace/script") {
+    if (node.flowType === scriptType) {
       const grant = this.gateOptions?.scriptGrants?.gate(node, step);
       if (grant) return grant;
     }
@@ -720,9 +721,10 @@ export class DshRuntime implements RuntimeAdapter {
         text: ref.snapshotText, version: shortHash(ref.snapshotText), capturedAt: Date.now(),
       };
     }
+    if (descriptorOf(node.flowType)?.manifest?.faces.includes("read") && this.gateOptions?.readPack) return this.gateOptions.readPack(node);
     if (doc && edge && target && dataDescriptors.some(descriptor => descriptor.flowType === node.flowType) && dataMode(node) === "rule")
       return readStaticSlot(doc, node, edge, target, this);
-    if (node.flowType === "flowspace/constant" && ref?.snapshotText === undefined) {
+    if (descriptorOf(node.flowType)?.referenceValue === "constant" && ref?.snapshotText === undefined) {
       const content = transformData(node, [], limit);
       return { ...snapshotWithContent(node, content), version: shortHash(JSON.stringify(node.config)) };
     }

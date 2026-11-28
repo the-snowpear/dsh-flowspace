@@ -7,6 +7,8 @@ export type DataType = FlowDataType;
 
 export type ExecResult = (
   | { route?: string; routes?: string[]; output: string; source: ContextSnapshot;
+      writeResult?: RunStep["writeResult"];
+      cacheKey?: string;
       portOutputs?: Record<string, ContextSnapshot>;
       verdict?: RunStep["verdict"]; telemetry?: StepTelemetry; dataCalls?: DataCallTrace[] }
   | { awaiting: NonNullable<RunStep["human"]> }) & Pick<RunStep, "operation" | "operationResult">;
@@ -15,6 +17,9 @@ export interface ExecutionOptions {
   listLimit?: number;
   runId?: string;
   previous?: FlowContent;
+  forceRerun?: boolean;
+  yieldResult?(result: import("../../sdk/index.ts").JsonValue): Promise<void>;
+  emit?(result: Exclude<ExecResult, { awaiting: unknown }>): Promise<void>;
   recordCall?(trace: DataCallTrace): Promise<void>;
 }
 export type NodeExecutor = (node: FlowNode, step: RunStep, signal: AbortSignal, options?: ExecutionOptions) => Promise<ExecResult>;
@@ -34,6 +39,10 @@ export interface NodeDescriptor<C extends JsonObject = JsonObject> {
   ports(config: C): PortSpec[];
   size: { compact: [number, number]; full: [number, number] };
   capabilities: NodeCapabilities;
+  rootWithoutInput?(config: C): boolean;
+  checkStyle?: "branch" | "code";
+  referenceValue?: "constant" | "variable";
+  operationKind?: "git" | "terminal";
   faces?: import("../../sdk/index.ts").NodeFace[];
   portTemplates?: PortTemplate[];
   manifest?: ManifestNodeDecl;

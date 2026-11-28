@@ -8,6 +8,8 @@ import { shareSnapshotValue } from "./sceneModel.ts";
 
 /** Local generation for geometry and raster caches, independent of editable history. */
 export let catalogVersion = 0;
+export let packCommands: NonNullable<CatalogResponse["commands"]> = [];
+export let packTemplates: NonNullable<CatalogResponse["templates"]> = [];
 let catalogWidgets: CatalogResponse["widgets"] = {};
 export function widgetOf(flowType: string | undefined, surface: "card" | "inspector") {
   const declaration = descriptorOf(flowType)?.manifest?.widget;
@@ -37,6 +39,7 @@ export class ClientCatalog {
       if (this.disposed || generation !== this.generation) return;
       this.release?.();
       this.release = registerCatalog(catalog);
+      packCommands = catalog.commands ?? []; packTemplates = catalog.templates ?? [];
       catalogWidgets = catalog.widgets;
       this.revision = catalog.catalogRevision;
       catalogVersion++;
@@ -61,6 +64,7 @@ export class ClientCatalog {
     if (this.release) {
       this.release();
       this.release = undefined;
+      packCommands = []; packTemplates = [];
       catalogWidgets = {};
       catalogVersion++;
     }

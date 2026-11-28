@@ -1,3 +1,4 @@
+import { descriptorOf } from "../../core/nodes/registry.ts";
 import { isAgentToolReference } from "../../core/nodes/policy.ts";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { effectiveReferenceSlot, expandAgentReferences, isInjectReference } from "../../core/agentSlots.ts";
@@ -13,7 +14,7 @@ import type {
   FlowspaceSnapshot,
   FlowToken,
 } from "../../types.ts";
-import { canConnect, canStreamTo, structuredInput } from "../../core/connect.ts";
+import { canConnect, canStreamTo, structuredInput, supportsEmission } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
 import { cycleForEdge } from "../../core/graph.ts";
 import { canInsertFanout } from "../../core/fanout.ts";
@@ -79,7 +80,7 @@ export function InspectorEdgeSection({
             ? [{ value: JSON.stringify([candidate.id, portId]), title: candidate.title + " · " + portId }] : [];
         }));
       const hasStructuredOutput = selectedEdge.kind === "continuation" &&
-        sourceNode?.kind === "agent" && targetNode && !containerTarget && structuredInput(targetNode, selectedEdge.targetPort);
+        sourceNode && targetNode && supportsEmission(sourceNode, targetNode, selectedEdge.targetPort);
       const waitingTokens: { run: FlowspaceRun; token: FlowToken }[] =
         snapshot?.runs
           .filter((r) => ["running", "waiting", "paused"].includes(r.state))
@@ -152,7 +153,7 @@ export function InspectorEdgeSection({
                 <option value="live">{t("agent_slot_live")}</option><option value="turn">{t("agent_slot_turn")}</option>
               </select>
             </label>}
-            {referenceSlot === "check" && ["flowspace/condition", "flowspace/code"].includes(sourceNode.flowType ?? "") &&
+            {referenceSlot === "check" && descriptorOf(sourceNode.flowType)?.checkStyle &&
               <p className="inspector-description">{t("agent_checks_branch_hint")}</p>}
             {referenceSlot === "identity" && sourceNode.kind === "agent" && <p className="fs-slot-warning">{t("agent_slot_agent_identity")}</p>}
           </section>}

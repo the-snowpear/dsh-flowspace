@@ -44,6 +44,9 @@ var __callDispose = (stack, error, hasError) => {
   return next();
 };
 
+// packages/flowspace/src/sdk/index.ts
+var readOnlyFaces = ["fingerprint", "needs", "onConnect", "onConfigChange", "define"];
+
 // packages/flowspace/src/host/packs/sandbox-worker.ts
 import { parentPort } from "node:worker_threads";
 import { posix, resolve } from "node:path";
@@ -63,7 +66,7 @@ function describeError(error) {
     nested.suppressed === void 0 ? "" : describeError(nested.suppressed)
   ].filter(Boolean).join("\n");
 }
-var sdkSource = "export const defineNode = node => node; export const definePack = pack => pack;";
+var sdkSource = `export const defineNode = node => node; export const definePack = pack => pack; export const readOnlyFaces = ${JSON.stringify(readOnlyFaces)};`;
 var current;
 function jsonHandle(context, value) {
   if (value === void 0) return context.undefined.dup();
@@ -264,14 +267,15 @@ async function execute(id, call) {
         const encode = __using(_stack, guestResult(slice(() => context.evalCode(encodeJsonSource, "flowspace-json.js", { type: "global" }))));
         const request = __using(_stack, jsonHandle(context, call.request));
         context.setProp(context.global, "__flowspaceRequest", request);
-        const capabilities = __using(_stack, guestResult(slice(() => context.evalCode(contextSource, "flowspace-context.js", { type: "global" }))));
+        const capabilities = __using(_stack, guestResult(slice(() => context.evalCode(readOnlyFaces.some((face) => face === call.face) ? "Object.freeze({signal:Object.freeze({aborted:false,throwIfAborted(){}})})" : contextSource, "flowspace-context.js", { type: "global" }))));
         context.setProp(context.global, "__flowspaceContext", capabilities);
         const method = call.face === "actions" ? "actions" : call.face;
-        const bootstrap = 'import * as module from "__flowspace_entry__";\nconst definitions = module.default ?? module.NODES;\nconst definition = definitions?.[' + JSON.stringify(call.flowType) + "];\nconst handler = definition?.[" + JSON.stringify(method) + '];\nif (typeof handler !== "function") throw new Error("Pack node face is not implemented: " + ' + JSON.stringify(call.flowType + "/" + method) + ");\nglobalThis.__flowspaceResult = Promise.resolve().then(() => handler.call(definition, globalThis.__flowspaceRequest, globalThis.__flowspaceContext));";
+        const bootstrap = 'import * as module from "__flowspace_entry__";\nconst definitions = module.default ?? module.NODES;\nconst definition = definitions?.[' + JSON.stringify(call.flowType) + "];\nconst handler = definition?.[" + JSON.stringify(method) + '];\nif (typeof handler !== "function") throw new Error("Pack node face is not implemented: " + ' + JSON.stringify(call.flowType + "/" + method) + ");\nglobalThis.__flowspaceResult = Promise.resolve().then(async () => {const result = await handler.call(definition, globalThis.__flowspaceRequest, globalThis.__flowspaceContext);" + (call.face === "run" ? 'if (result?.[Symbol.asyncIterator]) { let last; const iterator = result[Symbol.asyncIterator](); for (;;) { const part = await iterator.next(); if (part.done) return part.value ?? last; if (part.value !== undefined) { last = part.value; await globalThis.__flowspaceInvoke("ctx.yield", JSON.stringify({result:last})); } } }' : "") + "return result; });";
         const evaluated = __using(_stack, guestResult(slice(() => context.evalCode(bootstrap, "__flowspace_bootstrap__.mjs", { type: "module" }))));
         const moduleResult = __using(_stack, await awaitGuest(evaluated));
         const resultPromise = __using(_stack, slice(() => context.getProp(context.global, "__flowspaceResult")));
         const result = __using(_stack, await awaitGuest(resultPromise));
+        if ((call.face === "fingerprint" || call.face === "stream") && context.typeof(result) === "undefined") return null;
         const encoded = __using(_stack, guestResult(slice(() => context.callFunction(encode, context.undefined, result))));
         if (context.typeof(encoded) !== "string") throw new Error("Pack node must return a JSON value");
         return JSON.parse(context.getString(encoded));

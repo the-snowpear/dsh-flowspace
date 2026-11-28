@@ -1,3 +1,4 @@
+import { nodeCapabilities } from "./nodes/policy.ts";
 import type {
   ContextSnapshot, ContinuationEdge, FlowContent, FlowItem, FlowNode, FlowspaceRun, FlowToken,
   JsonValue, RunFanout, RunFanoutLane, RunStep,
@@ -177,7 +178,10 @@ export class FanoutExecution {
     lane.endedAt = Math.max(...tokens.map(token => token!.readyAt ?? token!.consumedAt ?? now));
     lane.readyOrder = Math.max(...tokens.map(token => token!.readyOrder ?? run.tokens.indexOf(token!)));
     lane.state = sources.length ? "completed" : failed ? "error" : "skipped";
-    const ratingNode = steps.findLast(step => run.graph.nodes.find(node => node.id === step.nodeId)?.flowType === "flowspace/human-score");
+    const ratingNode = steps.findLast(step => {
+      const node = run.graph.nodes.find(node => node.id === step.nodeId);
+      return (step.human?.humanKind ?? (node && nodeCapabilities(node).humanKind)) === "score";
+    });
     const rating = ratingNode?.human?.initial?.score;
     const ai = steps.findLast(step => typeof step.verdict?.confidence === "number");
     const merge = run.graph.nodes.find(node => node.id === batch.mergeId);

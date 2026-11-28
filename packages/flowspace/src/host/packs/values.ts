@@ -62,7 +62,7 @@ async function filePaths(value: JsonValue, node: FlowNode, boundary: PackValueBo
 }
 
 /** Inputs are hydrated once at the executing Host boundary, then grouped by actual arrivals. */
-export async function unpackNodeInputs(node: FlowNode, step: RunStep, boundary: PackValueBoundary): Promise<JsonObject> {
+export async function unpackNodeInputs(node: FlowNode, step: Pick<RunStep, "sources" | "sourcePorts">, boundary: PackValueBoundary): Promise<JsonObject> {
   const inputs = portsOf(node).filter(port => port.direction === "in");
   const fallback = inputs.find(port => port.role === "continuation") ?? inputs[0];
   const grouped = new Map<string, Array<{ value: JsonValue; type: ValueDataType }>>();

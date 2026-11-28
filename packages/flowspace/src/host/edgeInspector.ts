@@ -48,9 +48,9 @@ function checkDescription(source: FlowNode): string {
   const config = source.config ?? descriptorOf(source.flowType)?.defaultConfig ?? {};
   const branches = config.branches as Array<{ id: string; label?: string }> | undefined;
   const pass = branches?.[0];
-  const criterion = source.flowType === "flowspace/condition"
+  const criterion = descriptorOf(source.flowType)?.checkStyle === "branch"
     ? `按顺序匹配分支；首个分支 ${pass?.id ?? ""}（${pass?.label ?? ""}）通过，其余结果要求修正。`
-    : source.flowType === "flowspace/code"
+    : descriptorOf(source.flowType)?.checkStyle === "code"
       ? `返回 true 或首个分支 ${pass?.id ?? ""} 通过；false、else 或其他分支要求修正。`
       : '节点包 check 面返回 {"ok":true} 通过；返回 {"ok":false,"feedback":"…"} 要求修正。';
   return `收尾检查：${source.title}\n类型：${source.flowType ?? source.kind}\n通过条件：${criterion}\n规则与配置：\n${JSON.stringify(config, null, 2)}`;

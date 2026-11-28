@@ -1,3 +1,4 @@
+import { terminalExec, gitExec } from "../../core/nodes/operations.ts";
 import { agentAssembly, hasSlotPanel } from "./agentSlotLayout.ts";
 import { MessagePortButton } from "./MessagePortButton.tsx";
 import { messagePortOf } from "../../core/messages.ts";
@@ -763,9 +764,9 @@ export function useNodeCardRenderer({
               : undefined
           }
           data-flow-operation={
-            node.flowType === "flowspace/exec-terminal"
+            node.flowType === terminalExec.flowType
               ? "terminal"
-              : node.flowType === "flowspace/exec-git"
+              : node.flowType === gitExec.flowType
                 ? "git"
                 : undefined
           }

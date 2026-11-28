@@ -1,0 +1,329 @@
+{
+  "protocol": 1,
+  "id": "editorial",
+  "version": "1.0.0",
+  "title": "$t:pack",
+  "description": "$t:about",
+  "runtime": "sandbox",
+  "entry": "./index.mjs",
+  "permissions": {},
+  "contributes": {
+    "nodes": [
+      {
+        "flowType": "editorial/draft",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "$t:draft",
+        "faces": [
+          "run",
+          "read",
+          "fingerprint",
+          "define",
+          "onConfigChange",
+          "onConnect",
+          "actions"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "reference",
+            "role": "reference",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {
+          "staticReadable": true,
+          "defaultReferenceSlot": "context"
+        },
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "default": "Draft"
+            },
+            "extra": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "ui": {
+          "title": {
+            "label": "$t:field"
+          }
+        },
+        "actions": [
+          {
+            "id": "publish",
+            "label": "$t:publish"
+          }
+        ]
+      },
+      {
+        "flowType": "editorial/first",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "First available",
+        "faces": [
+          "run",
+          "needs"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "primary",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "extra",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {},
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "flowType": "editorial/review",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "Editorial review",
+        "faces": [
+          "run"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {
+          "needsHuman": true,
+          "humanKind": "review"
+        },
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "flowType": "editorial/reader",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "Live reader",
+        "faces": [
+          "stream"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          },
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {
+          "acceptsStream": true
+        },
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "flowType": "editorial/archive",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "Archive",
+        "faces": [
+          "write"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "in",
+            "role": "continuation",
+            "direction": "in",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {
+          "writableContainer": true
+        },
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "flowType": "editorial/outline",
+        "version": 1,
+        "family": "data",
+        "icon": "braces",
+        "title": "Outline",
+        "faces": [
+          "expand"
+        ],
+        "ports": [
+          {
+            "kind": "fixed",
+            "id": "out",
+            "role": "continuation",
+            "direction": "out",
+            "dataType": "text"
+          }
+        ],
+        "capabilities": {},
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    ],
+    "locales": {
+      "en": {
+        "pack": "Editorial desk",
+        "about": "Prepare and review a draft.",
+        "draft": "Editorial draft",
+        "field": "Working title",
+        "publish": "Mark ready",
+        "blueprint": "Review a draft"
+      },
+      "zh": {
+        "pack": "编辑台",
+        "about": "撰写并审阅稿件。",
+        "draft": "稿件草稿",
+        "field": "稿件标题",
+        "publish": "标为就绪",
+        "blueprint": "稿件审阅流程"
+      }
+    },
+    "templates": [
+      {
+        "id": "editorial/review-draft",
+        "title": "$t:blueprint",
+        "description": "$t:about",
+        "nodes": [
+          {
+            "id": "draft",
+            "kind": "flow",
+            "flowType": "editorial/draft",
+            "title": "Editorial draft",
+            "x": 20,
+            "y": 44,
+            "width": 270,
+            "height": 180,
+            "expanded": true,
+            "instruction": "",
+            "draft": "",
+            "nativeTrigger": "inherit",
+            "runMode": "auto",
+            "text": "",
+            "fixed": false,
+            "collapsed": false,
+            "config": {
+              "title": "Draft",
+              "extra": false
+            }
+          },
+          {
+            "id": "review",
+            "kind": "flow",
+            "flowType": "editorial/review",
+            "title": "Editorial review",
+            "x": 392,
+            "y": 44,
+            "width": 270,
+            "height": 180,
+            "expanded": true,
+            "instruction": "",
+            "draft": "",
+            "nativeTrigger": "inherit",
+            "runMode": "auto",
+            "text": "",
+            "fixed": false,
+            "collapsed": false,
+            "config": {}
+          }
+        ],
+        "edges": [
+          {
+            "id": "review-wire",
+            "kind": "continuation",
+            "source": "draft",
+            "target": "review",
+            "sourcePort": "out",
+            "targetPort": "in",
+            "mode": "conclusion",
+            "trigger": "auto"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "id": "editorial/mark-ready",
+        "title": "$t:publish",
+        "description": "$t:about",
+        "flowType": "editorial/draft",
+        "actionId": "publish",
+        "payload": "Ready",
+        "target": "canvas"
+      }
+    ]
+  }
+}

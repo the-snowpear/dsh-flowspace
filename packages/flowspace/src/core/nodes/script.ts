@@ -35,7 +35,7 @@ export function scriptPorts(config: ScriptConfig): PortSpec[] {
 }
 export const scriptNode: NodeDescriptor<ScriptConfig> = {
   ...judgeBase,
-  flowType: scriptType,
+  flowType: scriptType, rootWithoutInput: () => true,
   family: "exec",
   icon: "code",
   titleKey: "script_node",

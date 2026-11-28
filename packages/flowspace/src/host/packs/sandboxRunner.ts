@@ -1,3 +1,4 @@
+import { readOnlyFaces } from "../../sdk/index.ts";
 import { randomUUID } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type { JsonObject, JsonValue, NodeFace, PackManifest } from "../../sdk/index.ts";
@@ -46,7 +47,7 @@ interface Slot {
   startupTimer?: ReturnType<typeof setTimeout>;
   removed?: boolean;
 }
-const FAST_FACES = new Set<NodeFace>(["options", "sample", "poll", "webhook", "actions"]);
+const FAST_FACES = new Set<NodeFace>([...readOnlyFaces, "options", "sample", "poll", "webhook", "actions"]);
 const packageRoot = import.meta.resolve("dsh-flowspace/package.json");
 const defaultWorkerUrl = new URL("./lib/sandbox-worker.js", packageRoot);
 

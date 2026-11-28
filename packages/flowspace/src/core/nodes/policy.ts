@@ -1,3 +1,4 @@
+import { scriptType } from "./script.ts";
 import type { FlowEdge, FlowNode, JsonObject } from "../../types.ts";
 import type { NodeCapabilities, NodeFace, PackManifest } from "../../sdk/index.ts";
 import { builtinSpecOf } from "../builtinSpecs.ts";
@@ -6,7 +7,6 @@ import { dataMode } from "./data/descriptors.ts";
 import { triggerNode } from "./interactions.ts";
 import { isOperation } from "./operations.ts";
 import { descriptorOf, portsOf } from "./registry.ts";
-import { variableNode } from "./variables.ts";
 
 export const isCustomFlowNode = (node: Pick<FlowNode, "kind" | "flowType"> | undefined): boolean =>
   node?.kind === "flow" && !!node.flowType && (!node.flowType.startsWith("flowspace/") || node.flowType.startsWith("flowspace/composite."));
@@ -32,11 +32,11 @@ export function packOfNode(node: FlowNode): PackManifest | undefined {
 
 /** Permission-bearing runtimes and requests are side effects even when an author omits the flag. */
 export function hasSideEffects(node: FlowNode): boolean {
-  if (node.flowType === "flowspace/script") {
+  if (node.flowType === scriptType) {
     const p = node.config?.permissions as PackManifest["permissions"] | undefined;
     return !!(p?.hosts?.length || p?.llm || p?.files === "workspace-write" || p?.vars === "write");
   }
-  if (nodeCapabilities(node).sideEffects) return true;
+  if (nodeFaces(node).includes("write") || nodeCapabilities(node).sideEffects) return true;
   const pack = packOfNode(node);
   return !!pack && (pack.runtime === "node" || pack.runtime === "python" ||
     !!pack.permissions.hosts?.length || !!pack.permissions.connections?.length || pack.permissions.files === "workspace-write");
@@ -56,7 +56,7 @@ export function triggerKind(node: FlowNode): "manual" | "clock" | "external" | u
   return nodeFaces(node).some(face => face === "poll" || face === "webhook") ? "external" : "manual";
 }
 
-export const isVariableNode = (node: FlowNode | undefined): boolean => node?.flowType === variableNode.flowType;
+export const isVariableNode = (node: FlowNode | undefined): boolean => descriptorOf(node?.flowType)?.referenceValue === "variable";
 export const isBuiltinTrigger = (node: FlowNode): boolean => node.flowType === triggerNode.flowType;
 export const hasStatusPort = (node: FlowNode): boolean => !!nodeCapabilities(node).emitsStatusEvents;
 export const isAgentToolNode = (node: FlowNode): boolean => !!nodeCapabilities(node).exposesAgentTool || nodeFaces(node).includes("tool");
@@ -66,16 +66,14 @@ export function isAgentToolReference(node: FlowNode, edge: { kind: FlowEdge["kin
 }
 
 export function hasStaticReference(node: FlowNode): boolean {
-  return isVariableNode(node) || nodeFaces(node).includes("read") ||
-    node.kind === "flow" && dataMode(node) === "rule" && portsOf(node).some(port => port.role === "reference" && port.direction === "out" && !port.purpose);
+  return nodeFaces(node).includes("read") || !!nodeCapabilities(node).staticReadable && dataMode(node) === "rule";
 }
 
 /** Built-in root semantics stay local to node definitions; custom roots are driven by their run face and ports. */
 export function canStartFlowNode(node: FlowNode, hasReferences: boolean): boolean {
-  if (node.flowType === "flowspace/script" || node.flowType?.startsWith("flowspace/composite.")) return !nodeCapabilities(node).resourceOnly;
-  if (node.flowType === "flowspace/constant" || node.flowType === "flowspace/random" ||
-      node.flowType === "flowspace/assign" && node.config?.inputValue === false) return true;
-  if (isCustomFlowNode(node)) return nodeFaces(node).includes("run") &&
+  if (node.flowType?.startsWith("flowspace/composite.")) return !nodeCapabilities(node).resourceOnly;
+  if (descriptorOf(node.flowType)?.rootWithoutInput?.(node.config ?? {})) return true;
+  if (isCustomFlowNode(node)) return nodeFaces(node).some(f => f === "run" || f === "expand") &&
     (hasReferences || !portsOf(node).some(port => port.direction === "in" && port.role === "continuation"));
   return hasReferences && (node.flowType === "flowspace/fanout" || descriptorOf(node.flowType)?.family === "data");
 }

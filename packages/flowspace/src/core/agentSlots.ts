@@ -1,3 +1,4 @@
+import { nodeFaces, nodeCapabilities } from "./nodes/policy.ts";
 import type { FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
 import type { AgentReferenceSlot, AgentSlotConnection, ManifestNodeDecl, NodeCapabilities, PortSpec } from "../sdk/index.ts";
 import { builtinSpecOf } from "./builtinSpecs.ts";
@@ -17,18 +18,15 @@ export interface SlotOptions {
 }
 export type SlotResult = { ok: true } | { ok: false; reason: string };
 
-const staticDataSources = new Set(["flowspace/variable", "flowspace/constant", "flowspace/split", "flowspace/join", "flowspace/extract",
-  "flowspace/map", "flowspace/filter", "flowspace/sort", "flowspace/dedupe", "flowspace/template", "flowspace/parse"]);
-
 function sourceDescriptor(source: FlowNode, options: SlotOptions): SlotDescriptor | undefined {
-  return options.descriptor ?? manifestNodeOf(source.flowType);
+  return options.descriptor ?? manifestNodeOf(source.flowType) ?? { faces: nodeFaces(source), capabilities: nodeCapabilities(source) };
 }
 
 export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options: SlotOptions = {}): SlotResult {
   if (slot === "task") return { ok: false, reason: "flow_slot_task_continuation" };
   const builtin = builtinSpecOf(source.kind);
   if (builtin && !builtin.ordinaryTextSource) return { ok: false, reason: "flow_slot_requires_text" };
-  if ((slot === "identity" || slot === "skill") && options.taint === "untrusted")
+  if ((slot === "identity" || slot === "skill") && (options.taint === "untrusted" || source.taint === "untrusted"))
     return { ok: false, reason: "flow_slot_untrusted" };
   const descriptor = sourceDescriptor(source, options);
   const faces = descriptor?.faces ?? [];
@@ -38,8 +36,7 @@ export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options:
   if (slot === "tool") return isOperation(source.flowType) || purpose === "tool" || faces.includes("tool") ||
       descriptor?.capabilities?.exposesAgentTool === true
     ? { ok: true } : { ok: false, reason: "flow_slot_requires_tool" };
-  if (slot === "check") return purpose === "check" || faces.includes("check") ||
-      source.kind === "flow" && (source.flowType === "flowspace/condition" || source.flowType === "flowspace/code")
+  if (slot === "check") return purpose === "check" || faces.includes("check")
     ? { ok: true } : { ok: false, reason: "flow_slot_requires_check" };
   if (slot === "skill") {
     if (source.kind === "note" || faces.includes("read")) return { ok: true };
@@ -52,7 +49,7 @@ export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options:
   if (builtin?.ordinaryTextSource) return { ok: true };
   if (source.kind === "flow" && !isOperation(source.flowType)) {
     if (faces.includes("read")) return { ok: true };
-    if (staticDataSources.has(source.flowType ?? "") && dataMode(source) === "rule") return { ok: true };
+    if (descriptor?.capabilities?.staticReadable && dataMode(source) === "rule") return { ok: true };
     // Existing reference injection remains available to registered custom text providers.
     if (slot === "inject" && options.port?.role === "reference" && options.port.direction === "out" && !purpose)
       return { ok: true };
@@ -68,9 +65,7 @@ export function defaultSlotForSource(source: FlowNode, options: SlotOptions = {}
   const descriptor = sourceDescriptor(source, options);
   if (isOperation(source.flowType) || descriptor?.faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool)
     return "tool";
-  if (source.kind === "flow" && (source.flowType === "flowspace/variable" || source.flowType === "flowspace/constant"))
-    return "context";
-  return "inject";
+  return descriptor?.capabilities?.defaultReferenceSlot ?? "inject";
 }
 
 /** Missing slot on an old wire keeps legacy injection, except the existing operation-tool references. */

@@ -1,3 +1,4 @@
+import { readOnlyFaces } from "../../sdk/index.ts";
 import { parentPort } from "node:worker_threads";
 import { posix, resolve } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
@@ -18,7 +19,7 @@ function describeError(error: unknown): string {
   return [error.message, nested.error === undefined ? "" : describeError(nested.error),
     nested.suppressed === undefined ? "" : describeError(nested.suppressed)].filter(Boolean).join("\n");
 }
-const sdkSource = "export const defineNode = node => node; export const definePack = pack => pack;";
+const sdkSource = `export const defineNode = node => node; export const definePack = pack => pack; export const readOnlyFaces = ${JSON.stringify(readOnlyFaces)};`;
 let current: { id: string; reply(message: Extract<WorkerInput, { type: "capability.result" }>): void } | undefined;
 
 function jsonHandle(context: QuickJSContext, value: JsonValue | undefined): QuickJSHandle {
@@ -190,7 +191,7 @@ async function execute(id: string, call: SandboxCall): Promise<JsonValue> {
     using encode = guestResult(slice(() => context.evalCode(encodeJsonSource, "flowspace-json.js", { type: "global" })));
     using request = jsonHandle(context, call.request);
     context.setProp(context.global, "__flowspaceRequest", request);
-    using capabilities = guestResult(slice(() => context.evalCode(contextSource, "flowspace-context.js", { type: "global" })));
+    using capabilities = guestResult(slice(() => context.evalCode(readOnlyFaces.some(face => face === call.face) ? "Object.freeze({signal:Object.freeze({aborted:false,throwIfAborted(){}})})" : contextSource, "flowspace-context.js", { type: "global" })));
     context.setProp(context.global, "__flowspaceContext", capabilities);
     const method = call.face === "actions" ? "actions" : call.face;
     const bootstrap = 'import * as module from "__flowspace_entry__";\n' +
@@ -198,11 +199,15 @@ async function execute(id: string, call: SandboxCall): Promise<JsonValue> {
       'const definition = definitions?.[' + JSON.stringify(call.flowType) + '];\n' +
       'const handler = definition?.[' + JSON.stringify(method) + '];\n' +
       'if (typeof handler !== "function") throw new Error("Pack node face is not implemented: " + ' + JSON.stringify(call.flowType + "/" + method) + ');\n' +
-      'globalThis.__flowspaceResult = Promise.resolve().then(() => handler.call(definition, globalThis.__flowspaceRequest, globalThis.__flowspaceContext));';
+      'globalThis.__flowspaceResult = Promise.resolve().then(async () => {' +
+      'const result = await handler.call(definition, globalThis.__flowspaceRequest, globalThis.__flowspaceContext);' +
+      (call.face === "run" ? 'if (result?.[Symbol.asyncIterator]) { let last; const iterator = result[Symbol.asyncIterator](); for (;;) { const part = await iterator.next(); if (part.done) return part.value ?? last; if (part.value !== undefined) { last = part.value; await globalThis.__flowspaceInvoke("ctx.yield", JSON.stringify({result:last})); } } }' : '') +
+      'return result; });';
     using evaluated = guestResult(slice(() => context.evalCode(bootstrap, "__flowspace_bootstrap__.mjs", { type: "module" })));
     using moduleResult = await awaitGuest(evaluated);
     using resultPromise = slice(() => context.getProp(context.global, "__flowspaceResult"));
     using result = await awaitGuest(resultPromise);
+    if ((call.face === "fingerprint" || call.face === "stream") && context.typeof(result) === "undefined") return null;
     using encoded = guestResult(slice(() => context.callFunction(encode, context.undefined, result)));
     if (context.typeof(encoded) !== "string") throw new Error("Pack node must return a JSON value");
     return JSON.parse(context.getString(encoded)) as JsonValue;

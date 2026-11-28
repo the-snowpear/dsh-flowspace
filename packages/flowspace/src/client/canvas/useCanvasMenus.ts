@@ -1,3 +1,4 @@
+import { localizedText } from "../../core/nodes/portTemplates.ts";
 import {
   useCallback,
   useMemo,
@@ -21,7 +22,7 @@ import {
   cleanRetiredLanes,
   resumeMasterSync,
 } from "../../core/fanout.ts";
-import { isExecutable } from "../../core/nodes/registry.ts";
+import { isExecutable, descriptorOf } from "../../core/nodes/registry.ts";
 import { isTeamNode, staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import {
@@ -48,7 +49,7 @@ import {
   type SubgraphClipboard,
 } from "../subgraphs.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
-import { catalogVersion } from "../catalog.ts";
+import { catalogVersion, packCommands } from "../catalog.ts";
 import { filterCreateCatalog, matchesCreateQuery, nodeCreateCatalog, nodeCreateCategoryKeys } from "../nodeCreateCatalog.ts";
 import type { MenuItem, MenuState } from "../ui/ContextMenu.tsx";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
@@ -978,6 +979,24 @@ export function useCanvasMenus({
       const singleSelected = selection.nodes.length === 1
         ? doc.nodes.find((n) => n.id === selection.nodes[0])
         : undefined;
+      for (const cmd of packCommands) {
+        const targets = singleSelected?.flowType === cmd.flowType ? [singleSelected] : cmd.target === "canvas" ? doc.nodes.filter(n => n.flowType === cmd.flowType) : [];
+        for (const target of targets) {
+          const label = localizedText(cmd.title, getLanguage());
+          list.push({ id: `${cmd.id}:${target.id}`, label: targets.length === 1 ? label : `${label} · ${target.title}`, detail: localizedText(cmd.description ?? "", getLanguage()),
+            keywords: [cmd.id, target.title], icon: "bolt", section: t("command"), fn: () => {
+              const action = descriptorOf(target.flowType)?.manifest?.actions?.find(a => a.id === cmd.actionId);
+              if (action?.confirm && !window.confirm(localizedText(action.confirm, getLanguage()))) return;
+              void flush().then(() => bridge.nodeAction({ nodeId: target.id, actionId: cmd.actionId, payload: cmd.payload })).then(result => {
+                if (result.configPatch) edit(d => {
+                  const current = d.nodes.find(n => n.id === target.id && n.flowType === cmd.flowType);
+                  if (current) current.config = { ...current.config, ...result.configPatch };
+                });
+                showToast(result.summary ?? label);
+              }).catch(reportError);
+            } });
+        }
+      }
       const cmds: [string, string, () => void][] = [
         ["ctrl_ask_director", "lead", () => focusDirector([...selection.nodes, ...selection.groups])],
         ["runAll", "play", () => launchScope({ kind: "global", nodeIds: [] })],

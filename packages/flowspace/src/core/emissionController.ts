@@ -1,3 +1,5 @@
+import { inheritTaint } from "./untrusted.ts";
+import { nodeFaces } from "./nodes/policy.ts";
 import type {
   ContextSnapshot,
   ContinuationEdge,
@@ -124,6 +126,7 @@ export class EmissionController {
     step: RunStep,
     deliveries: { edge: ContinuationEdge; node: FlowNode; source?: ContextSnapshot }[],
     planGate: boolean,
+    done = false,
   ): void {
     for (const { edge, node, source } of deliveries) {
       pushToken(
@@ -131,10 +134,12 @@ export class EmissionController {
         edge,
         step,
         node,
-        edgeFires(run, edge, step, true) ? source : undefined,
+        edgeFires(run, edge, step, true) && source ? inheritTaint(source, step, step.sources) : undefined,
         planGate,
         this.host.armDelay,
         {
+          ...(edge.emitMode === "stream" && nodeFaces(node).includes("stream") ? { deliveryFace: { face: "stream" as const, done,
+            index: run.tokens.filter(t => t.edgeId === edge.id && t.stepId === step.id && !t.skip).length } } : {}),
           streamFrom: edge.emitMode === "stream" ? step.id : step.streamFrom,
           fanoutBatchId: step.fanoutBatchId,
         },
@@ -235,7 +240,7 @@ export class EmissionController {
     }
     const endTargets = targets.filter(
       (target) =>
-        target.edge.emitMode !== "stream" ||
+        target.edge.emitMode !== "stream" || nodeFaces(target.node).includes("stream") ||
         !state.calls.length ||
         (!items.length && target.type === "record"),
     );
@@ -252,7 +257,9 @@ export class EmissionController {
         endTargets,
         list,
       );
-      this.pushEmissionDeliveries(run, step, deliveries, planGate);
+      const final = deliveries.filter((delivery, index) => delivery.edge.emitMode !== "stream" || !nodeFaces(delivery.node).includes("stream") ||
+        deliveries.findLastIndex(other => other.edge.id === delivery.edge.id) === index);
+      this.pushEmissionDeliveries(run, step, final, planGate, true);
       items = list.content!.items!;
     }
     step.emission = { ...state, items, total, closed: true };

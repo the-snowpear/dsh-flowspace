@@ -1,3 +1,5 @@
+import { localizedText } from "../core/nodes/portTemplates.ts";
+import { packTemplates } from "./catalog.ts";
 import type { FlowspaceDocument, TeamBlueprint, WorkflowTemplate } from "../types.ts";
 import {
   allTemplates as coreAllTemplates,
@@ -35,7 +37,11 @@ export function allTemplates(
   doc: FlowspaceDocument,
   locale: Locale = getLanguage(),
 ): WorkflowTemplate[] {
-  return coreAllTemplates(doc, locale);
+  return [...coreAllTemplates(doc, locale), ...packTemplates.map(t => {
+    const nodes = t.nodes as unknown as WorkflowTemplate["nodes"];
+    return { ...t, nodes, edges: t.edges as unknown as WorkflowTemplate["edges"], title: localizedText(t.title, locale), description: localizedText(t.description, locale),
+      w: Math.max(240, ...nodes.map(n => n.x + n.width + 32)), h: Math.max(160, ...nodes.map(n => n.y + n.height + 32)), revision: 1, ports: [] };
+  })];
 }
 
 export function captureTemplate(

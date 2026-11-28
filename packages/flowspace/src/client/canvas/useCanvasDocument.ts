@@ -18,7 +18,7 @@ import type { CanvasBridge } from "../bridge.ts";
 import { catalogVersion, hydrateCanvasPorts } from "../catalog.ts";
 import { receiveGeneration, reconcileLaneChanges } from "../generationHistory.ts";
 import { receiveDirectorBatches } from "../directorHistory.ts";
-import { reconcileCanvasDrafts } from "../draftPersistence.ts";
+import { reconcileCanvasDrafts, rollbackConnection } from "../draftPersistence.ts";
 import { inferGroupPorts, nodeBox, reflowCanvasItem } from "../geometry.ts";
 import { useCanvasPreviews } from "../nodes/DataPreview.tsx";
 import {
@@ -142,7 +142,7 @@ export function useCanvasDocument({
     [snapshot?.directorBatches],
   );
 
-  const flush = useCallback(async () => {
+  const flush: () => Promise<void> = useCallback(async () => {
     clearTimeout(saveTimer.current);
     if (!dirty.current) {
       await savingPromise.current;
@@ -176,6 +176,21 @@ export function useCanvasDocument({
           setSaved(true);
         }
       } catch (err) {
+        const veto = /\[onConnect:([^\]]+)\] (.+)/s.exec(String(err));
+        if (veto) {
+          const id = decodeURIComponent(veto[1]), rejected = submitted.edges.find(e => e.id === id);
+          if (rejected) {
+            const prior = lastHostDoc.current?.edges.find(e => e.id === id);
+            const restore = (doc: FlowspaceDocument) => rollbackConnection(doc, rejected, prior);
+            const corrected = restore(docRef.current);
+            if (corrected !== docRef.current) {
+              revision.current++; docRef.current = corrected; setDoc(corrected);
+              setHistory(h => h.map(restore)); setFuture(f => f.map(restore));
+              clearTimeout(saveTimer.current); saveTimer.current = setTimeout(() => void flush().catch(reportError), 0);
+            }
+          }
+          throw new Error(veto[2]);
+        }
         if (sentRevision.current === rev) {
           sentRevision.current = -1;
         }

@@ -1,3 +1,4 @@
+import { nodeCapabilities } from "./nodes/policy.ts";
 import type {
   ContextSnapshot,
   EventEdge,
@@ -219,8 +220,7 @@ export class EventRouter {
       if (
         budgetOnly &&
         (!edge.event?.kinds.includes("budget") ||
-          run.graph.nodes.find((node) => node.id === edge.target)?.flowType !==
-            "flowspace/notice")
+          !target || !nodeCapabilities(target).eventSink)
       ) {
         continue;
       }

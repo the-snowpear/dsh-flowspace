@@ -154,8 +154,20 @@ async function dispatch(method, params) {
   calls.set(id, controller);
   try {
     const value = await handler(params, makeContext(params, controller.signal));
+    if (face === "run" && value && typeof value === "object" && Symbol.asyncIterator in value) {
+      const iterator = value[Symbol.asyncIterator]();
+      let last = null;
+      for (; ; ) {
+        controller.signal.throwIfAborted();
+        const part = await iterator.next();
+        if (part.done) return part.value === void 0 ? last : jsonResult(part.value);
+        if (part.value === void 0) continue;
+        last = jsonResult(part.value);
+        await ask("ctx.yield", { callId: id, result: last });
+      }
+    }
     controller.signal.throwIfAborted();
-    return jsonResult(value);
+    return face === "stream" && value === void 0 ? null : jsonResult(value);
   } finally {
     calls.delete(id);
     controller.abort(new Error("\u8C03\u7528\u5DF2\u7ED3\u675F"));

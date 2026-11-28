@@ -1,5 +1,5 @@
 import { isExecutable } from "../core/nodes/registry.ts";
-import { isTriggerNode } from "../core/nodes/policy.ts";
+import { isTriggerNode, nodeCapabilities } from "../core/nodes/policy.ts";
 import type {
   FlowNode,
   FlowspaceDocument,
@@ -47,11 +47,7 @@ export interface PendingItemSources {
 }
 
 function humanKind(node: FlowNode, step: RunStep): Extract<PendingItem, { kind: "human" }>["humanKind"] {
-  if (node.flowType === "flowspace/human-score") return "score";
-  if (node.flowType === "flowspace/human-review") return "review";
-  if (node.flowType === "flowspace/human-choice") return "select";
-  if (step.human?.fields?.length) return "form";
-  return "approval";
+  return step.human?.humanKind ?? nodeCapabilities(node).humanKind ?? (step.human?.fields?.length ? "form" : "approval");
 }
 
 function tokenActions(gate: Extract<PendingItem, { kind: "token" }>["gate"]): PendingItemAction[] {
@@ -112,9 +108,10 @@ function humanStepActions(
       mode: "direct",
     }));
   }
-  return [
-    { id: "submit", label: "flow_human_submit", primary: true, mode: "human-input" },
-  ];
+  return (step.human?.options ?? ["out"]).map(option => ({
+    id: option, label: option === "out" ? "flow_human_submit" : optionLabelKey(option),
+    primary: option === "out", mode: "human-input",
+  }));
 }
 
 /** Read-only derivation at the snapshot boundary. Runtime owners still authorize every action. */

@@ -1,3 +1,4 @@
+import { scriptType } from "../core/nodes/script.ts";
 import { cloneMessageLinks } from "../core/nodeFields.ts";
 import { canonicalJson } from "../core/utils.ts";
 import type { Context } from "@deepseek-ai/cordis";
@@ -149,6 +150,7 @@ export interface DocumentServiceDeps {
   getContainers: () => ContainerStore;
   getDataFileWatch: () => DataFileWatch;
   getReferences: () => ReferenceService;
+  resolvePackEdit?(previous: FlowspaceDocument, next: FlowspaceDocument): Promise<void>;
   getIngestor: () => SessionIngestor;
   publish: () => void;
 }
@@ -278,7 +280,7 @@ export class DocumentService {
     if (docJson !== this.lastDocJson) {
       try {
         for (const previous of priorNodes.values()) {
-          if (previous.flowType !== "flowspace/script") continue;
+          if (previous.flowType !== scriptType) continue;
           const current = cleanDoc.nodes.find(node => node.id === previous.id);
           if (current?.flowType !== previous.flowType || current?.config?.code !== previous.config?.code ||
               canonicalJson(current?.config?.permissions) !== canonicalJson(previous.config?.permissions)) {
@@ -596,6 +598,7 @@ export class DocumentService {
         delete node.staffOf;
       }
     }
+    await this.deps.resolvePackEdit?.(previous, next);
     checkDocument(next, { mode: "edit", previous: portable ? undefined : previous });
     validateTriggers(next);
     await reconcileFanoutDrafts(

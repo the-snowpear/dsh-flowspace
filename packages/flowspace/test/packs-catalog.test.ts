@@ -1,10 +1,18 @@
+import { FlowspaceService } from "../src/index.ts";
+import { cp } from "node:fs/promises";
+import { resolvePackEdit } from "../src/host/packs/editHooks.ts";
+import { expandComposites, packExpansion } from "../src/host/expandComposites.ts";
+import { canPlugSlot, defaultSlotForSource } from "../src/core/agentSlots.ts";
+import { localizedText } from "../src/core/nodes/portTemplates.ts";
+import { Scheduler } from "../src/core/scheduler.ts";
+import { derivePendingItems } from "../src/host/pendingItems.ts";
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { parsePackManifest, registerPackManifest, reconcileResolvedPorts, evalPortTemplates } from "../src/core/nodes/catalog.ts";
 import { type PackManifest, type ManifestNodeDecl, type CatalogResponse } from "../src/sdk/index.ts";
 import { newFlowNode, emptyDocument, newNode, newEdge } from "../src/core/document.ts";
 import { portsOf, descriptorOf } from "../src/core/nodes/registry.ts";
-import { HostCatalog } from "../src/host/catalog.ts";
+import { HostCatalog, portablePackTemplates } from "../src/host/catalog.ts";
 import { readFileSync } from "node:fs";
 import { readFile, mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { catalogVersion, ClientCatalog, hydrateCanvasPorts } from "../src/client/catalog.ts";
@@ -12,7 +20,7 @@ import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
 import { type ScannedPack, permissionsHash, scanPackDirectory, PackScanner } from "../src/host/packs/packScanner.ts";
 import { type TrustedPackRecord, PackTrustStore, trustedPackSchema, permissionsExpanded } from "../src/host/packs/trustStore.ts";
 import { packNodeOutputs, type PackValueBoundary } from "../src/host/packs/values.ts";
-import { checkDocument, documentSchema } from "../src/host/storage.ts";
+import { checkDocument, documentSchema, packStateAccess } from "../src/host/storage.ts";
 import { createHostState } from "../src/host/state.ts";
 import { loadInitialHostState } from "../src/host/documentService.ts";
 import { join, resolve, dirname } from "node:path";
@@ -20,7 +28,7 @@ import { tmpdir } from "node:os";
 import { type NodeExecutor } from "../src/core/nodes/types.ts";
 import { PackService } from "../src/host/packs/packService.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
-import { type RunStep } from "../src/types.ts";
+import { type JsonObject, type RunStep } from "../src/types.ts";
 import { TYPERT } from "../lib/typert.host.js";
 import { type InvocationDescriptor } from "@deepseek-ai/dsh-typert-protocol/types";
 import { isTypertRemoteMethod } from "@deepseek-ai/dsh-typert-protocol/remote-info";
@@ -711,17 +719,17 @@ test("ignored contributions warn individually in scan and catalog while the pack
   assert.deepEqual((await scanPackDirectory(directory)).warnings, []);
   Object.assign(manifest.contributes, { templates: [], commands: [], locales: {}, agentStrategies: [] });
   await writeFile(file, JSON.stringify(manifest)); assert.deepEqual((await scanPackDirectory(directory)).warnings, []);
-  Object.assign(manifest.contributes, { templates: [{}], commands: [{}], locales: { zh: { hi: "你好" } }, agentStrategies: [1] });
+  Object.assign(manifest.contributes, { templates: [], commands: [], locales: { zh: { hi: "你好" } }, agentStrategies: [1] });
   await writeFile(file, JSON.stringify(manifest)); await service.reload(); await service.trust("warning-spec");
   const scanned = await scanPackDirectory(directory), summary = catalog.snapshot().packs[0];
   assert.deepEqual(scanned.manifest.contributes, manifest.contributes);
   assert.equal(summary.trustState, "trusted"); assert.deepEqual(summary.warnings, scanned.warnings);
   assert.deepEqual(summary.warnings?.map(message => message.split(" ")[0]),
-    ["contributes.templates", "contributes.commands", "contributes.locales", "contributes.agentStrategies"]);
+    ["contributes.agentStrategies"]);
 });
 
 test("authoring examples pass their bundled offline tests against the shipped entries", async () => {
-  for (const id of ["minimal-step", "gmail"]) {
+  for (const id of ["minimal-step", "gmail", "editorial"]) {
     const root = new URL(`../../../examples/packs/${id}/`, import.meta.url);
     assert.equal((await scanPackDirectory(fileURLToPath(root))).manifest.id, id);
     await import(new URL("self.test.mjs", root).href);
@@ -773,4 +781,154 @@ test("watching coalesces source edits and closes all watches on disposal", async
   assert.equal(hashes.length, 2); assert.notEqual(hashes[1], first); assert.deepEqual(errors, []);
   scanner.dispose(); await writeFile(join(directory, "index.ts"), "three"); await delay(40);
   assert.equal(hashes.length, 2);
+});
+
+async function editorialFixture(t: TestContext, runtime: "sandbox" | "python" = "sandbox") {
+  const workspace = await temporary(t); home(t, workspace);
+  const directory = join(workspace, "flowspace", "packs", "editorial");
+  await cp(fileURLToPath(new URL("../../../examples/packs/editorial/", import.meta.url)), directory, { recursive: true });
+  const path = join(directory, "pack.json"), manifest = JSON.parse(await readFile(path, "utf8")) as PackManifest;
+  if (runtime === "python") {
+    manifest.runtime = runtime; manifest.readOnlyEntry = manifest.entry; manifest.entry = "native.py";
+    await writeFile(join(directory, "native.py"), 'raise RuntimeError("Native entry must stay unloaded")');
+    await writeFile(path, JSON.stringify(manifest));
+  }
+  const catalog = new HostCatalog(() => {}), handlers = new Map<string, NodeExecutor>();
+  const progress: string[] = [], writes: unknown[] = [], success = new Map<string, RunStep>();
+  const service = new PackService({ trust: packTrustFixture().store, catalog, workspaceRoots: () => [], values: boundary,
+    register: (type, handler) => { handlers.set(type, handler); return () => { handlers.delete(type); }; },
+    capability: () => async (method, params) => {
+      if (method === "ctx.progress") progress.push(String(params.detail));
+      else if (method === "ctx.state.put") writes.push(params.value);
+      else assert.fail("Unexpected capability: " + method);
+      return null;
+    }, previousSuccess: id => success.get(id), subprocess: () => { throw new Error("Unexpected native process"); }, log: assert.fail });
+  t.after(async () => { await service.dispose(); catalog.dispose(); });
+  await service.reload(); assert.deepEqual(catalog.snapshot().commands, []);
+  await service.trust("editorial");
+  const execute: NodeExecutor = (node, step, signal, options) => handlers.get(node.flowType!)!(node, step, signal, options);
+  return { catalog, service, execute, progress, success, writes, manifest, directory };
+}
+
+test("trusted editorial declarations localize, edit atomically in QuickJS and leave the native entry unloaded", async t => {
+  const f = await editorialFixture(t, "python"), catalog = f.catalog.snapshot();
+  const draft = newFlowNode("editorial/draft", 0, 0), review = newFlowNode("editorial/review", 330, 0);
+  const meta = catalog.nodes.find(n => n.flowType === draft.flowType)!;
+  assert.deepEqual([catalog.packs[0].title, meta.title, meta.ui!.title.label, meta.actions![0].label,
+    catalog.templates![0].title, catalog.commands![0].title].map(s => [localizedText(s!, "en-GB"), localizedText(s!, "zh-CN")]),
+    [["Editorial desk", "编辑台"], ["Editorial draft", "稿件草稿"], ["Working title", "稿件标题"], ["Mark ready", "标为就绪"], ["Review a draft", "稿件审阅流程"], ["Mark ready", "标为就绪"]]);
+  assert.equal(defaultSlotForSource(draft), "context");
+  for (const slot of ["context", "identity", "skill", "inject"] as const) assert.equal(canPlugSlot(draft, slot).ok, true);
+  for (const slot of ["identity", "skill"] as const) assert.equal(canPlugSlot(draft, slot, { taint: "untrusted" }).ok, false);
+  const portable = structuredClone(f.manifest);
+  portable.contributes.templates![0].nodes[0].sessionId = "nonportable-session";
+  assert.equal(portablePackTemplates(portable)[0].nodes[0].sessionId, undefined);
+  portable.contributes.templates![0].edges[0].target = "missing-node";
+  assert.throws(() => portablePackTemplates(portable));
+  const old: import("../src/types.ts").FlowspaceDocument = { ...emptyDocument(), nodes: [draft, review], edges: [] }, next = structuredClone(old);
+  next.nodes[0].config = { title: "  Edition  ", extra: true };
+  const edge = newEdge(draft.id, review.id, "continuation"); next.edges = [edge];
+  await resolvePackEdit(f.service, old, next);
+  assert.equal(next.nodes[0].config.title, "Edition"); assert.ok(portsOf(next.nodes[0]).some(p => p.id === "excerpt"));
+  assert.equal(next.nodes[0].resolvedUi?.title.help, "1 connections");
+  await assert.rejects(resolvePackEdit({ invokeFace: async () => ({ configPatch: { title: 12 } }) }, old, structuredClone(next)));
+  await assert.rejects(resolvePackEdit({ invokeFace: async (_n, face) => face === "define" ? { ports: [
+    { id: "bad", role: "reference", direction: "out", dataType: "text" }, { id: "bad", role: "reference", direction: "out", dataType: "text" }] } : {} }, old, structuredClone(next)), /Duplicate/);
+  const hook = join(f.directory, "index.mjs");
+  const original = await readFile(hook, "utf8");
+  const note = newNode("note", 0, 0), rejected = { ...structuredClone(next), nodes: [...structuredClone(next.nodes), note], edges: [edge, newEdge(draft.id, note.id, "continuation")] };
+  await assert.rejects(resolvePackEdit(f.service, next, rejected), /editorial review first/);
+  assert.equal(next.edges.length, 1);
+  assert.deepEqual(await f.service.neededPorts(newFlowNode("editorial/first", 0, 0), { sources: [] }, ["primary", "extra"]), ["primary"]);
+  const invalid = structuredClone(f.manifest); invalid.contributes.commands![0].actionId = "undeclared";
+  assert.throws(() => parsePackManifest(invalid), /Unknown command action/);
+  await writeFile(hook, original.replace('fingerprint: ({ config }) => config.title || null', 'fingerprint: async (_req, ctx) => await ctx.state.put("node", "probe", true)'));
+  await f.service.reload(); await f.service.trust("editorial");
+  await assert.rejects(f.service.invokeFace(draft, "fingerprint", { callId: "readonly", inputs: {} }, AbortSignal.timeout(2000)), /state|put|undefined/);
+  delete invalid.readOnlyEntry; assert.throws(() => parsePackManifest({ ...invalid, contributes: { nodes: invalid.contributes.nodes } }), /readOnlyEntry/);
+});
+
+test("pack fingerprints reuse frozen tainted results, invalidate on input/config and honor forced reruns", async t => {
+  const f = await editorialFixture(t), n = newFlowNode("editorial/draft", 0, 0), signal = new AbortController().signal;
+  const step: RunStep = { id: "one", nodeId: n.id, requestId: "r", state: "running", iteration: 1, task: "", sources: [], createdAt: 0 };
+  const actions = Object.assign(Object.create(FlowspaceService.prototype), { packs: f.service, taintedPackCalls: new Set<string>(), requireDocumentNode: () => n });
+  assert.deepEqual(await actions.nodeAction({ nodeId: n.id, actionId: "publish", payload: "Ready" }), { configPatch: { title: "Ready" }, summary: "Draft marked ready" });
+  await assert.rejects(actions.nodeAction({ nodeId: n.id, actionId: "undeclared" }), /未声明/);
+  await assert.rejects(actions.nodeAction({ nodeId: n.id, actionId: "publish", payload: 8 }));
+  const chunks: string[] = [];
+  const run = async (forceRerun = false) => {
+    const r = await f.execute(n, step, signal, { runId: "r", forceRerun, emit: async result => { chunks.push(result.output); } });
+    assert.ok(!("awaiting" in r)); f.success.set(n.id, { ...step, state: "completed", cacheKey: r.cacheKey, portOutputs: r.portOutputs, output: r.output, routes: r.routes }); return r;
+  };
+  step.taint = "untrusted"; await run(); delete step.taint;
+  assert.equal((await run()).source.taint, "untrusted"); assert.deepEqual(chunks, ["Draft · outline", "Draft · proof"]);
+  n.config!.title = "Edited"; await run(); step.sources = [snapshotWithContent(n, { dataType: "text", value: "Input" })];
+  assert.equal((await run()).output, "Input"); await run(true);
+  assert.equal(f.progress.length, 4); assert.equal(chunks.length, 8);
+  const entry = join(f.directory, "index.mjs"), text = await readFile(entry, "utf8");
+  await writeFile(entry, text.replace('return output(title);', 'return output(title + " v2");'));
+  await f.service.reload(); await f.service.trust("editorial");
+  assert.equal((await run()).output, "Input v2"); assert.equal(f.progress.length, 5);
+  n.config!.title = ""; await run(); await run(); assert.equal(f.progress.length, 7);
+  n.config!.title = "Edited";
+  assert.equal((await f.service.read(n, signal) as JsonObject).value, "Edited");
+});
+
+test("scheduler streams each yield, writes after approval, releases lazy joins and restores a pack form", async t => {
+  const f = await editorialFixture(t), doc = emptyDocument();
+  const [draft, reader, archive, review, first] = ["draft", "reader", "archive", "review", "first"].map(type => newFlowNode("editorial/" + type, 0, 0));
+  draft.taint = "untrusted";
+  doc.nodes = [draft, reader, archive, review, first];
+  doc.edges = [{ ...newEdge(draft.id, reader.id, "continuation"), emitMode: "stream" }, newEdge(draft.id, archive.id, "continuation"),
+    newEdge(draft.id, review.id, "continuation"), { ...newEdge(draft.id, first.id, "continuation"), targetPort: "primary" },
+    { ...newEdge(review.id, first.id, "continuation"), targetPort: "extra" }];
+  assert.deepEqual(checkDocument(doc, { mode: "edit" }), []);
+  const runtime = { execute: (async (n, step, signal, options) => executionGate(n, step, n, { tainted: step.sources.some(s => s.taint === "untrusted") }) ?? await f.execute(n, step, signal, options)) as NodeExecutor };
+  const store = { document: () => doc, changed: async () => {}, neededPorts: f.service.neededPorts.bind(f.service) };
+  let scheduler = new Scheduler(runtime as never, store as never);
+  t.after(() => scheduler.dispose());
+  await scheduler.start({ kind: "single", nodeIds: [draft.id] });
+  const run = scheduler.runs[0];
+  async function until(predicate: () => boolean) {
+    for (let i = 0; i < 400 && !predicate(); i++) await delay(5);
+    assert.ok(predicate(), JSON.stringify(scheduler.runs[0].steps.map(s => [s.nodeId, s.state, s.error, s.output])));
+  }
+  await until(() => run.steps.filter(s => s.nodeId === reader.id && s.state === "completed").length === 3 && run.steps.some(s => s.nodeId === first.id && s.state === "completed"));
+  assert.deepEqual(run.steps.filter(s => s.nodeId === reader.id).map(s => s.output), ["0 preview Draft · outline", "1 preview Draft · proof", "2 final Draft"]);
+  assert.deepEqual(f.writes, []); const writing = run.steps.find(s => s.nodeId === archive.id)!;
+  assert.equal(writing.executionApproval?.reason, "tainted"); await scheduler.answerHuman(run.id, writing.id, "execute");
+  await until(() => writing.state === "completed"); assert.deepEqual(f.writes, ["Draft"]);
+  await until(() => run.steps.some(s => s.nodeId === review.id && s.state === "awaiting" && !!s.human));
+  const stored = structuredClone(run); await scheduler.dispose(); scheduler = new Scheduler(runtime as never, store as never, [stored]); await scheduler.recover();
+  const form = derivePendingItems({ document: doc, runs: [stored], messages: [], native: [], triggers: [], triggerStatuses: [] }).find(p => p.kind === "human");
+  assert.ok(form?.kind === "human"); assert.equal(form.humanKind, "review");
+  const host = Object.assign(Object.create(FlowspaceService.prototype), { scheduler, pendingSources: () => ({ document: doc, runs: [stored], messages: [], native: [], triggers: [], triggerStatuses: [] }) });
+  assert.deepEqual(form.actions.map(a => a.id), ["out"]);
+  await host.resolvePending({ itemId: form.id, actionId: "out", payload: { text: "Approved" } });
+  assert.equal(stored.steps.find(s => s.id === form.stepId)?.output, "Approved"); assert.equal(stored.steps.filter(s => s.nodeId === first.id).length, 1);
+});
+
+test("pack expansion validates selection, provenance, recursive ancestry and stable owners", async t => {
+  const f = await editorialFixture(t), n = newFlowNode("editorial/outline", 0, 0); n.taint = "untrusted";
+  const raw = await f.service.invokeFace(n, "expand", { callId: "expand" }, AbortSignal.timeout(2000)) as JsonObject;
+  const run = () => ({ graph: { nodes: [structuredClone(n)], edges: [] }, roots: [n.id], participants: [n.id] }) as unknown as import("../src/types.ts").FlowspaceRun;
+  const r = run(); await expandComposites(r, [n.id], new Map(), async instance => packExpansion(instance, raw));
+  assert.equal(r.graph.nodes[0].id, n.id + "::title"); assert.equal(r.graph.nodes[0].taint, "untrusted"); assert.equal(r.graph.compositeOwners![r.graph.nodes[0].id].instanceId, n.id);
+  assert.equal(n.flowType, "editorial/outline");
+  assert.throws(() => packExpansion(n, { ...raw, nodes: [newNode("agent", 0, 0)] }), /Agent/);
+  for (const [type, reason] of [["editorial/outline", /Recursive/], ["flowspace/script", /unauthorized/]] as const) {
+    const child = { ...newFlowNode(type, 0, 0), id: "title" };
+    await assert.rejects(expandComposites(run(), [n.id], new Map(), async inst => packExpansion(inst, { ...raw, nodes: [child] })), reason);
+  }
+});
+
+test("pack writes retain provenance across cold reads without reinterpreting legacy JSON", async () => {
+  const table = memoryTable<import("../src/sdk/index.ts").JsonValue>(), key = JSON.stringify(["pack", "node", "one", "result"]);
+  const legacy = { taint: "untrusted", value: "old guest object" };
+  await table.put(key, legacy);
+  let marked = false;
+  const state = () => packStateAccess(table, () => true, () => { marked = true; });
+  assert.deepEqual(state().get(key), legacy); assert.equal(marked, false);
+  await state().put(key, "archived"); assert.equal(state().get(key), "archived"); assert.equal(marked, true);
+  await state().delete(key); assert.equal(state().get(key), undefined);
 });

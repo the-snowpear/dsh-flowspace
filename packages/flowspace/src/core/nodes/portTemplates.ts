@@ -6,6 +6,13 @@ export function localizedText(text: LocalizedText, locale = "zh"): string {
   return typeof text === "string" ? text : text[locale] ?? text[locale.split("-")[0]] ?? text.en ?? text.zh;
 }
 
+export function dictionaryText(value: LocalizedText, dictionaries: Record<string, Record<string, string>> = {}): LocalizedText {
+  if (typeof value !== "string" || !value.startsWith("$t:")) return value;
+  const key = value.slice(3);
+  const lookup = (locale: string) => dictionaries[locale]?.[key] ?? dictionaries[locale.split("-")[0]]?.[key] ?? dictionaries.en?.[key] ?? dictionaries.zh?.[key] ?? key;
+  return { ...Object.fromEntries(Object.keys(dictionaries).map(locale => [locale, lookup(locale)])), en: lookup("en"), zh: lookup("zh") };
+}
+
 function fieldValue(value: unknown, field: string): unknown {
   for (const key of field.split(".")) {
     if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return undefined;
@@ -32,6 +39,7 @@ export function matchesPortCondition(condition: PortCondition | undefined, confi
 }
 
 export interface PortEvaluationOptions {
+  maxPorts?: number;
   resolvedPorts?: readonly PortSpec[];
   groupTypes?: Record<string, ValueDataType>;
 }
@@ -64,6 +72,7 @@ export function evalPortTemplates(
   }
   const ports: PortSpec[] = [];
   const add = (template: PortTemplate, id: string, label?: LocalizedText) => {
+    if (options.maxPorts !== undefined && ports.length >= options.maxPorts) throw new Error("Dynamic port limit exceeded");
     if (!id.trim()) throw new Error("Port ID must not be empty");
     if (ports.some((port) => port.id === id && port.role === template.role && port.direction === template.direction)) {
       throw new Error("Duplicate port: " + template.role + "/" + template.direction + "/" + id);

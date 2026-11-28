@@ -37,11 +37,12 @@ export interface RuntimeAdapter {
 }
 
 export interface SchedulerStore {
-  expandRun?(run: FlowspaceRun, participants: string[]): void;
+  expandRun?(run: FlowspaceRun, participants: string[]): void | Promise<void>;
+  neededPorts?(node: FlowNode, input: Pick<RunStep, "sources" | "sourcePorts">, connected: string[]): Promise<string[]>;
   document(): FlowspaceDocument;
   validateRun?(graph: Pick<FlowspaceDocument, "nodes" | "edges">, participantIds: readonly string[]): void;
   changed(): Promise<void>;
-  deliver?(run: FlowspaceRun, edge: FlowEdge, token: FlowToken): Promise<void>;
+  deliver?(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, scheduleWrite?: (source: ContextSnapshot) => Promise<void>): Promise<void>;
   variableReference?(run: FlowspaceRun, step: RunStep, node: FlowNode): ContextSnapshot;
   prepareStep?(run: FlowspaceRun, step: RunStep, node: FlowNode): Promise<void> | void;
   recordAccumulator?(run: FlowspaceRun, step: RunStep, node: FlowNode, source: ContextSnapshot): Promise<void>;

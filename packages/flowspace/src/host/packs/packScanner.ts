@@ -103,6 +103,7 @@ export async function scanPackDirectory(
   };
   if (manifest.entry) requireEntry(manifest.entry, "节点入口");
   else if (manifest.contributes.nodes?.length) throw new Error("含节点贡献的包必须声明 entry");
+  if (manifest.readOnlyEntry) requireEntry(manifest.readOnlyEntry, "QuickJS readOnlyEntry");
   for (const widget of Object.values(manifest.contributes.widgets ?? {})) requireEntry(widget.entry, "微件入口");
   const moduleExtensions = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
   const sources = Object.fromEntries([...bytes].filter(([name]) => moduleExtensions.has(extname(name)))

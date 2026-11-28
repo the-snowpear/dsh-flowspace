@@ -32,6 +32,7 @@ let resident;
 export default definePack({'node-spec/node': {
   async run(req,ctx) {
     const input=req.inputs;
+    if(input.stream) return (async function*(){yield {outputs:{out:'first'}};yield {outputs:{out:'second'}};return {outputs:{out:'done'}}})();
     if(input.create) return {outputs:{handle:await ctx.handles.register('node-spec/data',{value:'内存对象',dispose(){console.log('disposed')}},{summary:'对象'})}};
     if(input.handle) return {outputs:{out:ctx.handles.get(input.handle).value}};
     if(input.saved){try{await resident.messages.send({to:'peer',parts:[{type:'text',text:'late'}]});return {outputs:{out:'sent'}}}catch{return {outputs:{out:'closed'}}}}
@@ -178,6 +179,14 @@ async function fixture(t: TestContext) {
 
 test("approved Node pack process lifecycle", async (t) => {
   const f = await fixture(t);
+  await t.test("async generator yields are acknowledged in order before the terminal result", async () => {
+    const chunks: unknown[] = [];
+    const result = await f.call({ inputs: { stream: true } }, new AbortController().signal, async (method, params) => {
+      assert.equal(method, "ctx.yield"); chunks.push(params.result); return null;
+    });
+    assert.deepEqual(chunks, [{ outputs: { out: "first" } }, { outputs: { out: "second" } }]);
+    assert.deepEqual(result, { outputs: { out: "done" } });
+  });
   await t.test("authorized source, binary assets and dependency install policy survive staging", async () => {
     assert.deepEqual(await f.call(), { outputs: { out: "授权字节", dependency: "dependency" } });
     assert.deepEqual(await readFile(join(f.spec.cwd, "binary.dat")), Buffer.from([0, 255, 3]));

@@ -1,18 +1,24 @@
+import { localizedManifest, portablePackTemplates } from "../catalog.ts";
+import { readOnlyFaces } from "../../sdk/index.ts";
+import { z } from "zod";
+import { snapshotWithContent } from "../../core/nodes/input.ts";
+import { isUntrusted } from "../../core/untrusted.ts";
+import { jsonRequest, resolvePackEdit } from "./editHooks.ts";
 import { ProcessSupervisor, type ProcessCapabilityBridge } from "./processSupervisor.ts";
 import { NodeRunner } from "./nodeRunner.ts";
 import { PythonRunner } from "./pythonRunner.ts";
 import { HostHandleStore } from "./handleStore.ts";
 import type { PackSubprocess } from "./processSupervisor.ts";
 import { createHash } from "node:crypto";
-import type { FlowNode, FlowspaceDocument } from "../../types.ts";
+import type { FlowNode, FlowspaceDocument, RunStep } from "../../types.ts";
 import { inheritTaint } from "../../core/untrusted.ts";
 import { canonicalJson } from "../../core/utils.ts";
 import type { CustomTypeId, JsonObject, JsonValue, MessagePeer, NodeFace, PackSummary } from "../../sdk/index.ts";
 import type { ExecResult, ExecutionOptions, NodeExecutor } from "../../core/nodes/types.ts";
-import { descriptorOf } from "../../core/nodes/registry.ts";
-import { registerPackManifest } from "../../core/nodes/catalog.ts";
-import { createPackExecutor } from "./executor.ts";
-import { packNodeOutputs, type PackValueBoundary } from "./values.ts";
+import { descriptorOf, portsOf } from "../../core/nodes/registry.ts";
+import { registerPackManifest, customTypeOf } from "../../core/nodes/catalog.ts";
+import { createPackExecutor, packRunResult } from "./executor.ts";
+import { packNodeOutputs, unpackNodeInputs, type PackValueBoundary } from "./values.ts";
 import { PackScanner, scanPackDirectory, type PackScanResult, type ScannedPack } from "./packScanner.ts";
 import { PackTrustStore } from "./trustStore.ts";
 import { scaffoldPack, isStockScaffold, writeWorkspacePack } from "./scaffold.ts";
@@ -31,6 +37,8 @@ export interface PackServiceDependencies {
   register(flowType: string, executor: NodeExecutor, codeSha256: string): () => void;
   capability(pack: Pick<ScannedPack, "manifest">, nodeId: string, runId: string | undefined, callId: string, options?: ExecutionOptions): SandboxCapabilityBridge;
   subprocess(): PackSubprocess | undefined;
+  isCallTainted?(id: string): boolean;
+  previousSuccess?(nodeId: string): RunStep | undefined;
   tainted?(callId: string): boolean;
   log(error: unknown): void;
 }
@@ -40,7 +48,7 @@ type RuntimeState = { status: NonNullable<PackSummary["runtimeStatus"]>; detail?
 interface MessageSession { packId: string; token: string; fingerprint: string; controller: AbortController; }
 
 /** `read` faces feed prompts, so they may not call models, the network or write anything. */
-const READ_FORBIDDEN = new Set(["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write"]);
+const READ_FORBIDDEN = new Set(["ctx.llm.complete", "ctx.http.fetch", "ctx.connection.fetch", "ctx.vars.set", "ctx.files.write", "ctx.state.put", "ctx.state.delete", "ctx.messages.send", "ctx.handles.register"]);
 const RESIDENT_MESSAGE_METHODS = new Set(["ctx.messages.peers", "ctx.messages.send", "ctx.log"]);
 const packIdOf = (node: FlowNode): string => node.flowType?.split("/")[0] ?? "";
 
@@ -53,6 +61,8 @@ export class PackService {
   private readonly pythonRunner: PythonRunner;
   private readonly handles: HostHandleStore;
   private readonly runtimeStates = new Map<string, RuntimeState>();
+  private definitionHashes = new Map<string, string>();
+  private readonly deliveryQueue = new KeyedSerialQueue();
   private readonly messageQueue = new KeyedSerialQueue();
   private readonly processGenerations = new Map<string, number>();
   private readonly availability = new Map<string, Availability>();
@@ -136,8 +146,14 @@ export class PackService {
               flowType: node.flowType!,
               request: JSON.parse(JSON.stringify({ ...request, nodeId: node.id })) as JsonObject,
             },
-            (method, params, sig) => {
+            async (method, params, sig) => {
               check();
+              if (method === "ctx.yield") {
+                const part = await packNodeOutputs(node, params.result as unknown as NodeRunResult, this.deps.values, options?.listLimit);
+                const taint = this.deps.isCallTainted?.(step.id) ? { taint: "untrusted" } : undefined;
+                for (const [id, value] of Object.entries(part.portOutputs ?? {})) part.portOutputs![id] = inheritTaint(value, taint, step, step.sources);
+                await options?.emit?.(part); return null;
+              }
               return bridge(method, params, sig);
             },
             signal,
@@ -187,11 +203,12 @@ export class PackService {
           try { this.activate(pack); }
           catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
         }
+        const display = localizedManifest(pack.manifest);
         const widgets = trustState === "trusted" && !error ? pack.widgets : {};
         const runtime = this.runtimeStates.get(id);
         this.deps.catalog.updatePack({
-          id, version: pack.manifest.version, title: pack.manifest.title,
-          ...(pack.manifest.description ? { description: pack.manifest.description } : {}), runtime: pack.manifest.runtime,
+          id, version: pack.manifest.version, title: display.title,
+          ...(display.description ? { description: display.description } : {}), runtime: pack.manifest.runtime,
           location: pack.location, directory: pack.packDir, permissions: pack.manifest.permissions,
           ...(pack.warnings.length ? { warnings: pack.warnings } : {}),
           ...(trustState === "untrusted" && await isStockScaffold(pack) ? { suggestDevMode: true } : {}),
@@ -217,35 +234,13 @@ export class PackService {
   private activate(pack: ScannedPack): void {
     const id = pack.manifest.id;
     const controller = new AbortController();
-    const unregister = registerPackManifest(pack.manifest);
+    const unregister = registerPackManifest(localizedManifest(pack.manifest), m => { m.contributes.templates = portablePackTemplates(m); });
     const executors: Array<() => void> = [];
     try {
       for (const node of pack.manifest.contributes.nodes ?? []) {
         executors.push(this.deps.register(node.flowType, async (flow, step, signal, options) => {
-          try {
-          const config = descriptorOf(flow.flowType)!.configSchema.parse(flow.config ?? {});
-          let result: ExecResult;
-          if (step.triggerValues !== undefined) {
-            const event = await this.invokeFace(flow, "manual", { callId: step.id, nodeId: flow.id, runId: options?.runId ?? "", config,
-              flowType: node.flowType, values: step.triggerValues }, signal, options);
-            result = await packNodeOutputs(flow, event === null ? { outputs: {}, routes: [] } : event as never, this.deps.values, options?.listLimit);
-          } else {
-            const invoke = async (request: object, faceSignal: AbortSignal, faceOptions?: ExecutionOptions) =>
-              this.invokeFace(flow, "run", JSON.parse(JSON.stringify({ ...request, nodeId: flow.id })) as JsonObject, faceSignal, faceOptions) as never;
-            result = await createPackExecutor(invoke, this.deps.values)(flow, step, signal, options);
-          }
-          const untrusted = this.deps.tainted?.(step.id) || pack.manifest.runtime !== "sandbox" && !this.deps.trust.trustedOutput(pack);
-          if (untrusted && !("awaiting" in result)) {
-            result.source = inheritTaint(result.source, { taint: "untrusted" });
-            if (result.portOutputs) {
-              result.portOutputs = Object.fromEntries(Object.entries(result.portOutputs)
-                .map(([key, value]) => [key, inheritTaint(value, { taint: "untrusted" })]));
-            }
-          }
-          return result;
-          } finally {
-            this.deps.tainted?.(step.id);
-          }
+          const execute = () => this.executePack(pack, flow, step, signal, options);
+          return step.deliveryFace ? this.deliveryQueue.run(flow.id, execute) : execute();
         }, pack.codeSha256));
       }
     } catch (failure) {
@@ -264,6 +259,75 @@ export class PackService {
         return closing = this.supervisor.closePack(id).catch(this.deps.log);
       },
     });
+  }
+
+  async neededPorts(node: FlowNode, arrivals: Pick<RunStep, "sources" | "sourcePorts">, connectedPorts: string[]) {
+    const inputs = await unpackNodeInputs(node, arrivals, this.deps.values);
+    const requested = await this.invokeFace(node, "needs", { callId: crypto.randomUUID(), inputs, availablePorts: Object.keys(inputs), connectedPorts }, AbortSignal.timeout(2000));
+    const ports = z.array(z.string()).parse(requested);
+    const declared = portsOf(node).filter(p => p.direction === "in").map(p => p.id);
+    if (ports.some(p => !declared.includes(p))) throw new Error("needs requested an undeclared input");
+    return ports;
+  }
+
+  private async executePack(pack: ScannedPack, node: FlowNode, step: RunStep, signal: AbortSignal, options?: ExecutionOptions): Promise<ExecResult> {
+    const descriptor = descriptorOf(node.flowType)!;
+    const params = { callId: step.id, stepId: step.id, runId: options?.runId ?? "" };
+    const invoke = (face: NodeFace, extra: object = {}) => this.invokeFace(node, face, jsonRequest({ ...params, ...extra }), signal, options);
+    let tainted = isUntrusted([node, step, step.sources]) || this.processOutputUntrusted(node);
+    const mark = (r: ExecResult) => {
+      if ((this.deps.isCallTainted ?? this.deps.tainted)?.(step.id)) tainted = true;
+      if (!tainted) return r;
+      if (!("awaiting" in r)) {
+        r.source = inheritTaint(r.source, { taint: "untrusted" });
+        if (r.portOutputs) r.portOutputs = Object.fromEntries(Object.entries(r.portOutputs).map(([key, value]) => [key, inheritTaint(value, { taint: "untrusted" })]));
+      }
+      return r;
+    };
+    try {
+      if (step.triggerValues !== undefined) {
+        const event = await invoke("manual", { values: step.triggerValues });
+        return mark(await packNodeOutputs(node, event === null ? { outputs: {}, routes: [] } : event as never, this.deps.values, options?.listLimit));
+      }
+      const inputs = await unpackNodeInputs(node, step, this.deps.values);
+      if (step.deliveryFace) {
+        const delivery = step.deliveryFace, source = step.sources[0];
+        if (delivery.face === "write") {
+          const result = z.strictObject({ version: z.union([z.string(), z.number()]).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(await invoke("write", {
+            operation: delivery.operation, source: source.sourceNodeId, content: source.content ?? { dataType: "text", value: source.text } }));
+          this.readCache.delete(node.id);
+          return mark({ routes: [], source, writeResult: result, output: result.summary ?? JSON.stringify(result.data ?? result.version ?? "") });
+        }
+        const fragment = await invoke("stream", { chunk: inputs[step.sourcePorts?.[0] ?? "in"] ?? null, index: delivery.index, done: delivery.done });
+        const result = fragment === null ? { outputs: {}, routes: [] } : typeof fragment === "object" && !Array.isArray(fragment) && !("outputs" in fragment)
+          ? { ...z.strictObject({ summary: z.string() }).parse(fragment), outputs: {}, routes: [] } : fragment;
+        return mark(await packNodeOutputs(node, result as unknown as NodeRunResult, this.deps.values, options?.listLimit));
+      }
+      let cacheKey: string | undefined;
+      if (descriptor.faces?.includes("fingerprint")) {
+        const fingerprint = z.string().nullable().parse(await invoke("fingerprint", { inputs }));
+        if (fingerprint !== null) {
+          cacheKey = createHash("sha256").update(canonicalJson({ instance: node.id, type: node.flowType, config: node.config, inputs, workspace: node.workspaceId, cwd: node.worktreePath ?? node.cwd,
+            resolvedPorts: node.resolvedPorts, fingerprint, code: pack.codeSha256, permissions: pack.permissionsHash, limit: options?.listLimit,
+            outputTrust: !this.processOutputUntrusted(node), generation: this.processGenerations.get(pack.manifest.id) })).digest("hex");
+          const prior = this.deps.previousSuccess?.(node.id);
+          if (!options?.forceRerun && prior?.cacheKey === cacheKey && prior.portOutputs && !Object.values(prior.portOutputs).some(s => s.content && customTypeOf(s.content.dataType)?.representation === "handle")) {
+            const portOutputs = structuredClone(prior.portOutputs), routes = [...prior.routes ?? []];
+            const source = portOutputs[routes[0]] ?? snapshotWithContent(node, { dataType: "text", value: prior.output ?? "" });
+            return mark({ cacheKey, portOutputs, routes, source: inheritTaint(source, prior), output: prior.output ?? source.text });
+          }
+        }
+      }
+      const emit = async (raw: JsonValue) => {
+        const result = await packNodeOutputs(node, raw as unknown as NodeRunResult, this.deps.values, options?.listLimit);
+        mark(result);
+        await options?.emit?.(result);
+      };
+      const raw = await this.invokeFace(node, "run", { ...params, inputs }, signal, { ...options, yieldResult: emit });
+      const result = mark(await packRunResult(node, raw as never, this.deps.values, options?.listLimit));
+      if (!("awaiting" in result) && cacheKey) result.cacheKey = cacheKey;
+      return result;
+    } finally { this.deps.tainted?.(step.id); }
   }
 
   validateHandle(value: JsonValue, node: FlowNode): void {
@@ -368,6 +432,22 @@ export class PackService {
     }
   }
 
+  /** Refresh code-defined sockets from newly admitted bytes, including after a cold load. */
+  async refreshDefinitions(doc: FlowspaceDocument): Promise<void> {
+    const hashes = new Map(doc.nodes.filter(n => descriptorOf(n.flowType)?.manifest?.faces.includes("define"))
+      .map(n => [n.id, this.fingerprint(n)]));
+    const changed = new Set([...hashes].filter(([id, hash]) => this.definitionHashes.get(id) !== hash).map(([id]) => id));
+    if (changed.size) {
+      const next = structuredClone(doc);
+      await resolvePackEdit(this, doc, next, changed);
+      for (const node of doc.nodes) if (changed.has(node.id)) {
+        const resolved = next.nodes.find(n => n.id === node.id)!;
+        node.resolvedPorts = resolved.resolvedPorts; node.resolvedUi = resolved.resolvedUi;
+      }
+    }
+    this.definitionHashes = hashes;
+  }
+
   fingerprint(node: FlowNode): string {
     const pack = this.packs.get(packIdOf(node));
     return createHash("sha256").update(canonicalJson({
@@ -403,16 +483,21 @@ export class PackService {
       const current = await scanPackDirectory(pack.packDir, pack.location, pack.workspaceRoot);
       signal = AbortSignal.any([signal, active.controller.signal]); signal.throwIfAborted();
       if (current.codeSha256 !== pack.codeSha256 || this.active.get(id) !== active) throw new Error("节点包代码已变化，请等待重载并重新确认");
+      const readOnly = readOnlyFaces.some(f => f === face);
       const config = face === "migrate" ? node.config ?? {} : descriptorOf(node.flowType)!.configSchema.parse(node.config ?? {});
       const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
       const runId = typeof request.runId === "string" ? request.runId : undefined;
       const capability = (method: string, capabilityParams: JsonObject, capabilitySignal: AbortSignal) => {
+        if (face === "run" && method === "ctx.yield" && options?.yieldResult) return options.yieldResult(capabilityParams.result).then(() => null);
+        if (readOnly || face === "expand") throw new Error(face + " is read-only");
         if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read 面不允许模型、网络或写入调用");
         return this.deps.capability(pack, node.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
       };
-      if (pack.manifest.runtime === "sandbox") {
-        return await this.runner.run({ packId: id, packDir: pack.packDir, entry: pack.manifest.entry!, sources: current.sources,
-          flowType: node.flowType!, face, request, isolation: pack.manifest.isolation }, capability, signal);
+      if (readOnly || pack.manifest.runtime === "sandbox") {
+        const isolation = readOnly ? { timeoutMs: 2000, cpuSliceMs: 100, memoryLimitMb: 16 } : pack.manifest.isolation;
+        const entry = readOnly && pack.manifest.runtime !== "sandbox" ? pack.manifest.readOnlyEntry! : pack.manifest.entry!;
+        return await this.runner.run({ packId: id, packDir: pack.packDir, entry, sources: current.sources,
+          flowType: node.flowType!, face, request, isolation }, capability, signal);
       }
 
       this.updateRuntime(id, { status: "preparing" });
@@ -422,6 +507,7 @@ export class PackService {
         if (this.active.get(id) !== active || this.deps.trust.status(pack) !== "trusted") throw new Error("节点包在准备期间已停用");
         this.updateRuntime(id, { status: "running" });
         const bridge: ProcessCapabilityBridge = async (method, bridgeParams, context) => {
+          if (face === "expand" || face === "read" && READ_FORBIDDEN.has(method)) throw new Error(face + " forbids " + method);
           if (method === "ctx.handles.register") {
             const token = this.handles.register({ packId: id, processId: context.processId, runId: context.runId ?? "",
               customType: String(bridgeParams.customType) as CustomTypeId,

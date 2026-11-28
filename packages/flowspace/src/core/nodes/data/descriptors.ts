@@ -90,7 +90,9 @@ function describe<C extends JsonObject>(name: string, icon: string, configSchema
   };
   return withPortTemplates({
     ...judgeBase, flowType: `flowspace/${name}`, family: "data", icon, titleKey: `flow_data_${name}`, descKey: `flow_data_${name}_desc`,
-    configSchema, defaultConfig: configSchema.parse({}), capabilities: { acceptsStream: true, ...(name === "parse" ? { acceptsEvents: true } : {}) },
+    configSchema, defaultConfig: configSchema.parse({}), capabilities: { acceptsStream: true, ...(name === "accumulate" ? { accumulates: true } : { staticReadable: true }),
+      ...(name === "constant" ? { defaultReferenceSlot: "context" as const } : {}), ...(name === "parse" ? { acceptsEvents: true } : {}) },
+    ...(name === "constant" ? { referenceValue: "constant" as const } : {}), rootWithoutInput: () => name === "constant",
     quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
     portTemplates: [...inputs, result, ...(name === "constant" ? [{ ...result, role: "reference" as const, labelKey: "flow_data_constant_ref" }] :
       name === "accumulate" ? [] : [{ ...result, role: "reference" as const,

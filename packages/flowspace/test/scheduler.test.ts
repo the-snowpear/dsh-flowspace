@@ -113,7 +113,7 @@ test("composite runs expand frozen steps across scopes, including confirmed edge
   }
 });
 
-test("nested composite instances retain disjoint identities, authorization bounds and cycle limits", (t) => {
+test("nested composite instances retain disjoint identities, authorization bounds and cycle limits", async (t) => {
   const first = newFlowNode("flowspace/script", 0, 0),
     next = newFlowNode("flowspace/script", 0, 1);
   first.id = "same";
@@ -156,7 +156,7 @@ test("nested composite instances retain disjoint identities, authorization bound
     [parentType, parent],
     [leafType, leaf],
   ]);
-  expandComposites(run, [one.id, two.id], definitions);
+  await expandComposites(run, [one.id, two.id], definitions);
   assert.deepEqual(run.scope, ["one::child::same", "one::child::inside"]);
   assert.deepEqual(run.scope, run.hardBoundaryScope);
   assert.equal(new Set(run.graph.nodes.map((n) => n.id)).size, 4);

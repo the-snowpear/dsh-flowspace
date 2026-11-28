@@ -56,7 +56,7 @@ const portsFor = (kind: string): PortTemplate[] => [
 export const humanNodes: NodeDescriptor[] = (["form", "score", "review"] as const).map(kind => withPortTemplates({
   ...judgeBase, flowType: `flowspace/human-${kind}`, family: "human", icon: kind === "score" ? "star" : "person",
   titleKey: `flow_human_${kind}`, descKey: `flow_human_${kind}_desc`, configSchema: form, defaultConfig: form.parse({}),
-  capabilities: { needsHuman: true, emitsStatusEvents: true }, portTemplates: portsFor(kind),
+  capabilities: { needsHuman: true, humanKind: kind, emitsStatusEvents: true }, portTemplates: portsFor(kind),
   quickCreate: { canvas: true, afterContinuationOut: true, afterReferenceOut: true },
 }));
 
@@ -83,7 +83,7 @@ export const noticeConfig = z.object({ title: z.string().default(""), message: z
   system: z.boolean().default(false), sound: z.boolean().default(false) });
 export const noticeNode: NodeDescriptor<z.infer<typeof noticeConfig>> = withPortTemplates({
   ...judgeBase, flowType: "flowspace/notice", family: "trigger", icon: "bell", titleKey: "flow_notice", descKey: "flow_notice_desc",
-  configSchema: noticeConfig, defaultConfig: noticeConfig.parse({}), capabilities: { acceptsEvents: true },
+  configSchema: noticeConfig, defaultConfig: noticeConfig.parse({}), capabilities: { acceptsEvents: true, eventSink: true },
   portTemplates: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
     { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text", labelKey: "flow_notice_sent" }],
 });

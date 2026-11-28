@@ -1,3 +1,4 @@
+import { terminalExec } from "./nodes/operations.ts";
 import { z } from "zod";
 import type { FlowNode, FlowEdge, JsonObject, JsonValue } from "../types.ts";
 import type { ManifestNodeDecl, PortSpec } from "../sdk/index.ts";
@@ -54,7 +55,7 @@ export function selectedCompositeNodes(graph: CompositeGraph, ids: string[]): Fl
       n.sessionId ||
       n.changesSessionId ||
       n.terminalSessionId ||
-      (n.flowType === "flowspace/exec-terminal" && n.config?.terminalId)
+      (n.flowType === terminalExec.flowType && n.config?.terminalId)
     )
       reason = "依赖外部会话 / Session-bound card";
     else if (

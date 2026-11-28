@@ -1,3 +1,6 @@
+import { condition } from "../core/nodes/judge/condition.ts";
+import { assignmentNode } from "../core/nodes/variables.ts";
+import { noticeNode } from "../core/nodes/interactions.ts";
 import type { ContinuationEdge, EventEdge, FlowEdge, FlowNode, FlowspaceDocument, NodeKind, ReferenceEdge, WorkflowTemplate } from "../types.ts";
 import { emptyDocument, newFlowNode, newNode } from "../core/document.ts";
 import { isOperation } from "../core/nodes/operations.ts";
@@ -322,7 +325,7 @@ function eventEdgePatch(): Partial<EventEdge> {
 }
 
 export function eventQuickCreateEntries(catalog: readonly QuickCreateEntry[] = nodeCreateCatalog(emptyDocument())): QuickCreateEntry[] {
-  return ["flowspace/notice", "flowspace/assign", "flowspace/condition", "node-note", "node-board", "node-agent"].map(id => {
+  return [noticeNode.flowType, assignmentNode.flowType, condition.flowType, "node-note", "node-board", "node-agent"].map(id => {
     const entry = findEntryOrSubtype(catalog, id)!;
     return { ...entry, id: "event-" + (id.startsWith("node-") ? id.slice(5) : id),
       selection: { ...entry.selection, edgePatch: eventEdgePatch() } as QuickCreateSelection };

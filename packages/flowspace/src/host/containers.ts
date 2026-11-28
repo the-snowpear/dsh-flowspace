@@ -8,7 +8,7 @@ import {
   findBoardCard, moveBoardCard, newBoardCard, normalizeBoardColumns,
   pruneBoardReferences, removeBoardCard, toggleBoardCardDone, updateBoardCard,
 } from "../core/board.ts";
-import { boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry } from "../core/containers.ts";
+import { boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry, receivesPackWrite } from "../core/containers.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
 import { parseEmission } from "../core/emission.ts";
 import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
@@ -319,10 +319,14 @@ export class ContainerStore {
     return this.writeBoard(mount, { ...args, edgeId: mount.edge.id }, owner, id, allowedCardIds);
   }
 
-  async deliver(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, source: ContextSnapshot) {
+  async deliver(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, source: ContextSnapshot, scheduleWrite?: (source: ContextSnapshot) => Promise<void>) {
     const targetGraph = this.graphFor(edge.target,run.id);
     const node = targetGraph.nodes.find(node => node.id === edge.target);
     if (!node) throw new Error("投递目标已移除");
+    if (receivesPackWrite(node, edge)) {
+      if (!scheduleWrite) throw new Error("包容器写入需要调度器执行门禁");
+      return scheduleWrite(source);
+    }
     const step = run.steps.find(step => step.id === token.stepId);
     const owner: ChangeOwner = {
       by: step?.sessionId ?? edge.source, sessionId: step?.sessionId, runId: run.id, stepId: step?.id, edgeId: edge.id,

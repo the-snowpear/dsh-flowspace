@@ -1,8 +1,38 @@
+import { stripForPortableTemplate, stripEdgeForPortableTemplate } from "../core/nodeFields.ts";
+import { dictionaryText } from "../core/nodes/portTemplates.ts";
 import { builtinCatalogNodes, listPackManifests } from "../core/nodes/catalog.ts";
 import { listDescriptors, subscribeDescriptors } from "../core/nodes/registry.ts";
-import { checkGraph } from "./storage.ts";
+import { checkGraph, portableGraphSchema } from "./storage.ts";
 import type { FlowspaceDocument, GraphDiagnostic } from "../types.ts";
-import type { CatalogResponse, PackSummary, WidgetDecl } from "../sdk/index.ts";
+import type { CatalogResponse, PackManifest, LocalizedText, PackSummary, WidgetDecl } from "../sdk/index.ts";
+
+/** Resolve only declared display fields. Code, config defaults, payloads and IDs remain data. */
+export function localizedManifest(pack: PackManifest): PackManifest {
+  const m = structuredClone(pack), c = m.contributes;
+  const text = (value: LocalizedText) => dictionaryText(value, c.locales);
+  const describe = (item: { title: LocalizedText; description?: LocalizedText }) => {
+    item.title = text(item.title); if (item.description) item.description = text(item.description);
+  };
+  describe(m);
+  for (const item of [...c.nodes ?? [], ...c.types ?? [], ...c.templates ?? [], ...c.commands ?? [], ...Object.values(m.connections ?? {})]) describe(item);
+  for (const n of c.nodes ?? []) {
+    for (const meta of Object.values(n.ui ?? {})) for (const key of ["label", "placeholder", "help"] as const) if (meta[key]) meta[key] = text(meta[key]!);
+    for (const a of n.actions ?? []) { a.label = text(a.label); if (a.confirm) a.confirm = text(a.confirm); }
+    for (const p of n.ports) if (p.kind === "fixed" && p.label) p.label = text(p.label);
+    if (n.messagePort?.label) n.messagePort.label = text(n.messagePort.label);
+    if (n.toolSchema) n.toolSchema.description = text(n.toolSchema.description);
+  }
+  return m;
+}
+
+export function portablePackTemplates(pack: PackManifest) {
+  return (pack.contributes.templates ?? []).map(t => {
+    const graph = portableGraphSchema.parse({ nodes: t.nodes, edges: t.edges, loopLimits: t.loopLimits });
+    graph.nodes.forEach(stripForPortableTemplate); graph.edges.forEach(stripEdgeForPortableTemplate);
+    checkGraph(graph, { mode: "edit" });
+    return { ...t, nodes: graph.nodes, edges: graph.edges } as unknown as typeof t;
+  });
+}
 
 /** Host-owned serializable catalog. Scanning/trust controls install implementations separately. */
 export class HostCatalog {
@@ -77,7 +107,7 @@ export class HostCatalog {
   }
 
   snapshot(): CatalogResponse {
-    const manifests = listPackManifests();
+    const manifests = listPackManifests().filter(pack => !this.summaries.has(pack.id) || this.summaries.get(pack.id)?.trustState === "trusted");
     return structuredClone({
       catalogRevision: this.currentRevision,
       packs: [...this.summaries.values()],
@@ -86,6 +116,8 @@ export class HostCatalog {
       types: manifests.flatMap(pack => pack.contributes.types ?? []),
       converters: manifests.flatMap(pack => pack.contributes.converters ?? []),
       widgets: this.widgetEntries,
+      locales: Object.fromEntries(manifests.filter(p => p.contributes.locales).map(p => [p.id, p.contributes.locales!])),
+      templates: manifests.flatMap(p => p.contributes.templates ?? []), commands: manifests.flatMap(p => p.contributes.commands ?? []),
     });
   }
 }

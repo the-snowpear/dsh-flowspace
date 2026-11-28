@@ -80,3 +80,5 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 - 不可信内容保护：`src/core/untrusted.ts`、`src/host/taintGuard.ts`、`executionGate.ts`，网络边界 `src/host/packs/http.ts`。
 - 双层沙箱微件：`src/client/nodes/SandboxWidgetView.tsx`、`widgetProtocol.ts`、`widgetPool.ts`；独立浏览器验证 `scripts/widget-security.mjs`。
 - 分阶段验收、已知原生限制和本地证据：[实施记录](node-packs-progress.md)。
+
+- 节点包人工关卡、静态资源、缓存、惰性输入、流式出口和容器投递见 [PackService](../packages/flowspace/src/host/packs/packService.ts)、[graphAdvance](../packages/flowspace/src/core/graphAdvance.ts) 和 [ContainerStore](../packages/flowspace/src/host/containers.ts)。编辑期只读钩子的 Host 边界在 [editHooks.ts](../packages/flowspace/src/host/packs/editHooks.ts)，包展开复用 [expandComposites.ts](../packages/flowspace/src/host/expandComposites.ts)。包模板、命令和词典经 [HostCatalog](../packages/flowspace/src/host/catalog.ts) 发布。可运行入口见[编辑台示例](../examples/packs/editorial/)和[作者指南](pack-authoring.md)。

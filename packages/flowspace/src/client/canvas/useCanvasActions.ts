@@ -1,3 +1,4 @@
+import { isTriggerNode } from "../../core/nodes/policy.ts";
 import {
   useCallback,
   useEffect,
@@ -1807,7 +1808,7 @@ export function useCanvasActions({
           request.dependencies ||
           containsCodeNode(request) ||
           (request.template?.nodes ?? request.document?.nodes ?? []).some(
-            (node) => node.flowType === "flowspace/trigger",
+            (node) => isTriggerNode(node),
           )
         ) {
           setWorkflowImport({ request });

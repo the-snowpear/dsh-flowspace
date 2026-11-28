@@ -1,10 +1,12 @@
+import { terminalExec } from "../../core/nodes/operations.ts";
+import { scriptType } from "../../core/nodes/script.ts";
 import { SandboxWidgetView } from "../nodes/SandboxWidgetView.tsx";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { LoadoutFields } from "../nodes/LoadoutView.tsx";
 import { AgentCheckResults } from "../nodes/AgentCheckResults.tsx";
 import { useState } from "react";
 import { PromptPreview } from "./PromptPreview.tsx";
-import { isTriggerNode } from "../../core/nodes/policy.ts";
+import { isTriggerNode, nodeCapabilities } from "../../core/nodes/policy.ts";
 import { TriggerPolicyFields } from "../nodes/InteractionViews.tsx";
 import { catalogVersion, flowTitle } from "../catalog.ts";
 import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
@@ -305,8 +307,8 @@ export function InspectorNodeSection({
             applyConfig={async patch => { const config = { ...selectedNode.config, ...patch }; await onApplyConfig(selectedNode.id, config, descriptor?.version ?? selectedNode.configVersion ?? 1); return config; }} />}
           {isLoadoutNode(selectedNode) && <LoadoutFields nodeId={selectedNode.id} doc={doc} editEdge={onEditEdge} disconnect={onDisconnectEdge} />}
           {composite && <section className="fs-author-version"><b>{localized("组合定义", "Composite")} · v{selectedNode.configVersion}</b>{newer && newer.version > (selectedNode.configVersion ?? 1) && <button className="button-primary" onClick={() => onUpgradeComposite?.(selectedNode.id)}>{localized("升级到新版本", "Upgrade to latest")} · v{newer.version}</button>}</section>}
-          {selectedNode.flowType === "flowspace/script" && bridge && <><ScriptEditor key={selectedNode.id} node={selectedNode} bridge={bridge} inspector/><AuthorNodeButton doc={doc} ids={[selectedNode.id]} workspaces={workspaces} bridge={bridge} script /></>}
-          {descriptor && selectedNode.flowType !== "flowspace/script" && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
+          {selectedNode.flowType === scriptType && bridge && <><ScriptEditor key={selectedNode.id} node={selectedNode} bridge={bridge} inspector/><AuthorNodeButton doc={doc} ids={[selectedNode.id]} workspaces={workspaces} bridge={bridge} script /></>}
+          {descriptor && selectedNode.flowType !== scriptType && !isLoadoutNode(selectedNode) && <ConfigForm resolvedUi={selectedNode.resolvedUi} key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
             nodeId={selectedNode.id} descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
             connectedPorts={doc.edges.flatMap(edge => [
               ...(edge.source === selectedNode.id ? [{ id: edge.sourcePort ?? "out", direction: "out" as const }] : []),
@@ -315,7 +317,7 @@ export function InspectorNodeSection({
             apply={config => onApplyConfig(selectedNode.id, config, descriptor.version)} />}
           {isTriggerNode(selectedNode) && <TriggerPolicyFields node={selectedNode} defaults={doc.settings.triggerGuards}
             change={trigger => onEditNode(selectedNode.id, { trigger })} />}
-          {selectedNode.flowType?.startsWith("flowspace/human-") && <details className="fs-control-advanced">
+          {nodeCapabilities(selectedNode).needsHuman && <details className="fs-control-advanced">
             <summary>{t("ctrl_agent_policy")}</summary>
             <label className="field-label">{t("ctrl_policy_mode")}
               <select className="select-field" value={String((selectedNode.config?.agentPolicy as { mode?: string } | undefined)?.mode ?? "allow")}
@@ -341,7 +343,7 @@ export function InspectorNodeSection({
               </select>
             </label>
           </details>}
-          {selectedNode.flowType === "flowspace/exec-terminal" && selectedNode.config?.mode === "interactive" &&
+          {selectedNode.flowType === terminalExec.flowType && selectedNode.config?.mode === "interactive" &&
             <label className="field-label">{t("flow_exec_terminal_owner")}
               <select className="select-field" value={selectedNode.terminalSessionId ?? ""}
                 onChange={event => onEditNode(selectedNode.id, { terminalSessionId: event.target.value || undefined })}>

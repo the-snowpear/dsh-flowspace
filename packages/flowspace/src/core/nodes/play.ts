@@ -10,7 +10,7 @@ export const randomConfig = z.object({
     .default([{ id: "first", label: "A", value: "A" }, { id: "second", label: "B", value: "B" }]),
 });
 export const randomNode: NodeDescriptor<z.infer<typeof randomConfig>> = withPortTemplates({
-  ...judgeBase, flowType: "flowspace/random", family: "logic", icon: "dice",
+  ...judgeBase, rootWithoutInput: () => true, flowType: "flowspace/random", family: "logic", icon: "dice",
   titleKey: "flow_play_random", descKey: "flow_play_random_desc", configSchema: randomConfig, defaultConfig: randomConfig.parse({}),
   capabilities: {}, portTemplates: judgePortTemplates("branches"),
 });

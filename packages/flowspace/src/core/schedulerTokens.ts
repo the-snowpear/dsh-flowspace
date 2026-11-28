@@ -1,3 +1,4 @@
+import { nodeFaces, nodeCapabilities } from "./nodes/policy.ts";
 import type {
   ContextSnapshot,
   ContinuationEdge,
@@ -82,7 +83,7 @@ export function pushToken(
   source: ContextSnapshot | undefined,
   planGate: boolean,
   armDelay: (run: FlowspaceRun, token: FlowToken) => void,
-  origin: Pick<FlowToken, "streamFrom" | "fanoutBatchId"> = step,
+  origin: Pick<FlowToken, "streamFrom" | "fanoutBatchId" | "deliveryFace"> = { streamFrom: step.streamFrom, fanoutBatchId: step.fanoutBatchId },
 ): void {
   const now = Date.now();
   if (!isWithinHardBoundary(run, target.id)) {
@@ -152,6 +153,9 @@ export function pushToken(
     id: uid(),
     edgeId: edge.id,
     stepId: step.id,
+    ...(edge.kind === "continuation" && edge.emitMode === "stream" && nodeCapabilities(target).acceptsStream && nodeFaces(target).includes("stream")
+      ? { deliveryFace: origin.deliveryFace?.face === "stream" ? origin.deliveryFace : { face: "stream" as const, done: true, index: run.tokens.filter(t => t.stepId === step.id && t.edgeId === edge.id && !t.skip).length } }
+      : nodeFaces(target).includes("write") && isContainer(target) ? { deliveryFace: { face: "write" as const, operation: edge.kind === "continuation" ? edge.delivery?.mode : undefined } } : {}),
     ...(origin.streamFrom ? { streamFrom: origin.streamFrom } : {}),
     ...(origin.fanoutBatchId &&
     (target.generatedBy || target.flowType === "flowspace/merge-sort")

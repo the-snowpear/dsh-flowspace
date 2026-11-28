@@ -63,6 +63,7 @@ export function flowRunsCode(node: FlowNode): boolean {
 export function portsOf(node: FlowNode): PortSpec[] {
   const descriptor = node.kind === "flow" ? descriptorOf(node.flowType) : undefined;
   if (!descriptor) return node.resolvedPorts ?? [];
+  if (descriptor.faces?.includes("define") && node.resolvedPorts) return node.resolvedPorts;
   if (!descriptor.portTemplates) return descriptor.ports(node.config ?? descriptor.defaultConfig);
   const config = node.flowType?.startsWith("flowspace/")
     ? { ...descriptor.defaultConfig, ...node.config } : node.config ?? descriptor.defaultConfig;

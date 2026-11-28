@@ -69,7 +69,7 @@ export class HumanGateController {
     values: JsonObject,
   ): Promise<ContextSnapshot> {
     const input = await mergePrimaryInputs(node, step, this.host.runtime.contextText?.bind(this.host.runtime));
-    if (node.flowType === "flowspace/human-score") {
+    if ((step.human?.humanKind ?? nodeCapabilities(node).humanKind) === "score") {
       values = {
         ...values,
         reviewed: input.content?.dataType === "list" && input.content.items?.every(item => !item.spill)
@@ -78,7 +78,7 @@ export class HumanGateController {
     }
     const source = snapshotWithContent(
       node,
-      node.flowType === "flowspace/human-review"
+      (step.human?.humanKind ?? nodeCapabilities(node).humanKind) === "review"
         ? { dataType: "text", value: String(values.text ?? "") }
         : { dataType: "record", value: values },
     );

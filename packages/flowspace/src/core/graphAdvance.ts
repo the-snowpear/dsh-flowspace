@@ -6,7 +6,7 @@ import type {
   FlowToken,
   RunStep,
 } from "../types.ts";
-import { isContainer } from "./containers.ts";
+import { isContainer, receivesPackWrite } from "./containers.ts";
 import { uid } from "./document.ts";
 import { fanoutPair } from "./fanout.ts";
 import {
@@ -18,7 +18,7 @@ import {
   isWithinHardBoundary,
   reachable,
 } from "./graph.ts";
-import { emitsTriggers } from "./nodes/policy.ts";
+import { emitsTriggers, nodeFaces } from "./nodes/policy.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { isExecutable } from "./nodes/registry.ts";
 import {
@@ -48,7 +48,7 @@ export interface GraphAdvanceHost {
     reminder: RunStep | undefined,
     origin: Pick<
       RunStep,
-      "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds"
+      "deliveryFace" | "skippedInputs" | "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds"
     >,
   ) => Promise<void>;
 }
@@ -127,6 +127,7 @@ export async function collectCompletedUpstreamSources(
 export async function deliverContainers(
   store: SchedulerStore,
   run: FlowspaceRun,
+  enqueueWrite?: (token: FlowToken, edge: import("../types.ts").FlowEdge, source: ContextSnapshot) => Promise<void>,
 ): Promise<void> {
   const deliveries = new Map(
     run.graph.edges
@@ -134,7 +135,7 @@ export async function deliverContainers(
         (edge) =>
           edge.kind !== "reference" &&
           run.graph.nodes.some(
-            (node) => node.id === edge.target && isContainer(node),
+            (node) => node.id === edge.target && isContainer(node) && (!nodeFaces(node).includes("write") || receivesPackWrite(node, edge)),
           ),
       )
       .map((edge) => [edge.id, edge]),
@@ -150,7 +151,9 @@ export async function deliverContainers(
     }
     if (!token.skip) {
       try {
-        await store.deliver?.(run, edge, token);
+        const schedule = enqueueWrite && ((source: ContextSnapshot) => enqueueWrite(token, edge, source));
+        if (store.deliver) await store.deliver(run, edge, token, schedule);
+        else if (schedule && receivesPackWrite(run.graph.nodes.find(n => n.id === edge.target)!, edge)) await schedule(token.source);
       } catch (error) {
         run.state = "error";
         addNoteOnce(run, `投递失败：${String(error)}`);
@@ -202,7 +205,7 @@ export async function advanceGraph(
       isWithinHardBoundary(run, edge.source) &&
       isWithinHardBoundary(run, edge.target) &&
       (isExecutable(source) || emitsTriggers(source)) &&
-      isExecutable(target) &&
+      !receivesPackWrite(target, edge) && (isExecutable(target) || nodeFaces(target).includes("stream")) &&
       !source.removed &&
       !target.removed &&
       !isFanoutMaster(run.graph, source) &&
@@ -283,7 +286,7 @@ export async function advanceGraph(
     const producers = new Set(reachable([...new Set(frontier)], links));
     for (const nodeId of run.participants) {
       const node = nodes.get(nodeId)!;
-      if (!node || !isExecutable(node) || node.runMode === "off") {
+      if (!node || (!isExecutable(node) && !nodeFaces(node).some(f => f === "write" || f === "stream")) || node.runMode === "off") {
         continue;
       }
       const incoming = links.filter(
@@ -337,7 +340,17 @@ export async function advanceGraph(
         }
       }
 
+      // Consume the late arm of an already-dispatched lazy join once per edge and round.
+      for (const step of run.steps) {
+        if (step.nodeId !== nodeId || !step.skippedInputs?.length || step.fanoutBatchId !== batchId) continue;
+        step.skippedInputs = step.skippedInputs.filter(id => {
+          const late = pending.find(t => t.edgeId === id && !t.consumed && t.ready);
+          if (!late) return true;
+          consumeToken(late); progressed = true; return false;
+        });
+      }
       const chosen: FlowToken[] = [];
+      const missingEdges: typeof incoming = [];
       let missing = false;
       for (const edge of incoming) {
         const back = feedback.has(edge.id);
@@ -362,11 +375,22 @@ export async function advanceGraph(
         if (!token && !internal && cyclic.has(group)) token = candidates.at(-1);
         if (!token?.ready) {
           missing = true;
-          break;
+          missingEdges.push(edge);
+          continue;
         }
         chosen.push(token);
       }
-      if (missing || !chosen.some((token) => !token.consumed)) continue;
+      if (!chosen.some(token => !token.consumed)) continue;
+      if (nodeFaces(node).includes("needs") && host.store.neededPorts && chosen.some(t => !t.skip)) {
+        const live = chosen.filter(t => !t.skip);
+        const sourcePorts = live.map(t => edges.get(t.edgeId)?.targetPort ?? "in");
+        try {
+          const required = await host.store.neededPorts(node, { sources: live.map(t => t.source), sourcePorts },
+            [...new Set(incoming.map(e => e.targetPort ?? "in"))]);
+          missing = required.some(id => !sourcePorts.includes(id));
+        } catch (error) { run.state = "error"; addNoteOnce(run, String(error)); return; }
+      } else if (node.logic === "any" && chosen.some(t => !t.skip)) missing = false;
+      if (missing) continue;
       const live = chosen.filter((token) => !token.skip);
       const fires = live.some((token) => !token.consumed);
       chosen.forEach(consumeToken);
@@ -386,6 +410,8 @@ export async function advanceGraph(
                   ),
                 }
               : {}),
+            ...(missingEdges.length ? { skippedInputs: missingEdges.map(e => e.id) } : {}),
+            deliveryFace: live.find(t => t.deliveryFace)?.deliveryFace,
             fanoutBatchId: batchId,
             streamFrom: live.find((token) => token.streamFrom)?.streamFrom,
             upstreamStepIds: [...new Set(live.map((token) => token.stepId))],
@@ -470,7 +496,7 @@ export function applyExtendLoop(
       isWithinHardBoundary(run, edge.source) &&
       isWithinHardBoundary(run, edge.target) &&
       (isExecutable(source) || emitsTriggers(source)) &&
-      isExecutable(target) &&
+      !receivesPackWrite(target, edge) && (isExecutable(target) || nodeFaces(target).includes("stream")) &&
       !source.removed &&
       !target.removed &&
       !isFanoutMaster(run.graph, source) &&

@@ -649,7 +649,7 @@ export const dict: Record<string, [string, string]> = {
   flow_emit_mode: ["结构化输出时机", "Structured output timing"],
   flow_emit_end: ["结束时发", "At turn end"],
   flow_emit_stream: ["随出随发", "As emitted"],
-  flow_emit_stream_targets: ["随出随发适用于扇出、合并分拣和数据节点。", "Streaming is available for fan-out, merge and data nodes."],
+  flow_emit_stream_targets: ["目标节点需要声明可接收流式产出。", "The target must accept streaming output."],
   flow_emit_missing: ["此步骤仍需提交结构化输出。", "This step still needs structured output."],
   flow_emit_remind: ["提醒补交", "Request missing output"],
   flow_fanout: ["扇出", "Fan-out"],

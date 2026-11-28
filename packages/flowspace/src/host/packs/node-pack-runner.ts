@@ -118,7 +118,19 @@ async function dispatch(method: string, params: JsonObject): Promise<JsonValue> 
   const id = String(params.callId), controller = new AbortController(); calls.set(id, controller);
   try {
     const value = await (handler as unknown as (request: JsonObject, context: unknown) => unknown)(params, makeContext(params, controller.signal));
-    controller.signal.throwIfAborted(); return jsonResult(value);
+    if (face === "run" && value && typeof value === "object" && Symbol.asyncIterator in value) {
+      const iterator = (value as AsyncIterable<unknown>)[Symbol.asyncIterator]();
+      let last: JsonValue = null;
+      for (;;) {
+        controller.signal.throwIfAborted();
+        const part = await iterator.next();
+        if (part.done) return part.value === undefined ? last : jsonResult(part.value);
+        if (part.value === undefined) continue;
+        last = jsonResult(part.value);
+        await ask("ctx.yield", { callId: id, result: last });
+      }
+    }
+    controller.signal.throwIfAborted(); return face === "stream" && value === undefined ? null : jsonResult(value);
   } finally { calls.delete(id); controller.abort(new Error("调用已结束")); }
 }
 

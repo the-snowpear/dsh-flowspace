@@ -520,6 +520,8 @@ export interface FlowNode {
   config?: JsonObject;
   configVersion?: number;
   /** Cached declared ports; only growth and generic bindings hydrate while a descriptor is present. */
+  configUiPatch?: Record<string, import("./sdk/index.ts").FieldUiMeta>;
+  resolvedUi?: Record<string, import("./sdk/index.ts").FieldUiMeta>;
   resolvedPorts?: PortSpec[];
   trigger?: NodeTriggerPolicy;
   identityMode?: "append" | "persona" | "exclusive";
@@ -585,6 +587,7 @@ export interface FlowNode {
   pinned?: boolean;
   roleLabel?: string;
   rerun?: RerunRule;
+  logic?: "all" | "any";
   color?: GroupColor;
   ports?: GroupPort[];
   templateId?: string;
@@ -940,6 +943,9 @@ export interface AgentCheckRecord {
 }
 
 export interface RunStep {
+  writeResult?: { version?: string | number; summary?: string; data?: JsonValue };
+  cacheKey?: string;
+  skippedInputs?: string[];
   checks?: AgentCheckRecord[];
   checkLimitReached?: boolean;
   checkRetries?: number;
@@ -961,6 +967,7 @@ export interface RunStep {
   itemKey?: string;
   fanoutBatchId?: string;
   streamFrom?: string;
+  deliveryFace?: { face: "stream"; index: number; done: boolean } | { face: "write"; operation?: string };
   requestId: string;
   requestHistory?: string[];
   sideRequestIds?: string[];
@@ -1008,6 +1015,7 @@ export interface RunStep {
     provider?: string; model?: string; inputSummary?: string; rawOutputs?: string[];
   };
   human?: {
+    humanKind?: import("./sdk/index.ts").HumanKind;
     humanOnly?: boolean;
     operation?: boolean;
     fields?: HumanField[];
@@ -1056,6 +1064,7 @@ export interface FlowToken {
   stepId: string;
   /** Native emitting step for stream propagation across intermediate transformations. */
   streamFrom?: string;
+  deliveryFace?: { face: "stream"; index: number; done: boolean } | { face: "write"; operation?: string };
   fanoutBatchId?: string;
   source: ContextSnapshot;
   skip?: true;
@@ -1110,6 +1119,7 @@ export interface RunFanout {
 }
 
 export interface FlowspaceRun {
+  forceRerun?: boolean;
   id: string;
   title: string;
   origin: "canvas" | "chat" | "trigger";

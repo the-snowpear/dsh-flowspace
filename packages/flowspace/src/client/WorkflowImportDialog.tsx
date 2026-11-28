@@ -1,3 +1,4 @@
+import { isTriggerNode } from "../core/nodes/policy.ts";
 import { useEffect, useState, type FormEvent } from "react";
 import type { FlowspaceDocument, TeamModel, TeamModelReplacement, TeamModelRoute, WorkflowImportRequest } from "../types.ts";
 import type { CanvasBridge } from "./bridge.ts";
@@ -25,7 +26,7 @@ export function WorkflowImportDialog({ request, bridge, onClose, onImported, ini
 }) {
   const [copyAssets, setCopyAssets] = useState(false);
   const [enableTriggers, setEnableTriggers] = useState(false);
-  const hasTriggers = (request.template?.nodes ?? request.document?.nodes ?? []).some(node => node.flowType === "flowspace/trigger");
+  const hasTriggers = (request.template?.nodes ?? request.document?.nodes ?? []).some(node => isTriggerNode(node));
   const [missing, setMissing] = useState(initialMissing);
   const { routes: cachedRoutes, loaded: routesLoaded, error: routeError } = useModelRoutesState(bridge, missing.length > 0);
   const routes = routesLoaded ? cachedRoutes : undefined;

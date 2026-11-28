@@ -87,8 +87,9 @@ export type AgentReferenceSlot =
   | "check"
   | "task";
 
-/** 本轮实装的节点面（"stream" | "write" 列入二期预留） */
-export type NodeFace =
+export const readOnlyFaces = ["fingerprint", "needs", "onConnect", "onConfigChange", "define"] as const;
+export type ReadOnlyFace = typeof readOnlyFaces[number];
+export type NodeFace = ReadOnlyFace | "expand" | "write" | "stream"
   | "run"
   | "tool"
   | "poll"
@@ -122,6 +123,7 @@ export interface PackManifest {
   description?: LocalizedText;
   author?: string;
   runtime: "sandbox" | "node" | "python";
+  readOnlyEntry?: string; // QuickJS module for read-only faces of native packs
   entry?: string;                          // 相对路径，如 "./index.ts" | "./nodes.py"
   isolation?: {
  dedicatedProcess?: boolean;            // 仅 node/python 有效，默认 false
@@ -148,8 +150,8 @@ export interface PackManifest {
  types?: CustomTypeDecl[];
  converters?: TypeConverterDecl[];
  widgets?: Record<string, WidgetDecl>;
- templates?: unknown[];
- commands?: unknown[];
+ templates?: PackTemplate[];
+ commands?: PackCommand[];
  locales?: Record<string, Record<string, string>>;
  agentStrategies?: unknown[];
   };
@@ -196,7 +198,14 @@ export interface ConnectionAccountRecord {
   updatedAt: number;
 }
 
+export type HumanKind = "approval" | "select" | "form" | "score" | "review";
 export interface NodeCapabilities {
+  humanKind?: HumanKind;
+  staticReadable?: boolean;
+  defaultReferenceSlot?: "context" | "inject" | "tool" | "check";
+  /** Built-in scheduler semantics. */
+  accumulates?: boolean;
+  eventSink?: boolean;
   resourceOnly?: boolean;
   callsModel?: boolean;
   runsCode?: boolean;
@@ -320,7 +329,16 @@ export interface CreatePackRequest {
   template: "sandbox-step" | "sandbox-poll-trigger" | "python-process";
 }
 
+export interface PackGraphNode extends JsonObject {
+  id: string; kind: "flow" | "agent" | "role" | "file" | "board" | "note" | "display" | "detail" | "group" | "git" | "changes" | "terminal";
+  title: string; x: number; y: number; width: number; height: number;
+}
+export interface PackTemplate { id: string; title: LocalizedText; description: LocalizedText; nodes: PackGraphNode[]; edges: PackEdge[]; loopLimits?: Record<string, number>; }
+export interface PackCommand { id: string; title: LocalizedText; description?: LocalizedText; flowType: string; actionId: string; payload?: JsonValue; target?: "selected" | "canvas"; }
 export interface CatalogResponse {
+  templates?: PackTemplate[];
+  commands?: PackCommand[];
+  locales?: Record<string, NonNullable<PackManifest["contributes"]["locales"]>>;
   catalogRevision: number;
   packs: PackSummary[];
   nodes: ManifestNodeDecl[];
@@ -540,6 +558,16 @@ export interface NodeRunResult {
   outputs: NodeOutputs;
   summary?: string;
 }
+export type NodeStreamResult = NodeRunResult | { summary: string } | null | void;
+export interface NodeAwaitingResult {
+  awaiting: {
+    question: string;
+    options?: string[];
+    fields?: Array<{ name: string; label: string; type: "text" | "number" | "boolean" | "select" | "score" | "review" | "like"; required?: boolean; choices?: string[] }>;
+    initial?: JsonObject;
+    humanKind?: HumanKind;
+  };
+}
 export interface NodeToolRequest<Config extends JsonObject = JsonObject> extends NodeCallRequest<Config> {
   args: JsonObject;
 }
@@ -701,8 +729,19 @@ export interface PackMessageSessionContext {
   messages: PackContext["messages"] & { setAvailability(availability: MessageAvailability): Promise<void>; };
 }
 
+export type ReadOnlyContext = Pick<PackContext, "signal">;
+export interface PackEdge extends JsonObject { id: string; kind: PortSpec["role"]; source: string; target: string; }
+export interface PackPortMap { name: string; nodeId: string; portId: string; role: PortSpec["role"]; direction: PortSpec["direction"]; }
 export interface NodeRuntimeDefinition<Config extends JsonObject = JsonObject, Inputs extends NodeInputs = NodeInputs> {
-  run?(request: NodeRunRequest<Config, Inputs>, context: PackContext): MaybePromise<NodeRunResult>;
+  run?(request: NodeRunRequest<Config, Inputs>, context: PackContext): MaybePromise<NodeRunResult | NodeAwaitingResult> | AsyncGenerator<NodeRunResult, NodeRunResult | void>;
+  fingerprint?(request: NodeCallRequest<Config> & { inputs: Inputs }, ctx: ReadOnlyContext): MaybePromise<string | null | undefined>;
+  needs?(request: NodeCallRequest<Config> & { inputs: Inputs; availablePorts: string[]; connectedPorts: string[] }, ctx: ReadOnlyContext): MaybePromise<string[]>;
+  onConnect?(request: NodeCallRequest<Config> & { direction: PortSpec["direction"]; portId: string; role: PortSpec["role"]; peer: { kind: string; flowType?: string; portId: string; dataType?: PortDataType }; existingEdges: PackEdge[] }, ctx: ReadOnlyContext): MaybePromise<{ ok: true } | { ok: false; reason: string }>;
+  define?(request: NodeCallRequest<Config> & { edges: PackEdge[] }, ctx: ReadOnlyContext): MaybePromise<{ ports: Array<PortSpec | PortTemplate>; ui?: Record<string, FieldUiMeta> }>;
+  onConfigChange?(request: NodeCallRequest<Config> & { oldConfig: Config; newConfig: Config; changedFields: string[] }, ctx: ReadOnlyContext): MaybePromise<{ configPatch?: JsonObject; uiPatch?: Record<string, FieldUiMeta> }>;
+  expand?(request: NodeCallRequest<Config>, ctx: PackContext): MaybePromise<{ nodes: PackGraphNode[]; edges: PackEdge[]; portMap: PackPortMap[]; loopLimits?: Record<string, number> }>;
+  write?(request: NodeCallRequest<Config> & { content: FlowContent; operation?: string; source?: string; runId: string; stepId: string }, ctx: PackContext): MaybePromise<{ version?: string | number; summary?: string; data?: JsonValue }>;
+  stream?(request: NodeCallRequest<Config> & { chunk: NodeValue; index: number; done: boolean; runId: string; stepId: string }, ctx: PackContext): MaybePromise<NodeStreamResult>;
   tool?(request: NodeToolRequest<Config>, context: PackContext): MaybePromise<NodeToolResult>;
   read?(request: NodeReadRequest<Config>, context: PackReadContext): MaybePromise<NodeReadResult>;
   check?(request: NodeCheckRequest<Config>, context: PackContext): MaybePromise<NodeCheckResult>;
@@ -742,7 +781,10 @@ export type RpcResponse<Result = JsonValue> =
 
 export interface HostToRunnerMethods {
   "pack.init": RpcMethod<{ packId: string; packDir: string; entry: string }, { ok: true; facesByNode: Record<string, NodeFace[]> }>;
-  "node.run": RpcMethod<NodeRunRequest, NodeRunResult>;
+  "node.run": RpcMethod<NodeRunRequest, NodeRunResult | NodeAwaitingResult>;
+  "node.expand": RpcMethod<NodeCallRequest, Awaited<ReturnType<NonNullable<NodeRuntimeDefinition["expand"]>>>>;
+  "node.write": RpcMethod<Parameters<NonNullable<NodeRuntimeDefinition["write"]>>[0], Awaited<ReturnType<NonNullable<NodeRuntimeDefinition["write"]>>>>;
+  "node.stream": RpcMethod<Parameters<NonNullable<NodeRuntimeDefinition["stream"]>>[0], Exclude<NodeStreamResult, void>>;
   "node.tool": RpcMethod<NodeToolRequest, NodeToolResult>;
   "node.read": RpcMethod<NodeReadRequest, NodeReadResult>;
   "node.check": RpcMethod<NodeCheckRequest, NodeCheckResult>;
@@ -763,6 +805,7 @@ export interface HostToRunnerMethods {
 
 export type MessageCaller = { callId: string; sessionToken?: never } | { sessionToken: string; callId?: never };
 export interface RunnerToHostMethods {
+  "ctx.yield": RpcMethod<{ callId: string; result: NodeRunResult }, null>;
   "ctx.log": RpcMethod<{ callId: string; level?: LogLevel; message?: string }, null>;
   "ctx.progress": RpcMethod<{ callId: string; ratio?: number; detail?: string }, null>;
   "ctx.state.get": RpcMethod<{ callId: string; scope: StateScope; key: string }, JsonValue | null>;

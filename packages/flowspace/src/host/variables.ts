@@ -1,3 +1,4 @@
+import { scriptType } from "../core/nodes/script.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import type { ToolExecution } from "@deepseek-ai/dsh-tools";
@@ -175,7 +176,7 @@ export class VariableStore {
       return value;
     };
     const resolvedTask = replace(task);
-    const expanded = node.flowType === "flowspace/script" ? node.config : node.config ? visit(node.config) as JsonObject : undefined;
+    const expanded = node.flowType === scriptType ? node.config : node.config ? visit(node.config) as JsonObject : undefined;
     const config = isAgentToolNode(node) ? node.config : expanded;
     if (node.breakpoint || run?.singleStep || run?.budget || node.budget) {
       for (const definition of this.definitions(run?.id)) {

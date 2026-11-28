@@ -1,3 +1,4 @@
+import { mergeFieldUi } from "../../core/nodes/catalog.ts";
 import { ConnectionField, DynamicOptionsField } from "./ConnectedFields.tsx";
 import { useEffect, useId, useMemo, useState } from "react";
 import { z } from "zod";
@@ -162,7 +163,8 @@ function ArrayField({ name, schema, items, change, dataType }: { name: string; s
   </div>;
 }
 
-export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolvedPorts, nodeId, apply }: {
+export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolvedPorts, resolvedUi, nodeId, apply }: {
+  resolvedUi?: Record<string, import("../../sdk/index.ts").FieldUiMeta>;
   descriptor: NodeDescriptor; value: JsonObject; bridge?: CanvasBridge; resolvedPorts?: readonly PortSpec[]; nodeId?: string;
   connectedPorts: { id: string; direction: "in" | "out" }[]; apply: (config: JsonObject) => Promise<void>;
 }) {
@@ -218,7 +220,7 @@ export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolved
         }} />
       {routeError && <p role="alert">{routeError}</p>}
     </div>}
-    {!merge && !data && <Fields schema={schema} data={draft} change={setDraft} omit={omitted} ui={descriptor.manifest?.ui}
+    {!merge && !data && <Fields schema={schema} data={draft} change={setDraft} omit={omitted} ui={mergeFieldUi(descriptor.manifest?.ui, resolvedUi)}
       connected={bridge ? { bridge, nodeId, flowType: descriptor.flowType, config: draft } : undefined} />}
     {detailKey && detailConfig && schema.properties?.[detailKey] &&
       <Fields schema={schema.properties[detailKey]} data={detailConfig} omit={ai ? ["provider", "model"] : []}
