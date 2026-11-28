@@ -123,11 +123,11 @@
       "id": "main",
       "title": "现有调研流程",
       "nodes": [
-        { "id": "base-source", "kind": "agent", "title": "资料收集", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "收集资料", "draft": "收集资料", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
-        { "id": "base-summary", "kind": "agent", "title": "结论汇总", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "汇总结论", "draft": "汇总结论", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+        { "id": "base-source", "kind": "agent", "title": "资料收集", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "收集资料", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "结论汇总", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "汇总结论", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false }
       ],
       "edges": [
-        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "waypoints": [] }
       ],
       "viewport": { "x": 0, "y": 0, "zoom": 1 },
       "settings": { "nativeChatTriggers": true, "reducedMotion": false }
@@ -145,11 +145,11 @@
       "id": "main",
       "title": "现有客服流程",
       "nodes": [
-        { "id": "base-source", "kind": "agent", "title": "客服归纳", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "归纳客服问题", "draft": "归纳客服问题", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
-        { "id": "base-summary", "kind": "agent", "title": "知识库发布", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "发布知识库", "draft": "发布知识库", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+        { "id": "base-source", "kind": "agent", "title": "客服归纳", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "归纳客服问题", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "知识库发布", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "发布知识库", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false }
       ],
       "edges": [
-        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "waypoints": [] }
       ],
       "viewport": { "x": 0, "y": 0, "zoom": 1 },
       "settings": { "nativeChatTriggers": true, "reducedMotion": false }
@@ -167,11 +167,11 @@
       "id": "main",
       "title": "现有实验流程",
       "nodes": [
-        { "id": "base-source", "kind": "agent", "title": "实验分析", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "分析实验数据", "draft": "分析实验数据", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
-        { "id": "base-summary", "kind": "agent", "title": "周报生成", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "生成周报", "draft": "生成周报", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+        { "id": "base-source", "kind": "agent", "title": "实验分析", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "分析实验数据", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "周报生成", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "生成周报", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false }
       ],
       "edges": [
-        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "waypoints": [] }
       ],
       "viewport": { "x": 0, "y": 0, "zoom": 1 },
       "settings": { "nativeChatTriggers": true, "reducedMotion": false }
@@ -189,11 +189,11 @@
       "id": "main",
       "title": "现有发布流程",
       "nodes": [
-        { "id": "base-source", "kind": "agent", "title": "内容准备", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "准备内容", "draft": "准备内容", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false },
-        { "id": "base-summary", "kind": "agent", "title": "发布执行", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "task": "执行发布", "draft": "执行发布", "nativeTrigger": "inherit", "participation": "global", "text": "", "fixed": true, "collapsed": false }
+        { "id": "base-source", "kind": "agent", "title": "内容准备", "x": 40, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "准备内容", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false },
+        { "id": "base-summary", "kind": "agent", "title": "发布执行", "x": 440, "y": 80, "width": 312, "height": 392, "expanded": true, "instruction": "执行发布", "draft": "", "nativeTrigger": "inherit", "runMode": "auto", "text": "", "fixed": true, "collapsed": false }
       ],
       "edges": [
-        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "maxRounds": 3, "always": false, "waypoints": [] }
+        { "id": "base-edge", "source": "base-source", "target": "base-summary", "kind": "continuation", "mode": "conclusion", "trigger": "auto", "waypoints": [] }
       ],
       "viewport": { "x": 0, "y": 0, "zoom": 1 },
       "settings": { "nativeChatTriggers": true, "reducedMotion": false }

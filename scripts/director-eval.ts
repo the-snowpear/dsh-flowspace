@@ -28,8 +28,10 @@ import {
   connectionPort,
   structuredInput,
 } from "../packages/flowspace/src/core/connect.ts";
+import { cycleKeyOf, cyclesOf, setCycleMaxRounds } from "../packages/flowspace/src/core/graph.ts";
 import { arrangeCanvas } from "../packages/flowspace/src/client/canvasLayout.ts";
 import type {
+  ContinuationEdge,
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
@@ -280,7 +282,8 @@ function nodeSummary(doc: FlowspaceDocument) {
       title: node.title,
       kind: node.kind,
       flowType: node.flowType,
-      task: node.task,
+      instruction: node.instruction,
+      runMode: node.runMode,
       parentId: node.parentId,
     })),
     edges: doc.edges.map((edge) => ({
@@ -290,11 +293,10 @@ function nodeSummary(doc: FlowspaceDocument) {
       kind: edge.kind,
       sourcePort: edge.sourcePort,
       targetPort: edge.targetPort,
-      mode: edge.mode,
-      trigger: edge.trigger,
-      maxRounds: edge.maxRounds,
-      event: edge.event,
+      ...(edge.kind === "continuation" ? { mode: edge.mode, trigger: edge.trigger } : {}),
+      ...(edge.kind === "event" ? { event: edge.event } : {}),
     })),
+    loopLimits: doc.loopLimits,
   };
 }
 
@@ -337,22 +339,6 @@ function edgeLabel(edge: FlowEdge, source: FlowNode | undefined, target: FlowNod
   return `${edge.id}: ${nodeLabel(source, edge.source)}[${edge.sourcePort ?? "out"}] --${edge.kind}--> ${nodeLabel(target, edge.target)}[${edge.targetPort ?? "in"}]`;
 }
 
-function reachesNode(doc: FlowspaceDocument, start: string, wanted: string, kind?: FlowEdge["kind"]): boolean {
-  const seen = new Set<string>([start]);
-  const pending = [start];
-  while (pending.length) {
-    const current = pending.pop()!;
-    for (const edge of doc.edges) {
-      if (edge.source !== current || edge.kind === "reference" || edge.trigger === "off" || (kind && edge.kind !== kind)) continue;
-      if (edge.target === wanted) return true;
-      if (!seen.has(edge.target)) {
-        seen.add(edge.target);
-        pending.push(edge.target);
-      }
-    }
-  }
-  return false;
-}
 
 /**
  * Collect every known graph/configuration issue before the throwing validators
@@ -464,7 +450,7 @@ export function collectOfflineDiagnostics(doc: FlowspaceDocument): string[] {
       while (pending.length) {
         const current = pending.pop()!;
         for (const link of doc.edges) {
-          if (link.source !== current || link.kind === "reference" || link.trigger === "off" || seen.has(link.target)) continue;
+          if (link.source !== current || link.kind === "reference" || seen.has(link.target)) continue;
           seen.add(link.target);
           pending.push(link.target);
         }
@@ -476,15 +462,11 @@ export function collectOfflineDiagnostics(doc: FlowspaceDocument): string[] {
         diagnostics.push(`${label}: 事件环路需要 event.maxTimes`);
       }
     }
-    if (edge.kind === "continuation" && reachesNode(doc, edge.target, edge.source, "continuation") &&
-        (!edge.maxRounds || !edge.logic?.maxTimes)) {
-      diagnostics.push(`${label}: 循环 continuation 回边需要 maxRounds 与 logic.maxTimes`);
-    }
-    if (edge.emitMode && (source.kind !== "agent" || edge.kind !== "continuation" ||
+    if (edge.kind === "continuation" && edge.emitMode && (source.kind !== "agent" ||
         !structuredInput(target, edge.targetPort))) {
       diagnostics.push(`${label}: emitMode 需要 Agent continuation 连接到 list/record 输入`);
     }
-    if (edge.emitMode === "stream" && !canStreamTo(target, edge.targetPort)) {
+    if (edge.kind === "continuation" && edge.emitMode === "stream" && !canStreamTo(target, edge.targetPort)) {
       diagnostics.push(`${label}: emitMode=stream 只允许扇出、合并分拣或数据节点`);
     }
     if (target.flowType === "flowspace/merge-sort" && targetPort?.dataType === "list" &&
@@ -498,6 +480,13 @@ export function collectOfflineDiagnostics(doc: FlowspaceDocument): string[] {
     if (source.flowType === "flowspace/merge-sort" && (!source.config?.sortMode || source.config.sortMode === "off") &&
         edge.sourcePort === "pass") {
       diagnostics.push(`${label}: merge-sort sortMode 为 off 时输出端口应为 out`);
+    }
+  }
+  for (const cycle of cyclesOf(doc.nodes, doc.edges, doc.loopLimits)) {
+    if (doc.loopLimits?.[cycle.key] === undefined) {
+      // Report the ids the model authored (template ids survive as templateSlotId after instantiation).
+      const authored = cycleKeyOf(cycle.nodeIds.map((id) => nodes.get(id)?.templateSlotId ?? id));
+      diagnostics.push(`cycle [${authored}]: continuation 环需要设置循环上限（模板 loopLimits["${authored}"]，增补用 set_loop_limit）`);
     }
   }
   return uniqueErrors(diagnostics);
@@ -549,8 +538,8 @@ function resolveRef(ref: unknown, idMap: Map<string, string>, doc: FlowspaceDocu
 
 function assignNodeFields(node: FlowNode, value: Record<string, unknown>, idMap: Map<string, string>, doc: FlowspaceDocument) {
   const scalarFields = [
-    "x", "y", "width", "height", "task", "continuationPrompt", "text", "color",
-    "participation", "planMode", "rerun", "roleLabel", "canvasRole", "trustTier",
+    "x", "y", "width", "height", "instruction", "draft", "text", "color",
+    "runMode", "planMode", "rerun", "roleLabel", "canvasRole", "trustTier",
     "canvasPolicy", "roleRef", "slotId", "teamModel", "cwd", "workspaceId",
   ] as const;
   for (const field of scalarFields) {
@@ -563,10 +552,6 @@ function assignNodeFields(node: FlowNode, value: Record<string, unknown>, idMap:
   }
   if (value.config !== undefined) node.config = value.config as JsonObject;
   if (value.columns !== undefined) node.columns = value.columns as FlowNode["columns"];
-  if (node.kind === "agent") {
-    node.draft = node.task;
-    node.continuationPrompt ??= node.task;
-  }
 }
 
 function applyAugmentOps(baseDoc: FlowspaceDocument, value: unknown): { doc: FlowspaceDocument; createdIds: string[] } {
@@ -606,17 +591,25 @@ function applyAugmentOps(baseDoc: FlowspaceDocument, value: unknown): { doc: Flo
       const source = resolveRef(op.source, idMap, doc);
       const target = resolveRef(op.target, idMap, doc);
       const edge = newEdge(source, target, kind);
+      // Copy every supplied field; the strict per-kind edge schema in checkDocument rejects fields that do not belong to this kind.
       const edgeFields = [
-        "sourcePort", "targetPort", "mode", "trigger", "maxRounds", "always", "emitMode",
-        "permission", "ask", "delivery", "logic", "event", "agentReleasePolicy",
+        "sourcePort", "targetPort", "mode", "trigger", "emitMode", "delivery", "logic", "agentReleasePolicy",
+        "always", "slot", "permission", "ask", "event",
       ] as const;
       for (const field of edgeFields) {
         if (op[field] !== undefined) (edge as unknown as Record<string, unknown>)[field] = op[field];
       }
       idMap.set(clientId, edge.id);
       doc.edges.push(edge);
+    } else if (op.op === "set_loop_limit") {
+      if (!Array.isArray(op.nodeIds) || !op.nodeIds.length) throw new Error(`ops[${index}].nodeIds must be a non-empty array`);
+      if (typeof op.maxRounds !== "number" || !Number.isInteger(op.maxRounds) || op.maxRounds < 1)
+        throw new Error(`ops[${index}].maxRounds must be a positive integer`);
+      const ids = op.nodeIds.map((ref) => resolveRef(ref, idMap, doc));
+      if (!setCycleMaxRounds(doc, cycleKeyOf(ids), op.maxRounds))
+        throw new Error(`ops[${index}].nodeIds is not exactly the node set of a continuation cycle`);
     } else {
-      throw new Error(`ops[${index}] only supports add_node and add_edge`);
+      throw new Error(`ops[${index}] only supports add_node, add_edge and set_loop_limit`);
     }
   }
   return { doc, createdIds };
@@ -681,15 +674,13 @@ function validateOutput(raw: unknown, item: EvalCase): ValidationResult {
     : validateTemplateOutput(raw);
 }
 
-function agent(title: string, task: string, x: number, y: number): FlowNode {
+function agent(title: string, instruction: string, x: number, y: number): FlowNode {
   const node = newNode("agent", x, y, title);
-  node.task = task;
-  node.draft = task;
-  node.continuationPrompt = task;
+  node.instruction = instruction;
   return node;
 }
 
-function link(source: FlowNode, target: FlowNode, patch: Partial<FlowEdge> = {}): FlowEdge {
+function link(source: FlowNode, target: FlowNode, patch: Partial<ContinuationEdge> = {}): FlowEdge {
   return { ...newEdge(source.id, target.id, "continuation"), ...patch };
 }
 
@@ -705,11 +696,7 @@ function fixtureTemplate(item: EvalCase): WorkflowTemplate {
     const writer = agent("线性处理", item.requirement, 470, 80);
     const display = newNode("display", 1350, 80, "展示结果");
     nodes.push(reference, writer, last, display);
-    edges.push(link(first, writer), link(writer, last), {
-      ...newEdge(reference.id, writer.id, "reference"),
-      mode: "conclusion",
-      trigger: "off",
-    });
+    edges.push(link(first, writer), link(writer, last), newEdge(reference.id, writer.id, "reference"));
   } else if (item.category === "branch") {
     const judge = newFlowNode("flowspace/condition", 470, 80);
     const pass = agent("通过分支", "处理通过分支并形成结果", 900, 20);
@@ -734,7 +721,6 @@ function fixtureTemplate(item: EvalCase): WorkflowTemplate {
     edges.push({
       ...newEdge(judge.id, revise.id, "event"),
       event: { mode: "end", kinds: ["done"], cooldownMs: 100, maxTimes: 3 },
-      logic: { maxTimes: 3 },
     });
   } else {
     throw new Error(`fixtureTemplate does not support ${item.category}`);
@@ -788,8 +774,8 @@ const fallbackFlowTypes: Record<Category, string[]> = {
 function aSystemPrompt(): string {
   return [
     "你是 FlowSpace 工作流导演评测中的 A 组模型。只输出 JSON，不要 Markdown 围栏，不要解释。",
-    "新建类需求必须输出一个 WorkflowTemplate。增补类需求必须输出 {\"ops\":[...]}，只允许 §3.1 的 add_node 与 add_edge 子集。",
-    "所有 id 必须唯一。边的 source/target 必须引用同一份模板节点 id 或增补批次中的 clientId。使用已有 flowType 和精确 config，遵守端口 dataType、kind、mode、trigger、maxRounds、event cooldownMs/maxTimes 约束。",
+    "新建类需求必须输出一个 WorkflowTemplate。增补类需求必须输出 {\"ops\":[...]}，只允许 add_node、add_edge 与 set_loop_limit。",
+    "所有 id 必须唯一。边的 source/target 必须引用同一份模板节点 id 或增补批次中的 clientId。使用已有 flowType 和精确 config，遵守端口 dataType、各 kind 专属字段、循环 loopLimits、event cooldownMs/maxTimes 约束。",
     `WorkflowTemplate 完整 JSON Schema：${JSON.stringify(jsonSchemaOf(workflowTemplateSchema))}`,
     `全量节点目录（每个 flowType 含完整 configSchema 与端口）：${JSON.stringify(fullNodeCatalog())}`,
   ].join("\n\n");
@@ -804,7 +790,7 @@ function bSelectorPrompt(item: EvalCase): string {
 }
 
 function workflowTemplateSkeleton(): Record<string, unknown> {
-  const node = (id: string, title: string, task: string, x: number) => ({
+  const node = (id: string, title: string, instruction: string, x: number) => ({
     id,
     kind: "agent",
     title,
@@ -813,10 +799,10 @@ function workflowTemplateSkeleton(): Record<string, unknown> {
     width: 312,
     height: 392,
     expanded: true,
-    task,
-    draft: task,
+    instruction,
+    draft: "",
     nativeTrigger: "inherit",
-    participation: "global",
+    runMode: "auto",
     text: "",
     fixed: true,
     collapsed: false,
@@ -840,8 +826,6 @@ function workflowTemplateSkeleton(): Record<string, unknown> {
       kind: "continuation",
       mode: "conclusion",
       trigger: "auto",
-      maxRounds: 3,
-      always: false,
       waypoints: [],
     }],
     ports: [],
@@ -850,17 +834,19 @@ function workflowTemplateSkeleton(): Record<string, unknown> {
 
 const generationRules = [
   "所有节点和边的 id 必须唯一；source/target 只能引用同一输出中的节点 id，增补边还可引用 baseDoc id 或此前 add_node 的 clientId。",
-  "file/note/board 连向 Agent 或 flow 使用 kind=reference 且 trigger=off；Agent 写入 board/note/file 使用 kind=continuation。",
+  "节点必填 instruction（被上游触发时使用的常驻指令）、draft（本次手动发送的消息，模板里留空）与 runMode（auto/confirm/bypass/off）；不存在 task、continuationPrompt、participation 字段。",
+  "每种边只写自己的字段：continuation 写 mode(conclusion/session)、trigger(auto/confirm)，可选 emitMode/delivery/logic；reference 写 always，可选 slot/permission/ask；event 写 event:{kinds,cooldownMs,maxTimes}。边上不存在 maxRounds，也不存在 trigger=off。",
+  "file/note/board 连向 Agent 或 flow 使用 kind=reference；Agent 写入 board/note/file 使用 kind=continuation。同一对节点同向不能同时存在 continuation 与 event 线。",
   "display 没有输入/输出端口，不得建立边，只设置 sourceNodeId；flowspace/trigger 没有入端口，event 边不得指向它。",
   "condition/ai-judge/human-choice 的 branches/options id 不得使用 in/out/else/error/timeout/skip 等固定端口名。",
-  "有界循环使用 continuation 回边并同时设置 maxRounds 与 logic.maxTimes；event 环路同时设置 event.cooldownMs 与 event.maxTimes。",
+  "有界循环使用 continuation 回边，并为整个环设置一个上限：模板写顶层 loopLimits，键为环内全部节点 id 升序后用英文逗号拼接（如 {\"node-a,node-b\":3}）；增补用 {\"op\":\"set_loop_limit\",\"nodeIds\":[环内全部节点 id 或 clientId],\"maxRounds\":3}。event 环路同时设置 event.cooldownMs 与 event.maxTimes。",
   "merge-sort 连向 list 输入时 config.output=\"list\"；sortMode 非 off 从 pass 端口输出，否则从 out 输出。fanout 与 merge-sort 必须成套放入带 fanout:{fanId,mergeId} 的 group，并保留 masterOf:fanId 泳道母版。",
 ].join("\n");
 
 function bGenerationPrompt(item: EvalCase, flowTypes: string[]): string {
   const outputRules = item.output === "ops"
-    ? "输出 {\"ops\":[...]}。每个 add_node 和 add_edge 都必须含以 $ 开头且批内唯一的 clientId、kind、title/source/target，flow 节点必须含 flowType；每个 add_edge 还必须含 mode、trigger、maxRounds、always。严格只能使用 op=\"add_node\" 与 op=\"add_edge\"，禁止 update_node、delete_node、update_edge 或任何 node/edge 包裹层。只能引用 baseDoc 既有 id 或之前 add_node 的 clientId，最多 60 个操作。"
-    : `输出完整 WorkflowTemplate JSON，不要输出额外字段或说明文字。必须遵循这个最小合法骨架：${JSON.stringify(workflowTemplateSkeleton())}。每个节点必须填齐 id、kind、title、x、y、width、height、expanded、task、draft、nativeTrigger、participation、text、fixed、collapsed；每条边必须填齐 id、source、target、kind、mode、trigger、maxRounds、always、waypoints；顶层必须保留 id、title、description、revision:1、color、w、h、nodes、edges、ports:[]。`;
+    ? "输出 {\"ops\":[...]}。每个 add_node 和 add_edge 都必须含以 $ 开头且批内唯一的 clientId、kind、title/source/target，flow 节点必须含 flowType；每个 add_edge 还必须含该 kind 的必填字段（continuation：mode、trigger；reference：always；event：event）。新增环时追加 set_loop_limit。严格只能使用 op=\"add_node\"、op=\"add_edge\" 与 op=\"set_loop_limit\"，禁止 update_node、delete_node、update_edge 或任何 node/edge 包裹层。只能引用 baseDoc 既有 id 或之前 add_node 的 clientId，最多 60 个操作。"
+    : `输出完整 WorkflowTemplate JSON，不要输出额外字段或说明文字。必须遵循这个最小合法骨架：${JSON.stringify(workflowTemplateSkeleton())}。每个节点必须填齐 id、kind、title、x、y、width、height、expanded、instruction、draft、nativeTrigger、runMode、text、fixed、collapsed；每条边必须填齐 id、source、target、kind、waypoints 以及该 kind 的必填字段；顶层必须保留 id、title、description、revision:1、color、w、h、nodes、edges、ports:[]，有环时加 loopLimits。`;
   return [
     "你是 FlowSpace 工作流导演评测中的 B 组模型。先使用精简目录，再使用以下按需下发的精确节点规格。只输出 JSON。",
     `需求：${item.requirement}`,
@@ -1117,7 +1103,8 @@ function reportMarkdown(
     "## 提示词防错规则",
     "",
     "- 明确区分新建类 `WorkflowTemplate` 与增补类 `{ops}`，禁止把两种格式混写。",
-    "- 要求所有节点填齐持久化必填字段，所有边填齐 `kind/mode/trigger/maxRounds/always/waypoints`。",
+    "- 要求所有节点填齐持久化必填字段（`instruction/draft/runMode` 等），所有边只填本 kind 的字段（continuation 的 `mode/trigger`、reference 的 `always`、event 的 `event`）。",
+    "- 循环上限按整个环设置在 `loopLimits`（增补用 `set_loop_limit`），不写在边上。",
     "- 在生成前强调端口的 `role`、`direction`、`dataType`，分支输出必须用 `sourcePort`。",
     "- 事件边必须同时给出 `cooldownMs` 与 `maxTimes`，反馈循环必须有有界出口。",
     "- 增补操作先声明唯一 `clientId`，后续边只能引用已有节点 ID 或已声明的 `clientId`，不得移动或删除 baseDoc 节点。",
