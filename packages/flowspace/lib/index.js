@@ -25212,7 +25212,7 @@ var AgentSlotService = class {
     let timer;
     try {
       await Promise.race([task, new Promise((resolve11) => {
-        timer = setTimeout(resolve11, INITIAL_WAIT_MS);
+        timer = setTimeout(resolve11, this.deps.attachTimeoutMs ?? INITIAL_WAIT_MS);
       })]);
     } finally {
       if (timer) clearTimeout(timer);

@@ -1,17 +1,11 @@
-import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  addBoardCard, boardColumnColor, boardProgress, clearCompletedBoardCards, findBoardCard,
-  formatBoardMarkdown, isBoardCardDone, moveBoardCard, moveChecklistItem, normalizeBoardColumns,
-  removeBoardCard, removeBoardColumn, resolveBoardReference, setBoardColumnRole, toggleBoardCardDone,
-  updateBoardCard, updateBoardColumn,
-} from "../src/core/board.ts";
-import { emptyDocument, newEdge, newNode, referenceTitle } from "../src/core/document.ts";
-import { buildLocalEdgePayloadFallback } from "../src/client/PayloadPeekPopover.tsx";
-import { nodeBox } from "../src/client/geometry.ts";
+import { normalizeBoardColumns, moveBoardCard, boardProgress, removeBoardColumn, updateBoardColumn, addBoardCard, setBoardColumnRole, findBoardCard, clearCompletedBoardCards, updateBoardCard, removeBoardCard, resolveBoardReference } from "../src/core/board.ts";
+import { newNode, newEdge, emptyDocument, referenceTitle } from "../src/core/document.ts";
+import { type BoardColumn } from "../src/types.ts";
+import assert from "node:assert/strict";
 import { DshRuntime } from "../src/host/runtime.ts";
-import { checkDocument, documentSchema } from "../src/host/storage.ts";
-import type { BoardColumn } from "../src/types.ts";
+import { buildLocalEdgePayloadFallback } from "../src/client/PayloadPeekPopover.tsx";
+import { checkDocument } from "../src/host/storage.ts";
 
 function legacyBoard() {
   return {
@@ -23,22 +17,6 @@ function legacyBoard() {
     ] satisfies BoardColumn[],
   };
 }
-
-test("legacy boards parse as authored and infer semantic columns and completion when read", () => {
-  const doc = emptyDocument();
-  const board = legacyBoard();
-  doc.nodes = [board];
-  const old = documentSchema.parse(doc).nodes[0];
-  assert.deepEqual(old.columns, board.columns);
-  assert.equal(old.boardSettings, undefined);
-  const columns = normalizeBoardColumns(old.columns);
-  assert.deepEqual(columns.map((column) => column.role), ["todo", "doing", "done"]);
-  assert.equal(boardColumnColor(columns[2]), "green");
-  assert.equal(isBoardCardDone(columns[2].cards[0], columns[2]), true);
-  assert.equal(old.columns?.[2].role, undefined);
-  assert.deepEqual(boardProgress(columns), { total: 3, done: 1, doing: 0, pending: 2, percent: 33, next: columns[0].cards[0] });
-  assert.equal(normalizeBoardColumns([{ id: "custom", name: "完成", role: "custom", cards: [] }])[0].role, "custom");
-});
 
 test("reordering and moving preserve card identity and complete or reopen across Done", () => {
   const columns = normalizeBoardColumns(legacyBoard().columns);
@@ -59,24 +37,6 @@ test("reordering and moving preserve card identity and complete or reopen across
   assert.deepEqual(columns[0].cards.map((card) => card.id), ["a", "b"]);
 });
 
-test("completion restores the original column, falls back after deletion and can stay in place", () => {
-  const columns = normalizeBoardColumns(legacyBoard().columns);
-  let next = moveBoardCard(columns, "a", "doing");
-  next = toggleBoardCardDone(next, "a");
-  assert.equal(findBoardCard(next, "a")?.column.id, "done");
-  assert.equal(findBoardCard(next, "a")?.card.previousColumnId, "doing");
-  assert.equal(findBoardCard(toggleBoardCardDone(next, "a"), "a")?.column.id, "doing");
-  next = removeBoardColumn(next, "doing");
-  assert.equal(findBoardCard(toggleBoardCardDone(next, "a"), "a")?.column.id, "todo");
-
-  const stationary = toggleBoardCardDone(columns, "a", { autoMoveDone: false });
-  assert.equal(findBoardCard(stationary, "a")?.column.id, "todo");
-  assert.equal(findBoardCard(stationary, "a")?.card.done, true);
-  const explicitOpen = toggleBoardCardDone(columns, "done-card", { autoMoveDone: false });
-  assert.equal(boardProgress(explicitOpen).done, 0);
-  assert.equal(findBoardCard(explicitOpen, "done-card")?.column.id, "done");
-});
-
 test("column changes protect tasks and preserve completion through migration", () => {
   const columns = normalizeBoardColumns(legacyBoard().columns);
   assert.equal(removeBoardColumn(columns, "todo"), columns);
@@ -93,48 +53,6 @@ test("column changes protect tasks and preserve completion through migration", (
   next = clearCompletedBoardCards(next, "todo");
   assert.equal(findBoardCard(next, "done-card"), undefined);
   assert.equal(findBoardCard(next, "a")?.column.id, "todo");
-});
-
-test("structured Markdown honors selection and open scopes and keeps plain cards compact", () => {
-  const columns = updateBoardCard(normalizeBoardColumns(legacyBoard().columns), "a", (card) => ({
-    ...card, priority: "high", tags: ["QA", "TDD"], dueDate: "2026-11-22",
-    description: "First line\nSecond line",
-    checklist: [{ id: "one", text: "Storage", done: true }, { id: "two", text: "Drag", done: false }],
-  }));
-  const selected = formatBoardMarkdown(columns, ["a"]);
-  assert.equal(selected, [
-    "## [待办]",
-    "- [ ] [高] Acceptance criteria (标签: QA, TDD | 截止: 2026-11-22)",
-    "  说明：First line",
-    "  Second line",
-    "  - [x] Storage",
-    "  - [ ] Drag",
-  ].join("\n"));
-  assert.match(formatBoardMarkdown(columns, ["invalid"]), /- \[x\] Collect inputs/);
-  assert.match(formatBoardMarkdown(columns, ["a"], "all"), /- \[ \] Review UI/);
-  assert.doesNotMatch(formatBoardMarkdown(columns, ["done-card"], "open-only"), /Collect inputs/);
-  const done = clearCompletedBoardCards(columns, "done");
-  assert.doesNotMatch(formatBoardMarkdown(done), /## \[完成\]/);
-  assert.equal(formatBoardMarkdown([columns[2]], undefined, "open-only"), "");
-  const items = findBoardCard(columns, "a")!.card.checklist!;
-  assert.equal(moveChecklistItem(items, "one", -1), items);
-  assert.deepEqual(moveChecklistItem(items, "one", 1), [items[1], items[0]]);
-});
-
-test("Host schema preserves optional fields and rejects invalid new field values", () => {
-  const doc = emptyDocument();
-  const board = legacyBoard();
-  const columns = updateBoardCard(normalizeBoardColumns(board.columns), "a", (card) => ({
-    ...card, description: "Markdown", priority: "urgent", done: false, tags: ["QA"], dueDate: "2028-02-29",
-    checklist: [{ id: "sub", text: "Validate", done: false }], previousColumnId: "doing", createdAt: 10, updatedAt: 13,
-  }));
-  doc.nodes = [{
-    ...board, columns: updateBoardColumn(columns, "todo", (column) => ({ ...column, color: "violet", wipLimit: 2, collapsed: true })),
-    boardSettings: { view: "list", showCompleted: false, autoMoveDone: false, refScope: "open-only" },
-  }];
-  assert.deepEqual(documentSchema.parse(doc), doc);
-  columns[0].cards[0].dueDate = "2027-02-29";
-  assert.equal(documentSchema.safeParse(doc).success, false);
 });
 
 test("single-card references resolve current columns, titles and content by stable ID", async () => {
@@ -171,11 +89,4 @@ test("single-card references resolve current columns, titles and content by stab
   assert.deepEqual(doc.edges, [whole]);
   assert.deepEqual(doc.nodes[0].selectedItems, ["b"]);
   assert.equal(resolveBoardReference(doc.nodes[0]).text, "## [待办]\n- [ ] Review UI");
-});
-
-test("board geometry preserves narrow saved sizes and uses the new expanded and compact defaults", () => {
-  const board = newNode("board", 12, 12);
-  assert.deepEqual([board.width, board.height], [580, 380]);
-  assert.deepEqual(nodeBox({ ...board, width: 340, height: 260 }), { x: 12, y: 12, w: 340, h: 280, compact: false });
-  assert.deepEqual(nodeBox(board, true), { x: 12, y: 12, w: 280, h: 112, compact: true });
 });

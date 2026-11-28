@@ -1,0 +1,364 @@
+import test, { type TestContext } from "node:test";
+import { listDescriptors, portsOf, registerDescriptor } from "../src/core/nodes/registry.ts";
+import assert from "node:assert/strict";
+import { newFlowNode, emptyDocument, newNode, newEdge } from "../src/core/document.ts";
+import { evalPortTemplates, registerPackManifest, reconcileResolvedPorts } from "../src/core/nodes/catalog.ts";
+import { type PortTemplate, type PackManifest, type ManifestNodeDecl } from "../src/sdk/index.ts";
+import { connectionPort, canConnect, connectionOutput, canStreamTo } from "../src/core/connect.ts";
+import { hasStatusPort, nodeCapabilities } from "../src/core/nodes/policy.ts";
+import { z } from "zod";
+import { checkDocument, checkGraph } from "../src/host/storage.ts";
+import { captureTemplate, instantiateTemplate, synchronizeTemplate } from "../src/client/templates.ts";
+import { type NodeExecutor, type ExecResult } from "../src/core/nodes/types.ts";
+import { type FlowspaceRun, type RunStep, type FlowEdge } from "../src/types.ts";
+import { type RuntimeAdapter, type SchedulerStore, Scheduler } from "../src/core/scheduler.ts";
+import { snapshotWithContent } from "../src/core/nodes/input.ts";
+import { unpackNodeInputs, type PackValueBoundary } from "../src/host/packs/values.ts";
+import { connectCanvasNodes, canCreateWire, checkDraggedWire, addWire } from "../src/client/canvas/canvasGraphOps.ts";
+
+function pack(): PackManifest {
+  return { protocol: 1, id: "migration-spec", version: "1.0.0", runtime: "sandbox", title: "Spec", permissions: {}, contributes: { nodes: [{
+    flowType: "migration-spec/dynamic", version: 1, family: "data", icon: "data", title: { zh: "动态", en: "Dynamic" }, faces: ["run"], capabilities: {},
+    configSchema: { type: "object", properties: { names: { type: "array", items: { type: "string" }, default: ["first"] } } },
+    ports: [
+      { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" },
+      { kind: "each", field: "names", role: "continuation", direction: "out", dataType: "text" },
+    ],
+  }] } };
+}
+
+test("all 27 original built-ins plus loadout have template-backed ports and defined empty-config behavior", () => {
+  const builtins = listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/"));
+  assert.equal(builtins.length, 28);
+  for (const descriptor of builtins) {
+    assert.ok(descriptor.portTemplates?.length, descriptor.flowType);
+    const parsed = descriptor.configSchema.safeParse({});
+    const defaults = parsed.success ? parsed.data : descriptor.defaultConfig;
+    assert.deepEqual(portsOf({ ...newFlowNode(descriptor.flowType, 0, 0), config: {} }), descriptor.ports(defaults), descriptor.flowType);
+    assert.deepEqual(descriptor.ports(defaults), evalPortTemplates(descriptor.portTemplates!, defaults), descriptor.flowType);
+  }
+  const merge = newFlowNode("flowspace/merge-sort", 0, 0);
+  merge.config = {};
+  assert.equal(portsOf(merge).find((port) => port.id === "out")?.dataType, "list");
+});
+
+test("adjacent each declarations keep item-wise socket order when one role is hidden", () => {
+  const templates: PortTemplate[] = [
+    { kind: "each", field: "inputs", idPrefix: "", role: "continuation", direction: "in", dataType: "text" },
+    { kind: "each", field: "inputs", idPrefix: "", role: "reference", direction: "in", dataType: "text", when: { field: "references", eq: true } },
+  ];
+  assert.deepEqual(evalPortTemplates(templates, { inputs: ["a", "b"], references: true }).map((port) => [port.role, port.id, port.label]),
+    [["continuation", "a", "a"], ["reference", "a", "a"], ["continuation", "b", "b"], ["reference", "b", "b"]]);
+  assert.deepEqual(evalPortTemplates(templates, { inputs: ["a", "b"], references: false }).map((port) => [port.role, port.id]),
+    [["continuation", "a"], ["continuation", "b"]]);
+});
+
+test("invalid custom configurations keep saved ports while current fixed ports remain renderable", t => {
+  const manifest = pack();
+  let dispose = registerPackManifest(manifest);
+  t.after(dispose);
+  const node = newFlowNode("migration-spec/dynamic", 0, 0);
+  const doc = { ...emptyDocument(), nodes: [node] };
+  reconcileResolvedPorts(doc);
+  const saved = structuredClone(node.resolvedPorts);
+  node.config = { names: "old config format" };
+  const before = structuredClone(doc);
+  assert.doesNotThrow(() => reconcileResolvedPorts(doc));
+  assert.deepEqual(doc, before);
+  assert.deepEqual(portsOf(node).map((port) => port.id), ["in", "names:first"]);
+  dispose();
+  manifest.contributes.nodes![0].ports[0] = { kind: "fixed", id: "launch", role: "continuation", direction: "in", dataType: "signal" };
+  dispose = registerPackManifest(manifest);
+  t.after(dispose);
+  assert.deepEqual(portsOf(node).map((port) => port.id), ["launch", "names:first"]);
+  assert.deepEqual(node.resolvedPorts, saved);
+  dispose();
+  assert.deepEqual(portsOf(node), saved);
+});
+
+const renamedReferenceInputs = new Set([
+  "flowspace/fanout", "flowspace/assign", "flowspace/exec-git", "flowspace/exec-terminal",
+  "flowspace/human-form", "flowspace/human-score", "flowspace/human-review",
+  "flowspace/split", "flowspace/join", "flowspace/extract", "flowspace/map", "flowspace/filter",
+  "flowspace/sort", "flowspace/dedupe", "flowspace/constant", "flowspace/accumulate", "flowspace/parse",
+]);
+
+const addedJudgeReferenceInputs = new Set([
+  "flowspace/condition", "flowspace/code", "flowspace/ai-judge", "flowspace/human-choice", "flowspace/random",
+]);
+
+test("display input and Judge reference additions have explicit compatibility boundaries", () => {
+  const note = newNode("note", 0, 0), display = newNode("display", 300, 0);
+  assert.deepEqual(connectionPort(display, "reference", "in"), { id: "in", direction: "in", role: "reference", dataType: "text" });
+  assert.deepEqual(canConnect({ source: note, target: display, kind: "reference" }), { ok: true });
+  assert.equal(connectionPort(display, "reference", "in", "ref"), undefined);
+  assert.equal(connectionPort(display, "continuation", "in"), undefined);
+  for (const flowType of addedJudgeReferenceInputs) {
+    const judge = newFlowNode(flowType, 0, 0);
+    assert.equal(canConnect({ source: note, target: judge, kind: "reference", targetPort: "ref" }).ok, true, flowType);
+    assert.equal(connectionPort(judge, "reference", "in", "in"), undefined, flowType);
+    assert.equal(connectionPort(judge, "continuation", "in", "in")?.role, "continuation", flowType);
+  }
+});
+
+test("fixed reference aliases are isolated and Agent error output stays text", () => {
+  for (const flowType of renamedReferenceInputs) {
+    const node = newFlowNode(flowType, 0, 0);
+    assert.equal(connectionPort(node, "reference", "in")?.id, "ref", flowType);
+    assert.equal(connectionPort(node, "reference", "in", "in"), undefined, flowType);
+    assert.equal(connectionPort(node, "continuation", "in")?.id, "in", flowType);
+  }
+  const agent = newNode("agent", 0, 0);
+  assert.deepEqual(connectionPort(agent, "continuation", "out", "error"), {
+    id: "error", role: "continuation", direction: "out", dataType: "text", fixed: "error", labelKey: "flow_error",
+  });
+  const listTarget = newFlowNode("flowspace/fanout", 0, 0);
+  assert.equal(connectionOutput(agent, listTarget, { kind: "continuation", sourcePort: "out" })?.dataType, "list");
+  assert.equal(connectionOutput(agent, listTarget, { kind: "continuation", sourcePort: "error" })?.dataType, "text");
+});
+
+test("only note, board and file gain status-event source capability", () => {
+  for (const kind of ["note", "board", "file"] as const) {
+    const source = newNode(kind, 0, 0);
+    assert.equal(hasStatusPort(source), true);
+    assert.deepEqual(connectionPort(source, "event", "out"), { id: "out", role: "event", direction: "out", dataType: "signal" });
+  }
+  for (const kind of ["display", "changes", "role", "group"] as const) assert.equal(hasStatusPort(newNode(kind, 0, 0)), false);
+  const assign = newFlowNode("flowspace/assign", 0, 0);
+  assert.equal(nodeCapabilities(assign).acceptsEvents, true);
+  assert.equal(nodeCapabilities(assign).sideEffects, true);
+  assert.equal(hasStatusPort(assign), false);
+});
+
+test("legacy continuation, reference, staffing, fork and board-card rules", () => {
+  const a = newNode("agent", 0, 0), b = newNode("agent", 0, 0);
+  const board = newNode("board", 0, 0), role = newNode("role", 0, 0);
+  for (const [source, target, kind, ok] of [
+    [a, b, "continuation", true], [a, b, "reference", true], [board, b, "reference", true],
+    [board, b, "continuation", false], [role, b, "reference", false], [b, role, "continuation", false],
+    [a, board, "reference", false], [undefined, b, "reference", false],
+  ] as const) assert.equal(canConnect({ source, target, kind }).ok, ok);
+  const doc = { ...emptyDocument(), nodes: [a, b] };
+  connectCanvasNodes(doc, [a.id], [a.id, b.id], "continuation");
+  assert.deepEqual(doc.edges.map(edge => [edge.source, edge.target]), [[a.id, b.id]]);
+  const sourceItemKey = board.columns![0].cards[0].id;
+  assert.ok(canConnect({ source: board, target: b, kind: "reference", sourceItemKey }).ok);
+  assert.equal(canConnect({ source: board, target: b, kind: "reference", sourceItemKey: "missing" }).ok, false);
+  assert.equal(canConnect({ source: a, target: b, kind: "reference", sourceItemKey }).ok, false);
+  const fork = { ...newEdge(a.id, b.id, "continuation"), mode: "fork" as const };
+  const link = { source: a, target: b, kind: fork.kind, mode: fork.mode, edges: [fork] };
+  assert.equal(canConnect(link).ok, false);
+  assert.ok(canConnect({ ...link, edgeId: fork.id }).ok);
+  assert.equal(canConnect({ ...link, edges: [], target: { ...b, sessionId: "bound" } }).ok, false);
+});
+
+test("registry port identity, direction, role and data type apply in both directions", (t) => {
+  t.after(registerDescriptor({
+    flowType: "test/typed", version: 1, family: "data", titleKey: "flow_node", descKey: "flow_node",
+    icon: "braces", configSchema: z.object({}), defaultConfig: {}, capabilities: { acceptsStream: true },
+    size: { compact: [256, 96], full: [312, 200] }, experimental: true, quickCreate: { canvas: true },
+    ports: () => [
+      { id: "in", role: "continuation", direction: "in", dataType: "list" },
+      { id: "yes", role: "continuation", direction: "out", dataType: "list" },
+      { id: "ref", role: "reference", direction: "out", dataType: "record" },
+    ],
+  }));
+  const a = newFlowNode("test/typed", 0, 0), b = newFlowNode("test/typed", 10, 10);
+  const agent = newNode("agent", 20, 20);
+  assert.equal(connectionOutput(agent, b, { kind: "continuation" })?.dataType, "list");
+  assert.equal(canStreamTo(b), true);
+  assert.equal(canStreamTo(a, "yes"), false);
+  assert.equal(canStreamTo(agent), false);
+  assert.ok(canConnect({ source: a, sourcePort: "yes", target: b, kind: "continuation" }).ok);
+  assert.ok(canConnect({ source: a, sourcePort: "yes", target: agent, kind: "continuation" }).ok);
+  assert.ok(canConnect({ source: agent, target: b, kind: "continuation" }).ok);
+  assert.equal(canConnect({ source: newFlowNode("flowspace/condition", 0, 0), sourcePort: "pass", target: b, kind: "continuation" }).ok, false);
+  for (const sourcePort of ["in", "ref", "deleted", "out"])
+    assert.equal(canConnect({ source: a, sourcePort, target: agent, kind: "continuation" }).ok, false);
+  assert.deepEqual(canConnect({ source: a, sourcePort: "ref", target: agent, kind: "reference" }),
+    { ok: true, convert: "text" });
+  assert.equal(canConnect({ source: newFlowNode("vendor/missing", 0, 0), target: agent, kind: "continuation" }).ok, false);
+
+  const doc = emptyDocument();
+  doc.nodes = [agent, a, b];
+  doc.edges = [{ ...newEdge(agent.id, a.id, "continuation"), emitMode: "stream" }];
+  assert.doesNotThrow(() => checkDocument(doc));
+  doc.edges = [{ ...newEdge(a.id, b.id, "continuation"), sourcePort: "yes", emitMode: "stream" }];
+  assert.throws(() => checkDocument(doc, { mode: "edit" }));
+  const savedEdge = structuredClone(doc.edges[0]);
+  assert.deepEqual(checkDocument(doc, { mode: "load" }).map(({ edgeId, code }) => ({ edgeId, code })),
+    [{ edgeId: savedEdge.id, code: "flow_invalid_emit_mode" }]);
+  assert.deepEqual(doc.edges[0], savedEdge);
+  assert.doesNotThrow(() => checkDocument(structuredClone(doc), { mode: "edit", previous: doc }));
+  doc.edges = [{ ...newEdge(agent.id, agent.id, "continuation"), emitMode: "end" }];
+  assert.throws(() => checkDocument(doc));
+});
+
+test("synchronizeTemplate preserves flow config, budget, breakpoint, and board settings on unbound slots", () => {
+  const doc = emptyDocument();
+  const group = newNode("group", 0, 0, "Flow Group");
+  const agent = newNode("agent", 40, 80, "Worker");
+  agent.parentId = group.id;
+  agent.task = "Initial task";
+  agent.draft = "Initial task";
+  const flow = newFlowNode("flowspace/condition", 400, 80);
+  flow.parentId = group.id;
+  doc.nodes.push(group, agent, flow);
+  doc.edges.push(newEdge(agent.id, flow.id, "continuation"));
+
+  const v1 = captureTemplate(doc, group.id, "Tpl", "desc");
+  const targetDoc = emptyDocument();
+  const instance = instantiateTemplate(targetDoc, v1, 100, 100, "Instance");
+
+  // Update v2 with newer persisted fields
+  const v2 = structuredClone(v1);
+  v2.revision = 2;
+  const tplAgent = v2.nodes.find((n) => n.kind === "agent")!;
+  tplAgent.breakpoint = true;
+  tplAgent.budget = { tokens: 5000, rounds: 3 };
+  tplAgent.canvasToolsOnly = true;
+  tplAgent.teamConfig = { persona: "Lead", norms: "Strict" };
+  const tplFlow = v2.nodes.find((n) => n.kind === "flow")!;
+  tplFlow.config = { ...tplFlow.config, branches: [{ id: "yes", label: "Yes", rules: [{ field: "text", op: "contains", value: "PASS" }] }] };
+
+  synchronizeTemplate(targetDoc, instance.id, v2, false);
+
+  const syncedAgent = targetDoc.nodes.find((n) => n.kind === "agent" && n.parentId === instance.id)!;
+  const syncedFlow = targetDoc.nodes.find((n) => n.kind === "flow" && n.parentId === instance.id)!;
+  assert.equal(syncedAgent.breakpoint, true);
+  assert.deepEqual(syncedAgent.budget, { tokens: 5000, rounds: 3 });
+  assert.equal(syncedAgent.canvasToolsOnly, true);
+  assert.deepEqual(syncedAgent.teamConfig, { persona: "Lead", norms: "Strict" });
+  assert.deepEqual(syncedFlow.config, tplFlow.config);
+});
+
+function install(t: TestContext) {
+  const base = { version: 1, family: "data" as const, icon: "data", title: "Source", configSchema: { type: "object" as const }, capabilities: {} };
+  const outputs: ManifestNodeDecl["ports"] = ["left", "right", "out", "error"].map((id) => ({
+    kind: "fixed", id, role: "continuation", direction: "out", dataType: "text",
+  }));
+  const manifest: PackManifest = { protocol: 1, id: "multi-spec", version: "1.0.0", runtime: "sandbox", title: "Spec", permissions: {}, contributes: { nodes: [
+    { ...base, flowType: "multi-spec/source", faces: ["run"], ports: outputs },
+    { ...base, flowType: "multi-spec/join", faces: ["run"], ports: [
+      { kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "text" }, ...outputs,
+    ] },
+    { ...base, flowType: "multi-spec/trigger", faces: ["manual"], capabilities: { resourceOnly: true, emitsTriggerTokens: true }, ports: outputs },
+  ] } };
+  t.after(registerPackManifest(manifest));
+}
+
+function fixture(execute: NodeExecutor, runs: FlowspaceRun[] = []) {
+  const doc = emptyDocument();
+  const source = newFlowNode("multi-spec/source", 0, 0);
+  const left = { ...newNode("agent", 400, 0), task: "left" };
+  const right = { ...newNode("agent", 400, 300), task: "right" };
+  doc.nodes = [source, left, right];
+  const sent: RunStep[] = [];
+  const executions: RunStep[] = [];
+  const runtime: RuntimeAdapter = {
+    execute: async (node, step, signal, options) => { executions.push(structuredClone(step)); return execute(node, step, signal, options); },
+    ensure: async (node) => node.sessionId ?? "session-" + node.id,
+    send: async (step) => { sent.push(structuredClone(step)); }, cancel: async () => {},
+    capture: async (node, _mode, _seq, output = "") => snapshotWithContent(node, { dataType: "text", value: output }),
+    reference: async (node) => snapshotWithContent(node, { dataType: "text", value: node.text }),
+  };
+  const store: SchedulerStore = { document: () => doc, changed: async () => {},
+    bound: async (id, sessionId) => { doc.nodes.find((node) => node.id === id)!.sessionId = sessionId; }, submitted: async () => {},
+  };
+  const scheduler = new Scheduler(runtime, store, runs);
+  const edge = (from: number, to: number, options: Partial<FlowEdge> = {}) => {
+    const edge = { ...newEdge(doc.nodes[from].id, doc.nodes[to].id, "continuation"), ...options };
+    doc.edges.push(edge);
+    return edge;
+  };
+  return { doc, source, left, right, runtime, store, scheduler, executions, sent, edge };
+}
+
+async function settled(scheduler: Scheduler) {
+  for (let i = 0; i < 3; i++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await scheduler.transact(async () => {});
+  }
+}
+
+const output = (node: Parameters<NodeExecutor>[0], value: string) => snapshotWithContent(node, { dataType: "text", value });
+
+const both = (node: Parameters<NodeExecutor>[0]): ExecResult => ({ output: "both", source: output(node, "summary"),
+  portOutputs: { left: output(node, "L"), right: output(node, "R") } });
+
+test("confirmation recovery preserves port-specific outputs without executing the producer again", async (t) => {
+  install(t);
+  const f = fixture(async (node) => both(node));
+  f.edge(0, 1, { sourcePort: "left", trigger: "confirm" });
+  f.edge(0, 2, { sourcePort: "right", trigger: "confirm" });
+  await f.scheduler.start({ kind: "single", nodeIds: [f.source.id] });
+  await settled(f.scheduler);
+  const persisted = JSON.parse(JSON.stringify(f.scheduler.runs)) as FlowspaceRun[];
+  const recovered = new Scheduler({ ...f.runtime, execute: async () => { throw new Error("producer must not replay"); } }, f.store, persisted);
+  await recovered.recover();
+  await recovered.command(persisted[0].id, "resume");
+  for (const token of persisted[0].tokens) await recovered.release(persisted[0].id, token.id, true);
+  assert.deepEqual(f.sent.map((step) => step.sources[0].text), ["L", "R"]);
+  assert.deepEqual(persisted[0].steps[0].routes, ["left", "right"]);
+  assert.equal(f.executions.length, 1);
+});
+
+const boundary: PackValueBoundary = { hydrate: async (source) => source, freeze: async (source) => structuredClone(source) };
+
+test("record input accepts one live exclusive branch and rejects two simultaneous records at the Host boundary", async (t) => {
+  install(t);
+  const dispose = registerPackManifest({ protocol: 1, id: "record-spec", version: "1.0.0", title: "Record", runtime: "sandbox", permissions: {}, contributes: { nodes: [{
+    flowType: "record-spec/join", version: 1, title: "Record Join", family: "data", icon: "data", faces: ["run"], capabilities: {}, configSchema: { type: "object" },
+    ports: [{ kind: "fixed", id: "in", role: "continuation", direction: "in", dataType: "record" },
+      { kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "record" },
+      { kind: "fixed", id: "error", role: "continuation", direction: "out", dataType: "text" }],
+  }] } });
+  t.after(dispose);
+  for (const routes of [["right"], ["left", "right"]]) {
+    let received: unknown;
+    const f = fixture(async (node, step) => {
+      if (node.flowType === "multi-spec/source") return { output: "records", source: output(node, ""), routes,
+        portOutputs: { left: snapshotWithContent(node, { dataType: "record", value: { branch: "left" } }),
+          right: snapshotWithContent(node, { dataType: "record", value: { branch: "right" } }) } };
+      received = await unpackNodeInputs(node, step, boundary);
+      return { output: "done", source: output(node, ""), routes: [] };
+    });
+    f.doc.nodes[1] = newFlowNode("record-spec/join", 400, 0);
+    f.doc.nodes.splice(2, 1);
+    f.edge(0, 1, { sourcePort: "left" });
+    f.edge(0, 1, { sourcePort: "right" });
+    await f.scheduler.start({ kind: "single", nodeIds: [f.source.id] });
+    await settled(f.scheduler);
+    if (routes.length === 1) {
+      assert.deepEqual(received, { in: { branch: "right" } });
+      assert.equal(f.scheduler.runs[0].state, "completed");
+    } else {
+      assert.equal(received, undefined);
+      assert.match(f.scheduler.runs[0].steps.find((step) => step.nodeId === f.doc.nodes[1].id)?.error ?? "", /同时收到多份数据/);
+      assert.equal(f.scheduler.runs[0].state, "error");
+    }
+  }
+});
+
+test("tool references only offer Agent targets while legacy connections still load", (t) => {
+  for (const flowType of ["flowspace/exec-terminal", "flowspace/exec-git"]) {
+    const source = newFlowNode(flowType, 0, 0);
+    const target = newFlowNode("flowspace/split", 400, 0);
+    const agent = newNode("agent", 400, 400);
+    const link = { source, target, kind: "reference" as const, sourcePort: "out", targetPort: "in" };
+    assert.deepEqual(canConnect(link), { ok: false, reason: "flow_tool_agent_only" });
+    const legacy = { nodes: [source, target], edges: [newEdge(source.id, target.id, "reference")] };
+    const loaded = checkGraph(legacy, { mode: "load" });
+    assert.equal(legacy.edges.length, 1, "legacy wires stay present for repair");
+    assert.ok(loaded.some((diagnostic) => diagnostic.edgeId === legacy.edges[0].id && diagnostic.code === "flow_tool_agent_only"));
+    assert.equal(canCreateWire(link).ok, false);
+    assert.equal(checkDraggedWire(source, target, "reference", { sourcePort: "out" }, "in", []).ok, false);
+    assert.equal(checkDraggedWire(target, source, "reference", { direction: "in", targetPort: "in" }, "out", []).ok, false);
+    assert.equal(checkDraggedWire(source, agent, "reference", { sourcePort: "out" }, "in", []).ok, true);
+    assert.equal(canCreateWire({ ...link, kind: "continuation" }).ok, true);
+    const doc = { ...emptyDocument(), nodes: [source, target, agent] };
+    addWire(doc, source, target, "reference");
+    addWire(doc, source, agent, "reference");
+    assert.deepEqual(doc.edges.map((edge) => edge.target), [agent.id]);
+  }
+});

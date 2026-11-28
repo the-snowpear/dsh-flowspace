@@ -1,11 +1,19 @@
 import test, { type TestContext } from "node:test";
+import { emptyDocument, newNode, newEdge, newFlowNode, newControlAgentNode } from "../src/core/document.ts";
+import { type RunStep, type FlowEdge, type ContextSnapshot, type FlowspaceRun, type FlowNode, type VariableRecord } from "../src/types.ts";
+import { type RuntimeAdapter, type SchedulerStore, Scheduler } from "../src/core/scheduler.ts";
 import assert from "node:assert/strict";
-import { z } from "zod";
-import { Scheduler, type RuntimeAdapter, type SchedulerStore } from "../src/core/scheduler.ts";
-import { emptyDocument, newEdge, newFlowNode, newNode } from "../src/core/document.ts";
+import { type NodeExecutor, type PortSpec } from "../src/core/nodes/types.ts";
 import { registerDescriptor } from "../src/core/nodes/registry.ts";
-import type { NodeExecutor, PortSpec } from "../src/core/nodes/types.ts";
-import type { FlowEdge, RunStep } from "../src/types.ts";
+import { z } from "zod";
+import { snapshotWithContent } from "../src/core/nodes/input.ts";
+import { createHostState } from "../src/host/state.ts";
+import { OperatorService } from "../src/host/operatorService.ts";
+import { SerialQueue, KeyedSerialQueue } from "../src/host/serialQueue.ts";
+import { emissionTargets } from "../src/core/emission.ts";
+import { memoryTable } from "./trigger-fixture.ts";
+import { VariableStore } from "../src/host/variables.ts";
+import { DshRuntime } from "../src/host/runtime.ts";
 
 function fixture(count = 3) {
   const doc = emptyDocument();
@@ -104,47 +112,6 @@ test("serial runs enqueue only roots, then each successor once", async () => {
   assert.equal(f.scheduler.runs[0].state, "completed");
 });
 
-test("team settlement holds successors and uses the final native lead turn", async () => {
-  const f = fixture(2);
-  f.doc.nodes[0].teamRef = { teamId: "team" };
-  f.edge(0, 1);
-  const idle = Promise.withResolvers<void>();
-  f.runtime.waitForTeam = () => idle.promise;
-  f.runtime.teamReference = () => ({ teamId: "team", revision: 3 });
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  await f.finish(0, "completed", "Working");
-  const step = f.scheduler.runs[0].steps[0];
-  assert.equal(step.state, "settling");
-  assert.equal(f.sent.length, 1);
-  assert.equal(f.scheduler.busy().has(step.nodeId), true);
-  await f.scheduler.finish(step.sessionId!, 2, "completed", 20, "Final report", undefined, true);
-  await f.scheduler.finish(step.sessionId!, 2, "completed", 20, "Duplicate", undefined, true);
-  idle.resolve();
-  await Promise.resolve();
-  await f.scheduler.transact(async () => {});
-  assert.equal(step.state, "completed");
-  assert.deepEqual(step.teamRef, { teamId: "team", revision: 3 });
-  assert.equal(f.sent[1].sources[0].text, "Final report");
-  assert.equal(f.sent[1].sources[0].seq, 20);
-});
-
-test("cancelling a settling team aborts its step without releasing a successor", async () => {
-  const f = fixture(2);
-  f.doc.nodes[0].teamRef = { teamId: "team" };
-  f.edge(0, 1);
-  const idle = Promise.withResolvers<void>();
-  f.runtime.waitForTeam = () => idle.promise;
-  const run = await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  await f.finish(0);
-  await f.scheduler.command(run.id, "cancel");
-  idle.resolve();
-  await Promise.resolve();
-  await f.scheduler.transact(async () => {});
-  assert.equal(f.sent.length, 1);
-  assert.equal(f.cancelled.length, 1);
-  assert.equal(f.scheduler.runs[0].steps[0].state, "aborted");
-});
-
 test("join waits for all active upstreams and explicit confirmation", async () => {
   const f = fixture();
   f.edge(0, 2);
@@ -158,35 +125,6 @@ test("join waits for all active upstreams and explicit confirmation", async () =
   await f.scheduler.release(r.id, r.tokens.find((t) => !t.ready)!.id, true);
   assert.equal(f.sent.length, 3);
   assert.equal(f.sent[2].sources.length, 2);
-});
-
-test("queued continuations hold A1 instead of later A2", async () => {
-  const f = fixture(2);
-  f.edge(0, 1, { trigger: "confirm" });
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  await f.finish(0, "completed", "A1");
-  f.doc.nodes[0].draft = "A2";
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  await f.finish(1, "completed", "A2");
-  const r = f.scheduler.runs[0];
-  await f.scheduler.release(r.id, r.tokens[0].id, true);
-  assert.equal(f.sent[2].sources[0].text, "A1");
-});
-
-test("scope boundary retains original run through release", async () => {
-  const f = fixture();
-  f.edge(0, 1);
-  f.edge(1, 2);
-  const r = await f.scheduler.start({
-    kind: "selection",
-    nodeIds: [f.doc.nodes[0].id],
-  });
-  await f.finish(0);
-  assert.equal(f.sent.length, 1);
-  await f.scheduler.release(r.id, f.scheduler.runs[0].tokens[0].id, true);
-  await f.finish(1);
-  assert.equal(f.sent.length, 2);
-  assert.equal(f.scheduler.runs[0].tokens[1].boundary, true);
 });
 
 test("cycle parks at three rounds with loopCapReached, supports +1 round extendLoop and dismiss", async () => {
@@ -222,28 +160,6 @@ test("cycle parks at three rounds with loopCapReached, supports +1 round extendL
   assert.equal(f.scheduler.runs[0].state, "completed");
 });
 
-test("error and cancellation never advance downstream", async () => {
-  for (const ending of ["error", "aborted", "blocked", "max-tokens"]) {
-    const f = fixture(2);
-    f.edge(0, 1);
-    await f.scheduler.start({ kind: "global", nodeIds: [] });
-    await f.finish(0, ending);
-    assert.equal(f.sent.length, 1);
-    assert.equal(f.scheduler.runs[0].state, "error");
-  }
-});
-
-test("pause stops new dispatch, resume consumes captured tokens", async () => {
-  const f = fixture(2);
-  f.edge(0, 1);
-  const r = await f.scheduler.start({ kind: "global", nodeIds: [] });
-  await f.scheduler.command(r.id, "pause");
-  await f.finish(0);
-  assert.equal(f.sent.length, 1);
-  await f.scheduler.command(r.id, "resume");
-  assert.equal(f.sent.length, 2);
-});
-
 test("native chat default and node overrides, duplicate request deduplication", async () => {
   const f = fixture(2);
   f.edge(0, 1);
@@ -257,15 +173,6 @@ test("native chat default and node overrides, duplicate request deduplication", 
   assert.equal(f.scheduler.runs.length, 1);
   await f.scheduler.native("native", "input3", "hello", true);
   assert.equal(f.scheduler.runs.length, 2);
-});
-
-test("duplicate turn end cannot trigger two downstream messages", async () => {
-  const f = fixture(2);
-  f.edge(0, 1);
-  await f.scheduler.start({ kind: "global", nodeIds: [] });
-  await f.finish(0);
-  await f.scheduler.finish(f.sent[0].sessionId!, 1, "completed", 10, "again");
-  assert.equal(f.sent.length, 2);
 });
 
 test("restart marks work interrupted without resending and survives deleted external sessions", async () => {
@@ -282,89 +189,6 @@ test("restart marks work interrupted without resending and survives deleted exte
   await f.scheduler.recover();
   assert.equal(f.scheduler.runs[0].state, "interrupted");
   assert.equal(f.sent.length, 2);
-});
-
-test("fork reuses created identity on subsequent rounds", async () => {
-  const f = fixture(2);
-  f.edge(0, 1, { mode: "fork" });
-  f.edge(1, 0);
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  for (let i = 0; i < 6; i++) await f.finish(i);
-  const child = f.sent.filter((s) => s.nodeId === f.doc.nodes[1].id);
-  assert.ok(child[0].sessionId!.startsWith("fork"));
-  assert.ok(child.every((s) => s.sessionId === child[0].sessionId));
-});
-
-test("manual input to a busy node queues without interrupting its existing turn", async () => {
-  const f = fixture(1);
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  f.doc.nodes[0].draft = "follow-up";
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
-  assert.equal(f.sent.length, 2);
-  assert.equal(f.sent[1].task, "follow-up");
-  assert.equal(f.cancelled.length, 0);
-});
-
-test("excluding one global root still allows the other branch to finish its join", async () => {
-  const f = fixture();
-  f.edge(0, 2);
-  f.edge(1, 2);
-  await f.scheduler.start({
-    kind: "global",
-    nodeIds: [],
-    excludeRootIds: [f.doc.nodes[1].id],
-  });
-  assert.equal(f.sent.length, 1);
-  await f.finish(0);
-  assert.equal(f.sent.length, 2);
-});
-
-test("manual start of a fork draft honors its fork input", async () => {
-  const f = fixture(2);
-  f.doc.nodes[0].sessionId = "source";
-  f.edge(0, 1, { mode: "fork" });
-  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[1].id] });
-  assert.match(f.sent[0].sessionId!, /^fork-/);
-});
-
-test("steering inputs entering the same turn cause one continuation", async () => {
-  const f = fixture(2);
-  f.edge(0, 1);
-  f.doc.nodes[0].sessionId = "native";
-  await f.scheduler.native("native", "first", "first");
-  await f.scheduler.claim("first", 1);
-  await f.scheduler.native("native", "steer", "follow-up");
-  await f.scheduler.claim("steer", 1);
-  await f.scheduler.finish("native", 1, "completed", 10, "result");
-  assert.equal(f.scheduler.runs.length, 1);
-  assert.equal(f.sent.length, 1);
-});
-
-test("ComfyUI Bypass (`bypassed`) skips DSH execution and passes upstream output straight through to downstream", async () => {
-  const f = fixture(4);
-  // 0 (Analyze) -> 1 (Bypassed Critic) -> 2 (Bypassed Polisher) -> 3 (Deliver)
-  f.doc.nodes[1].participation = "bypassed";
-  f.doc.nodes[2].participation = "bypassed";
-  f.edge(0, 1);
-  f.edge(1, 2);
-  f.edge(2, 3);
-
-  const plan = f.scheduler.plan({ kind: "global", nodeIds: [] });
-  assert.deepEqual(plan.roots, [f.doc.nodes[0].id]);
-  assert.deepEqual(plan.later, [f.doc.nodes[3].id]);
-
-  await f.scheduler.start({ kind: "global", nodeIds: [] });
-  assert.equal(f.sent.length, 1);
-  assert.equal(f.sent[0].nodeId, f.doc.nodes[0].id);
-
-  await f.finish(0, "completed", "UPSTREAM_PAYLOAD_77");
-  // Nodes 1 and 2 must NOT run; Node 3 immediately receives Node 0's output!
-  assert.equal(f.sent.length, 2);
-  assert.equal(f.sent[1].nodeId, f.doc.nodes[3].id);
-  assert.equal(f.sent[1].sources[0].text, "UPSTREAM_PAYLOAD_77");
-
-  await f.finish(1, "completed", "DELIVERED");
-  assert.equal(f.scheduler.runs[0].state, "completed");
 });
 
 test("Muted (`paused`) intermediate branch never deadlocks sibling diamond joins", async () => {
@@ -394,86 +218,6 @@ test("Muted (`paused`) intermediate branch never deadlocks sibling diamond joins
   assert.equal(f.scheduler.runs[0].state, "completed");
 });
 
-test("R2: Plan-mode turn ending without exit_plan_mode holds downstream at planGate until released", async () => {
-  const f = fixture(2);
-  f.doc.nodes[0].planMode = true;
-  f.edge(0, 1);
-
-  const run = await f.scheduler.start({ kind: "global", nodeIds: [] });
-  f.planActiveSessions.add(f.sent[0].sessionId!);
-  await f.finish(0, "completed", "## Draft Plan\n1. Step one");
-
-  // Downstream must NOT fire while Plan mode is still active
-  assert.equal(f.sent.length, 1);
-  assert.equal(f.scheduler.runs[0].state, "waiting");
-  const gateToken = f.scheduler.runs[0].tokens[0];
-  assert.equal(gateToken.planGate, true);
-  assert.equal(gateToken.ready, false);
-
-  // Releasing the plan gate dispatches downstream with the approved plan text
-  f.planActiveSessions.delete(f.sent[0].sessionId!);
-  await f.scheduler.release(run.id, gateToken.id, true);
-  assert.equal(f.sent.length, 2);
-  assert.equal(f.sent[1].sources[0].text, "## Draft Plan\n1. Step one");
-});
-
-test("Partial DAG runs (`from-node` & `to-node`) and Group Run title", async () => {
-  const f = fixture(3);
-  const group = newNode("group", 0, 0, "TDD Blueprint Group");
-  f.doc.nodes.forEach((n) => {
-    n.parentId = group.id;
-  });
-  f.doc.nodes.unshift(group);
-  f.edge(1, 2); // nodes[1] ("0") -> nodes[2] ("1")
-  f.edge(2, 3); // nodes[2] ("1") -> nodes[3] ("2")
-
-  // 1. Group Run uses the Group's title
-  const grpRun = await f.scheduler.start({
-    kind: "group",
-    nodeIds: [group.id],
-  });
-  assert.equal(grpRun.title, "TDD Blueprint Group");
-  await f.finish(0, "completed", "ARCH_SUMMARY");
-  await f.finish(1, "completed", "REVIEW_V1");
-  await f.finish(2, "completed", "SUMMARY_V1");
-  assert.equal(f.scheduler.runs[0].state, "completed");
-
-  // 2. `from-node` on middle node ("1"): reuses "0"'s completed session without re-running "0", runs "1" -> "2"
-  f.doc.nodes[2].continuationPrompt = "Re-verify with stricter checks";
-  const fromRun = await f.scheduler.start({
-    kind: "from-node",
-    nodeIds: [f.doc.nodes[2].id],
-  });
-  assert.deepEqual(fromRun.roots, [f.doc.nodes[2].id]);
-  assert.equal(f.sent.length, 4);
-  assert.equal(f.sent[3].nodeId, f.doc.nodes[2].id);
-  assert.equal(f.sent[3].sources[0].sourceNodeId, f.doc.nodes[1].id);
-  await f.finish(3, "completed", "REVIEW_V2");
-  assert.equal(f.sent.length, 5);
-  assert.equal(f.sent[4].nodeId, f.doc.nodes[3].id);
-  await f.finish(4, "completed", "SUMMARY_V2");
-
-  // 3. `to-node` on middle node in a fresh 3-step chain halts at target boundary
-  const f2 = fixture(3);
-  f2.edge(0, 1);
-  f2.edge(1, 2);
-  await f2.scheduler.start({
-    kind: "to-node",
-    nodeIds: [f2.doc.nodes[1].id],
-  });
-  assert.equal(f2.sent.length, 1);
-  await f2.finish(0, "completed", "step-0");
-  assert.equal(f2.sent.length, 2);
-  await f2.finish(1, "completed", "step-1");
-  // Must stop at 1 -> 2 boundary without running node 2!
-  assert.equal(f2.sent.length, 2);
-  assert.equal(f2.scheduler.runs[0].tokens.at(-1)?.boundary, true);
-});
-
-const routed = (route: string, step: RunStep) => ({
-  route, source: step.sources[0], output: `selected ${route}`, verdict: { branch: route },
-});
-
 function judgeFixture(t: TestContext, count: number, execute: NodeExecutor, index = 1) {
   const type = "test/scheduler-judge";
   t.after(registerDescriptor({
@@ -499,204 +243,9 @@ function judgeFixture(t: TestContext, count: number, execute: NodeExecutor, inde
   return { ...f, judge, executed };
 }
 
-// The synthetic executors do no I/O. Yield through their promise callbacks, then
-// wait behind their completion transactions before inspecting the durable state.
 async function settled(scheduler: Scheduler) {
   await new Promise<void>(resolve => setImmediate(resolve));
   await scheduler.transact(async () => {});
-}
-
-test("a named branch forwards the original snapshot and a diamond consumes the skipped path", async t => {
-  const f = judgeFixture(t, 6, async (_node, step) => routed("pass", step));
-  const [, judge, selected, skipped, join, skippedChild] = f.doc.nodes;
-  f.edge(0, 1);
-  f.edge(1, 2, { sourcePort: "pass" });
-  f.edge(1, 3, { sourcePort: "else" });
-  f.edge(3, 5);
-  f.edge(5, 4);
-  f.edge(2, 4);
-  await f.scheduler.start({ kind: "global", nodeIds: [] });
-  const run = f.scheduler.runs[0];
-  assert.deepEqual(run.roots, [f.doc.nodes[0].id]);
-  await f.finish(0, "completed", "upstream artifact");
-  await settled(f.scheduler);
-  const gate = run.steps.find(s => s.nodeId === judge.id)!;
-  assert.equal(gate.route, "pass");
-  assert.deepEqual(gate.verdict, { branch: "pass" });
-  assert.equal(gate.sessionId, undefined);
-  assert.deepEqual(f.sent.map(s => s.nodeId), [f.doc.nodes[0].id, selected.id]);
-  assert.deepEqual(f.sent[1].sources, f.executed[0].sources);
-  for (const dead of [skipped, skippedChild]) assert.equal(run.steps.find(s => s.nodeId === dead.id)?.state, "skipped");
-  await f.finish(1, "completed", "selected result");
-  assert.equal(f.sent[2].nodeId, join.id);
-  assert.deepEqual(f.sent[2].sources.map(s => s.text), ["selected result"]);
-  await f.finish(2);
-  assert.equal(run.state, "completed");
-  assert.ok(run.tokens.filter(token => token.skip).every(token =>
-    token.source.text === "" && token.consumed && token.consumedAt! >= token.createdAt));
-});
-
-test("a skipped branch passes through two bypassed nodes without waiting for their confirm or delay", async t => {
-  const f = judgeFixture(t, 5, async (_node, step) => routed("pass", step));
-  f.doc.nodes[2].participation = "bypassed";
-  f.doc.nodes[3].participation = "bypassed";
-  f.edge(0, 1);
-  f.edge(1, 2, { sourcePort: "else", trigger: "confirm" });
-  f.edge(2, 3);
-  const exit = f.edge(3, 4, { logic: { delayMs: 60_000 } });
-  await f.scheduler.start({ kind: "global", nodeIds: [] });
-  const run = f.scheduler.runs[0];
-  await f.finish(0);
-  await settled(f.scheduler);
-  assert.deepEqual(f.sent.map(s => s.nodeId), [f.doc.nodes[0].id]);
-  assert.equal(run.steps.find(s => s.nodeId === f.doc.nodes[4].id)?.state, "skipped");
-  assert.equal(run.tokens.find(token => token.edgeId === exit.id)?.skip, true);
-  assert.equal(run.state, "completed");
-});
-
-test("TDD feedback is consumed on pass and the signoff only dispatches once after confirmation", async t => {
-  const f = judgeFixture(t, 4, async (_node, step) =>
-    routed(step.sources[0].text === "结论：通过" ? "pass" : "else", step), 2);
-  const [author, verifier, gate, signoff] = f.doc.nodes;
-  f.edge(0, 1);
-  f.edge(1, 2);
-  const loop = f.edge(2, 0, { sourcePort: "else", maxRounds: 3 });
-  const exit = f.edge(2, 3, { sourcePort: "pass", trigger: "confirm" });
-  await f.scheduler.start({ kind: "single", nodeIds: [author.id] });
-  const run = f.scheduler.runs[0];
-  await f.finish(0);
-  await f.finish(1, "completed", "结论：未通过");
-  await settled(f.scheduler);
-  await f.finish(2);
-  await f.finish(3, "completed", "结论：通过");
-  await settled(f.scheduler);
-  assert.deepEqual(f.sent.map(s => s.nodeId), [author.id, verifier.id, author.id, verifier.id]);
-  assert.deepEqual(run.steps.filter(s => s.nodeId === gate.id).map(s => s.route), ["else", "pass"]);
-  const feedback = run.tokens.filter(token => token.edgeId === loop.id).at(-1)!;
-  assert.ok(feedback.skip && feedback.consumed && !feedback.loopCapReached);
-  assert.equal(run.state, "waiting");
-  const pending = run.tokens.filter(token => token.edgeId === exit.id && !token.skip);
-  assert.equal(pending.length, 1);
-  assert.equal(pending[0].ready, false);
-  await f.scheduler.release(run.id, pending[0].id, true);
-  assert.deepEqual(f.sent.filter(s => s.nodeId === signoff.id).map(s => s.sources[0].text), ["结论：通过"]);
-  await f.finish(4);
-  assert.equal(run.state, "completed");
-});
-
-test("edge logic counts only deliveries, applies fromRound inclusively and negates the selected output", async t => {
-  const f = judgeFixture(t, 5, async (_node, step) => routed("pass", step));
-  const [root, judge, feedbackAgent, side, inverse] = f.doc.nodes;
-  f.edge(0, 1);
-  f.edge(1, 2, { sourcePort: "pass" });
-  f.edge(2, 1, { logic: { maxTimes: 2 } });
-  const limited = f.edge(1, 3, { sourcePort: "pass", logic: { fromRound: 2, maxTimes: 1 } });
-  f.edge(1, 4, { sourcePort: "else", logic: { negate: true, maxTimes: 1 } });
-  await f.scheduler.start({ kind: "single", nodeIds: [root.id] });
-  const run = f.scheduler.runs[0];
-  for (let i = 0; i < 6; i++) {
-    assert.ok(f.sent[i], `missing scheduled agent at position ${i}`);
-    await f.finish(i);
-    await settled(f.scheduler);
-  }
-  assert.equal(f.executed.filter(s => s.nodeId === judge.id).length, 3);
-  assert.equal(f.sent.filter(s => s.nodeId === feedbackAgent.id).length, 3);
-  assert.equal(f.sent.filter(s => s.nodeId === inverse.id).length, 1);
-  assert.equal(f.sent.filter(s => s.nodeId === side.id).length, 1);
-  assert.deepEqual(run.tokens.filter(token => token.edgeId === limited.id).map(token => !!token.skip), [true, false, true]);
-  assert.equal(run.state, "completed");
-});
-
-for (const confirmFirst of [false, true]) {
-  test(`delayed auto and confirm tokens when confirmation comes ${confirmFirst ? "before" : "after"} the deadline`, async t => {
-    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000 });
-    const f = fixture(3);
-    t.after(() => f.scheduler.dispose());
-    const [root, automatic, manual] = f.doc.nodes;
-    f.edge(0, 1, { logic: { delayMs: 100 } });
-    const edge = f.edge(0, 2, { trigger: "confirm", logic: { delayMs: 100 } });
-    await f.scheduler.start({ kind: "single", nodeIds: [root.id] });
-    const run = f.scheduler.runs[0];
-    await f.finish(0);
-    const pending = run.tokens.find(token => token.edgeId === edge.id)!;
-    if (confirmFirst) await f.scheduler.release(run.id, pending.id, true);
-    t.mock.timers.tick(99);
-    await settled(f.scheduler);
-    assert.equal(f.sent.length, 1);
-    t.mock.timers.tick(1);
-    await settled(f.scheduler);
-    assert.ok(f.sent.some(s => s.nodeId === automatic.id));
-    assert.equal(f.sent.some(s => s.nodeId === manual.id), confirmFirst);
-    if (!confirmFirst) await f.scheduler.release(run.id, pending.id, true);
-    assert.equal(f.sent.length, 3);
-    assert.ok(run.tokens.every(token => token.consumed && token.readyAt! >= 1100));
-    await f.finish(1);
-    await f.finish(2);
-    assert.equal(run.state, "completed");
-  });
-}
-
-test("executor exceptions select error and forward input to the error handler", async t => {
-  const f = judgeFixture(t, 4, async () => { throw new Error("judgment failed"); });
-  f.edge(0, 1);
-  f.edge(1, 2, { sourcePort: "pass" });
-  f.edge(1, 3, { sourcePort: "error" });
-  await f.scheduler.start({ kind: "global", nodeIds: [] });
-  const run = f.scheduler.runs[0];
-  await f.finish(0, "completed", "original input");
-  await settled(f.scheduler);
-  const failed = run.steps.find(s => s.nodeId === f.judge.id)!;
-  assert.equal(failed.route, "error");
-  assert.match(failed.error ?? "", /judgment failed/);
-  assert.equal(run.steps.find(s => s.nodeId === f.doc.nodes[2].id)?.state, "skipped");
-  assert.deepEqual(f.sent[1].sources.map(s => s.text), ["original input"]);
-  assert.equal(f.sent[1].nodeId, f.doc.nodes[3].id);
-  await f.finish(1);
-  assert.equal(run.state, "completed");
-});
-
-for (const action of ["wait", "skip", "default", "timeout-port"] as const) {
-  test(`human deadline action ${action} persists the decision and forwards only its route`, async t => {
-    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 5000 });
-    const f = judgeFixture(t, 5, async () => ({
-      awaiting: { question: "Choose a branch", options: ["pass", "else"], deadline: Date.now() + 100,
-        timeoutAction: action, defaultOption: "else" },
-    }));
-    f.edge(0, 1);
-    f.edge(1, 2, { sourcePort: "pass" });
-    f.edge(1, 3, { sourcePort: "else" });
-    f.edge(1, 4, { sourcePort: "timeout" });
-    await f.scheduler.start({ kind: "global", nodeIds: [] });
-    const run = f.scheduler.runs[0];
-    await f.finish(0, "completed", "input before question");
-    await settled(f.scheduler);
-    const question = run.steps.find(s => s.nodeId === f.judge.id)!;
-    assert.equal(question.state, "awaiting");
-    assert.equal(run.state, "waiting");
-    assert.deepEqual(question.human?.options, ["pass", "else"]);
-    await assert.rejects(f.scheduler.answerHuman(run.id, question.id, "unknown"));
-    t.mock.timers.tick(100);
-    await settled(f.scheduler);
-    if (action === "wait") {
-      assert.equal(question.state, "awaiting");
-      await f.scheduler.answerHuman(run.id, question.id, "pass");
-    }
-    assert.equal(question.state, action === "skip" ? "skipped" : "completed");
-    await assert.rejects(f.scheduler.answerHuman(run.id, question.id, "else"));
-    if (action === "skip") {
-      assert.equal(f.sent.length, 1);
-      assert.equal(run.steps.filter(s => s.state === "skipped" && s.id !== question.id).length, 3);
-    } else {
-      const [destination, route] = action === "wait" ? [2, "pass"] as const :
-        action === "default" ? [3, "else"] as const : [4, "timeout"] as const;
-      assert.equal(question.route, route);
-      assert.equal(f.sent.length, 2);
-      assert.equal(f.sent[1].nodeId, f.doc.nodes[destination].id);
-      assert.equal(f.sent[1].sources[0].text, "input before question");
-      await f.finish(1);
-    }
-    assert.equal(run.state, "completed");
-  });
 }
 
 test("restart restores both human deadlines and expired delay tokens without replaying an agent or executor", async t => {
@@ -735,4 +284,548 @@ test("restart restores both human deadlines and expired delay tokens without rep
     await next.finish(step.sessionId!, i + 2, "completed", (i + 2) * 10, "done");
   }
   assert.equal(saved[0].state, "completed");
+});
+
+function restartFixture(t: TestContext) {
+  const type = "test/recovery";
+  t.after(registerDescriptor({
+    flowType: type, version: 1, family: "logic", titleKey: "flow_node", descKey: "flow_node",
+    icon: "logic-branch", configSchema: z.object({}), defaultConfig: {}, ports: () => [],
+    size: { compact: [256, 96], full: [312, 200] }, capabilities: {}, quickCreate: {canvas: true}, experimental: true,
+  }));
+  const doc = emptyDocument();
+  const agent = (id: string) => ({ ...newNode("agent", 0, 0, id), id, draft: id });
+  const question = { ...newFlowNode(type, 0, 0), id: "question" };
+  const runningCode = { ...newFlowNode(type, 0, 0), id: "running-code" };
+  doc.nodes = [agent("source"), agent("inflight"), runningCode, question, agent("after-delay"), agent("after-choice")];
+  const delay = { ...newEdge("source", "after-delay", "continuation"), logic: { delayMs: 10 } };
+  doc.edges = [delay, newEdge("source", question.id, "continuation"),
+    { ...newEdge(question.id, "after-choice", "continuation"), sourcePort: "pass" }];
+  const snapshot: ContextSnapshot = {
+    id: "snapshot", kind: "text", sourceNodeId: "source", title: "Upstream", text: "saved work", capturedAt: 100,
+  };
+  const step = (nodeId: string, state: RunStep["state"]): RunStep => ({
+    id: nodeId, nodeId, requestId: nodeId, task: "", sources: [], createdAt: 100, iteration: 1, state,
+  });
+  const run: FlowspaceRun = {
+    id: "run", title: "Mixed restart", origin: "canvas", state: "running", createdAt: 100,
+    scope: null, roots: ["source", "inflight", "running-code"], participants: doc.nodes.map(n => n.id),
+    graph: {nodes: doc.nodes, edges: doc.edges}, notes: [],
+    steps: [step("source", "completed"), { ...step("inflight", "running"), sessionId: "native-agent" },
+      step("running-code", "running"), { ...step("question", "awaiting"), sources: [snapshot],
+        human: {question: "Proceed?", options: ["pass"], timeoutAction: "wait"} }],
+    tokens: [{ id: "delay-token", edgeId: delay.id, stepId: "source", source: snapshot,
+      consumed: false, dismissed: false, boundary: false, ready: false, createdAt: 100, readyAt: 110, delayUntil: 110 }],
+  };
+  const sent: string[] = [], reconciled: string[] = [], cancelled: string[] = [];
+  const runtime: RuntimeAdapter = {
+    ensure: async n => n.id, send: async s => { sent.push(s.nodeId); },
+    cancel: async s => { cancelled.push(s.nodeId); }, execute: async () => assert.fail("replayed executor"),
+    capture: async () => snapshot, reference: async () => snapshot,
+    reconcile: async s => { reconciled.push(s.nodeId); return {state: "interrupted", endedAt: 100}; },
+  };
+  const store: SchedulerStore = {
+    document: () => doc, changed: async () => {}, bound: async () => {}, submitted: async () => {},
+  };
+  return { run, runtime, store, sent, reconciled, cancelled };
+}
+
+for (const graceful of [false, true]) {
+  test(`mixed human/delay waits survive ${graceful ? "Host shutdown" : "Host loss"} alongside an active Agent and executor`, async t => {
+    t.mock.timers.enable({apis: ["setTimeout", "Date"], now: 100});
+    const f = restartFixture(t);
+    if (graceful) await new Scheduler(f.runtime, f.store, [f.run]).dispose();
+    const saved = structuredClone(f.run);
+    const next = new Scheduler(f.runtime, f.store, [saved]);
+    t.after(() => next.dispose());
+    await next.recover();
+    assert.equal(saved.state, "waiting");
+    assert.deepEqual(f.reconciled, graceful ? [] : ["inflight"]);
+    assert.deepEqual(f.cancelled, graceful ? ["inflight"] : []);
+    for (const id of ["inflight", "running-code"]) assert.equal(saved.steps.find(s => s.id === id)?.state, "interrupted");
+    assert.deepEqual(f.sent, []);
+    t.mock.timers.tick(10);
+    await next.transact(async () => {});
+    assert.deepEqual(f.sent, ["after-delay"]);
+    await next.command(saved.id, "pause");
+    await next.answerHuman(saved.id, "question", "pass");
+    assert.equal(saved.state, "paused");
+    assert.equal(saved.steps.find(s => s.id === "question")?.route, "pass");
+    assert.deepEqual(f.sent, ["after-delay"]);
+    await next.command(saved.id, "resume");
+    assert.deepEqual(f.sent, ["after-delay", "after-choice"]);
+    assert.deepEqual(saved.tokens.filter(token => !token.consumed), []);
+  });
+}
+
+function baselineSchedulerFixture(count = 3) {
+  const doc = emptyDocument();
+  doc.nodes = Array.from({ length: count }, (_, i) => ({
+    ...newNode("agent", i * 400, 0, String(i)), task: "task " + i, draft: "task " + i,
+  }));
+  const sent: RunStep[] = [];
+  const delivered: string[] = [];
+  const runtime: RuntimeAdapter = {
+    ensure: async (node) => node.sessionId ?? "session-" + node.id,
+    send: async (step) => { sent.push(structuredClone(step)); },
+    cancel: async () => {},
+    capture: async (node, mode, seq = 1, output = "output " + node.title) => ({
+      id: node.id + "-" + seq, kind: mode, sourceNodeId: node.id,
+      sourceSessionId: node.sessionId, seq, title: node.title, text: output, capturedAt: 1,
+    }),
+    reference: async (node) => snapshotWithContent(node, { dataType: "text", value: node.text }),
+  };
+  const store: SchedulerStore = {
+    document: () => doc, changed: async () => {},
+    bound: async (id, sessionId) => { doc.nodes.find((node) => node.id === id)!.sessionId = sessionId; },
+    submitted: async () => {},
+    deliver: async (_run, _edge, token) => { delivered.push(token.source.text); },
+  };
+  const scheduler = new Scheduler(runtime, store);
+  const edge = (a: number, b: number, options: Partial<FlowEdge> = {}) => {
+    const result = { ...newEdge(doc.nodes[a].id, doc.nodes[b].id, "continuation"), ...options };
+    doc.edges.push(result);
+    return result;
+  };
+  const finish = async (index: number, output = "result " + index) => {
+    const step = sent[index];
+    await scheduler.claim(step.requestId, index + 1);
+    await scheduler.finish(step.sessionId!, index + 1, "completed", (index + 1) * 10, output);
+  };
+  return { doc, sent, delivered, runtime, scheduler, edge, finish };
+}
+
+function operatorFor(f: ReturnType<typeof baselineSchedulerFixture>, nodeIds = f.doc.nodes.map((node) => node.id), maxLoopExtensions = 1) {
+  const actor = newControlAgentNode("operator", 0, 300);
+  actor.sessionId = "operator-session";
+  actor.trustTier = "autonomous";
+  actor.canvasPolicy = { scope: { kind: "nodes", ids: nodeIds }, limits: { maxLoopExtensions } };
+  f.doc.nodes.push(actor);
+  const state = createHostState();
+  state.doc = f.doc;
+  state.runs = f.scheduler.runs;
+  const service = new OperatorService({
+    state, ctx: { tools: { register: () => () => {} } } as never,
+    scheduler: f.scheduler, triggers: {} as never, publish: () => {},
+  });
+  return { actor, service };
+}
+
+async function parkedCycle(f: ReturnType<typeof baselineSchedulerFixture>) {
+  f.edge(0, 1);
+  f.edge(1, 2, { maxRounds: 1 });
+  f.edge(2, 1, { maxRounds: 1 });
+  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
+  for (let i = 0; i < 3; i++) await f.finish(i);
+  return f.scheduler.runs[0];
+}
+
+test("event target and its continuation descendants join the running graph", async () => {
+  const f = baselineSchedulerFixture();
+  f.edge(0, 1, { kind: "event", event: { mode: "end", kinds: ["done"] } });
+  f.edge(1, 2);
+  await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
+  assert.deepEqual(f.scheduler.runs[0].participants, [f.doc.nodes[0].id]);
+  await f.finish(0);
+  assert.deepEqual(new Set(f.scheduler.runs[0].participants), new Set(f.doc.nodes.map((node) => node.id)));
+  await f.finish(1);
+  assert.equal(f.sent[2].nodeId, f.doc.nodes[2].id);
+  await f.finish(2);
+  assert.equal(f.scheduler.runs[0].state, "completed");
+});
+
+test("concurrent release and extend_loop cannot spend the same quota slot", async () => {
+  const f = baselineSchedulerFixture();
+  const { actor, service } = operatorFor(f);
+  const run = await parkedCycle(f);
+  const token = run.tokens.find((entry) => entry.loopCapReached && !entry.consumed)!;
+  const outcomes = await Promise.allSettled([
+    service.release({ runId: run.id, tokenId: token.id, accept: true, rationale: "再运行一次" }, actor.sessionId!),
+    service.control({ runId: run.id, action: "extend_loop", nodeId: f.doc.nodes[1].id }, actor.sessionId!),
+  ]);
+  assert.equal(outcomes.filter((result) => result.status === "fulfilled").length, 1);
+  assert.deepEqual(run.graph.edges.slice(1).map((edge) => edge.maxRounds), [2, 2]);
+  service.dispose();
+});
+
+test("host/serialQueue serializes execution and isolates errors", async () => {
+  const order: string[] = [];
+  const errors: unknown[] = [];
+  const q = new SerialQueue((e) => errors.push(e));
+  const p1 = q.run(async () => {
+    await new Promise((r) => setTimeout(r, 15));
+    order.push("first");
+    throw new Error("boom");
+  });
+  const p2 = q.run(async () => {
+    order.push("second");
+    return 42;
+  });
+  await assert.rejects(p1, /boom/);
+  assert.equal(await p2, 42);
+  assert.deepEqual(order, ["first", "second"]);
+  assert.equal(errors.length, 1);
+
+  const keyed = new KeyedSerialQueue();
+  const kOrder: string[] = [];
+  await Promise.all([
+    keyed.run("a", async () => {
+      await new Promise((r) => setTimeout(r, 10));
+      kOrder.push("a1");
+    }),
+    keyed.run("a", async () => {
+      kOrder.push("a2");
+    }),
+    keyed.run("b", async () => {
+      kOrder.push("b1");
+    }),
+  ]);
+  assert.equal(kOrder.indexOf("a1") < kOrder.indexOf("a2"), true);
+});
+
+function wireFixture(count = 4) {
+  const doc = emptyDocument();
+  doc.nodes = Array.from({ length: count }, (_, index) => ({
+    ...newNode("agent", index * 400, 0, `Agent ${index}`), task: `task ${index}`, draft: `task ${index}`,
+  }));
+  const sent: RunStep[] = [];
+  const runtime: RuntimeAdapter = {
+    ensure: async node => node.sessionId ?? `session-${node.id}`,
+    send: async step => { sent.push(structuredClone(step)); },
+    cancel: async () => {},
+    capture: async (node, mode, seq, output = "") => ({
+      id: crypto.randomUUID(), kind: mode, sourceNodeId: node.id, sourceSessionId: node.sessionId,
+      title: node.title, text: output, seq, capturedAt: 1,
+    }),
+    reference: async node => ({ id: node.id, kind: "text", sourceNodeId: node.id,
+      title: node.title, text: node.text, capturedAt: 1 }),
+  };
+  const store: SchedulerStore = {
+    document: () => doc,
+    changed: async () => {},
+    bound: async (id, sessionId) => { doc.nodes.find(node => node.id === id)!.sessionId = sessionId; },
+    submitted: async () => {},
+  };
+  const scheduler = new Scheduler(runtime, store);
+  const edge = (from: number, to: number, patch: Partial<FlowEdge> = {}) => {
+    const value = { ...newEdge(doc.nodes[from].id, doc.nodes[to].id, "continuation"), ...patch };
+    doc.edges.push(value);
+    return value;
+  };
+  const finish = async (index: number, ending = "completed", output = "", error?: string) => {
+    const step = sent[index];
+    await scheduler.claim(step.requestId, index + 1);
+    await scheduler.finish(step.sessionId!, index + 1, ending, index + 10, output, error);
+  };
+  return { doc, runtime, store, scheduler, edge, sent, finish };
+}
+
+for (const ending of ["error", "aborted"]) {
+  test(`Agent ${ending} routes its error and skips ordinary branches through a join`, async t => {
+    const f = wireFixture();
+    t.after(() => f.scheduler.dispose());
+    const ordinary = f.edge(0, 1, { logic: { negate: true } });
+    const recovery = f.edge(0, 2, { sourcePort: "error" });
+    f.edge(1, 3);
+    f.edge(2, 3);
+    await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+    const failed = run.steps[0];
+    failed.taint = "untrusted";
+    await f.finish(0, ending, "partial result", "native failure");
+    assert.equal(failed.state, ending);
+    assert.equal(failed.route, "error");
+    assert.equal(run.state, "running");
+    assert.equal(run.steps.find(step => step.nodeId === f.doc.nodes[1].id)?.state, "skipped");
+    assert.equal(run.tokens.find(token => token.edgeId === ordinary.id)?.skip, true);
+    assert.equal(run.tokens.find(token => token.edgeId === recovery.id)?.skip, undefined);
+    assert.equal(f.sent[1].nodeId, f.doc.nodes[2].id);
+    assert.equal(f.sent[1].sources[0].text, "partial result");
+    assert.deepEqual(f.sent[1].sources[0].meta, { error: "native failure", route: "error" });
+    assert.equal(f.sent[1].sources[0].taint, "untrusted");
+    await f.finish(1, "completed", "recovered");
+    assert.equal(f.sent[2].nodeId, f.doc.nodes[3].id);
+    assert.deepEqual(f.sent[2].sources.map(source => source.text), ["recovered"]);
+    await f.finish(2, "completed", "done");
+    assert.equal(run.state, "completed");
+    assert.equal(run.steps[0].state, ending);
+  });
+}
+
+test("an Agent error without output preserves original structured input", async t => {
+  const f = wireFixture(3);
+  t.after(() => f.scheduler.dispose());
+  f.edge(0, 1);
+  f.edge(1, 2, { sourcePort: "error" });
+  const original: ContextSnapshot = { id: "record", kind: "text", sourceNodeId: f.doc.nodes[0].id,
+    title: "Record", text: '{"value":7}', content: { dataType: "record", value: { value: 7 } }, capturedAt: 1 };
+  f.runtime.capture = async () => original;
+  await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+  await f.finish(0, "completed", original.text);
+  await f.finish(1, "error", "", "upstream failed");
+  assert.deepEqual(f.sent[2].sources[0].content, original.content);
+  assert.equal(f.sent[2].sources[0].meta?.error, "upstream failed");
+  assert.equal(original.meta, undefined, "historical input stays immutable");
+  await f.finish(2, "completed", "handled");
+  assert.equal(run.state, "completed");
+});
+
+test("an unconnected Agent failure retains the legacy error and local rerun", async t => {
+  const f = wireFixture(2);
+  t.after(() => f.scheduler.dispose());
+  f.edge(0, 1);
+  await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+  await f.finish(0, "error", "", "failed without handler");
+  assert.equal(run.state, "error");
+  assert.equal(f.sent.length, 1);
+  await f.scheduler.rerunFailed(run.id);
+  assert.equal(f.sent.length, 2);
+  assert.equal(f.sent[1].nodeId, f.doc.nodes[0].id);
+});
+
+test("confirmed Agent error survives restart and explicit resume retains its original branch", async t => {
+  const f = wireFixture(3);
+  t.after(() => f.scheduler.dispose());
+  f.edge(0, 1);
+  const edge = f.edge(0, 2, { sourcePort: "error", trigger: "confirm" });
+  await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+  await f.finish(0, "aborted", "partial", "timed out");
+  assert.equal(run.state, "waiting");
+  const next = new Scheduler(f.runtime, f.store, structuredClone(f.scheduler.runs));
+  t.after(() => next.dispose());
+  await next.recover();
+  const restored = next.runs[0];
+  const token = restored.tokens.find(token => token.edgeId === edge.id)!;
+  assert.equal(f.sent.length, 1);
+  assert.equal(token.source.meta?.error, "timed out");
+  assert.equal(restored.state, "interrupted");
+  await next.command(restored.id, "resume");
+  await next.release(restored.id, token.id, true);
+  assert.equal(f.sent.length, 2);
+  assert.equal(f.sent[1].nodeId, f.doc.nodes[2].id);
+  await next.claim(f.sent[1].requestId, 2);
+  await next.finish(f.sent[1].sessionId!, 2, "completed", 20, "handled");
+  assert.equal(restored.state, "completed");
+});
+
+test("successful Agents never emit on error, including structured error targets", async t => {
+  const f = wireFixture(2);
+  t.after(() => f.scheduler.dispose());
+  f.doc.nodes[1] = newFlowNode("flowspace/dedupe", 400, 0);
+  f.edge(0, 1, { sourcePort: "error", logic: { negate: true } });
+  await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+  assert.deepEqual(emissionTargets(run, f.doc.nodes[0].id), []);
+  assert.equal(f.scheduler.canEmit(f.sent[0].sessionId!), false);
+  await f.finish(0, "completed", "plain text is valid on success");
+  assert.equal(run.state, "completed");
+  assert.equal(run.steps.find(step => step.nodeId === f.doc.nodes[1].id)?.state, "skipped");
+});
+
+test("Agent dispatch errors reach the connected handler with the original input", async t => {
+  const f = wireFixture(2);
+  t.after(() => f.scheduler.dispose());
+  f.edge(0, 1, { sourcePort: "error" });
+  f.runtime.ensure = async (node: FlowNode) => {
+    if (node.id === f.doc.nodes[0].id) throw new Error("native session unavailable");
+    return `session-${node.id}`;
+  };
+  await f.scheduler.start({ kind: "global", nodeIds: [] });
+  const run = f.scheduler.runs[0];
+  assert.equal(f.sent.length, 1);
+  assert.equal(f.sent[0].nodeId, f.doc.nodes[1].id);
+  assert.match(f.sent[0].sources[0].meta?.error ?? "", /native session unavailable/);
+  assert.equal(run.state, "running");
+  await f.finish(0, "completed", "handled");
+  assert.equal(run.state, "completed");
+});
+
+function runOf(nodes: FlowNode[]): FlowspaceRun {
+  return { id: "same-run", title: "Run", origin: "canvas", state: "running", createdAt: 1, scope: null,
+    roots: [nodes[0].id], participants: nodes.map(node => node.id), graph: { nodes, edges: [] }, tokens: [], notes: [], steps: [] };
+}
+
+test("out-of-run and missing-run variable events never create a Run, even with automatic triggers enabled", async () => {
+  const source = newFlowNode("flowspace/variable", 0, 0), target = newFlowNode("flowspace/notice", 400, 0);
+  const edge = { ...newEdge(source.id, target.id, "event"), event: { kinds: ["container" as const] } };
+  const doc = { ...emptyDocument(), nodes: [source, target], edges: [edge] }; doc.settings.automaticTriggers = true;
+  const scheduler = new Scheduler({} as never, { document: () => doc, changed: async () => {} } as never);
+  await scheduler.variableChanged(source.id, "42"); await scheduler.variableChanged(source.id, "43", "removed-run");
+  assert.deepEqual(scheduler.runs, []);
+});
+
+test("variable events use only frozen event topology and remain in their owning Run", async () => {
+  const source = newFlowNode("flowspace/variable", 0, 0), target = newNode("note", 400, 0);
+  const edge = { ...newEdge(source.id, target.id, "event"), event: { kinds: ["container" as const] } };
+  const run = runOf([source, target]); run.graph.edges = [edge];
+  const doc = { ...emptyDocument(), nodes: [source, target], edges: [] };
+  const scheduler = new Scheduler({} as never, { document: () => doc, changed: async () => {} } as never, [run]);
+  await scheduler.variableChanged(source.id, "{\"value\":42}", run.id);
+  assert.equal(scheduler.runs.length, 1); assert.equal(run.events?.[0].nodeId, source.id);
+  assert.equal(run.events?.[0].summary, '{"value":42}'); assert.equal(run.tokens[0].edgeId, edge.id);
+});
+
+async function drain(scheduler: Scheduler) {
+  for (let index = 0; index < 5; index++) {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    await scheduler.transact(async () => {});
+  }
+}
+
+for (const approval of ["clean", "execute", "reject", "container"] as const) test(`status → assign updates only its owning Run; tainted event approval=${approval}`, async t => {
+  const doc = emptyDocument(), origin = { ...newNode("agent", 0, 0), sessionId: "event-agent" },
+    assign = newFlowNode("flowspace/assign", 400, 0), variable = newFlowNode("flowspace/variable", 800, 0);
+  assign.config = { name: "observation", operation: "set", inputValue: true };
+  variable.config = { name: "observation", type: "record", scope: "run", initial: "{}" };
+  doc.nodes = [origin, assign, variable]; doc.settings.automaticTriggers = true;
+  doc.edges = [{ ...newEdge(origin.id, assign.id, "event"), event: { kinds: ["output"], cooldownMs: 1000 } }];
+  const input = snapshotWithContent(origin, { dataType: "text", value: "external input" });
+  if (approval !== "clean" && approval !== "container") input.taint = "untrusted";
+  const sourceStep: RunStep = { id: "source-step", requestId: "request", nodeId: origin.id, sessionId: origin.sessionId,
+    task: "Observe", state: "running", sources: [input], turn: 1, iteration: 1, createdAt: 1 };
+  const run: FlowspaceRun = { id: "owning-run", title: "Run", state: "running", origin: "canvas", scope: null, createdAt: 1,
+    roots: [origin.id], participants: [origin.id], graph: { nodes: structuredClone(doc.nodes), edges: structuredClone(doc.edges) },
+    steps: [sourceStep], tokens: [], notes: [] };
+  const runs = [run];
+  const table = memoryTable<VariableRecord>();
+  const variables = new VariableStore(table as never, () => doc, () => runs, () => {}, () => {});
+  const runtime = new DshRuntime({} as never, id => doc.nodes.find(node => node.id === id), {} as never,
+    new Map([[assign.flowType!, variables.assign]]), memoryTable() as never, () => 1000);
+  const scheduler = new Scheduler(runtime, { document: () => doc, changed: async () => {}, bound: async () => {}, submitted: async () => {} }, runs);
+  t.after(() => scheduler.dispose());
+  // All three cases traverse the real EventRouter → Scheduler → DshRuntime → VariableStore path.
+  if (approval === "container") {
+    run.graph.edges[0].source = variable.id;
+    run.graph.edges[0].event = { kinds: ["container"] };
+    // Container/variable callbacks retain provenance even when their owner step was clean.
+    await scheduler.variableChanged(variable.id, "bearing=42", run.id, sourceStep.id, "untrusted");
+  } else await scheduler.nativeStatus(origin.sessionId, "output", "bearing=42", 7);
+  await drain(scheduler);
+  assert.equal(scheduler.runs.length, 1);
+  const assigned = run.steps.find(step => step.nodeId === assign.id)!; assert.ok(assigned);
+  if (approval !== "clean") {
+    assert.equal(assigned.state, "awaiting"); assert.equal(assigned.executionApproval?.reason, "tainted");
+    assert.equal(assigned.executionApproval?.approved, false); assert.deepEqual(variables.read(variable, { runId: run.id }).value, {});
+    assert.equal(table.rows.size, 0, "no variable write before human approval");
+    assert.equal(run.tokens[0].source.taint, "untrusted");
+    await scheduler.answerHuman(run.id, assigned.id, approval === "container" ? "execute" : approval); await drain(scheduler);
+  }
+  const record = variables.read(variable, { runId: run.id });
+  if (approval === "reject") { assert.deepEqual(record.value, {}); assert.equal(table.rows.size, 0); assert.equal(assigned.route, "error"); }
+  else {
+    assert.equal(assigned.state, "completed"); assert.equal(record.version, 1);
+    assert.equal((record.value as Record<string, unknown>).kind, approval === "container" ? "container" : "output");
+    assert.equal((record.value as Record<string, unknown>).summary, "bearing=42");
+    assert.equal((record.value as Record<string, unknown>).seq, approval === "container" ? undefined : 7);
+    assert.equal(record.history[0].runId, run.id); assert.equal(record.history[0].stepId, assigned.id);
+    assert.equal(record.taint, approval === "clean" ? undefined : "untrusted");
+  }
+  assert.equal(scheduler.runs.length, 1); assert.deepEqual(variables.read(variable, { runId: "another-run" }).value, {});
+});
+
+function makeSchedulerFixture() {
+  const doc = emptyDocument();
+  doc.nodes = ["Analyze", "Review", "Summarize"].map((title, i) => ({
+    ...newNode("agent", i * 400, 0, title),
+    task: `initial ${title}`,
+    draft: `initial ${title}`,
+  }));
+  const sent: RunStep[] = [];
+  const runtime: RuntimeAdapter = {
+    ensure: async (n) => n.sessionId ?? `session-${n.id}`,
+    send: async (s) => {
+      sent.push(structuredClone(s));
+    },
+    cancel: async () => {},
+    capture: async (n, mode, seq = 1, output = `out-${n.title}`) => ({
+      id: `${n.id}-${seq}`,
+      kind: mode,
+      sourceNodeId: n.id,
+      sourceSessionId: n.sessionId,
+      seq,
+      title: n.title,
+      text: output,
+      version: String(seq),
+      capturedAt: 1,
+    }),
+    reference: async (n, edge) => ({
+      id: n.id,
+      kind: "text",
+      sourceNodeId: n.id,
+      title: edge?.snapshotTitle || n.title,
+      text: edge?.snapshotText || n.text,
+      version: edge?.snapshotText ? `snap:${edge.snapshotText}` : `v:${n.text}`,
+      capturedAt: 1,
+    }),
+  };
+  const scheduler = new Scheduler(runtime, {
+    document: () => doc,
+    changed: async () => {},
+    bound: async (id, sessionId) => {
+      doc.nodes.find((n) => n.id === id)!.sessionId = sessionId;
+    },
+    submitted: async (id, task, isContinuation) => {
+      const n = doc.nodes.find((n) => n.id === id)!;
+      n.lastSubmittedTask = isContinuation ? task : n.task || task;
+      if (!isContinuation && n.draft === task) n.draft = "";
+    },
+  });
+  return { doc, sent, scheduler };
+}
+
+test("upstream continuation uses continuationPrompt and preserves live chat draft", async () => {
+  const { doc, sent, scheduler } = makeSchedulerFixture();
+  const [a, b] = doc.nodes;
+  b.sessionId = "live-session-b";
+  b.continuationPrompt = "Auto review upstream conclusions carefully";
+  b.draft = "Half-typed manual question in chat box";
+  doc.edges.push(newEdge(a.id, b.id, "continuation"));
+
+  await scheduler.start({ kind: "single", nodeIds: [a.id] });
+  assert.equal(sent.length, 1);
+  await scheduler.claim(sent[0].requestId, 1);
+  await scheduler.finish(sent[0].sessionId!, 1, "completed", 10, "A done");
+
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].task, "Auto review upstream conclusions carefully");
+  assert.equal(
+    b.draft,
+    "Half-typed manual question in chat box",
+    "live chat draft must not be wiped by upstream continuation",
+  );
+});
+
+test("rerunFailed re-executes only failed step and downstream while keeping completed upstream context", async () => {
+  const { doc, sent, scheduler } = makeSchedulerFixture();
+  const [a, b, c] = doc.nodes;
+  doc.edges.push(
+    newEdge(a.id, b.id, "continuation"),
+    newEdge(b.id, c.id, "continuation"),
+  );
+
+  const run = await scheduler.start({ kind: "global", nodeIds: [] });
+  await scheduler.claim(sent[0].requestId, 1);
+  await scheduler.finish(sent[0].sessionId!, 1, "completed", 10, "COMPUTED_42");
+  assert.equal(sent.length, 2);
+
+  // B fails with an error
+  await scheduler.claim(sent[1].requestId, 2);
+  await scheduler.finish(sent[1].sessionId!, 2, "error", 20, "", "rate limit");
+  assert.equal(scheduler.runs[0].state, "error");
+  assert.equal(sent.length, 2);
+
+  // Rerun failed nodes of run: A must NOT re-run; B starts with COMPUTED_42 and advances to C
+  const retried = await scheduler.rerunFailed(run.id);
+  assert.deepEqual(retried.roots, [b.id]);
+  assert.equal(sent.length, 3);
+  assert.equal(sent[2].nodeId, b.id);
+  assert.equal(sent[2].sources[0]?.text, "COMPUTED_42");
+
+  await scheduler.claim(sent[2].requestId, 3);
+  await scheduler.finish(sent[2].sessionId!, 3, "completed", 30, "REVIEW_OK");
+  assert.equal(sent.length, 4);
+  assert.equal(sent[3].nodeId, c.id);
 });

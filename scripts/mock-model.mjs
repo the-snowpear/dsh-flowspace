@@ -31,6 +31,7 @@ function transformResponse(request) {
 
 export const inject = ["llm", "approval", "agents"];
 export function apply(ctx) {
+  const smoke = process.env.FLOWSPACE_SMOKE_MODEL === "1";
   class FixtureAdapter extends LlmAdapter {
     async listModels(provider) {
       return [
@@ -108,13 +109,16 @@ export function apply(ctx) {
       ).length;
       const accumulator = /FLOWSPACE_DATA_ACC_([AB])/.exec(input)?.[1];
       const emissionFixture = input.includes("FLOWSPACE_EMIT_SPIKE") || Boolean(accumulator);
-      const namedFixture = /^FLOWSPACE_NAMED_TOOLS (.+)/.exec(input);
+      const smokeTools = smoke && /^FLOWSPACE_SMOKE_TOOLS (.+)/.exec(input);
+      const namedFixture = smokeTools || /^FLOWSPACE_NAMED_TOOLS (.+)/.exec(input);
       const namedActions = namedFixture ? JSON.parse(namedFixture[1]) : [];
       const namedCount = recent.flatMap(message => message.content)
-        .filter(block => block.type === "tool-call" && block.name.startsWith("fs_")).length;
+        .filter(block => block.type === "tool-call" && (smokeTools ? namedActions.some(action => action.name === block.name) : block.name.startsWith("fs_"))).length;
       const fixtureCall = namedActions[namedCount] ?? containerActions[containerCallCount] ?? (emissionFixture && emitted < 2
         ? { name: "flow_emit", args: { items: accumulator ? [`${accumulator}:${emitted + 1}`] :
             emitted === 0 ? ["first", { nested: [null, 2] }] : ["last"] } }
+        : smoke && input.includes("FLOWSPACE_TEAM_REPORT_TO_LEAD")
+        ? { name: "send_message", args: { agent: "lead", message: "REVIEWER_RESULT_42" } }
         : input.includes("FLOWSPACE_TEAM_SPIKE")
         ? { name: "flowspace_team_spike", args: { slot: "reviewer" } }
         : input.includes("FLOWSPACE_TEST_DELEGATE")
@@ -122,7 +126,7 @@ export function apply(ctx) {
               slot: "reviewer",
               task: input.includes("FLOWSPACE_TEST_HOLD_TEAM")
                 ? "FLOWSPACE_TEAM_HOLD: Review this sample."
-                : "FLOWSPACE_TEAM_WORKER: Review this sample.",
+                : smoke && input.includes("FLOWSPACE_TEST_DELEGATE_AND_REPORT") ? "FLOWSPACE_TEAM_WORKER FLOWSPACE_TEAM_REPORT_TO_LEAD" : "FLOWSPACE_TEAM_WORKER: Review this sample.",
             } }
           : undefined);
       const tool = options.tools?.find((candidate) => candidate.name === fixtureCall?.name);
@@ -151,7 +155,7 @@ export function apply(ctx) {
           signal: options.signal,
         });
       }
-      if (input.includes("FLOWSPACE_TEAM_WORKER")) await delay(1500, undefined, { signal: options.signal });
+      if (input.includes("FLOWSPACE_TEAM_WORKER")) await delay(smoke ? 5 : 1500, undefined, { signal: options.signal });
       if (input.includes("FLOWSPACE_TEAM_HOLD")) await delay(25_000, undefined, { signal: options.signal });
       const instruction = last?.content.find((block) => block.type === "text")?.text ?? "";
       const policyItem = instruction.startsWith("FLOWSPACE_POLICY_WORKER")
@@ -192,10 +196,12 @@ export function apply(ctx) {
         text = "建议补充如何对齐日期和刻度，再提交展签复核。";
       }
       yield { type: "block-start", index: 0, blockType: "text" };
-      for (let i = 0; i < text.length; i += 25) {
-        await new Promise((r) => setTimeout(r, 35));
+      const chunkSize = smoke ? Math.max(1, Math.ceil(text.length / 2)) : 25;
+      for (let i = 0; i < text.length; i += chunkSize) {
+        if (smoke) await new Promise(resolve => setImmediate(resolve));
+        else await delay(35);
         options.signal?.throwIfAborted();
-        yield { type: "text-delta", index: 0, text: text.slice(i, i + 25) };
+        yield { type: "text-delta", index: 0, text: text.slice(i, i + chunkSize) };
       }
       yield { type: "block-end", index: 0, block: { type: "text", text } };
       yield { type: "finish", reason: "stop" };

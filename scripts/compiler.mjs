@@ -1,15 +1,31 @@
 import { build, context } from "esbuild";
-import { mkdir, writeFile, readFile, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { glob, mkdir, writeFile, readFile, stat, rename } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import ts from "typescript";
 import { adaptPublishedTypert } from "./typert-compat.mjs";
 
 export const root = resolve(import.meta.dirname, "..");
 export const pkg = resolve(root, "packages/flowspace");
 const toolingDir = resolve(root, ".local/build-tools");
 const typertBundlePath = resolve(toolingDir, "typert.mjs");
+const cachePath = resolve(toolingDir, "build-cache.json");
+const contractInputs = [
+  ...["src/index.ts", "src/types.ts", "src/sdk/index.ts", "src/sdk.ts", "package.json", "tsconfig.host.json"].map(file => resolve(pkg, file)),
+  resolve(root, "tsconfig.base.json"), resolve(root, "scripts/typert-compat.mjs"),
+];
+const contractOutputs = ["typert.host.js", "typert.host.d.ts", "typert.remote-client.js", "typert.remote-client.d.ts"]
+  .map(file => resolve(pkg, "lib", file));
+
+async function fingerprint(files) {
+  const digests = await Promise.all(files.map(async file => {
+    const hash = createHash("sha256").update(await readFile(file)).digest("hex");
+    return [file, hash];
+  }));
+  return createHash("sha256").update(JSON.stringify(digests)).digest("hex");
+}
 
 const CLIENT_EXTERNALS = [
   "react",
@@ -163,6 +179,7 @@ export function sdkEsbuildOptions() {
 }
 
 async function emitSdkDeclarations() {
+  const { default: ts } = await import("typescript");
   const entry = resolve(pkg, "src/sdk/index.ts");
   const program = ts.createProgram([entry], {
     target: ts.ScriptTarget.ES2022,
@@ -254,15 +271,32 @@ async function emitClientOutput(result) {
   return writeIfChanged(resolve(pkg, "lib/client.js"), wrapped);
 }
 
-export async function buildAll({ forceTypert = true, withLicenses = true } = {}) {
+export async function buildAll({ forceTypert = false, withLicenses = false } = {}) {
   await mkdir(resolve(pkg, "lib"), { recursive: true });
-  await generateTypert({ force: forceTypert });
-  await Promise.all([build(hostEsbuildOptions()), build(sdkEsbuildOptions()), build(sandboxEsbuildOptions()), build(nodePackEsbuildOptions()), emitSdkDeclarations()]);
-  const clientResult = await build(clientEsbuildOptions({ dev: false }));
-  const js = clientResult.outputFiles.find((f) => f.path.endsWith(".js")).text;
-  const css =
-    clientResult.outputFiles.find((f) => f.path.endsWith(".css"))?.text ?? "";
-  await writeFile(resolve(pkg, "lib/client.js"), wrapClientModule(js, css));
+  const previous = JSON.parse(await readOptional(cachePath) ?? "{}");
+  const sdkFiles = await Array.fromAsync(glob("src/sdk/**/*.ts", { cwd: pkg }));
+  const [contracts, sdk, outputs] = await Promise.all([
+    fingerprint(contractInputs), fingerprint(sdkFiles.sort().map(file => resolve(pkg, file))),
+    fingerprint(contractOutputs).catch(error => { if (error.code === "ENOENT") return null; throw error; }),
+  ]);
+  const cache = { contracts, sdk, outputs };
+  if (!forceTypert && outputs && contracts === previous.contracts && outputs === previous.outputs) {
+    console.log("Skipped Typert (contracts unchanged)");
+  } else {
+    console.log("Generating Typert");
+    await generateTypert({ force: forceTypert });
+    cache.outputs = await fingerprint(contractOutputs);
+  }
+  const emitSdk = forceTypert || sdk !== previous.sdk || !existsSync(resolve(pkg, "lib/sdk.d.ts"));
+  await Promise.all([
+    build(hostEsbuildOptions()), build(sdkEsbuildOptions()), build(sandboxEsbuildOptions()), build(nodePackEsbuildOptions()),
+    build(clientEsbuildOptions()).then(emitClientOutput), emitSdk && emitSdkDeclarations(),
+  ]);
+  if (JSON.stringify(previous) !== JSON.stringify(cache)) {
+    const temp = `${cachePath}.${randomUUID()}`;
+    await writeFile(temp, JSON.stringify(cache) + "\n");
+    await rename(temp, cachePath);
+  }
   console.log("Built dsh-flowspace Host, SDK, typed Remote, and DSH client bundle.");
   if (withLicenses) {
     await import(`./licenses.mjs?t=${Date.now()}`);

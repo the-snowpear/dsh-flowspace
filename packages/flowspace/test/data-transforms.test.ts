@@ -1,57 +1,35 @@
-import assert from "node:assert/strict";
 import test from "node:test";
-import { z } from "zod";
-import { contentList } from "../src/core/content.ts";
-import { newFlowNode } from "../src/core/document.ts";
-import { dataDescriptors, dataItems, dataMode, transformData, type DataInput } from "../src/core/nodes/data/index.ts";
+import { transformData, type DataInput, dataItems } from "../src/core/nodes/data/index.ts";
+import { type JsonObject, type FlowContent, type JsonValue, type RunStep, type ContextSnapshot, type FlowNode, type FlowspaceDocument, type FlowspaceRun, type VariableRecord } from "../src/types.ts";
+import { newFlowNode, emptyDocument, newNode, newEdge } from "../src/core/document.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
-import { flowRunsCode, portsOf } from "../src/core/nodes/registry.ts";
-import type { FlowContent, JsonObject, JsonValue } from "../src/types.ts";
+import assert from "node:assert/strict";
+import { contentList } from "../src/core/content.ts";
+import { portsOf } from "../src/core/nodes/registry.ts";
+import { runDataCode } from "../src/host/nodes/judge/code.ts";
+import { evaluateData, dataExecutor } from "../src/host/nodes/data.ts";
+import { type RuntimeAdapter, Scheduler } from "../src/core/scheduler.ts";
+import { pathValues, extractValues } from "../src/core/nodes/data/text.ts";
+import { dataDescriptors } from "../src/core/nodes/data/descriptors.ts";
+import { dict } from "../src/client/i18n.ts";
+import { z } from "zod";
+import { visibleDataFields } from "../src/client/nodes/dataForm.ts";
+import { VariableStore } from "../src/host/variables.ts";
+import { type KvTable } from "@deepseek-ai/dsh-storage-domain";
 
 const root = { id: "source", title: "Source" };
+
 const input = (content: FlowContent, port = "in"): DataInput => ({ port, source: snapshotWithContent(root, content, 0) });
+
 const textInput = (value: string, port = "in") => input({ dataType: "text", value }, port);
+
 function configured(slug: string, config: JsonObject = {}) {
   const node = newFlowNode("flowspace/" + slug, 0, 0);
   node.config = { ...node.config, ...config };
   return node;
 }
+
 const values = (result: FlowContent) => result.items!.map(item => item.value);
-
-test("all eleven data descriptors expose portable forms and run with their default empty input", () => {
-  assert.equal(dataDescriptors.length, 11);
-  for (const descriptor of dataDescriptors) {
-    const node = newFlowNode(descriptor.flowType, 0, 0);
-    assert.equal(z.toJSONSchema(descriptor.configSchema).type, "object");
-    assert.deepEqual(descriptor.configSchema.parse({}), node.config);
-    assert.equal(descriptor.family, "data");
-    assert.deepEqual(descriptor.size, { compact: [256, 96], full: [312, 200] });
-    assert.equal(portsOf(node).at(-1)?.id, "error");
-    assert.equal(portsOf(node).at(-1)?.fixed, "error");
-    assert.equal(dataMode(node), "rule");
-    const result = transformData(node, []);
-    if (result.dataType === "list") assert.deepEqual(result.items, [], descriptor.flowType);
-    else assert.equal(result.value, "", descriptor.flowType);
-  }
-});
-
-test("each data descriptor rejects invalid authored settings at the Host schema boundary", () => {
-  const invalid: Record<string, JsonObject> = {
-    split: { mode: "delimiter", delimiter: "" }, join: { mode: "numbered", delimiter: false },
-    extract: { mode: "regex", pattern: "[" }, template: { inputs: ["要点", "要点"], template: "{{要点}}" },
-    map: { mode: "code", code: { source: "", timeoutMs: 50 } },
-    filter: { condition: { match: "all", rules: [] } }, sort: { mode: "field", path: "$[" },
-    dedupe: { mode: "missing" }, constant: { mode: "list", value: "[bad]" }, accumulate: { accidental: true },
-    parse: { kind: "unknown" },
-  };
-  for (const descriptor of dataDescriptors) {
-    const config = invalid[descriptor.flowType.split("/")[1]];
-    assert.equal(descriptor.configSchema.safeParse(config).success, false, descriptor.flowType);
-  }
-  const template = dataDescriptors.find(node => node.flowType === "flowspace/template")!;
-  for (const config of [{ inputs: ["out"] }, { inputs: ["topic"], template: "{{missing}}" }, { inputs: [] }])
-    assert.equal(template.configSchema.safeParse(config).success, false);
-});
 
 test("line split, structured JSON path and context parsing respect source order, nulls and the configured limit", () => {
   const result = transformData(configured("split"), [textInput("甲\n甲\n乙\n")], 2);
@@ -130,19 +108,180 @@ test("accumulation appends repeated native keys without collisions and carries s
   assert.equal(transformData(configured("join"), [b], 1).originalCount, 3);
 });
 
-test("AI and isolated code modes stay outside the pure rule path; only active script modes require import consent", () => {
-  for (const slug of ["map", "filter", "parse", "sort", "dedupe"]) {
-    const node = configured(slug, { mode: "ai" });
-    assert.equal(dataMode(node), "ai");
-    assert.equal(flowRunsCode(node), false);
-    assert.throws(() => transformData(node, []), /Host/);
+const signal = new AbortController().signal;
+
+const source = snapshotWithContent({ id: "source", title: "Records" },
+  contentList([null, { values: ["雪\u0000", null] }], 3, ["alpha", "beta"]));
+
+const inputs = [{ port: "in", source }];
+
+type Model = Parameters<typeof evaluateData>[0];
+
+type Stream = Model["llm"]["stream"];
+
+function fakeStream(complete: (payload: JsonObject) => string): Model {
+  const stream = async function* (options: Parameters<Stream>[0]) {
+    assert.equal(options.purpose, "flowspace-transform");
+    const message = options.messages[0].content[0];
+    assert.equal(message.type, "text");
+    const payload = JSON.parse(message.text);
+    yield { type: "text-delta", text: complete(payload) };
+    yield { type: "usage", usage: { inputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 1, outputTokens: 3 } };
+    yield { type: "finish", reason: { kind: "stop" } };
+  };
+  return { llm: { stream: stream as Stream } };
+}
+
+function dataExecutorConfigured(kind: string, mode: "ai" | "code", script = "(input) => input.item") {
+  const node = newFlowNode(`flowspace/${kind}`, 0, 0);
+  node.config = { ...node.config, mode, ai: { provider: "fixture", model: "cpu", instruction: "Inspect items" },
+    code: { source: script, timeoutMs: 1000 } };
+  return node;
+}
+
+test("QuickJS transforms return lossless JSON for an ordered batch and reject lossy return values", async () => {
+  const values = await runDataCode("(input) => ({ i:input.index, nested:[input.item,null] })",
+    [{ ...source, index: 0, item: false }, { ...source, index: 1, item: { s: "\u0000\ud800" } }], 500, signal);
+  assert.deepEqual(values, [{ i: 0, nested: [false, null] }, { i: 1, nested: [{ s: "\u0000\ud800" }, null] }]);
+  for (const body of ["undefined", "NaN", "({bad:undefined})", "[,1]", "new Date(0)", "({toJSON(){return 1}})",
+    "(()=>{const o={};o.loop=o;return o})()", "Object.assign([1],{extra:0})",
+    "Object.defineProperty({},'hidden',{value:1})", "Promise.resolve(1)", "(()=>{})"]) {
+    await assert.rejects(runDataCode(`() => ${body}`, [source], 500, signal));
   }
-  for (const slug of ["map", "filter", "parse"]) {
-    const node = configured(slug, { mode: "code" });
-    assert.equal(dataMode(node), "code");
-    assert.equal(flowRunsCode(node), true);
-    assert.throws(() => transformData(node, []), /Host/);
+});
+
+test("item-level AI requests retain keys, cumulative native usage and the successful prefix on malformed output", async () => {
+  const ai = dataExecutorConfigured("map", "ai");
+  const ctx = fakeStream(payload => JSON.stringify({ value: [payload.item, "checked"] }));
+  const result = await evaluateData(ctx, ai, inputs, 10, signal);
+  assert.deepEqual(result.dataCalls?.map(call => [call.itemKey, call.index, call.inputTokens, call.outputTokens, call.provider, call.model]), [
+    ["alpha", 0, 8, 3, "fixture", "cpu"], ["beta", 1, 8, 3, "fixture", "cpu"],
+  ]);
+  assert.deepEqual(result.telemetry, { inputTokens: 16, outputTokens: 6, stepCount: 2 });
+  assert.deepEqual(result.source.content?.items?.map(item => item.key), ["alpha", "beta"]);
+  const failure = await evaluateData(fakeStream(payload => payload.index === 0 ? '{"value":null}' : "broken"), ai, inputs, 10, signal);
+  assert.equal(failure.route, "error");
+  assert.equal(failure.dataCalls?.length, 2);
+  assert.match(failure.dataCalls![1].error!, /JSON/);
+  assert.equal(failure.dataCalls![0].error, undefined);
+  assert.equal(failure.telemetry?.outputTokens, 6);
+});
+
+test("concurrent streamed appends commit once in admission order and isolate each run's accumulator", async () => {
+  const doc = emptyDocument(), a = newNode("agent", 0, 0, "A"), b = newNode("agent", 0, 300, "B");
+  a.task = b.task = "Emit";
+  const acc = newFlowNode("flowspace/accumulate", 420, 0);
+  doc.nodes = [a, b, acc];
+  doc.edges = [a, b].map(node => ({ ...newEdge(node.id, acc.id, "continuation"), emitMode: "stream" }));
+  const sent: RunStep[] = [], noopModel = fakeStream(() => { throw new Error("unexpected model call"); });
+  const plain = (node: typeof a, text: string): ContextSnapshot => snapshotWithContent(node, { dataType: "text", value: text });
+  const runtime: RuntimeAdapter = {
+    ensure: async node => `session-${node.id}`, send: async step => { sent.push(step); }, cancel: async () => {},
+    reference: async node => plain(node, node.text), capture: async (node, _mode, _seq, output = "") => plain(node, output),
+    execute: dataExecutor(noopModel),
+  };
+  const store = { document: () => doc, changed: async () => {}, submitted: async () => {}, bound: async () => {} };
+  const scheduler = new Scheduler(runtime, store);
+  await scheduler.start({ kind: "single", nodeIds: [a.id] });
+  await scheduler.start({ kind: "single", nodeIds: [b.id] });
+  for (const step of sent) await scheduler.claim(step.requestId, 1);
+  await Promise.all([
+    scheduler.emit(sent[0].sessionId!, "a1", ["first"], signal), scheduler.emit(sent[1].sessionId!, "b1", [null], signal),
+    scheduler.emit(sent[0].sessionId!, "a2", ["second"], signal), scheduler.emit(sent[0].sessionId!, "a2", ["second"], signal),
+  ]);
+  for (const step of sent) await scheduler.finish(step.sessionId!, 1, "completed", 5, "done");
+  await scheduler.transact(async () => {});
+  const [first, second] = scheduler.runs;
+  assert.deepEqual(first.steps.filter(s => s.nodeId === acc.id).map(s => s.outputContent!.items!.map(item => item.value)),
+    [["first"], ["first", "second"]]);
+  assert.deepEqual(second.accumulators![0].content.items!.map(item => item.value), [null]);
+  assert.deepEqual(first.accumulators![0].content.items!.map(item => item.value), ["first", "second"]);
+  const reopened = new Scheduler(runtime, store, structuredClone(scheduler.runs));
+  await reopened.recover();
+  assert.deepEqual(reopened.runs.map(r => r.accumulators), scheduler.runs.map(r => r.accumulators));
+});
+
+const markdown = ["序言", "# 星图", "条目 A", "## 日期", "条目 B", "~~~ts", "# code", "~~~", "# 对照表", "条目 C"].join("\n");
+
+test("extract keeps JSON values typed and respects Markdown section depth", () => {
+  const record = { items: [{ "a.b": null }, { "a.b": [0, false] }] };
+  assert.deepEqual(pathValues(record, "$.items[*]['a.b']"), [null, [0, false]]);
+  assert.deepEqual(pathValues(record, "items[1][\"a.b\"][0]"), [0]);
+  assert.deepEqual(pathValues(record, "$.missing"), []);
+  assert.deepEqual(pathValues(record, "$.constructor"), []);
+  assert.throws(() => pathValues(record, "$.items[no]"), /下标/);
+  assert.deepEqual(extractValues({ mode: "json-path", path: "$.items[*][\"a.b\"]" },
+    "~~~json\n" + JSON.stringify(record) + "\n~~~"), [null, [0, false]]);
+  assert.deepEqual(extractValues({ mode: "heading", heading: "星图" }, markdown), ["条目 A\n## 日期\n条目 B\n~~~ts\n# code\n~~~"]);
+  assert.deepEqual(extractValues({ mode: "regex", pattern: "(?<key>[A-Z]):(\\d+)" }, "A:1 B:2"), [{ key: "A" }, { key: "B" }]);
+});
+
+test("each data operation exposes the fields and localized mode choices supported by its descriptor", () => {
+  for (const descriptor of dataDescriptors) {
+    assert.ok(dict[descriptor.titleKey]?.every(Boolean) && dict[descriptor.descKey]?.every(Boolean));
+    const schema = z.toJSONSchema(descriptor.configSchema) as { properties: Record<string, { enum?: string[] }> };
+    for (const mode of schema.properties.mode?.enum ?? [""]) {
+      const fields = visibleDataFields(descriptor.flowType, { ...descriptor.defaultConfig, mode });
+      assert.ok(fields?.every(field => Object.hasOwn(schema.properties, field)), descriptor.flowType + "/" + mode);
+      if (mode) assert.ok(dict["flow_data_choice_" + mode]?.every(Boolean), mode);
+    }
   }
-  const constant = configured("constant", { mode: "list" });
-  assert.equal(portsOf(constant).find(port => port.role === "reference" && port.direction === "out")?.dataType, "list");
+  assert.deepEqual(visibleDataFields("flowspace/join", { mode: "template" }), ["mode","delimiter","template"]);
+  assert.deepEqual(visibleDataFields("flowspace/map", { mode: "ai" }), ["mode","ai"]);
+  assert.deepEqual(visibleDataFields("flowspace/map", { mode: "code" }), ["mode","code"]);
+  assert.deepEqual(visibleDataFields("flowspace/template", {}), ["inputs","template"]);
+  assert.equal(visibleDataFields("vendor/custom-data", {}), undefined);
+});
+
+function memoryTable<T>() {
+  const records = new Map<string, T>();
+  return {
+    entries: () => records.entries(),
+    get: (key: string) => records.get(key),
+    put: async (key: string, value: T) => { records.set(key, structuredClone(value)); },
+    delete: async (key: string) => { records.delete(key); },
+  } as KvTable<string, T>;
+}
+
+function stepFor(node: FlowNode, sources: ContextSnapshot[] = [], sourcePorts?: string[]): RunStep {
+  return { id: "step", nodeId: node.id, requestId: "request", state: "running", iteration: 1,
+    task: "task", sources, sourcePorts, createdAt: 1 };
+}
+
+function runFor(doc: FlowspaceDocument, step: RunStep): FlowspaceRun {
+  return { id: "run", title: "Run", origin: "canvas", state: "running", createdAt: 1,
+    scope: null, roots: [step.nodeId], participants: [step.nodeId], graph: { nodes: doc.nodes, edges: doc.edges },
+    steps: [step], tokens: [], notes: [] };
+}
+
+test("C: variable delivery retains distinct stream tokens and deduplicates their replay", async () => {
+  const doc = emptyDocument();
+  const variable = newFlowNode("flowspace/variable", 0, 0);
+  variable.config = { name: "result", scope: "canvas", type: "text", initial: "" };
+  doc.nodes = [variable];
+  const step = stepFor(newNode("agent", 0, 0)), run = runFor(doc, step);
+  const store = new VariableStore(memoryTable<VariableRecord>(), () => doc, () => [run], () => {}, () => {});
+  const first = snapshotWithContent(variable, { dataType: "text", value: "first" });
+  const second = snapshotWithContent(variable, { dataType: "text", value: "second" });
+  await store.deliver(variable, run, step, "edge", "token-1", first);
+  await store.deliver(variable, run, step, "edge", "token-2", second);
+  await store.deliver(variable, run, step, "edge", "token-1", first);
+  assert.equal(store.read(variable, {}).value, "second");
+  assert.equal(store.read(variable, {}).version, 2);
+  await store.deliver(variable, { ...run, id: "other-run" }, step, "edge", "token-1", first);
+  assert.equal(store.read(variable, {}).value, "first");
+  assert.equal(store.read(variable, {}).version, 3);
+});
+
+test("assignment reads continuation input while references use the isolated ref port", async () => {
+  const doc = emptyDocument();
+  const variable = newFlowNode("flowspace/variable", 0, 0);
+  variable.config = { name: "result", scope: "canvas", type: "text", initial: "" };
+  const assignment = newFlowNode("flowspace/assign", 300, 0);
+  assignment.config = { ...assignment.config, name: "result" };
+  doc.nodes = [variable, assignment];
+  const store = new VariableStore(memoryTable<VariableRecord>(), () => doc, () => [], () => {}, () => {});
+  const sources = ["continuation", "reference"].map(value => snapshotWithContent(variable, { dataType: "text", value }));
+  await store.assign(assignment, stepFor(assignment, sources, ["in", "ref"]), new AbortController().signal);
+  assert.equal(store.read(variable, {}).value, "continuation");
 });

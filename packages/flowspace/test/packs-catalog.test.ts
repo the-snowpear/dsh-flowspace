@@ -1,0 +1,434 @@
+import test, { type TestContext } from "node:test";
+import assert from "node:assert/strict";
+import { parsePackManifest, registerPackManifest, reconcileResolvedPorts, evalPortTemplates } from "../src/core/nodes/catalog.ts";
+import { type PackManifest, type ManifestNodeDecl, type CatalogResponse } from "../src/sdk/index.ts";
+import { newFlowNode, emptyDocument, newNode, newEdge } from "../src/core/document.ts";
+import { portsOf, descriptorOf } from "../src/core/nodes/registry.ts";
+import { HostCatalog } from "../src/host/catalog.ts";
+import { readFileSync } from "node:fs";
+import { readFile, mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import { catalogVersion, ClientCatalog, hydrateCanvasPorts } from "../src/client/catalog.ts";
+import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
+import { type ScannedPack, permissionsHash, scanPackDirectory, PackScanner } from "../src/host/packs/packScanner.ts";
+import { type TrustedPackRecord, PackTrustStore, trustedPackSchema, permissionsExpanded } from "../src/host/packs/trustStore.ts";
+import { packNodeOutputs, type PackValueBoundary } from "../src/host/packs/values.ts";
+import { checkDocument, documentSchema } from "../src/host/storage.ts";
+import { createHostState } from "../src/host/state.ts";
+import { loadInitialHostState } from "../src/host/documentService.ts";
+import { join, resolve, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { type NodeExecutor } from "../src/core/nodes/types.ts";
+import { PackService } from "../src/host/packs/packService.ts";
+import { snapshotWithContent } from "../src/core/nodes/input.ts";
+import { type RunStep } from "../src/types.ts";
+import { TYPERT } from "../lib/typert.host.js";
+import { type InvocationDescriptor } from "@deepseek-ai/dsh-typert-protocol/types";
+import { isTypertRemoteMethod } from "@deepseek-ai/dsh-typert-protocol/remote-info";
+import { createHash } from "node:crypto";
+import { resolveDshHome } from "../src/host/dshHome.ts";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+
+function manifest(): PackManifest {
+  return {
+    protocol: 1, id: "spec-packs", version: "1.0.0-rc.3+build.1", title: { zh: "协议", en: "Protocol" },
+    runtime: "sandbox", entry: "./does-not-exist.ts", permissions: {}, contributes: { nodes: [{
+      flowType: "spec-packs/relay", version: 1, family: "data", icon: "data", faces: ["run"], title: "Relay",
+      configSchema: { type: "object", properties: { count: { type: "integer", minimum: 1, default: 2 } }, additionalProperties: false },
+      ports: [
+        { kind: "grow", prefix: "item_", min: 1, max: 3, role: "reference", direction: "in", dataType: "any", typeGroup: "$T", allowedTypes: ["list", "text"] },
+        { kind: "fixed", id: "out", role: "reference", direction: "out", dataType: "any", typeGroup: "$T" },
+      ], capabilities: {},
+    }] },
+  };
+}
+
+function mutation(change: (pack: PackManifest, node: ManifestNodeDecl) => void) {
+  const pack = manifest();
+  change(pack, pack.contributes.nodes![0]);
+  return pack;
+}
+
+test("manifest boundary rejects traversal, widened hosts, foreign IDs and contradictory generic declarations", () => {
+  for (const entry of ["../secret.ts", "C:/secret.ts", "\\\\server\\secret.ts", "./x/../secret.ts"]) {
+    assert.throws(() => parsePackManifest(mutation((pack) => { pack.entry = entry; })));
+  }
+  for (const host of ["*", "*.example.com", "localhost", "127.0.0.1", "127.1", "0177.0.0.1", "10.1.2.3", "192.168.1.3"]) {
+    assert.throws(() => parsePackManifest(mutation((pack) => { pack.permissions.hosts = [host]; })));
+  }
+  assert.doesNotThrow(() => parsePackManifest(mutation((pack) => { pack.permissions.hosts = ["api.example.com", "8.8.8.8"]; })));
+  assert.throws(() => parsePackManifest(mutation((_pack, node) => { node.flowType = "other-pack/relay"; })));
+  assert.throws(() => parsePackManifest(mutation((_pack, node) => { node.messagePort = {}; })), /message face/);
+  assert.throws(() => parsePackManifest(mutation((_pack, node) => { node.ports[1].dataType = "record"; })), /allowedTypes/);
+  assert.throws(() => parsePackManifest(mutation((_pack, node) => { delete node.ports[0].allowedTypes; })), /allowedTypes/);
+  assert.throws(() => parsePackManifest({ ...manifest(), execute: () => {} }));
+});
+
+test("live declarations replace stale saved ports while removal retains the fallback", t => {
+  const pack = mutation((_pack, node) => {
+    (node.configSchema.properties as Record<string, unknown>).names = { type: "array", items: { type: "string" } };
+    node.ports.push({ kind: "each", field: "names", role: "continuation", direction: "out", dataType: "text" });
+  });
+  let dispose = registerPackManifest(pack);
+  t.after(dispose);
+  const node = newFlowNode("spec-packs/relay", 0, 0);
+  node.config = { names: ["old"] };
+  const doc = { ...emptyDocument(), nodes: [node] };
+  reconcileResolvedPorts(doc);
+  const saved = structuredClone(node.resolvedPorts!);
+  node.config.names = ["new"];
+  assert.ok(portsOf(node).some((port) => port.id === "names:new"));
+  assert.ok(!portsOf(node).some((port) => port.id === "names:old"));
+  dispose();
+  assert.deepEqual(portsOf(node), saved);
+  pack.contributes.nodes![0].ports = [{ kind: "fixed", id: "replacement", role: "continuation", direction: "out", dataType: "record" }];
+  dispose = registerPackManifest(pack);
+  t.after(dispose);
+  assert.deepEqual(portsOf(node).map((port) => port.id), ["replacement"]);
+  dispose();
+});
+
+const fixture = (): PackManifest => JSON.parse(readFileSync(new URL("./fixtures/packs/demo.keyword-router/pack.json", import.meta.url), "utf8"));
+
+test("Host catalog coalesces multi-node registration and exports isolated serializable metadata", async t => {
+  let changes = 0;
+  const catalog = new HostCatalog(() => changes++);
+  t.after(() => catalog.dispose());
+  const initial = catalog.revision;
+  const manifest = fixture();
+  manifest.contributes.nodes!.push({ ...structuredClone(manifest.contributes.nodes![0]), flowType: "demo.keyword-router/other" });
+  const unregister = registerPackManifest(manifest);
+  t.after(unregister);
+  await Promise.resolve();
+  assert.equal(changes, 1);
+  assert.ok(catalog.revision > initial);
+  const snapshot = catalog.snapshot();
+  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith("flowspace/")).length, 28);
+  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith(manifest.id + "/")).length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), snapshot);
+  snapshot.nodes.find(node => node.flowType === manifest.contributes.nodes![0].flowType)!.ports.length = 0;
+  assert.ok(catalog.snapshot().nodes.find(node => node.flowType === manifest.contributes.nodes![0].flowType)!.ports.length);
+  unregister();
+  await Promise.resolve();
+  assert.equal(changes, 2);
+  assert.equal(catalog.snapshot().nodes.some(node => node.flowType.startsWith(manifest.id + "/")), false);
+});
+
+const router = parsePackManifest(JSON.parse(await readFile(new URL("./fixtures/packs/demo.keyword-router/pack.json", import.meta.url), "utf8")));
+
+function catalog(revision: number, packs: PackManifest[] = [router]): CatalogResponse {
+  return {
+    catalogRevision: revision,
+    packs: packs.map((pack) => ({ id: pack.id, version: pack.version, title: pack.title, runtime: pack.runtime,
+      location: "user", trustState: "trusted", devMode: false, permissions: pack.permissions })),
+    nodes: packs.flatMap((pack) => pack.contributes.nodes ?? []), types: packs.flatMap((pack) => pack.contributes.types ?? []),
+    converters: [], widgets: {},
+  };
+}
+
+test("client catalog coalesces concurrent reads and updates online ports without changing built-ins", async (t) => {
+  let reads = 0;
+  let reply = catalog(1);
+  let release!: (value: CatalogResponse) => void;
+  const builtin = descriptorOf("flowspace/condition");
+  const version = catalogVersion;
+  const client = new ClientCatalog(() => {
+    reads++;
+    return reads === 1 ? new Promise((resolve) => { release = resolve; }) : Promise.resolve(reply);
+  });
+  t.after(() => client.dispose());
+  const first = client.synchronize(1), duplicate = client.synchronize(1);
+  assert.equal(reads, 1);
+  release(reply);
+  await Promise.all([first, duplicate]);
+  await client.synchronize(1);
+  assert.equal(reads, 1);
+  assert.ok(catalogVersion > version);
+  assert.equal(descriptorOf("flowspace/condition"), builtin);
+  const node = newFlowNode("demo.keyword-router/route", 0, 0);
+  const old = hydrateCanvasPorts({ ...emptyDocument(), nodes: [node] });
+  const retained = structuredClone(old.nodes[0].resolvedPorts);
+  const nextPack = structuredClone(router);
+  nextPack.contributes.nodes![0].ports = nextPack.contributes.nodes![0].ports.filter((port) => !(port.kind === "fixed" && port.id === "else"));
+  reply = catalog(2, [nextPack]);
+  await client.synchronize(2);
+  assert.equal(reads, 2);
+  assert.equal(portsOf(old.nodes[0]).some((port) => port.id === "else"), false, "live declarations supersede stored ports");
+  const next = hydrateCanvasPorts(old);
+  assert.deepEqual(old.nodes[0].resolvedPorts, retained, "catalog updates never mutate an undo snapshot");
+  assert.equal(next.nodes[0].resolvedPorts?.some((port) => port.id === "else"), false);
+  client.dispose();
+  assert.deepEqual(portsOf(next.nodes[0]), next.nodes[0].resolvedPorts, "unloaded packs preserve the last known ports");
+});
+
+const packIds = ["demo.keyword-router", "demo.collection-tools", "demo.tracker", "demo.feed-trigger", "py-csv"];
+
+const fixtures: PackManifest[] = await Promise.all(packIds.map(async (id) =>
+  parsePackManifest(JSON.parse(await readFile(new URL("./fixtures/packs/" + id + "/pack.json", import.meta.url), "utf8"))),
+));
+
+test("all five complete pack fixtures parse and every declared entry is present", async () => {
+  assert.deepEqual(fixtures.map((pack) => pack.id), packIds);
+  for (const pack of fixtures) {
+    const code = await readFile(new URL("./fixtures/packs/" + pack.id + "/" + pack.entry, import.meta.url), "utf8");
+    assert.ok(code.length > 0);
+    for (const widget of Object.values(pack.contributes.widgets ?? {})) {
+      assert.ok((await readFile(new URL("./fixtures/packs/" + pack.id + "/" + widget.entry, import.meta.url), "utf8")).length > 0);
+    }
+    for (const node of pack.contributes.nodes ?? []) {
+      const config = node.flowType === "demo.keyword-router/route" ? { words: ["urgent", "billing"] } : {};
+      assert.ok(evalPortTemplates(node.ports, config).length > 0, node.flowType);
+    }
+  }
+  assert.equal(fixtures[4].contributes.types?.[0].id, "py-csv/dataset-handle", "custom package IDs do not require a dot");
+});
+
+const pack=(id:string,permissions:PackManifest["permissions"]={}):PackManifest=>({protocol:1,id,version:"1.0.0",title:id,runtime:"sandbox",permissions,contributes:{}});
+
+const signal=new AbortController().signal;
+
+test("capabilities deny undeclared variables, models, files and network before calling Host implementations",async()=>{
+ let calls=0;const deps={state:{get:()=>undefined,put:async()=>{},delete:async()=>{}},log:()=>{},complete:async()=>{calls++;return{}},readFile:async()=>{calls++;return""},readVariable:async()=>{calls++;return""}};
+ const bridge=createCapabilityBridge({pack:pack("aa"),nodeId:"n",canvasId:"c",callId:"x"},deps);
+ for(const [method,params]of [["ctx.llm.complete",{userText:"x"}],["ctx.vars.get",{name:"x"}],["ctx.files.read",{locatorOrPath:"x"}],["ctx.http.fetch",{url:"https://example.com"}]] as const)
+ await assert.rejects(bridge(method,params,signal));
+ assert.equal(calls,0);
+ const allowed=createCapabilityBridge({pack:pack("aa",{llm:true,vars:"read"}),nodeId:"n",canvasId:"c",callId:"x"},deps);
+ await allowed("ctx.llm.complete",{userText:"x"},signal);await allowed("ctx.vars.get",{name:"x"},signal);assert.equal(calls,2);
+ await assert.rejects(allowed("ctx.vars.set",{name:"x",value:1},signal));assert.equal(calls,2);
+});
+
+function packTrustFixture() {
+  const manifest: PackManifest = { protocol: 1, id: "trust-spec", version: "1.0.0", title: "Trust", runtime: "sandbox", entry: "index.ts", permissions: {}, contributes: {} };
+  const pack: ScannedPack = { manifest, packDir: "/tmp/trust-spec", location: "workspace", codeSha256: "a".repeat(64), permissionsHash: permissionsHash(manifest), files: ["pack.json", "index.ts"], sources: { "index.ts": "" }, widgets: {}, filesContent: {} };
+  const records = new Map<string, TrustedPackRecord>();
+  const store = new PackTrustStore({ get: id => records.get(id), entries: () => records.entries(),
+    put: async (id, record) => { records.set(id, structuredClone(trustedPackSchema.parse(record))); } });
+  return { pack, store, records };
+}
+
+const changed = (pack: ScannedPack, manifest: PackManifest): ScannedPack => ({ ...pack, manifest, codeSha256: "b".repeat(64), permissionsHash: permissionsHash(manifest) });
+
+test("workspace packages are untrusted until explicit approval and byte changes revoke strict trust", async () => {
+  const { pack, store } = packTrustFixture();
+  assert.equal(store.status(pack), "untrusted");
+  assert.equal(await store.acceptReload(pack), "untrusted");
+  await assert.rejects(store.setDevMode(pack, true), /先确认/);
+  await store.trust(pack); assert.equal(store.status(pack), "trusted");
+  const edit = changed(pack, pack.manifest);
+  assert.equal(await store.acceptReload(edit), "modified");
+  assert.equal(store.status({ ...pack, packDir: "/tmp/a-different-workspace" }), "untrusted");
+  await store.setEnabled(pack, false); assert.equal(await store.acceptReload(edit), "disabled");
+  await store.setEnabled(pack, true); assert.equal(store.status(edit), "modified");
+});
+
+test("connection scope/domain/client expansion requires review while narrowing is safe", () => {
+  const oauth: NonNullable<PackManifest["connections"]>[string] = { type: "oauth2-pkce", title: "OAuth", hosts: ["api.example.com", "cdn.example.com"],
+    oauth2: { authorizeUrl: "https://auth.example.com/authorize", tokenUrl: "https://auth.example.com/token", scopes: ["read", "write"], client: "user-provided" } };
+  const before = { runtime: "sandbox" as const, permissions: { connections: ["api"], files: "workspace-write" as const }, connections: { api: oauth } };
+  assert.equal(permissionsExpanded(before, { ...before, permissions: { connections: ["api"], files: "workspace-read" },
+    connections: { api: { ...oauth, hosts: ["api.example.com"], oauth2: { ...oauth.oauth2!, scopes: ["read"] } } } }), false);
+  for (const connection of [{ ...oauth, hosts: ["attacker.example.com"] }, { ...oauth, allowUserBaseUrl: true },
+    { ...oauth, oauth2: { ...oauth.oauth2!, scopes: ["read", "admin"] } },
+    { ...oauth, oauth2: { ...oauth.oauth2!, tokenUrl: "https://other.example.com/token" } },
+    { ...oauth, oauth2: { ...oauth.oauth2!, client: { clientId: "new" } } },
+    { ...oauth, oauth2: { ...oauth.oauth2!, extraAuthParams: { audience: "other" } } }])
+    assert.equal(permissionsExpanded(before, { ...before, connections: { api: connection } }), true);
+});
+
+const packValuesManifest: PackManifest = { protocol:1,id:"values-spec",version:"1.0.0",title:"Values",runtime:"sandbox",permissions:{},contributes:{nodes:[{
+  flowType:"values-spec/echo",version:1,title:"Echo",family:"data",icon:"data",faces:["run"],configSchema:{type:"object"},capabilities:{},
+  ports:[{kind:"fixed",id:"files",role:"reference",direction:"in",dataType:"file"},
+    {kind:"fixed",id:"out",role:"continuation",direction:"out",dataType:"record"},
+    {kind:"fixed",id:"ready",role:"continuation",direction:"out",dataType:"signal"}],
+}]}};
+
+const boundary: PackValueBoundary = { hydrate: async source=>source, freeze:async source=>source, resolveFile:async path=>"/workspace/"+path };
+
+test("Host output boundary rejects malformed results and missing record payloads while allowing signal-only routing",async t=>{
+  t.after(registerPackManifest(packValuesManifest));const node=newFlowNode("values-spec/echo",0,0);
+  await assert.rejects(packNodeOutputs(node,{outputs:{out:[]}},boundary),/不一致/);
+  await assert.rejects(packNodeOutputs(node,{outputs:{},routes:["out"]},boundary),/未返回/);
+  await assert.rejects(packNodeOutputs(node,{outputs:[],summary:42} as never,boundary));
+  const result=await packNodeOutputs(node,{outputs:{},routes:["ready"]},boundary);
+  assert.deepEqual(result.portOutputs?.ready.content,{dataType:"signal",value:true});
+  assert.deepEqual(result.routes,["ready"]);
+});
+
+test("a registered process handle still must match its declared outlet type",async t=>{
+ const spec=structuredClone(packValuesManifest);spec.runtime="node";spec.contributes.types=[{id:"values-spec/one",title:"One",representation:"handle"},{id:"values-spec/two",title:"Two",representation:"handle"}];
+ spec.contributes.nodes![0].ports=[{kind:"fixed",id:"out",role:"continuation",direction:"out",dataType:"values-spec/two"}];t.after(registerPackManifest(spec));const node=newFlowNode("values-spec/echo",0,0);
+ await assert.rejects(packNodeOutputs(node,{outputs:{out:{kind:"handle",handleId:"registered",customType:"values-spec/one"}}},{...boundary,validateHandle:()=>{}}),/不一致/);
+});
+
+const packStoragePackIds = ["demo.keyword-router", "demo.collection-tools", "demo.tracker", "demo.feed-trigger", "py-csv"];
+
+const packStorageFixtures = await Promise.all(packStoragePackIds.map(async id => parsePackManifest(JSON.parse(
+  await readFile(new URL(`./fixtures/packs/${id}/pack.json`, import.meta.url), "utf8"),
+))));
+
+test("removed ports diagnose after cold load while missing packs preserve resolved ports and wires", t => {
+  const pack = structuredClone(packStorageFixtures[0]), doc = emptyDocument();
+  let dispose = registerPackManifest(pack);
+  t.after(dispose);
+  const route = newFlowNode(pack.contributes.nodes![0].flowType, 0, 0), agent = newNode("agent", 400, 0);
+  doc.nodes = [route, agent];
+  doc.edges = [{ ...newEdge(route.id, agent.id, "continuation"), sourcePort: "else" }];
+  assert.deepEqual(checkDocument(doc, { mode: "edit" }), []);
+  const stored = JSON.stringify(doc), originalPorts = structuredClone(route.resolvedPorts);
+  dispose();
+  const missing = documentSchema.parse(JSON.parse(stored));
+  const missingProblems = checkDocument(missing, { mode: "load" });
+  assert.ok(missingProblems.some(problem => problem.nodeId === route.id && problem.code === "flow_missing_pack"));
+  assert.ok(missingProblems.some(problem => problem.edgeId === doc.edges[0].id));
+  assert.deepEqual(portsOf(missing.nodes[0]), originalPorts);
+  assert.deepEqual(missing.edges, doc.edges);
+  pack.contributes.nodes![0].ports = pack.contributes.nodes![0].ports.filter(port => port.kind !== "fixed" || port.id !== "else");
+  dispose = registerPackManifest(pack);
+  t.after(dispose);
+  const changed = documentSchema.parse(JSON.parse(stored));
+  assert.ok(checkDocument(changed, { mode: "load" }).some(problem => problem.edgeId === doc.edges[0].id));
+  assert.equal(portsOf(changed.nodes[0]).some(port => port.id === "else"), false);
+  assert.equal(changed.edges.length, 1);
+});
+
+test("initial Host loading retains missing-pack canvas, templates and snapshots", async () => {
+  const doc = emptyDocument(), missing = newFlowNode("acme.media/missing", 0, 0);
+  missing.config = { preserved: true }; doc.nodes = [missing];
+  const template = { id: "tpl", title: "Stored template", description: "", revision: 1, w: 400, h: 300,
+    nodes: [structuredClone(missing)], edges: [], ports: [] };
+  const snapshot = { id: "snap", title: "Stored snapshot", createdAt: 1,
+    nodes: [structuredClone(missing)], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
+  const tables = new Map<string, Map<string, unknown>>([
+    ["documents", new Map([["main", doc]])], ["templates", new Map([["tpl", template]])], ["snapshots", new Map([["snap", snapshot]])],
+  ]);
+  const domain = { table(name: string) {
+    const values = tables.get(name) ?? new Map(); tables.set(name, values);
+    return { get: (id: string) => values.get(id), entries: () => values.entries(), put: async (id: string, value: unknown) => { values.set(id, value); } };
+  } };
+  const state = createHostState();
+  await loadInitialHostState(domain as never, { trackWorktree() {} } as never, state);
+  assert.deepEqual(state.doc.nodes[0].config, missing.config);
+  assert.equal(state.doc.templates?.[0].nodes[0].flowType, missing.flowType);
+  assert.equal(state.doc.snapshots?.[0].nodes[0].flowType, missing.flowType);
+});
+
+test("pack admission is inert until trust and disabling aborts an active capability call",async t=>{
+ const directory = await mkdtemp(join(tmpdir(), "flowspace-pack-service-"));
+ const old = process.env.DSH_HOME;
+ process.env.DSH_HOME = directory;
+ const folder=join(directory,"flowspace/packs/service-spec");await mkdir(folder,{recursive:true});
+ await writeFile(join(folder,"pack.json"),JSON.stringify({protocol:1,id:"service-spec",version:"1.0.0",title:"Service",runtime:"sandbox",entry:"./index.js",permissions:{llm:true},contributes:{nodes:[{flowType:"service-spec/wait",version:1,title:"Wait",family:"data",icon:"data",faces:["run"],configSchema:{type:"object"},capabilities:{},ports:[{kind:"fixed",id:"in",role:"continuation",direction:"in",dataType:"text"},{kind:"fixed",id:"out",role:"continuation",direction:"out",dataType:"text"}]}]}}));
+ await writeFile(join(folder,"index.js"),'globalThis.marker="guest"; export default {"service-spec/wait":{async run(req,ctx){await ctx.llm.complete({userText:"wait"});return {outputs:{out:"unsafe late output"}}}}};');
+ const records=new Map(),executors=new Map<string,NodeExecutor>();const catalog=new HostCatalog(()=>{});let bridgeStarted!:()=>void;const started=new Promise<void>(resolve=>{bridgeStarted=resolve});let calls=0;
+ const service=new PackService({trust:new PackTrustStore({get:key=>records.get(key),put:async(key,value)=>{records.set(key,value)},entries:()=>records.entries()}),catalog,workspaceRoots:()=>[],values:{hydrate:async source=>source,freeze:async source=>source},
+ register:(type,executor)=>{executors.set(type,executor);return()=>executors.delete(type)},capability:()=>async(_method,_params,signal)=>{calls++;bridgeStarted();await new Promise<void>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));return null;},log:()=>{}});
+ t.after(async () => {
+   try { await service.dispose(); } finally {
+     catalog.dispose();
+     if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old;
+     await rm(directory, { recursive: true, force: true });
+   }
+ });
+ await service.reload();assert.equal(executors.size,0);assert.equal(calls,0);assert.equal(catalog.snapshot().packs[0].trustState,"untrusted");
+ await service.trust("service-spec");assert.equal(executors.size,1);
+ const node=newFlowNode("service-spec/wait",0,0),source=snapshotWithContent(node,{dataType:"text",value:"in"});const step:RunStep={id:"step",nodeId:node.id,requestId:"req",iteration:1,task:"",sources:[source],sourcePorts:["in"],state:"running",createdAt:1};
+ const pending=executors.get(node.flowType!)!(node,step,new AbortController().signal,{runId:"run"});const rejected=assert.rejects(pending);
+ await started;await service.setEnabled("service-spec",false);await rejected;assert.equal(executors.size,0);assert.equal(calls,1);assert.equal(catalog.snapshot().packs[0].trustState,"disabled");
+});
+
+test("published Typert preserves SDK template literal constraints on the RPC boundary", () => {
+  const method = (TYPERT as { invocations: readonly InvocationDescriptor[] }).invocations
+    .find(method => method.namespace === "flowspace" && method.method === "save");
+  assert.ok(method && isTypertRemoteMethod(method));
+  const schema = method.input({ strict: true }).create();
+  const document = emptyDocument();
+  const node = newFlowNode("demo/typed", 0, 0);
+  document.nodes.push(node);
+  node.resolvedPorts = [{ id: "out", role: "continuation", direction: "out", dataType: "demo/value", typeGroup: "$T", allowedTypes: ["demo/value"] }];
+  assert.deepEqual(schema.parse({ document }), { document });
+  for (const invalid of [
+    { dataType: "unqualified" }, { typeGroup: "T" }, { allowedTypes: ["unqualified"] },
+  ]) {
+    assert.throws(() => schema.parse({ document: { ...document, nodes: [{ ...node,
+      resolvedPorts: [{ ...node.resolvedPorts![0], ...invalid }],
+    }] } }));
+  }
+});
+
+const packageRoot = dirname(fileURLToPath(import.meta.resolve("dsh-flowspace/package.json")));
+
+const packScannerManifest = (id = "scanner-spec"): PackManifest => ({ protocol: 1, id, version: "1.0.0", title: "Scanner", runtime: "sandbox",
+  entry: "./index.ts", permissions: {}, contributes: { nodes: [{ flowType: `${id}/node`, version: 1, family: "data", icon: "braces",
+    title: "Node", faces: ["run"], configSchema: { type: "object" }, capabilities: {},
+    ports: [{ kind: "fixed", id: "out", role: "continuation", direction: "out", dataType: "text" }] }] } });
+
+async function temporary(t: TestContext) {
+  const directory = await mkdtemp(join(tmpdir(), "flowspace-pack-scanner-"));
+  const expected = resolve(directory);
+  t.after(async () => {
+    assert.equal(resolve(directory), expected);
+    assert.ok(expected.startsWith(resolve(tmpdir())));
+    await rm(expected, { recursive: true, force: true });
+  });
+  return directory;
+}
+
+async function writePack(directory: string, id = "scanner-spec", code = "globalThis.SHOULD_NOT_RUN = true; throw new Error('must stay static');") {
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, "pack.json"), JSON.stringify(packScannerManifest(id), null, 2));
+  await writeFile(join(directory, "index.ts"), code);
+}
+
+function home(t: TestContext, directory: string) {
+  const previous = process.env.DSH_HOME;
+  process.env.DSH_HOME = directory;
+  t.after(() => { if (previous === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = previous; });
+}
+
+test("static scanning never executes entry code and hashes deterministic UTF-8 sorted paths and bytes", async t => {
+  const directory = await temporary(t); await writePack(directory);
+  await mkdir(join(directory, "nested"));
+  await writeFile(join(directory, "nested", "中文.txt"), "content");
+  const scanned = await scanPackDirectory(directory);
+  assert.equal((globalThis as { SHOULD_NOT_RUN?: boolean }).SHOULD_NOT_RUN, undefined);
+  const expected = createHash("sha256");
+  for (const name of [...scanned.files].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
+    expected.update(name).update("\0").update(await readFile(join(directory, name))).update("\0");
+  assert.equal(scanned.codeSha256, expected.digest("hex"));
+  assert.ok(scanned.files.includes("pack.json"));
+  assert.equal(scanned.sources["index.ts"], await readFile(join(directory, "index.ts"), "utf8"));
+  assert.equal(scanned.sources["nested/中文.txt"], undefined);
+  assert.equal(scanned.codeSha256, (await scanPackDirectory(directory)).codeSha256);
+  await writeFile(join(directory, "nested", "中文.txt"), "changed");
+  assert.notEqual(scanned.codeSha256, (await scanPackDirectory(directory)).codeSha256);
+});
+
+test("external junctions and loops are rejected while internal links are hashed at their relative names", async t => {
+  const root = await temporary(t), directory = join(root, "pack"), outside = join(root, "outside");
+  await writePack(directory); await mkdir(outside); await writeFile(join(outside, "payload.js"), "outside");
+  await symlink(outside, join(directory, "escape"), process.platform === "win32" ? "junction" : "dir");
+  await assert.rejects(scanPackDirectory(directory), /链接越过/);
+  await rm(join(directory, "escape"));
+  await mkdir(join(directory, "inside")); await writeFile(join(directory, "inside", "data.txt"), "inside");
+  await symlink(join(directory, "inside"), join(directory, "alias"), process.platform === "win32" ? "junction" : "dir");
+  const scanned = await scanPackDirectory(directory);
+  assert.ok(scanned.files.includes("alias/data.txt"));
+  await symlink(directory, join(directory, "inside", "loop"), process.platform === "win32" ? "junction" : "dir");
+  await assert.rejects(scanPackDirectory(directory), /循环/);
+});
+
+test("watching coalesces source edits and closes all watches on disposal", async t => {
+  const root = await temporary(t); home(t, join(root, "dsh"));
+  const directory = join(resolveDshHome(), "flowspace", "packs", "a"); await writePack(directory);
+  const hashes: string[] = [], errors: unknown[] = [];
+  const scanner = new PackScanner({ workspaceRoots: () => [], packageRoot, debounceMs: 15, onScan: result => { hashes.push(result.packs[0].codeSha256); }, onError: error => errors.push(error) });
+  t.after(() => scanner.dispose()); await scanner.start();
+  const first = hashes[0];
+  await writeFile(join(directory, "index.ts"), "one"); await writeFile(join(directory, "index.ts"), "two");
+  const deadline = Date.now() + 5000;
+  while (hashes.length === 1 && Date.now() < deadline) await delay(5);
+  assert.equal(hashes.length, 2); assert.notEqual(hashes[1], first); assert.deepEqual(errors, []);
+  scanner.dispose(); await writeFile(join(directory, "index.ts"), "three"); await delay(40);
+  assert.equal(hashes.length, 2);
+});

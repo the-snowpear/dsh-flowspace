@@ -36,6 +36,7 @@ export interface AgentSlotsPreview {
   effectiveIdentityMode: IdentityMode;
 }
 export interface AgentSlotDependencies {
+  attachTimeoutMs?: number;
   document(): FlowspaceDocument;
   read(source: FlowNode, edge: FlowEdge, target: FlowNode, sessionId?: string): Promise<ContextSnapshot>;
   spill(text: string, source: ContextSnapshot, sessionId: string): Promise<string>;
@@ -382,7 +383,7 @@ export class AgentSlotService {
   private async waitInitial(task: Promise<void>): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await Promise.race([task, new Promise<void>((resolve) => { timer = setTimeout(resolve, INITIAL_WAIT_MS); })]);
+      await Promise.race([task, new Promise<void>((resolve) => { timer = setTimeout(resolve, this.deps.attachTimeoutMs ?? INITIAL_WAIT_MS); })]);
     } finally { if (timer) clearTimeout(timer); }
   }
 

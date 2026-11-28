@@ -1,11 +1,19 @@
-import assert from "node:assert/strict";
 import test from "node:test";
+import { emptyDocument, newNode, newFlowNode, newEdge } from "../src/core/document.ts";
+import { createFanoutPair, staticFanoutContent, reconcileFanout } from "../src/core/fanout.ts";
 import { contentList } from "../src/core/content.ts";
-import { emptyDocument, newEdge, newFlowNode, newNode } from "../src/core/document.ts";
-import { createFanoutPair, reconcileFanout, staticFanoutContent } from "../src/core/fanout.ts";
-import { createStaticResolver, previewLines } from "../src/core/nodes/data/preview.ts";
+import { createStaticResolver } from "../src/core/nodes/data/preview.ts";
+import assert from "node:assert/strict";
+import { type FlowEdge, type ContextSnapshot, type FlowspaceRun } from "../src/types.ts";
+import { previewDataNode } from "../src/host/dataPreview.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
-import type { FlowContent, FlowEdge } from "../src/types.ts";
+import { mkdtemp, writeFile, unlink, rmdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { type ContentSpillTable, ContentSpills } from "../src/host/content.ts";
+import { DshRuntime } from "../src/host/runtime.ts";
+import { DataFileWatch } from "../src/host/dataFileWatch.ts";
+import { type FsTarget } from "@deepseek-ai/dsh-fs";
 
 test("static draft edits propagate across transforms into keyed lanes and never replace continuation delivery", () => {
   const doc = emptyDocument();
@@ -70,78 +78,6 @@ test("named-port previews mirror dispatch order and distinguish frozen reference
   assert.deepEqual(createStaticResolver(doc).output(tpl.id), { state: "ready", content: { dataType: "text", value: "static + " } });
 });
 
-test("nested rule references keep empty board and file snapshots frozen instead of resolving live content", () => {
-  for (const kind of ["board", "file"] as const) for (const selectedCard of [false, true]) {
-    if (kind === "file" && selectedCard) continue;
-    const doc = emptyDocument();
-    const source = { ...newNode(kind, 0, 0), text: "live.txt", selectedItems: ["live.txt"],
-      columns: [{ id: "todo", name: "Todo", cards: [{ id: "card", text: "Live board content" }] }] };
-    const split = newFlowNode("flowspace/split", 320, 0), join = newFlowNode("flowspace/join", 640, 0),
-      template = newFlowNode("flowspace/template", 960, 0);
-    template.config = { inputs: ["in"], template: "Captured: {{in}}" };
-    const frozen = { ...newEdge(source.id, split.id, "reference"), snapshotText: "", sourceItemKey: selectedCard ? "card" : undefined };
-    doc.nodes = [source, split, join, template];
-    doc.edges = [frozen, newEdge(split.id, join.id, "reference"), newEdge(join.id, template.id, "reference")];
-    const resolver = createStaticResolver(doc);
-    assert.deepEqual(resolver.edge(frozen.id), { state: "ready", content: { dataType: "text", value: "" } });
-    assert.deepEqual(resolver.output(template.id), { state: "ready", content: { dataType: "text", value: "Captured: " } });
-    const signature = resolver.signature(template.id);
-    source.text = "changed.txt";
-    source.selectedItems = ["changed.txt"];
-    source.columns[0].cards[0].text = "Changed live board content";
-    const changed = createStaticResolver(doc, {}, { [source.id]: "changed-file-version" });
-    assert.equal(changed.signature(template.id), signature);
-    assert.deepEqual(changed.output(template.id), resolver.output(template.id));
-  }
-});
-
-test("structured snapshots precede frozen text without changing live file path list resolution", () => {
-  const doc = emptyDocument(), source = { ...newNode("file", 0, 0), selectedItems: ["live.md"] },
-    map = newFlowNode("flowspace/map", 320, 0);
-  const edge = { ...newEdge(source.id, map.id, "reference"), snapshotContent: contentList(["captured.md"]), snapshotText: "" };
-  doc.nodes = [source, map]; doc.edges = [edge];
-  assert.deepEqual(createStaticResolver(doc).edge(edge.id), { state: "ready", content: contentList(["captured.md"]) });
-  const live = newEdge(source.id, map.id, "reference");
-  doc.edges = [live];
-  const paths = createStaticResolver(doc).edge(live.id);
-  assert.ok(paths.state === "ready");
-  assert.deepEqual(paths.content.items, [{ key: "live.md", value: "live.md" }]);
-});
-
-test("selected board cards, file path lists, file bytes and spills are resolved at their own receiving port", () => {
-  const doc = emptyDocument();
-  const board = newNode("board", 0, 0);
-  board.columns = [{ id: "todo", name: "Todo", cards: [{ id: "b", text: "Card B" }, { id: "a", text: "Card A" }] }];
-  const file = { ...newNode("file", 0, 0), selectedItems: ["a.md", "b.md"] };
-  const split = newFlowNode("flowspace/split", 0, 0), map = newFlowNode("flowspace/map", 0, 0);
-  const card = { ...newEdge(board.id, split.id, "reference"), sourceItemKey: "a" };
-  const paths = newEdge(file.id, map.id, "reference"), bytes = newEdge(file.id, split.id, "reference");
-  doc.nodes = [board, file, split, map]; doc.edges = [card, paths, bytes];
-  const resolver = createStaticResolver(doc);
-  const selected = resolver.edge(card.id);
-  assert.ok(selected.state === "ready" && selected.content.dataType === "record");
-  assert.equal((selected.content.value as { id: string }).id, "a");
-  const list = resolver.edge(paths.id);
-  assert.ok(list.state === "ready");
-  assert.deepEqual(list.content.items, [{ key: "a.md", value: "a.md" }, { key: "b.md", value: "b.md" }]);
-  assert.deepEqual(resolver.edge(bytes.id), { state: "needs-file", sourceId: file.id, targetId: split.id, edgeId: bytes.id });
-  assert.notEqual(createStaticResolver(doc, {}, { [file.id]: "v2" }).signature(split.id), resolver.signature(split.id));
-  const content = snapshotWithContent(file, { dataType: "text", value: "from disk\ntwo rows" });
-  const hydrated = createStaticResolver(doc, { edges: new Map([[bytes.id, content]]) });
-  assert.deepEqual(hydrated.edge(bytes.id), { state: "ready", content: content.content });
-  board.columns[0].cards[0].text = "Unselected card edit";
-  assert.equal(createStaticResolver(doc).signature(split.id), resolver.signature(split.id));
-
-  const spill = { locator: "spill://example", bytes: 72000, preview: "bounded preview" };
-  const frozen = { ...bytes, snapshotContent: { dataType: "text", spill } as FlowContent };
-  doc.edges = [frozen];
-  const need = createStaticResolver(doc).output(split.id);
-  assert.ok(need.state === "needs-spill" && need.edgeId === bytes.id);
-  assert.deepEqual(need.source.content, frozen.snapshotContent);
-  assert.deepEqual(createStaticResolver(doc, { edges: new Map([[bytes.id, content]]) }).output(split.id),
-    { state: "ready", content: contentList(["from disk", "two rows"]) });
-});
-
 test("rules stop at model, code, dynamic or cyclic dependencies and accept explicit trial results", () => {
   const doc = emptyDocument();
   const note = { ...newNode("note", 0, 0), text: "a" };
@@ -168,49 +104,186 @@ test("rules stop at model, code, dynamic or cyclic dependencies and accept expli
   assert.equal(typeof cycle.signature(end.id), "string");
 });
 
-test("file-byte and isolated-code overrides produce bounded fanout drafts with exact upstream item keys", () => {
-  const doc = emptyDocument();
-  doc.settings.listLimit = 2;
-  const file = { ...newNode("file", 0, 0), selectedItems: ["notes.txt"] };
-  const split = newFlowNode("flowspace/split", 320, 0), map = newFlowNode("flowspace/map", 660, 0);
-  map.config!.mode = "code";
-  doc.nodes.push(file, split, map);
-  const fileEdge = newEdge(file.id, split.id, "reference");
-  doc.edges.push(fileEdge, newEdge(split.id, map.id, "continuation"));
-  const { fan } = createFanoutPair(doc, 1000, 0, { sourceId: map.id });
-  assert.equal(createStaticResolver(doc).inputs(fan.id).state, "needs-file");
-  assert.equal(staticFanoutContent(doc, fan.id), undefined);
-  const edges = new Map([[fileEdge.id, snapshotWithContent(file, { dataType: "text", value: "乙\n甲\n乙" })]]);
-  const work = createStaticResolver(doc, { edges }).inputs(fan.id);
-  assert.ok(work.state === "needs-code" && work.nodeId === map.id);
-  const frozen = work.inputs[0].source.content!;
-  assert.deepEqual(frozen.items?.map(item => item.value), ["乙", "甲"]);
-  assert.equal(frozen.originalCount, 3);
-  const mapped: FlowContent = { ...frozen, items: frozen.items!.map(item => ({ ...item, value: item.value + "!" })) };
-  const overrides = { edges, nodes: new Map([[map.id, mapped]]) };
-  assert.deepEqual(staticFanoutContent(doc, fan.id, overrides), mapped);
-  assert.equal(doc.nodes.some(node => node.generatedBy), false);
-  map.config!.mode = "ai";
-  assert.equal(createStaticResolver(doc, { edges }).inputs(fan.id).state, "needs-ai");
-  assert.equal(staticFanoutContent(doc, fan.id, { edges }), undefined);
-  const agent = newNode("agent", 0, 0);
-  doc.nodes.push(agent);
-  const unrelated = newEdge(agent.id, fan.id, "continuation");
-  unrelated.trigger = "off";
-  doc.edges.push(unrelated);
-  assert.equal(createStaticResolver(doc, { edges }).inputs(fan.id).state, "needs-ai");
-  unrelated.trigger = "auto";
-  assert.equal(createStaticResolver(doc, { edges }).inputs(fan.id).state, "dynamic");
+const signal = new AbortController().signal;
+
+const noIO = {
+  previewFile: async (): Promise<ContextSnapshot> => { throw new Error("unexpected file read"); },
+  hydrateContent: async (source: ContextSnapshot) => source,
+};
+
+function mockModel() {
+  const calls: { operation: string; item: unknown }[] = [];
+  const ctx = { llm: { async *stream(options: { messages: { content: { text: string }[] }[] }) {
+    const payload = JSON.parse(options.messages[0].content[0].text);
+    calls.push(payload);
+    yield { type: "text-delta", text: JSON.stringify({ value: { reviewed: payload.item } }) };
+    yield { type: "usage", usage: { inputTokens: 3, outputTokens: 1 } };
+    yield { type: "finish", reason: { kind: "stop" } };
+  } } } as unknown as Parameters<typeof previewDataNode>[0];
+  return { ctx, calls };
+}
+
+function mapNode(mode: "ai" | "code") {
+  const node = newFlowNode("flowspace/map", 0, 0);
+  node.config = { ...node.config, mode, ai: { provider: "fixture", model: "preview", instruction: "Review items" },
+    code: { source: "input => ({ item:input.item, index:input.index })", timeoutMs: 1000 } };
+  return node;
+}
+
+test("an AI dependency is never invoked by another preview, including when its consumer requests a trial", async () => {
+  const { ctx, calls } = mockModel(), doc = emptyDocument();
+  const constant = newFlowNode("flowspace/constant", 0, 0), upstream = mapNode("ai"), target = mapNode("ai");
+  const passiveCode = mapNode("code");
+  constant.config = { mode: "list", value: '["live"]' };
+  doc.nodes = [constant, upstream, target, passiveCode];
+  doc.edges = [newEdge(constant.id, upstream.id, "continuation"), newEdge(upstream.id, target.id, "continuation"),
+    newEdge(upstream.id, passiveCode.id, "continuation")];
+  assert.equal((await previewDataNode(ctx, noIO, doc, [], { nodeId: target.id, tryModel: true }, signal)).state, "waiting");
+  assert.equal((await previewDataNode(ctx, noIO, doc, [], { nodeId: passiveCode.id, tryModel: true }, signal)).state, "waiting");
+  assert.equal(calls.length, 0);
+  const frozen = snapshotWithContent(upstream, contentList(["captured"], 2, ["old-item"]));
+  const run = { graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
+    steps: [{ nodeId: target.id, state: "completed", createdAt: 10, sources: [frozen], sourcePorts: ["in"] }],
+    accumulators: [{ nodeId: "unused", content: contentList(["original"]) }] } as FlowspaceRun;
+  const saved = structuredClone(run);
+  const trial = await previewDataNode(ctx, noIO, doc, [run], { nodeId: target.id, tryModel: true }, signal);
+  assert.deepEqual(trial.lines.map(line => JSON.parse(line)), [{ reviewed: "captured" }]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(run, saved);
+  const newSource = newNode("agent", 0, 0, "Different source");
+  doc.nodes.push(newSource);
+  doc.edges.find(edge => edge.target === target.id)!.source = newSource.id;
+  assert.equal((await previewDataNode(ctx, noIO, doc, [run], { nodeId: target.id, tryModel: true }, signal)).state, "waiting");
+  assert.equal(calls.length, 1);
 });
 
-test("preview is bounded to six physical rows for list items, multiline strings and JSON", () => {
-  const list = contentList(["a\nb", { x: "q\nz" }, "c", "d", "e", "f", "g", 8, 9], 8);
-  assert.deepEqual(previewLines(list), { lines: ["a\\nb", '{"x":"q\\nz"}', "c", "d", "e", "f"], count: 8, remaining: 2, originalCount: 9 });
-  const multiline = previewLines({ dataType: "text", value: "a\r\nb\nc\nd\ne\nf\ng\n" });
-  assert.deepEqual(multiline, { lines: ["a","b","c","d","e","f"], count: 7, remaining: 1 });
-  const json = previewLines({ dataType: "record", value: { nested: ["a","b","c","d","e","f","g"] } });
-  assert.equal(json.lines.length, 6);
-  assert.ok(json.remaining > 0);
-  assert.equal(previewLines({ dataType: "text", value: "x".repeat(100000) }).lines[0].length, 512);
-  assert.deepEqual(previewLines(contentList([])), { lines: [], count: 0, remaining: 0 });
+test("static file preview reads the same complete input once, returns bounded rows and writes no spill or Session", async t => {
+  const { ctx, calls } = mockModel(), doc = emptyDocument();
+  const cwd = await mkdtemp(join(tmpdir(), "flowspace-preview-"));
+  const lines = ["x".repeat(70000), ...Array.from({ length: 8 }, (_, i) => `row-${i + 2}`)];
+  await writeFile(join(cwd, "guide.txt"), lines.join("\n"));
+  t.after(async () => { await unlink(join(cwd, "guide.txt")); await rmdir(cwd); });
+  const file = { ...newNode("file", 0, 0), cwd, selectedItems: ["guide.txt"] };
+  const split = newFlowNode("flowspace/split", 400, 0);
+  doc.settings.listLimit = 8;
+  doc.nodes = [file, split];
+  doc.edges = [newEdge(file.id, split.id, "reference")];
+  let reads = 0;
+  const table: ContentSpillTable = { get: () => undefined, entries: () => new Map().entries(), put: async () => { throw new Error("preview wrote a spill"); } };
+  const runtime = new DshRuntime({} as never, () => undefined, {} as never, new Map(), table, () => 8,
+    async (path, folder) => { reads++; return readFile(join(folder!, path), "utf8"); });
+  const preview = await previewDataNode(ctx, runtime, doc, [], { nodeId: split.id }, signal);
+  assert.equal(preview.state, "ready");
+  assert.equal(preview.count, 8);
+  assert.equal(preview.remaining, 2);
+  assert.equal(preview.originalCount, 9);
+  assert.equal(preview.lines.length, 6);
+  assert.ok(preview.lines[0].length <= 512);
+  assert.equal(preview.lines[5], "row-6");
+  assert.equal(reads, 1);
+  assert.equal(calls.length, 0);
+});
+
+test("frozen spill-only text is fully restored before parsing and unregistered locators produce a bounded error", async () => {
+  const { ctx, calls } = mockModel(), doc = emptyDocument();
+  const note = newNode("note", 0, 0), split = newFlowNode("flowspace/split", 0, 0);
+  const key = "fixture:known";
+  const row = { locator: key, encoding: "text", preview: "partial", bytes: 30, retrievalHint: "" };
+  const records = new Map([["known", row]]);
+  const spills = new ContentSpills({ fs: { resolve: async () => key, readText: async () => "complete\nsecond" } } as never, {
+    get: () => undefined, entries: () => records.entries() as ReturnType<ContentSpillTable["entries"]>,
+    put: async () => { throw new Error("unexpected spill"); },
+  });
+  doc.nodes = [note, split];
+  const edge = { ...newEdge(note.id, split.id, "reference"), snapshotContent: {
+    dataType: "text" as const, spill: { locator: key, preview: "partial", bytes: 30 },
+  } };
+  doc.edges = [edge];
+  const runtime = { ...noIO, hydrateContent: (source: ContextSnapshot) => spills.hydrate(source) };
+  assert.deepEqual((await previewDataNode(ctx, runtime, doc, [], { nodeId: split.id }, signal)).lines, ["complete", "second"]);
+  edge.snapshotContent.spill.locator = "missing";
+  const error = await previewDataNode(ctx, runtime, doc, [], { nodeId: split.id }, signal);
+  assert.equal(error.state, "error");
+  assert.match(error.message!, /spill/);
+  assert.equal(calls.length, 0);
+});
+
+const target = (path: string): FsTarget => ({ displayPath: path, targetKey: path as FsTarget["targetKey"] });
+
+const tick = () => new Promise<void>(resolve => queueMicrotask(resolve));
+
+function fixture() {
+  const doc = emptyDocument();
+  const a = { ...newNode("file", 0, 0), selectedItems: ["same.md"], cwd: "/project" };
+  const b = { ...newNode("file", 0, 0), selectedItems: ["./same.md"], cwd: "/project" };
+  const split = newFlowNode("flowspace/split", 300, 0);
+  const first = newEdge(a.id, split.id, "reference"), second = newEdge(b.id, split.id, "reference");
+  doc.nodes = [a, b, split];
+  doc.edges = [first, second];
+  return { doc, a, b, split, first, second };
+}
+
+test("edits and restores share checked paths across file nodes, notify their current owners, and dispose exact watches", async () => {
+  const { doc, a, b, split, first, second } = fixture();
+  const checked: string[] = [], opened: string[] = [], closed: string[] = [], messages: string[][] = [];
+  const listeners = new Map<string, (error?: Error) => void>();
+  const watch = new DataFileWatch({ watch: async (file, changed) => {
+    opened.push(file.displayPath); listeners.set(file.displayPath, changed);
+    return async () => { closed.push(file.displayPath); };
+  } }, async (path, cwd) => {
+    assert.equal(cwd, "/project"); checked.push(path);
+    return target(path.replace(/^\.\//, ""));
+  }, ids => messages.push(ids));
+  await watch.sync(doc);
+  assert.deepEqual(opened, ["same.md"]);
+  await watch.sync({ ...doc, viewport: { x: 400, y: 200, zoom: .4 } });
+  assert.deepEqual(checked, ["same.md", "./same.md"]);
+  const old = listeners.get("same.md")!;
+  old(); old(); await tick();
+  assert.deepEqual(messages, [[a.id, b.id]]);
+  b.selectedItems = ["next.md"];
+  await watch.sync(doc);
+  assert.deepEqual(opened, ["same.md", "next.md"]);
+  old(); listeners.get("next.md")!(); await tick();
+  assert.deepEqual(messages[1], [a.id, b.id]);
+  const frozen = { ...first, snapshotText: "archived" };
+  const listTarget = newFlowNode("flowspace/dedupe", 350, 0);
+  const generated = { ...newEdge(a.id, split.id, "reference"), generatedBy: "fan" };
+  doc.nodes.push(listTarget);
+  doc.edges = [frozen, generated, newEdge(b.id, listTarget.id, "reference")];
+  await watch.sync(doc);
+  old(); await tick();
+  assert.equal(messages.length, 2);
+  assert.deepEqual(closed, ["same.md", "next.md"]);
+  doc.edges = [first, second];
+  await watch.sync(doc);
+  assert.deepEqual(opened.slice(-2), ["same.md", "next.md"]);
+  const restored = listeners.get("same.md")!;
+  await watch.dispose(); restored(); await tick();
+  assert.equal(messages.length, 2);
+  assert.deepEqual(closed, opened);
+});
+
+test("superseded or disposed asynchronous setup closes returned handles and discards stale events", async () => {
+  const { doc, a, first } = fixture();
+  doc.edges = [first];
+  const entered = Promise.withResolvers<void>(), delayed = Promise.withResolvers<void>();
+  const closed: string[] = [], messages: string[][] = [];
+  const callbacks = new Map<string, () => void>();
+  const watcher = new DataFileWatch({ watch: async (file, changed) => {
+    callbacks.set(file.displayPath, changed);
+    if (file.displayPath === "same.md") { entered.resolve(); await delayed.promise; }
+    return async () => { closed.push(file.displayPath); };
+  } }, async name => target(name), ids => messages.push(ids));
+  const firstSync = watcher.sync(doc);
+  await entered.promise;
+  a.selectedItems = ["final.md"];
+  const latest = watcher.sync(doc);
+  callbacks.get("same.md")!(); delayed.resolve();
+  await Promise.all([firstSync, latest]);
+  assert.deepEqual(closed, ["same.md"]);
+  callbacks.get("same.md")!(); callbacks.get("final.md")!(); await tick();
+  assert.deepEqual(messages, [[a.id]]);
+  await watcher.dispose();
+  assert.deepEqual(closed, ["same.md", "final.md"]);
 });

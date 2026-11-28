@@ -1,51 +1,28 @@
-import assert from "node:assert/strict";
 import test from "node:test";
-import { z } from "zod";
-import { isTypertRemoteMethod } from "@deepseek-ai/dsh-typert-protocol/remote-info";
-import type { InvocationDescriptor } from "@deepseek-ai/dsh-typert-protocol/types";
-import { TYPERT } from "../lib/typert.host.js";
-import { nodeBox } from "../src/client/geometry.ts";
-import { emptyDocument, newEdge, newFlowNode, newNode, sanitizeDocumentForWire } from "../src/core/document.ts";
-import { descriptorOf, listDescriptors, portsOf, registerDescriptor } from "../src/core/nodes/registry.ts";
-import { checkDocument, documentSchema } from "../src/host/storage.ts";
-import { ai, code, condition, conditionRoute, human } from "../src/core/nodes/judge/index.ts";
+import { condition, conditionRoute, ai } from "../src/core/nodes/judge/index.ts";
+import assert from "node:assert/strict";
 import { aiJudge } from "../src/host/nodes/judge/ai.ts";
+import { emptyDocument, newNode, newEdge, sanitizeDocumentForWire, newFlowNode } from "../src/core/document.ts";
 import { contentList } from "../src/core/content.ts";
-
-test("judges expose JSON Schema, branch ports and valid defaults", () => {
-  for (const descriptor of [condition, code, ai, human]) {
-    assert.equal(z.toJSONSchema(descriptor.configSchema).type, "object");
-    const node = newFlowNode(descriptor.flowType, 0, 0);
-    assert.deepEqual(descriptor.configSchema.parse(node.config), descriptor.defaultConfig);
-    assert.equal(portsOf(node)[0].id, "in");
-    assert.equal(portsOf(node).filter(port => port.role === "continuation").at(-1)?.fixed, "error");
-  }
-  assert.deepEqual(code.ports(code.defaultConfig).filter(port => port.role === "continuation").map(p => p.id), ["in", "pass", "else", "error"]);
-  assert.deepEqual(human.ports({ ...human.defaultConfig, timeoutAction: "timeout-port", timeoutSec: 1 })
-    .map(p => p.id), ["in", "ref", "pass", "review", "timeout", "error"]);
-  assert.equal(code.configSchema.parse({ ...code.defaultConfig, timeoutMs: undefined }).timeoutMs, 1000);
-  for (const branches of [[{ id: "error", label: "A" }], [{ id: "ref", label: "A" }], [...code.defaultConfig.branches, ...code.defaultConfig.branches]]) {
-    assert.equal(code.configSchema.safeParse({ ...code.defaultConfig, branches }).success, false);
-  }
-  assert.equal(ai.configSchema.safeParse({ ...ai.defaultConfig, lowConfidence: { threshold: .5, branch: "unknown" } }).success, false);
-  assert.equal(human.configSchema.safeParse({ ...human.defaultConfig, timeoutAction: "default", timeoutSec: 1 }).success, false);
-});
-
-test("Host migrates older authored configs before validating and preserves the migrated version", (t) => {
-  t.after(registerDescriptor({
-    ...code, flowType: "test/versioned", version: 2,
-    migrate(old, fromVersion) {
-      assert.equal(fromVersion, 1);
-      return { ...code.defaultConfig, source: String((old as { script: string }).script) };
-    },
-  }));
-  const doc = emptyDocument();
-  doc.nodes = [{ ...newFlowNode("test/versioned", 0, 0), configVersion: 1, config: { script: "() => false" } }];
-  checkDocument(doc);
-  checkDocument(doc);
-  assert.equal(doc.nodes[0].configVersion, 2);
-  assert.equal(doc.nodes[0].config?.source, "() => false");
-});
+import { TYPERT } from "../lib/typert.host.js";
+import { type InvocationDescriptor } from "@deepseek-ai/dsh-typert-protocol/types";
+import { isTypertRemoteMethod } from "@deepseek-ai/dsh-typert-protocol/remote-info";
+import { documentSchema, checkDocument, flowContentSchema } from "../src/host/storage.ts";
+import { runCode } from "../src/host/nodes/judge/code.ts";
+import { type ContextSnapshot, type RunStep, type FlowNode, type FlowspaceDocument, type FlowspaceRun, type VariableRecord } from "../src/types.ts";
+import { judgeExecutors } from "../src/host/nodes/judge/index.ts";
+import { type Context } from "@deepseek-ai/cordis";
+import { builtinTemplates, instantiateTemplate, computeSyncPlan, synchronizeTemplate } from "../src/client/templates.ts";
+import { tFor } from "../src/client/i18n.ts";
+import { snapshotWithContent, mergePrimaryInputs } from "../src/core/nodes/input.ts";
+import { type ExecResult } from "../src/core/nodes/types.ts";
+import { HumanGateController } from "../src/core/humanGate.ts";
+import { createHostState } from "../src/host/state.ts";
+import { VariableStore } from "../src/host/variables.ts";
+import { DshRuntime } from "../src/host/runtime.ts";
+import { inspectEdgePayload } from "../src/host/edgeInspector.ts";
+import { packToolName } from "../src/host/packTools.ts";
+import { operationToolSchema } from "../src/host/nodes/operations.ts";
 
 test("conditions validate operands and evaluate ordered JSON and text rules", () => {
   const config = condition.configSchema.parse({ branches: [
@@ -87,70 +64,6 @@ test("AI judge retries malformed output once, records both responses and routes 
   }
 });
 
-test("flow factory resolves the requested locale, owns its defaults and uses descriptor sizes", (t) => {
-  const defaults = { routes: [{ label: "Review" }] };
-  t.after(registerDescriptor({
-    flowType: "test/branch",
-    family: "logic",
-    version: 3,
-    titleKey: "newBoard",
-    descKey: "flow_node",
-    icon: "logic-branch",
-    configSchema: z.object({ routes: z.array(z.object({ label: z.string() })) }),
-    defaultConfig: defaults,
-    ports: ({ routes }) => routes.map(({ label }) => ({
-      id: label, role: "continuation", direction: "out", dataType: "text",
-    })),
-    size: { compact: [260, 98], full: [328, 212] },
-    capabilities: {},
-    quickCreate: { canvas: true },
-    experimental: true,
-  }));
-  const first = newFlowNode("test/branch", 17, 29, "zh");
-  const second = newFlowNode("test/branch", 0, 0, "en");
-  assert.equal(first.kind, "flow");
-  assert.equal(first.flowType, "test/branch");
-  assert.equal(first.configVersion, 3);
-  assert.equal(first.titleKey, "newBoard");
-  const descriptor = descriptorOf(first.flowType)!;
-  assert.ok(listDescriptors().includes(descriptor));
-  assert.throws(() => registerDescriptor(descriptor), /已注册/);
-  assert.deepEqual(portsOf(first).map((port) => port.id), ["Review"]);
-  assert.equal(first.title, "任务看板");
-  assert.equal(second.title, "Task board");
-  assert.deepEqual(nodeBox(first), { x: 17, y: 29, w: 328, h: 212, compact: false });
-  assert.deepEqual(nodeBox(first, true), { x: 17, y: 29, w: 260, h: 98, compact: true });
-  const firstRoutes = (first.config as typeof defaults).routes;
-  firstRoutes[0].label = "Edited";
-  assert.equal((second.config as typeof defaults).routes[0].label, "Review");
-  assert.equal(defaults.routes[0].label, "Review");
-});
-
-test("missing descriptors preserve versioned JSON through the wire and storage", () => {
-  const doc = emptyDocument();
-  const config = { nullable: null, nested: [null, { flags: [true, false, null], path: "a/b" }] };
-  const unknown = { ...newFlowNode("vendor/future-node", 1, 2), configVersion: 42, config, window: null };
-  doc.nodes = [unknown];
-  assert.deepEqual(portsOf(unknown), []);
-  const wire = sanitizeDocumentForWire(doc);
-  const { invocations } = TYPERT as { invocations: readonly InvocationDescriptor[] };
-  const save = invocations.find((method) => method.namespace === "flowspace" && method.method === "save");
-  assert.ok(save && isTypertRemoteMethod(save));
-  const request = JSON.parse(JSON.stringify({ document: wire }));
-  for (const strict of [false, true]) {
-    assert.deepEqual(save.input({ strict }).create().parse(request), request);
-  }
-  const restored = documentSchema.parse(save.result.create().parse(request.document));
-  checkDocument(restored);
-  assert.equal(restored.nodes[0].kind, "flow");
-  assert.equal(restored.nodes[0].flowType, "vendor/future-node");
-  assert.equal(restored.nodes[0].configVersion, 42);
-  assert.deepEqual(restored.nodes[0].config, config);
-  assert.notEqual(wire.nodes[0].config?.nested, config.nested);
-  assert.equal(restored.nodes[0].window, undefined);
-  assert.equal(unknown.window, null);
-});
-
 test("frozen structured input preserves list order and JSON nulls through strict RPC and import storage", () => {
   const doc = emptyDocument();
   doc.settings.listLimit = 3;
@@ -171,31 +84,251 @@ test("frozen structured input preserves list order and JSON nulls through strict
   assert.equal(restored.settings.listLimit, 3);
 });
 
-test("storage retains authored port IDs and logic, and accepts legacy edges without them", () => {
-  const doc = emptyDocument();
-  const a = newNode("agent", 0, 0);
-  const b = newNode("agent", 1, 1);
-  doc.nodes = [a, b];
-  const legacy = newEdge(a.id, b.id, "continuation");
-  doc.edges = [legacy];
-  assert.deepEqual(documentSchema.parse(doc).edges[0], legacy);
-  const routed = { ...legacy, sourcePort: "review", targetPort: "in", logic: {
-    negate: false, fromRound: 0, maxTimes: 3, delayMs: 250,
-  } };
-  doc.edges = [routed];
-  assert.deepEqual(documentSchema.parse(doc).edges[0], routed);
-  for (const invalid of [{ negate: 1 }, { fromRound: -1 }, { maxTimes: 0.5 }, { delayMs: -100 }]) {
-    assert.equal(documentSchema.safeParse({ ...doc, edges: [{ ...routed, logic: invalid }] }).success, false);
+const signal = new AbortController().signal;
+
+const snapshot: ContextSnapshot = {
+  id: "input", kind: "conclusion", sourceNodeId: "node-1", sourceSessionId: "session-1",
+  title: "Review", text: '雪\n"\\;\u0000🧭\ud800x\udfff', capturedAt: 8123, seq: 0,
+};
+
+test("QuickJS receives an independent JSON snapshot preserving optional fields and Unicode", async () => {
+  assert.deepEqual(JSON.parse(String(await runCode("input => JSON.stringify(input)", snapshot, 100, signal))), snapshot);
+  assert.equal(await runCode("input => input.text", snapshot, 100, signal), snapshot.text);
+  assert.equal(await runCode("input => { input.text = 'changed'; return input.seq === 0; }", snapshot, 100, signal), true);
+  assert.notEqual(snapshot.text, "changed");
+  assert.equal(await runCode("() => false", snapshot, 1000, signal), false);
+});
+
+test("the executor reports an unknown branch and preserves the original snapshot fields with route metadata on success", async () => {
+  const node = newFlowNode("flowspace/code", 0, 0);
+  const input: ContextSnapshot = { ...snapshot, content: { dataType: "record", value: { nested: [null, "雪"] } },
+    meta: { reason: "upstream reason" }, taint: "untrusted" };
+  const before = structuredClone(input);
+  const step: RunStep = { id: "s", requestId: "r", nodeId: node.id, state: "running", iteration: 1,
+    task: "", sources: [input], createdAt: 1 };
+  const execute = judgeExecutors({} as Context, async () => "")["flowspace/code"];
+  const result = await execute(node, step, signal);
+  assert.ok("route" in result);
+  assert.equal(result.route, "pass");
+  assert.deepEqual(result.source, { ...input, meta: { reason: "upstream reason", route: "pass" } });
+  assert.notEqual(result.source, input, "verdict metadata is attached to a new envelope");
+  assert.equal(result.source.content, input.content, "the original structured payload remains intact");
+  assert.deepEqual(input, before, "adding verdict metadata must not mutate the upstream snapshot");
+  node.config = { ...node.config, source: "() => 'unknown'" };
+  await assert.rejects(execute(node, step, signal), /未知分支/);
+});
+
+const gateSlot = "slot-tdd-gate";
+
+const verifierSlot = "slot-tdd-verifier";
+
+const tdd = (locale: "zh" | "en") => builtinTemplates(locale).find(template => template.id === "builtin-tdd-loop")!;
+
+test("revision one instances sync the decision gate while preserving existing sessions, ports, external wires and authored prompts", () => {
+  const next = tdd("en");
+  const previous = structuredClone(next);
+  previous.revision = 1;
+  previous.w = 1060;
+  previous.nodes = previous.nodes.filter(n => n.id !== gateSlot);
+  previous.nodes.find(n => n.id === "slot-tdd-summary")!.x = 744;
+  const verifier = previous.nodes.find(n => n.id === verifierSlot)!;
+  verifier.task = verifier.draft = verifier.continuationPrompt =
+    "Audit the turn diff and run typecheck + tests independently: cite exact file/line failures for repair, or sign off when clean.";
+  previous.edges = previous.edges.filter(edge => edge.target !== gateSlot);
+  for (const edge of previous.edges.filter(edge => edge.source === gateSlot)) {
+    edge.source = verifierSlot;
+    delete edge.sourcePort;
+  }
+  for (const keepTasks of [true, false]) {
+    const doc = emptyDocument();
+    const group = instantiateTemplate(doc, previous, 82, 37, "TDD");
+    const slots = new Map(doc.nodes.filter(n => n.templateSlotId).map(n => [n.templateSlotId, n.id]));
+    const live = doc.nodes.find(n => n.id === slots.get(verifierSlot))!;
+    live.sessionId = "session-fixture";
+    live.task = "My attached session task.";
+    live.draft = "Unsent draft.";
+    live.continuationPrompt = "Reproduce the Windows failure.";
+    const client = newNode("agent", 1500, 700);
+    const external = newEdge(live.id, client.id, "continuation");
+    doc.nodes.push(client);
+    doc.edges.push(external);
+    const ports = structuredClone(group.ports);
+    checkDocument(doc);
+    const plan = computeSyncPlan(doc, group, next);
+    assert.deepEqual(plan.added.map(n => n.id), [gateSlot]);
+    assert.deepEqual(plan.locked.map(n => n.id), [live.id]);
+    synchronizeTemplate(doc, group.id, next, keepTasks);
+    checkDocument(doc);
+    for (const [slot, id] of slots) assert.equal(doc.nodes.find(n => n.templateSlotId === slot)?.id, id);
+    assert.equal(doc.edges.find(e => e.id === external.id), external);
+    assert.deepEqual(group.ports, ports);
+    assert.equal(live.sessionId, "session-fixture");
+    assert.equal(live.task, "My attached session task.");
+    assert.equal(live.draft, "Unsent draft.");
+    assert.equal(live.continuationPrompt, "Reproduce the Windows failure.\n\n" + tFor("en", "flow_tdd_marker"));
+    const gate = doc.nodes.find(n => n.templateSlotId === gateSlot)!;
+    assert.ok(doc.edges.some(e => e.source === live.id && e.target === gate.id && e.targetPort === "in"));
+    assert.deepEqual(doc.edges.filter(e => e.source === gate.id).map(e => e.sourcePort), ["else", "pass"]);
+    const prompt = live.continuationPrompt;
+    synchronizeTemplate(doc, group.id, next, keepTasks);
+    assert.equal(live.continuationPrompt, prompt);
+    assert.equal(doc.nodes.filter(n => n.templateSlotId === gateSlot).length, 1);
   }
 });
 
-test("storage validates namespaced flow type IDs and the versioned config envelope", () => {
-  const doc = emptyDocument();
-  const node = newFlowNode("vendor/logic-v2", 0, 0);
-  for (const invalid of [
-    { flowType: "missing-namespace" }, { flowType: "Vendor/logic" }, { flowType: "vendor/one/two" },
-    { config: [] }, { configVersion: -1 }, { configVersion: 1.5 },
-  ]) {
-    assert.equal(documentSchema.safeParse({ ...doc, nodes: [{ ...node, ...invalid }] }).success, false);
+const payloadSignal = () => new AbortController().signal;
+
+const sourceNode = newNode("note", 0, 0, "Input");
+
+const text = (value: string) => snapshotWithContent(sourceNode, { dataType: "text", value });
+
+const record = (value = { message: "hello", nested: [null] }) => snapshotWithContent(sourceNode, { dataType: "record", value });
+
+function step(node: FlowNode, sources: ContextSnapshot[], sourcePorts?: string[]): RunStep {
+  return { id: "step", requestId: "request", nodeId: node.id, state: "running", iteration: 1, task: "Task", sources, sourcePorts, createdAt: 10 };
+}
+
+function execution(doc: FlowspaceDocument, current: RunStep): FlowspaceRun {
+  return { id: "run", title: "Run", origin: "canvas", state: "running", createdAt: 1, scope: null,
+    roots: [current.nodeId], participants: doc.nodes.map(node => node.id), graph: { nodes: doc.nodes, edges: doc.edges }, steps: [current], tokens: [], notes: [] };
+}
+
+function completed(result: ExecResult) {
+  assert.ok(!("awaiting" in result));
+  if ("awaiting" in result) throw new Error("Unexpected human gate");
+  return result;
+}
+
+test("all lists concatenate in order with item identity, spill counts and taint", async () => {
+  const node = newFlowNode("flowspace/notice", 0, 0);
+  const first = snapshotWithContent(sourceNode, contentList(["one", null], 1, ["native-one"]));
+  const second = snapshotWithContent(sourceNode, { dataType: "list", items: [
+    { key: "large", spill: { locator: "spill://two", preview: "two", bytes: 70_000 }, taint: "untrusted" },
+  ] });
+  const result = await mergePrimaryInputs(node, step(node, [first, text("ref"), second], ["in", "ref", "in"]));
+  assert.deepEqual(result.content?.items, [...first.content!.items!, ...second.content!.items!]);
+  assert.equal(result.content?.originalCount, 3);
+  assert.equal(result.meta?.mergedCount, 2);
+  assert.equal(result.taint, "untrusted");
+  assert.equal(result.content?.taint, "untrusted");
+  assert.equal(first.meta, undefined);
+});
+
+test("colliding list keys receive stable route keys and remain valid persisted content", async () => {
+  const node = newFlowNode("flowspace/notice", 0, 0);
+  const first = snapshotWithContent(sourceNode, contentList(["same", "first"]));
+  const second = snapshotWithContent(sourceNode, contentList(["same", "second"]));
+  second.content!.items![0].taint = "untrusted";
+  const key = first.content!.items![0].key;
+  const inputs = [first, second, { ...second, content: { dataType: "list" as const, items: [{ key, spill: { locator: "spill://item", preview: "same", bytes: 10 } }] } }];
+  const merged = await mergePrimaryInputs(node, step(node, inputs));
+  const replayed = await mergePrimaryInputs(node, step(node, inputs));
+  assert.equal(merged.content?.items?.[0].key, key);
+  assert.equal(merged.content?.items?.[1].key, first.content!.items![1].key);
+  assert.equal(merged.content?.items?.[3].key, second.content!.items![1].key);
+  assert.equal(new Set(merged.content?.items?.map(item => item.key)).size, 5);
+  assert.deepEqual(merged.content?.items?.map(item => item.value), ["same", "first", "same", "second", undefined]);
+  assert.equal(merged.content?.items?.[2].taint, "untrusted");
+  assert.equal(merged.content?.items?.[4].spill?.locator, "spill://item");
+  assert.deepEqual(merged.content, replayed.content);
+  assert.deepEqual(flowContentSchema.parse(JSON.parse(JSON.stringify(merged.content))), merged.content);
+});
+
+test("condition, code and AI judges forward typed payloads with route and verdict metadata", async () => {
+  const input = snapshotWithContent(sourceNode, contentList([{ value: null }, "second"]));
+  const ctx = { llm: { async *stream() {
+    yield { type: "text-delta", index: 0, text: '{"branch":"pass","reason":"matched criteria","confidence":0.9}' };
+  } } };
+  const executors = judgeExecutors(ctx as never, async sources => sources.map(source => source.text).join("\n\n"));
+  for (const type of ["condition", "code", "ai-judge"] as const) {
+    const node = newFlowNode("flowspace/" + type, 0, 0);
+    if (type === "condition") node.config = { ...node.config, branches: [{ id: "pass", label: "Passed", match: "all", rules: [{ field: "text", op: "contains", value: "second" }] }] };
+    if (type === "code") node.config = { ...node.config, source: "input => input.content.dataType === 'list'" };
+    if (type === "ai-judge") node.config = { ...node.config, provider: "fixture", model: "judge" };
+    const result = completed(await executors[node.flowType!](node, step(node, [input]), payloadSignal()));
+    assert.equal(result.route, "pass", type);
+    assert.equal(result.source.content, input.content, type);
+    assert.equal(result.source.meta?.route, "pass", type);
+    assert.equal(input.meta, undefined);
+    if (type === "ai-judge") {
+      assert.equal(result.source.meta?.reason, "matched criteria");
+      assert.equal(result.source.meta?.confidence, 0.9);
+    }
   }
+});
+
+test("human choice retains a record, and human scoring reviews all merged inputs", async () => {
+  const results: Array<Exclude<ExecResult, { awaiting: unknown }>> = [];
+  const gate = new HumanGateController({ runtime: {} as never, store: { changed: async () => {} } as never,
+    isDisposed: () => false, schedule() {}, clearTimer() {}, execute() {}, finishExecStep: async (_run, _step, result) => { results.push(result); } });
+  const choice = newFlowNode("flowspace/human-choice", 0, 0), input = record();
+  const current = step(choice, [text("reference"), input], ["ref", "in"]);
+  current.state = "awaiting"; current.human = { question: "Select", options: ["pass"] };
+  await gate.answer(execution({ ...emptyDocument(), nodes: [choice] }, current), current.id, "pass");
+  assert.deepEqual(results[0].source.content, input.content);
+  assert.equal(results[0].source.meta?.route, "pass");
+  const score = newFlowNode("flowspace/human-score", 0, 0);
+  const source = await gate.humanSource(score, step(score, [snapshotWithContent(sourceNode, contentList(["one"])), snapshotWithContent(sourceNode, contentList(["two"]))], ["in", "in"]), { score: 5 });
+  assert.deepEqual(source.content?.value, { score: 5, reviewed: ["one", "two"] });
+  assert.equal(source.meta?.mergedCount, 2);
+});
+
+function fixture(source: FlowNode, slot: "identity" | "context" | "inject" | "skill" | "tool" | "check" = "context") {
+  const state = createHostState(), target = newNode("agent", 800, 0);
+  state.doc.nodes = [source, target];
+  const edge = { ...newEdge(source.id, target.id, "reference"), slot };
+  state.doc.edges = [edge];
+  const values = new Map<string, VariableRecord>();
+  const variables = new VariableStore({ get: key => values.get(key), entries: () => values.entries(), put: async (key, value) => { values.set(key, value); } } as never,
+    () => state.doc, () => state.runs, () => {}, () => {});
+  const runtime = new DshRuntime({} as never, id => state.doc.nodes.find(node => node.id === id), {} as never, new Map(),
+    { get: () => undefined, entries: () => new Map().entries(), put: async () => {} }, () => 100, async () => "compass\nsundial", { document: () => state.doc });
+  let invalidated = 0;
+  const deps = { state, ctx: {} as never, runtime, variables,
+    references: { invalidateFileFingerprints() { invalidated++; }, computeSourceVersions: () => ({}), referenceVersion: () => "current" } as never,
+    workspaceFs: { resolveWorkspaceRoot: () => "/workspace", readBoundedText: async () => { throw new Error("unneeded disk preview"); } } as never,
+    readPack: async (node: FlowNode) => snapshotWithContent(node, { dataType: "text", value: "package read: 42" }) };
+  return { state, source, target, edge, deps, variables, inspect: () => inspectEdgePayload(deps, { edgeId: edge.id }), invalidated: () => invalidated };
+}
+
+test("X-Ray reads each material slot and reports its freshness", async () => {
+  for (const slot of ["identity", "context", "inject", "skill"] as const) {
+    const f = fixture({ ...newNode("note", 0, 0), text: `${slot} navigation compass` }, slot);
+    const before = structuredClone(f.state.doc);
+    const value = await f.inspect();
+    assert.equal(value.content, `${slot} navigation compass`);
+    assert.equal(value.freshness, slot === "inject" ? "pending" : "live");
+    assert.match(value.summary, new RegExp("\[" + slot + "\]"));
+    assert.equal(f.invalidated(), slot === "inject" ? 1 : 0);
+    assert.deepEqual(f.state.doc, before, "inspection never mutates sent versions");
+  }
+});
+
+test("X-Ray tool reports stable name, named parameters, fixed argument and approval policy", async () => {
+  const source = newFlowNode("flowspace/exec-terminal", 0, 0);
+  source.config = { ...source.config, program: "node", cwd: "/project", parameters: [
+    { name: "option", source: "fixed", value: "-p" }, { name: "expression", source: "human", value: "" }] };
+  const f = fixture(source, "tool");
+  const value = await f.inspect();
+  assert.match(value.content, new RegExp(packToolName(source, f.edge.id, { toolSchema: operationToolSchema(source) })));
+  assert.match(value.content, /node -p <expression>/); assert.match(value.content, /\/project/);
+  assert.deepEqual(JSON.parse(value.content.split("参数 Schema：\n")[1]).required, ["expression"]);
+  assert.match(value.content, /每次调用前审批/); assert.equal(value.freshness, "live");
+  f.edge.ask = false; assert.match((await f.inspect()).content, /按当前授权调用.*受污染会话始终需要审批/);
+});
+
+test("X-Ray expands Loadout with effective names and read-only revocation", async () => {
+  const source = newFlowNode("flowspace/loadout", 0, 0), f = fixture(source);
+  const note = { ...newNode("note", 0, 200), title: "Course notebook", text: "north" };
+  const operation = newFlowNode("flowspace/exec-git", 0, 400); operation.title = "Course commit";
+  f.state.doc.nodes.push(note, operation);
+  f.state.doc.edges.push({ ...newEdge(note.id, source.id, "reference"), slot: "context", permission: "edit" },
+    { ...newEdge(operation.id, source.id, "reference"), slot: "tool" });
+  let value = await f.inspect();
+  assert.match(value.content, /生效装配：2 项/); assert.match(value.content, /\[context\] Course notebook/);
+  assert.match(value.content, /note_read \/ note_write/); assert.match(value.content, /fs_flowspace_exec_git_[a-f0-9]{10}/);
+  assert.equal(value.freshness, "live");
+  f.edge.readOnlyOverride = true; value = await f.inspect();
+  assert.match(value.content, /仅只读降权/); assert.match(value.content, /副作用工具已禁用/);
+  assert.doesNotMatch(value.content, /note_write/);
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { emptyDocument, newEdge, newNode } from "../src/core/document.ts";
 import { applyGeometry, byId, indexNodes, intersects, reuseRunHistory, runtimeIndex, shareSnapshotValue } from "../src/client/sceneModel.ts";
 import { buildGuideRoute, buildRoutingResult, cachedPath2D, edgeRouteTask, guidePathInArea, obstacleDelta, pathExtent, RouteObstacles, sampleWirePath, SceneWires } from "../src/client/sceneWires.ts";
@@ -15,8 +15,16 @@ import { CanvasPointerDispatcher } from "../src/client/canvas/CanvasPointerDispa
 import { BoxIndex } from "../src/client/boxIndex.ts";
 import { typeScaleFor } from "../src/client/canvas/viewportMath.ts";
 
-test("overview atlas keeps persistent pages across zoom, drag, and LRU eviction", () => {
-  const original = globalThis.OffscreenCanvas;
+function installSurface(t: TestContext, surface: unknown) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "OffscreenCanvas");
+  globalThis.OffscreenCanvas = surface as typeof OffscreenCanvas;
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "OffscreenCanvas", original);
+    else Reflect.deleteProperty(globalThis, "OffscreenCanvas");
+  });
+}
+
+test("overview atlas keeps persistent pages across zoom, drag, and LRU eviction", t => {
   let allocated = 0;
   const context = { save() {}, restore() {}, resetTransform() {}, clearRect() {}, setTransform() {},
     beginPath() {}, roundRect() {}, fill() {}, stroke() {}, arc() {}, fillText() {}, clip() {}, moveTo() {}, lineTo() {},
@@ -25,30 +33,28 @@ test("overview atlas keeps persistent pages across zoom, drag, and LRU eviction"
     constructor(public width: number, public height: number) { allocated++; }
     getContext() { return context; }
   }
-  globalThis.OffscreenCanvas = Surface as unknown as typeof OffscreenCanvas;
+  installSurface(t, Surface);
   const palette: OverviewPalette = { surface: "#fff", border: "#eee", text: "#111", secondary: "#555", accent: "blue",
     running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" } };
   const visual: OverviewVisual = { title: "中文 Agent", detail: "Agent · Draft", icon: "agent", kind: "agent", status: "draft", width: 280, height: 118, ports: [] };
-  try {
-    const atlas = new OverviewCardAtlas(palette, 1);
-    const tile = atlas.get(visual, typeScaleFor(0.28));
-    for (let round = 0; round < 6; round++) {
-      assert.equal(atlas.get({ ...visual }, typeScaleFor(0.42)), tile);
-      assert.equal(atlas.get(visual, typeScaleFor(0.28)), tile);
-    }
-    assert.equal(atlas.rasterizations, 1);
-    assert.notEqual(atlas.get({ ...visual, status: "running" }, 2.2), tile);
-    for (let index = 0; index < 2200; index++) atlas.get({ ...visual, title: String(index) }, 2.2);
-    assert.equal(allocated, 4);
-    assert.equal(atlas.pageCount, 4);
-    const oldCount = atlas.rasterizations;
-    atlas.invalidateAll(palette, 2);
-    atlas.get(visual, 2.2);
-    assert.equal(atlas.rasterizations, oldCount + 1);
-    assert.equal(allocated, 4);
-    atlas.dispose();
-    assert.equal(tile.page.canvas.width, 0);
-  } finally { globalThis.OffscreenCanvas = original; }
+  const atlas = new OverviewCardAtlas(palette, 1);
+  const tile = atlas.get(visual, typeScaleFor(0.28));
+  for (let round = 0; round < 6; round++) {
+    assert.equal(atlas.get({ ...visual }, typeScaleFor(0.42)), tile);
+    assert.equal(atlas.get(visual, typeScaleFor(0.28)), tile);
+  }
+  assert.equal(atlas.rasterizations, 1);
+  assert.notEqual(atlas.get({ ...visual, status: "running" }, 2.2), tile);
+  for (let index = 0; index < 2200; index++) atlas.get({ ...visual, title: String(index) }, 2.2);
+  assert.equal(allocated, 4);
+  assert.equal(atlas.pageCount, 4);
+  const oldCount = atlas.rasterizations;
+  atlas.invalidateAll(palette, 2);
+  atlas.get(visual, 2.2);
+  assert.equal(atlas.rasterizations, oldCount + 1);
+  assert.equal(allocated, 4);
+  atlas.dispose();
+  assert.equal(tile.page.canvas.width, 0);
 });
 
 test("overview text wraps CJK and Latin words and caps the final line", () => {
@@ -75,36 +81,33 @@ test("overview hit dispatch gives ports precedence and bounds screen-space toler
   assert.equal(hit.groupAt({ x: 330, y: 80 }), undefined);
 });
 
-test("wire image caches reuse overview zooms, retain LRU coverage, and bound backing surfaces", () => {
-  const original = globalThis.OffscreenCanvas;
+test("wire image caches reuse overview zooms, retain LRU coverage, and bound backing surfaces", t => {
   let allocated = 0;
   class Surface {
     constructor(public width: number, public height: number) { allocated++; }
     getContext() { return { resetTransform() {}, clearRect() {}, setTransform() {} }; }
   }
-  globalThis.OffscreenCanvas = Surface as unknown as typeof OffscreenCanvas;
-  try {
-    const cache = new WireImageCache();
-    const scene = {};
-    let paints = 0;
-    const paint = () => { paints++; };
-    const area = (zoom: number, x = 0) => ({ x, y: 0, w: 1440 / zoom, h: 900 / zoom });
-    const overview = cache.get(scene, "dark", area(0.28), 0.28, 1, paint);
-    for (let round = 0; round < 6; round++) {
-      assert.equal(cache.get(scene, "dark", area(0.42), 0.42, 1, paint), overview);
-      assert.equal(cache.get(scene, "dark", area(0.28, -80 / 0.28), 0.28, 1, paint), overview);
-    }
-    assert.equal(paints, 1);
-    const detail = cache.get(scene, "dark", area(0.86), 0.86, 1, paint);
-    assert.notEqual(detail, overview);
-    assert.equal(cache.get(scene, "dark", area(0.28), 0.28, 1, paint), overview);
-    for (let i = 0; i < 8; i++) {
-      const image = cache.get({}, "light", area(0.28, i * 3000), 0.28, 3, paint);
-      assert.ok(image.canvas.width <= 2560 && image.canvas.height <= 2560);
-    }
-    assert.equal(allocated, 4);
-    cache.dispose();
-  } finally { globalThis.OffscreenCanvas = original; }
+  installSurface(t, Surface);
+  const cache = new WireImageCache();
+  const scene = {};
+  let paints = 0;
+  const paint = () => { paints++; };
+  const area = (zoom: number, x = 0) => ({ x, y: 0, w: 1440 / zoom, h: 900 / zoom });
+  const overview = cache.get(scene, "dark", area(0.28), 0.28, 1, paint);
+  for (let round = 0; round < 6; round++) {
+    assert.equal(cache.get(scene, "dark", area(0.42), 0.42, 1, paint), overview);
+    assert.equal(cache.get(scene, "dark", area(0.28, -80 / 0.28), 0.28, 1, paint), overview);
+  }
+  assert.equal(paints, 1);
+  const detail = cache.get(scene, "dark", area(0.86), 0.86, 1, paint);
+  assert.notEqual(detail, overview);
+  assert.equal(cache.get(scene, "dark", area(0.28), 0.28, 1, paint), overview);
+  for (let i = 0; i < 8; i++) {
+    const image = cache.get({}, "light", area(0.28, i * 3000), 0.28, 3, paint);
+    assert.ok(image.canvas.width <= 2560 && image.canvas.height <= 2560);
+  }
+  assert.equal(allocated, 4);
+  cache.dispose();
 });
 
 test("wire hit testing resolves the closest leg, respects tolerance and candidates, and removes invalid entries", () => {
@@ -392,8 +395,7 @@ test("overview text keeps multi-codepoint emoji graphemes intact during ellipsis
   assert.deepEqual(overviewTextLines("A👨‍👩‍👧‍👦B", 2, measure, 1), ["A…"]);
 });
 
-test("overview atlas evicts least-recently-used pages, re-rasterizes evicted keys, and draws bypassed/ports", () => {
-  const original = globalThis.OffscreenCanvas;
+test("overview atlas evicts least-recently-used pages, re-rasterizes evicted keys, and draws bypassed/ports", t => {
   let clipped = 0, arcs = 0;
   const context = {
     save() {}, restore() {}, resetTransform() {}, clearRect() {}, setTransform() {},
@@ -406,7 +408,7 @@ test("overview atlas evicts least-recently-used pages, re-rasterizes evicted key
     constructor(public width: number, public height: number) {}
     getContext() { return context; }
   }
-  globalThis.OffscreenCanvas = Surface as unknown as typeof OffscreenCanvas;
+  installSurface(t, Surface);
   const palette: OverviewPalette = {
     surface: "#fff", border: "#eee", text: "#111", secondary: "#555", accent: "blue",
     running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" },
@@ -415,23 +417,20 @@ test("overview atlas evicts least-recently-used pages, re-rasterizes evicted key
     title: "First", detail: "Agent", icon: "agent", kind: "agent", status: "draft", participation: "bypassed",
     width: 280, height: 118, ports: [{ kind: "continuation", direction: "out", id: "out", x: 280, y: 24, linked: true }],
   };
-  try {
-    const atlas = new OverviewCardAtlas(palette, 1);
-    const tile1 = atlas.get(first, 2.2);
-    assert.ok(clipped >= 1 && arcs >= 2);
-    for (let index = 0; index < 2200; index++) {
-      atlas.get({ ...first, participation: undefined, ports: [], title: `Evict-${index}` }, 2.2);
-    }
-    const before = atlas.rasterizations;
-    const tile2 = atlas.get(first, 2.2);
-    assert.equal(atlas.rasterizations, before + 1);
-    assert.notEqual(tile2, tile1);
-    atlas.dispose();
-  } finally { globalThis.OffscreenCanvas = original; }
+  const atlas = new OverviewCardAtlas(palette, 1);
+  const tile1 = atlas.get(first, 2.2);
+  assert.ok(clipped >= 1 && arcs >= 2);
+  for (let index = 0; index < 2200; index++) {
+    atlas.get({ ...first, participation: undefined, ports: [], title: `Evict-${index}` }, 2.2);
+  }
+  const before = atlas.rasterizations;
+  const tile2 = atlas.get(first, 2.2);
+  assert.equal(atlas.rasterizations, before + 1);
+  assert.notEqual(tile2, tile1);
+  atlas.dispose();
 });
 
-test("wire image cache invalidates on DPR change and handles non-positive zoom safely", () => {
-  const original = globalThis.OffscreenCanvas;
+test("wire image cache invalidates on DPR change and handles non-positive zoom safely", t => {
   let lineJoins: string[] = [];
   class Surface {
     constructor(public width: number, public height: number) {}
@@ -443,22 +442,20 @@ test("wire image cache invalidates on DPR change and handles non-positive zoom s
       };
     }
   }
-  globalThis.OffscreenCanvas = Surface as unknown as typeof OffscreenCanvas;
-  try {
-    const cache = new WireImageCache();
-    const scene = {};
-    let paints = 0;
-    const paint = () => { paints++; };
-    const area = { x: 0, y: 0, w: 1440, h: 900 };
-    const dpr1 = cache.get(scene, "dark", area, 1, 1, paint);
-    const dpr15 = cache.get(scene, "dark", area, 1, 1.5, paint);
-    assert.notEqual(dpr15, dpr1);
-    assert.equal(paints, 2);
-    assert.ok(lineJoins.every(join => join === "round") && lineJoins.length === 2);
-    const safe = cache.get(scene, "dark", area, 0, 1, paint);
-    assert.ok(Number.isFinite(safe.density) && safe.width >= 1 && safe.height >= 1);
-    cache.dispose();
-  } finally { globalThis.OffscreenCanvas = original; }
+  installSurface(t, Surface);
+  const cache = new WireImageCache();
+  const scene = {};
+  let paints = 0;
+  const paint = () => { paints++; };
+  const area = { x: 0, y: 0, w: 1440, h: 900 };
+  const dpr1 = cache.get(scene, "dark", area, 1, 1, paint);
+  const dpr15 = cache.get(scene, "dark", area, 1, 1.5, paint);
+  assert.notEqual(dpr15, dpr1);
+  assert.equal(paints, 2);
+  assert.ok(lineJoins.every(join => join === "round") && lineJoins.length === 2);
+  const safe = cache.get(scene, "dark", area, 0, 1, paint);
+  assert.ok(Number.isFinite(safe.density) && safe.width >= 1 && safe.height >= 1);
+  cache.dispose();
 });
 
 test("pathExtent, guidePathInArea, typeScaleFor, wireInk, and overview scene handle edge cases", () => {
