@@ -9,7 +9,15 @@ import type {
 import { isContainer } from "./containers.ts";
 import { uid } from "./document.ts";
 import { fanoutPair } from "./fanout.ts";
-import { activeEdges, graphOrder, isFanoutMaster, isWithinHardBoundary, reachable } from "./graph.ts";
+import {
+  activeEdges,
+  cycleKeyOf,
+  DEFAULT_LOOP_MAX_ROUNDS,
+  graphOrder,
+  isFanoutMaster,
+  isWithinHardBoundary,
+  reachable,
+} from "./graph.ts";
 import { emitsTriggers } from "./nodes/policy.ts";
 import { snapshotWithContent } from "./nodes/input.ts";
 import { isExecutable } from "./nodes/registry.ts";
@@ -45,7 +53,7 @@ export interface GraphAdvanceHost {
   ) => Promise<void>;
 }
 
-/** Collect latest completed Agent and flow outputs when starting mid-DAG (`from-node` / `to-node`). */
+/** Collect latest completed Agent and flow outputs when starting mid-DAG (`single` / `only` / `to-node`). */
 export async function collectCompletedUpstreamSources(
   runtime: RuntimeAdapter,
   run: FlowspaceRun,
@@ -62,10 +70,10 @@ export async function collectCompletedUpstreamSources(
       if (e.target !== curId || run.roots.includes(e.source)) continue;
       const destinationPort = targetPort ?? e.targetPort ?? "in";
       const src = run.graph.nodes.find((n) => n.id === e.source);
-      if (!src || src.participation === "paused" || seen.has(src.id)) continue;
-      if (src.participation === "bypassed") {
+      if (!src || src.runMode === "off" || seen.has(src.id)) continue;
+      if (src.runMode === "bypass") {
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? "conclusion" : e.mode, destinationPort);
+        await walkBack(src.id, e.mode, destinationPort);
         continue;
       }
       if (src.kind === "flow") {
@@ -96,13 +104,13 @@ export async function collectCompletedUpstreamSources(
           }
         }
         seen.add(src.id);
-        await walkBack(src.id, e.mode === "fork" ? fallbackMode : e.mode, destinationPort);
+        await walkBack(src.id, e.mode ?? fallbackMode, destinationPort);
         continue;
       }
       seen.add(src.id);
       if (src.sessionId) {
         try {
-          const mode: ContextMode = e.mode === "fork" ? fallbackMode : e.mode;
+          const mode: ContextMode = e.mode ?? fallbackMode;
           const snap = await runtime.capture(src, mode);
           if (snap.text.trim()) { out.push(snap); sourcePorts?.push(destinationPort); }
         } catch {
@@ -152,6 +160,23 @@ export async function deliverContainers(
   }
 }
 
+/** Build a mapping from SCC component id -> canonical cycle key for all cyclic SCCs. */
+function componentCycleKeys(
+  component: Map<string, number>,
+  cyclic: Set<number>,
+): Map<number, string> {
+  const members = new Map<number, string[]>();
+  for (const [nodeId, comp] of component) {
+    if (!cyclic.has(comp)) continue;
+    const list = members.get(comp);
+    if (list) list.push(nodeId);
+    else members.set(comp, [nodeId]);
+  }
+  const keys = new Map<number, string>();
+  for (const [comp, ids] of members) keys.set(comp, cycleKeyOf(ids));
+  return keys;
+}
+
 /**
  * Advances the DAG/SCC join barrier: resolves bypass forwarding, bounded-loop caps,
  * join readiness, skipped-branch propagation, and downstream step admission.
@@ -183,8 +208,8 @@ export async function advanceGraph(
       !isFanoutMaster(run.graph, source) &&
       !isFanoutMaster(run.graph, target) &&
       !(edge.generatedBy && target.flowType === "flowspace/merge-sort") &&
-      source.participation !== "paused" &&
-      target.participation !== "paused"
+      source.runMode !== "off" &&
+      target.runMode !== "off"
     );
   });
   const edges = new Map(links.map((edge) => [edge.id, edge]));
@@ -194,12 +219,12 @@ export async function advanceGraph(
     run.roots,
   );
   const bypassNodes = run.graph.nodes.filter(
-    (node) => node.participation === "bypassed",
+    (node) => node.runMode === "bypass",
   );
   const bypassLinks = links.filter(
     (edge) =>
-      nodes.get(edge.source)?.participation === "bypassed" &&
-      nodes.get(edge.target)?.participation === "bypassed",
+      nodes.get(edge.source)?.runMode === "bypass" &&
+      nodes.get(edge.target)?.runMode === "bypass",
   );
   const bypassOrder = graphOrder(bypassNodes, bypassLinks, []);
   const bypassCycles = new Set(
@@ -214,11 +239,20 @@ export async function advanceGraph(
       .map((edge) => edge.id),
   );
   const feedback = new Set<string>();
+  const cycleKeys = componentCycleKeys(component, cyclic);
   const limits = new Map<number, number>();
+  for (const [group, key] of cycleKeys) {
+    const configured = run.graph.loopLimits?.[key];
+    limits.set(
+      group,
+      typeof configured === "number" && Number.isFinite(configured) && configured >= 1
+        ? Math.trunc(configured)
+        : DEFAULT_LOOP_MAX_ROUNDS,
+    );
+  }
   for (const edge of links) {
     const group = component.get(edge.source)!;
     if (!cyclic.has(group) || group !== component.get(edge.target)) continue;
-    limits.set(group, Math.min(limits.get(group) ?? Infinity, edge.maxRounds));
     if (rank.get(edge.source)! >= rank.get(edge.target)!) feedback.add(edge.id);
   }
 
@@ -249,7 +283,7 @@ export async function advanceGraph(
     const producers = new Set(reachable([...new Set(frontier)], links));
     for (const nodeId of run.participants) {
       const node = nodes.get(nodeId)!;
-      if (!node || !isExecutable(node) || node.participation === "paused") {
+      if (!node || !isExecutable(node) || node.runMode === "off") {
         continue;
       }
       const incoming = links.filter(
@@ -265,7 +299,7 @@ export async function advanceGraph(
           edges.get(token.edgeId)?.target === nodeId,
       );
       if (!pending.length) continue;
-      if (node.participation === "bypassed") {
+      if (node.runMode === "bypass") {
         for (const token of pending) {
           if (!token.ready) continue;
           consumeToken(token);
@@ -420,13 +454,34 @@ export async function advanceGraph(
   } while (progressed && run.state !== "error");
 }
 
-/** Applies `+N rounds` budget increase to the targeted SCC(s) and unparks feedback tokens. */
+/** Applies `+N rounds` budget increase to the targeted SCC(s) in `run.graph.loopLimits` and unparks feedback tokens. */
 export function applyExtendLoop(
   run: FlowspaceRun,
   request: ExtendLoopRequest,
 ): boolean {
   const extra = Math.max(1, Math.trunc(request.extraRounds ?? 1));
-  const order = graphOrder(run.graph.nodes, run.graph.edges, run.roots);
+  const nodes = new Map(run.graph.nodes.map((node) => [node.id, node]));
+  const active = activeEdges(run.graph.edges).filter((edge) => {
+    const source = nodes.get(edge.source),
+      target = nodes.get(edge.target);
+    return (
+      source &&
+      target &&
+      isWithinHardBoundary(run, edge.source) &&
+      isWithinHardBoundary(run, edge.target) &&
+      (isExecutable(source) || emitsTriggers(source)) &&
+      isExecutable(target) &&
+      !source.removed &&
+      !target.removed &&
+      !isFanoutMaster(run.graph, source) &&
+      !isFanoutMaster(run.graph, target) &&
+      !(edge.generatedBy && target.flowType === "flowspace/merge-sort") &&
+      source.runMode !== "off" &&
+      target.runMode !== "off"
+    );
+  });
+  const order = graphOrder(run.graph.nodes, active, run.roots);
+  const cycleKeys = componentCycleKeys(order.component, order.cyclic);
   const targetComps = new Set<number>();
 
   if (request.edgeId) {
@@ -447,12 +502,15 @@ export function applyExtendLoop(
 
   if (!targetComps.size) return false;
 
-  for (const edge of activeEdges(run.graph.edges)) {
-    const sc = order.component.get(edge.source);
-    const tc = order.component.get(edge.target);
-    if (sc !== undefined && sc === tc && targetComps.has(sc)) {
-      edge.maxRounds += extra;
-    }
+  run.graph.loopLimits ??= {};
+  for (const comp of targetComps) {
+    const key = cycleKeys.get(comp);
+    if (!key) continue;
+    const current = run.graph.loopLimits[key];
+    const base = typeof current === "number" && Number.isFinite(current) && current >= 1
+      ? Math.trunc(current)
+      : DEFAULT_LOOP_MAX_ROUNDS;
+    run.graph.loopLimits[key] = base + extra;
   }
 
   for (const token of run.tokens) {
@@ -462,7 +520,6 @@ export function applyExtendLoop(
     if (comp !== undefined && targetComps.has(comp)) {
       delete token.loopCapReached;
       if (
-        !token.boundary &&
         !token.planGate &&
         !token.needsRelease &&
         token.delayUntil === undefined

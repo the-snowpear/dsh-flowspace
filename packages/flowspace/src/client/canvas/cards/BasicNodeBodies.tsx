@@ -24,6 +24,7 @@ import { t } from "../../i18n.ts";
 import { Icon } from "../../icons.tsx";
 import { viewOf } from "../../nodes/index.ts";
 import { formatTime, nodeStatusOf } from "../../SurfaceViews.tsx";
+import { findTokenPendingItem, pendingActionLabel } from "../../surfaces/PendingItemsView.tsx";
 import { RoleNodeBody, RoleNodeSummary } from "../../TeamCanvas.tsx";
 import { ChangesNodeBody, GitNodeBody, TerminalNodeBody } from "../../ToolNodeViews.tsx";
 import type { PromptDialogSpec } from "../../ui/PromptDialog.tsx";
@@ -153,8 +154,8 @@ export function renderNodeCompactBody({
       ? `${waitingGates[0].token.source.title} → ${t("waitingConfirmation")}`
       : node.draft.trim() ||
         (state === "draft"
-          ? node.task || t("taskPlaceholder")
-          : latestOutput || node.task);
+          ? node.instruction || t("taskPlaceholder")
+          : latestOutput || node.instruction);
     return (
       <>
         <div className="compact-status">
@@ -198,21 +199,31 @@ export function renderNodeCompactBody({
             ))}
         </div>
         <p className="compact-summary user-content">{summary}</p>
-        {waitingGates.length > 0 && (
-          <button
-            type="button"
-            className="compact-release"
-            onClick={(e) => {
-              e.stopPropagation();
-              void bridge
-                .release(waitingGates[0].run.id, waitingGates[0].token.id, true)
-                .catch(reportError);
-            }}
-          >
-            <Icon name="play" />
-            <span>{t("release")}</span>
-          </button>
-        )}
+        {waitingGates.length > 0 && (() => {
+          const pending = findTokenPendingItem(snapshot, waitingGates[0].run.id, waitingGates[0].token.id);
+          const primaryAction = pending?.actions.find((a) => a.primary) ?? pending?.actions[0];
+          return (
+            <button
+              type="button"
+              className="compact-release"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (pending && primaryAction) {
+                  void bridge
+                    .resolvePending({ itemId: pending.id, actionId: primaryAction.id })
+                    .catch(reportError);
+                } else {
+                  void bridge
+                    .release(waitingGates[0].run.id, waitingGates[0].token.id, true)
+                    .catch(reportError);
+                }
+              }}
+            >
+              <Icon name={primaryAction?.icon ?? "play"} />
+              <span>{primaryAction ? pendingActionLabel(primaryAction.label) : t("release")}</span>
+            </button>
+          );
+        })()}
         <div
           className={`progress-line ${state === "running" ? "is-running" : ""}`}
         >

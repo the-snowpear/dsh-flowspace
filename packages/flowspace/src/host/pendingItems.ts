@@ -1,4 +1,18 @@
-import type { FlowNode, FlowspaceDocument, FlowspaceRun, PendingItem, RunStep, TriggerStatus } from "../types.ts";
+import { isExecutable } from "../core/nodes/registry.ts";
+import { isTriggerNode } from "../core/nodes/policy.ts";
+import type {
+  FlowNode,
+  FlowspaceDocument,
+  FlowspaceRun,
+  GraphDiagnostic,
+  NodeExplanation,
+  NodeExplanationReason,
+  NodeExplanationSummary,
+  PendingItem,
+  PendingItemAction,
+  RunStep,
+  TriggerStatus,
+} from "../types.ts";
 
 export interface NativePendingInteraction {
   id: string;
@@ -40,6 +54,69 @@ function humanKind(node: FlowNode, step: RunStep): Extract<PendingItem, { kind: 
   return "approval";
 }
 
+function tokenActions(gate: Extract<PendingItem, { kind: "token" }>["gate"]): PendingItemAction[] {
+  if (gate === "loop-cap") {
+    return [
+      { id: "extend", label: "extendLoopOne", icon: "loopPlus", primary: true, mode: "direct" },
+      { id: "dismiss", label: "dismiss", mode: "direct" },
+    ];
+  }
+  return [
+    { id: "release", label: "release", icon: "play", primary: true, mode: "direct" },
+    { id: "dismiss", label: "dismiss", mode: "direct" },
+  ];
+}
+
+function optionLabelKey(option: string): string {
+  switch (option) {
+    case "execute": return "flow_exec_now";
+    case "skip": return "flow_exec_skip";
+    case "reject": return "flow_exec_reject";
+    case "retry": return "flow_exec_retry";
+    default: return option;
+  }
+}
+
+function humanStepActions(
+  kind: "check" | "execution-approval" | "human",
+  hKind: Extract<PendingItem, { kind: "human" }>["humanKind"] | undefined,
+  step: RunStep,
+): PendingItemAction[] {
+  if (kind === "check") {
+    return [
+      { id: "proceed", label: "agent_checks_proceed", primary: true, mode: "direct" },
+      { id: "retry", label: "agent_checks_retry_action", mode: "direct" },
+      { id: "error", label: "agent_checks_error_action", mode: "direct" },
+    ];
+  }
+  if (kind === "execution-approval") {
+    const opts = step.human?.options ?? [];
+    if (opts.length) {
+      return opts.map((opt) => ({
+        id: opt,
+        label: optionLabelKey(opt),
+        primary: opt === "execute",
+        mode: step.human?.fields?.length ? "human-input" : "direct",
+      }));
+    }
+    return [
+      { id: "execute", label: "flow_exec_now", primary: true, mode: "direct" },
+      { id: "reject", label: "flow_exec_reject", mode: "direct" },
+    ];
+  }
+  if ((hKind === "select" || hKind === "approval") && step.human?.options?.length && !step.human?.fields?.length) {
+    return step.human.options.map((opt, index) => ({
+      id: opt,
+      label: optionLabelKey(opt),
+      primary: index === 0,
+      mode: "direct",
+    }));
+  }
+  return [
+    { id: "submit", label: "flow_human_submit", primary: true, mode: "human-input" },
+  ];
+}
+
 /** Read-only derivation at the snapshot boundary. Runtime owners still authorize every action. */
 export function derivePendingItems(input: PendingItemSources): PendingItem[] {
   const items: PendingItem[] = [];
@@ -50,63 +127,377 @@ export function derivePendingItems(input: PendingItemSources): PendingItem[] {
     if (!["cancelled", "interrupted", "paused"].includes(run.state)) for (const step of run.steps) {
       if (!step.emission?.missing || step.emission.reminderStepId) continue;
       const node = graphNodes.get(step.nodeId);
-      if (node) items.push({ id: `emission:${run.id}:${step.id}`, kind: "emission", runId: run.id, stepId: step.id,
-        nodeId: node.id, title: node.title, detail: step.error ?? step.task, createdAt: step.createdAt });
+      if (node) items.push({
+        id: `emission:${run.id}:${step.id}`, kind: "emission", runId: run.id, stepId: step.id,
+        nodeId: node.id, title: node.title, detail: step.error ?? step.task, createdAt: step.createdAt,
+        actions: [{ id: "remind", label: "flow_emit_remind", icon: "refresh", primary: true, mode: "direct" }],
+      });
     }
     if (!["running", "waiting", "paused"].includes(run.state)) continue;
     const edges = new Map(run.graph.edges.map(edge => [edge.id, edge]));
     if (run.budgetPause) {
       const pause = run.budgetPause;
       const nodeId = pause.nodeId ?? run.roots[0] ?? run.participants[0] ?? "";
-      items.push({ id: `budget:${run.id}`, kind: "budget", runId: run.id, nodeId,
+      items.push({
+        id: `budget:${run.id}`, kind: "budget", runId: run.id, nodeId,
         title: graphNodes.get(nodeId)?.title ?? run.title, detail: `${pause.dimension}: ${pause.value} / ${pause.limit}`,
-        createdAt: pause.at, dimension: pause.dimension, value: pause.value, limit: pause.limit });
+        createdAt: pause.at, dimension: pause.dimension, value: pause.value, limit: pause.limit,
+        actions: [{ id: "resume", label: "resume", icon: "play", primary: true, mode: "direct" }],
+      });
     }
     for (const step of run.steps) {
       if (step.state !== "awaiting") continue;
       const node = graphNodes.get(step.nodeId);
       if (!node) continue;
-      const base = { id: `step:${run.id}:${step.id}`, nodeId: node.id, title: node.title,
+      const base = {
+        id: `step:${run.id}:${step.id}`, nodeId: node.id, title: node.title,
         detail: step.human?.question ?? step.watching?.summary ?? step.task,
-        createdAt: step.createdAt, runId: run.id, stepId: step.id };
-      if (step.checkLimitReached && step.human) items.push({ ...base, kind: "check" });
-      else if (step.human?.operation) items.push({ ...base, kind: "execution-approval" });
-      else if (step.human) items.push({ ...base, kind: "human", humanKind: humanKind(node, step) });
-      else if (step.debug && !(run.budgetPause && step.debug.reason === "budget"))
-        items.push({ ...base, kind: "debug", reason: step.debug.reason });
-      else if (step.watching?.resumeRequired) items.push({ ...base, kind: "watch" });
+        createdAt: step.createdAt, runId: run.id, stepId: step.id,
+      };
+      if (step.checkLimitReached && step.human) {
+        items.push({ ...base, kind: "check", actions: humanStepActions("check", undefined, step) });
+      } else if (step.human?.operation) {
+        items.push({ ...base, kind: "execution-approval", actions: humanStepActions("execution-approval", undefined, step) });
+      } else if (step.human) {
+        const hk = humanKind(node, step);
+        items.push({ ...base, kind: "human", humanKind: hk, actions: humanStepActions("human", hk, step) });
+      } else if (step.debug && !(run.budgetPause && step.debug.reason === "budget")) {
+        items.push({
+          ...base, kind: "debug", reason: step.debug.reason,
+          actions: [
+            { id: "continue", label: "flow_bp_continue", icon: "play", primary: true, mode: "debug-input" },
+            { id: "step", label: "flow_bp_step", mode: "debug-input" },
+            { id: "skip", label: "flow_bp_skip", mode: "direct" },
+          ],
+        });
+      } else if (step.watching?.resumeRequired) {
+        items.push({
+          ...base, kind: "watch",
+          actions: [{ id: "resume", label: "ctrl_resume_watch", icon: "refresh", primary: true, mode: "direct" }],
+        });
+      }
     }
     for (const token of run.tokens) {
-      if (token.ready || token.consumed || token.dismissed || (token.delayUntil !== undefined && !token.needsRelease)) continue;
+      if (token.ready || token.consumed || token.dismissed || token.boundary || (token.delayUntil !== undefined && !token.needsRelease)) continue;
       const edge = edges.get(token.edgeId), node = edge && graphNodes.get(edge.target);
       if (!edge || !node) continue;
-      items.push({ id: `token:${run.id}:${token.id}`, kind: "token", nodeId: node.id,
+      const gate = token.loopCapReached ? "loop-cap" : token.planGate ? "plan" : "confirmation";
+      items.push({
+        id: `token:${run.id}:${token.id}`, kind: "token", nodeId: node.id,
         title: `${token.source.title} → ${node.title}`, detail: token.source.text, createdAt: token.createdAt,
         runId: run.id, tokenId: token.id, edgeId: edge.id, sourceNodeId: edge.source,
-        gate: token.loopCapReached ? "loop-cap" : token.boundary ? "boundary" : token.planGate ? "plan" : "confirmation" });
+        gate,
+        actions: tokenActions(gate),
+      });
     }
   }
   for (const pending of input.native) {
     const node = input.document.nodes.find(node => !node.removed && node.sessionId === pending.sessionId);
     if (!node) continue;
-    items.push({ id: `native:${pending.sessionId}:${pending.id}`, kind: "native-approval", nodeId: node.id,
+    items.push({
+      id: `native:${pending.sessionId}:${pending.id}`, kind: "native-approval", nodeId: node.id,
       title: node.title, detail: pending.detail, createdAt: pending.createdAt,
-      sessionId: pending.sessionId, interactionKind: pending.kind });
+      sessionId: pending.sessionId, interactionKind: pending.kind,
+      actions: [{ id: "open", label: "openApprovalTab", icon: "chat", primary: true, mode: "open-chat" }],
+    });
   }
   for (const message of input.messages) {
     const node = nodes.get(message.nodeId), link = input.document.messageLinks?.find(link => link.id === message.linkId);
     if (!node || !link || !nodes.has(message.fromNodeId)) continue;
-    items.push({ id: `message:${message.id}`, kind: "message", nodeId: node.id, title: node.title,
+    items.push({
+      id: `message:${message.id}`, kind: "message", nodeId: node.id, title: node.title,
       detail: message.preview, reason: message.reason, createdAt: message.createdAt,
-      messageId: message.id, linkId: message.linkId, fromNodeId: message.fromNodeId });
+      messageId: message.id, linkId: message.linkId, fromNodeId: message.fromNodeId,
+      actions: [
+        { id: "release", label: "message_release", icon: "play", primary: true, mode: "direct" },
+        { id: "discard", label: "message_discard", mode: "direct" },
+      ],
+    });
   }
   for (const trigger of input.triggers) {
     const node = nodes.get(trigger.nodeId);
     if (!node || !trigger.count) continue;
     const status = input.triggerStatuses.find(status => status.id === node.id);
-    items.push({ id: `trigger:${node.id}:${trigger.eventId}`, kind: "trigger", nodeId: node.id,
+    items.push({
+      id: `trigger:${node.id}:${trigger.eventId}`, kind: "trigger", nodeId: node.id,
       title: node.title, detail: [status?.error ?? status?.pausedReason, trigger.summary].filter(Boolean).join("\n"),
-      createdAt: trigger.at, eventId: trigger.eventId, queuedCount: trigger.count });
+      createdAt: trigger.at, eventId: trigger.eventId, queuedCount: trigger.count,
+      actions: [
+        { id: "drain", label: "trigger_drain", icon: "play", primary: true, mode: "direct" },
+        { id: "skip", label: "trigger_skip", mode: "direct" },
+      ],
+    });
   }
   return items.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+}
+
+function pendingItemToReason(item: PendingItem): NodeExplanationReason {
+  switch (item.kind) {
+    case "token":
+      if (item.gate === "loop-cap") {
+        return { code: "loop_cap", summary: "达到循环轮数上限，等待决定是否加轮", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+      }
+      if (item.gate === "plan") {
+        return { code: "plan_gate", summary: "等待确认计划后继续推进", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+      }
+      return { code: "edge_confirm", summary: "等待人工放行上游结果", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+    case "human":
+      return { code: "human_wait", summary: item.detail || "等待人工填写或选择", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+    case "execution-approval":
+      return { code: "execution_approval", summary: item.detail || "等待确认操作执行", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+    case "check":
+      return { code: "check_limit", summary: "收尾检查已达上限，等待人工决定", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+    case "debug":
+      return { code: "breakpoint", summary: "命中断点，等待继续或单步", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+    case "budget":
+      return { code: "budget", summary: `超出运行预算（${item.detail}）`, severity: "blocked", runId: item.runId, pendingItemId: item.id };
+    case "watch":
+      return { code: "watch_wait", summary: "等待监听唤醒确认", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+    case "native-approval":
+      return { code: "native_approval", summary: "会话有待处理的原生审批", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+    case "emission":
+      return { code: "emission_missing", summary: "缺少结构化产出，可催促补全", severity: "error", runId: item.runId, pendingItemId: item.id };
+    case "message":
+      return { code: "message_wait", summary: "有待放行的消息", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+    case "trigger":
+      return { code: "trigger_wait", summary: `触发器有 ${item.queuedCount} 条积压事件`, detail: item.detail, severity: "waiting", pendingItemId: item.id };
+  }
+}
+
+const SURFACE_CODES = new Set<NodeExplanationReason["code"]>([
+  "missing_pack",
+  "graph_diagnostic",
+  "loop_cap",
+  "plan_gate",
+  "edge_confirm",
+  "human_wait",
+  "execution_approval",
+  "check_limit",
+  "breakpoint",
+  "budget",
+  "watch_wait",
+  "native_approval",
+  "emission_missing",
+  "message_wait",
+  "trigger_wait",
+  "run_mode_off",
+  "run_mode_bypass",
+  "waiting_inputs",
+  "upstream_error",
+  "upstream_skipped",
+  "out_of_scope",
+  "trigger_disabled",
+  "automatic_triggers_off",
+]);
+
+function explainNodeWithItems(
+  sources: PendingItemSources,
+  nodeId: string,
+  allPending: readonly PendingItem[],
+  diagnostics: readonly GraphDiagnostic[] = [],
+): NodeExplanation {
+  const doc = sources.document;
+  const node = doc.nodes.find((n) => n.id === nodeId && !n.removed);
+  if (!node) return { nodeId, state: "idle", reasons: [] };
+
+  const reasons: NodeExplanationReason[] = [];
+  const seen = new Set<string>();
+  const push = (reason: NodeExplanationReason) => {
+    const key = `${reason.code}:${reason.pendingItemId ?? ""}:${reason.edgeId ?? ""}:${reason.summary}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    reasons.push(reason);
+  };
+
+  // 1. Graph diagnostics on this node or its connected edges
+  const touchedEdgeIds = new Set(
+    doc.edges.filter((e) => e.source === nodeId || e.target === nodeId).map((e) => e.id),
+  );
+  for (const diag of diagnostics) {
+    if (diag.nodeId === nodeId || (diag.edgeId && touchedEdgeIds.has(diag.edgeId))) {
+      push({
+        code: diag.code === "flow_missing_pack" ? "missing_pack" : "graph_diagnostic",
+        summary: diag.message,
+        severity: "error",
+        ...(diag.edgeId ? { edgeId: diag.edgeId } : {}),
+      });
+    }
+  }
+
+  // 2. Live pending items (shared directly with derivePendingItems)
+  for (const item of allPending) {
+    if (item.nodeId === nodeId) push(pendingItemToReason(item));
+  }
+
+  // 3. Node runMode
+  if (isExecutable(node)) {
+    if (node.runMode === "off") {
+      push({ code: "run_mode_off", summary: "参与模式为「不参与」，上游完成时不会自动运行", severity: "blocked" });
+    } else if (node.runMode === "bypass") {
+      push({ code: "run_mode_bypass", summary: "参与模式为「透传跳过」，到达时会直接透传上游结果", severity: "info" });
+    } else if (node.runMode === "confirm" && !reasons.some((r) => r.code === "edge_confirm")) {
+      push({ code: "run_mode_confirm", summary: "参与模式为「执行前确认」，上游到达时需人工放行", severity: "info" });
+    }
+  }
+
+  // 4. Active / latest run state
+  const activeRun = [...sources.runs].toReversed().find(
+    (r) => ["running", "waiting", "paused"].includes(r.state) && r.graph.nodes.some((n) => n.id === nodeId),
+  );
+  const latestRun = activeRun ?? [...sources.runs].toReversed().find(
+    (r) => r.graph.nodes.some((n) => n.id === nodeId),
+  );
+  const latestStep = latestRun ? [...latestRun.steps].toReversed().find((s) => s.nodeId === nodeId) : undefined;
+
+  if (latestRun) {
+    const boundaryNote = latestRun.notes.findLast((note) => note.includes(`在 ${node.title} 处到达范围边界`));
+    if (boundaryNote) {
+      push({ code: "out_of_scope", summary: boundaryNote, severity: "info", runId: latestRun.id });
+    } else {
+      const boundary = latestRun.hardBoundaryScope ?? latestRun.scope;
+      if (boundary && !boundary.includes(nodeId)) {
+        const reachedFromUpstream = latestRun.graph.edges.some(
+          (e) =>
+            e.kind === "continuation" &&
+            e.target === nodeId &&
+            latestRun.steps.some((s) => s.nodeId === e.source && s.state === "completed"),
+        );
+        if (reachedFromUpstream) {
+          push({
+            code: "out_of_scope",
+            summary: `在 ${node.title} 处到达范围边界，可从这里继续`,
+            severity: "info",
+            runId: latestRun.id,
+          });
+        }
+      }
+    }
+    if (latestStep?.state === "skipped" && latestStep.error) {
+      push({ code: "rerun_unchanged", summary: latestStep.error, severity: "info", runId: latestRun.id });
+    }
+  }
+
+  if (activeRun && isExecutable(node) && node.runMode !== "off") {
+    const incomingCont = activeRun.graph.edges.filter(
+      (e) => e.kind === "continuation" && e.target === nodeId,
+    );
+    const hasActiveStep = activeRun.steps.some(
+      (s) => s.nodeId === nodeId && ["queued", "running", "awaiting"].includes(s.state),
+    );
+    if (incomingCont.length > 0 && !hasActiveStep) {
+      const receivedEdgeIds = new Set(
+        activeRun.tokens.filter((t) => !t.dismissed && !t.consumed).map((t) => t.edgeId),
+      );
+      const missingEdges = incomingCont.filter((e) => !receivedEdgeIds.has(e.id));
+      if (missingEdges.length > 0 && (receivedEdgeIds.size > 0 || activeRun.participants.includes(nodeId))) {
+        const errorNames: string[] = [];
+        const skippedNames: string[] = [];
+        const pendingNames: string[] = [];
+        for (const edge of missingEdges) {
+          const srcNode = activeRun.graph.nodes.find((n) => n.id === edge.source);
+          if (!srcNode || srcNode.runMode === "off") continue;
+          const srcStep = [...activeRun.steps].toReversed().find((s) => s.nodeId === srcNode.id);
+          if (srcStep && (srcStep.state === "error" || srcStep.state === "aborted" || srcStep.state === "interrupted")) {
+            errorNames.push(srcNode.title);
+          } else if (srcStep?.state === "skipped") {
+            skippedNames.push(srcNode.title);
+          } else if (!srcStep || ["queued", "running", "awaiting"].includes(srcStep.state)) {
+            pendingNames.push(srcNode.title);
+          }
+        }
+        if (errorNames.length) {
+          push({ code: "upstream_error", summary: `上游「${[...new Set(errorNames)].join("、")}」出错或已中断`, severity: "error", runId: activeRun.id });
+        }
+        if (skippedNames.length) {
+          push({ code: "upstream_skipped", summary: `上游「${[...new Set(skippedNames)].join("、")}」已跳过`, severity: "blocked", runId: activeRun.id });
+        }
+        if (pendingNames.length) {
+          push({ code: "waiting_inputs", summary: `等待上游「${[...new Set(pendingNames)].join("、")}」完成`, severity: "waiting", runId: activeRun.id });
+        }
+      }
+    }
+  }
+
+  // 5. Trigger node status
+  if (isTriggerNode(node)) {
+    if (!node.trigger?.enabled) {
+      push({ code: "trigger_disabled", summary: "触发器当前已停用", severity: "blocked" });
+    } else if (!doc.settings.automaticTriggers) {
+      push({ code: "automatic_triggers_off", summary: "自动触发总闸未开启", severity: "blocked" });
+    }
+  }
+
+  // 6. Incoming confirmation wire + Agent settings explanations
+  const confirmEdges = doc.edges.filter(
+    (e) => e.kind === "continuation" && e.target === nodeId && e.trigger === "confirm",
+  );
+  if (confirmEdges.length && !reasons.some((r) => r.code === "edge_confirm" || r.code === "run_mode_confirm")) {
+    push({ code: "edge_confirm", summary: "入线设置为「等待确认」，上游到达时需人工放行", severity: "info", edgeId: confirmEdges[0].id });
+  }
+
+  if (node.kind === "agent") {
+    if (node.planMode && !reasons.some((r) => r.code === "plan_gate")) {
+      push({ code: "plan_gate", summary: "已开启计划模式，完成后需确认计划再推进下游", severity: "info" });
+    }
+    const nativeEnabled =
+      node.nativeTrigger === "enabled" ||
+      (node.nativeTrigger === "inherit" && doc.settings.nativeChatTriggers);
+    if (!nativeEnabled) {
+      push({ code: "native_chat_triggers_off", summary: "原生对话触发未开启，在对话内发消息不会自动推进下游", severity: "info" });
+    }
+    const hasIncomingCont = doc.edges.some((e) => e.kind === "continuation" && e.target === nodeId);
+    if (!node.instruction.trim() && !node.draft.trim() && !hasIncomingCont && node.canvasRole !== "director") {
+      push({ code: "no_prompt", summary: "尚未填写节点指令或本次发送草稿", severity: "info" });
+    }
+    if (node.lastSubmittedTask && (node.rerun ?? "change") !== "always" && !reasons.some((r) => r.code === "rerun_unchanged")) {
+      push({
+        code: "rerun_unchanged",
+        summary: node.rerun === "update"
+          ? "重跑策略为「输入或指令变化时」，无变化时自动跳过"
+          : "重跑策略为「仅上游变化时」，无新上游输入时自动跳过",
+        severity: "info",
+      });
+    }
+  }
+
+  let state: NodeExplanation["state"] = "idle";
+  if (node.runMode === "off") state = "off";
+  else if (node.runMode === "bypass") state = "bypass";
+  else if (latestStep?.state === "running" || latestStep?.state === "queued" || latestStep?.state === "settling") state = "running";
+  else if (reasons.some((r) => r.severity === "error") || latestStep?.state === "error") state = "error";
+  else if (reasons.some((r) => r.severity === "waiting")) state = "waiting";
+  else if (reasons.some((r) => r.severity === "blocked")) state = "blocked";
+
+  const headline = reasons[0]?.summary;
+  return { nodeId, state, ...(headline ? { headline } : {}), reasons };
+}
+
+export function explainNode(
+  sources: PendingItemSources,
+  nodeId: string,
+  diagnostics: readonly GraphDiagnostic[] = [],
+): NodeExplanation {
+  return explainNodeWithItems(sources, nodeId, derivePendingItems(sources), diagnostics);
+}
+
+export function deriveNodeExplanations(
+  sources: PendingItemSources,
+  diagnostics: readonly GraphDiagnostic[] = [],
+): Record<string, NodeExplanationSummary> {
+  const allPending = derivePendingItems(sources);
+  const out: Record<string, NodeExplanationSummary> = {};
+  for (const node of sources.document.nodes) {
+    if (node.removed || (!isExecutable(node) && !allPending.some((p) => p.nodeId === node.id))) continue;
+    const explanation = explainNodeWithItems(sources, node.id, allPending, diagnostics);
+    const primary = explanation.reasons.find(
+      (r) =>
+        SURFACE_CODES.has(r.code) &&
+        // Only surface edge_confirm/plan_gate on card summary when actively waiting (pending item)
+        ((r.code !== "edge_confirm" && r.code !== "plan_gate") || r.severity === "waiting"),
+    );
+    if (primary) {
+      out[node.id] = { headline: primary.summary, count: explanation.reasons.length, severity: primary.severity };
+    }
+  }
+  return out;
 }

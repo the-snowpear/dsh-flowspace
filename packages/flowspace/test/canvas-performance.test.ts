@@ -262,7 +262,7 @@ test("waiting status is indexed against the captured run graph", () => {
   const edge = newEdge("upstream", node.id, "continuation");
   const run: FlowspaceRun = { id: "run", title: "", origin: "canvas", state: "waiting", createdAt: 0, scope: null,
     roots: [], participants: [], notes: [], steps: [], graph: { nodes: [node], edges: [edge] },
-    tokens: [{ id: "gate", edgeId: edge.id, stepId: "s", createdAt: 0, consumed: false, dismissed: false, ready: false, boundary: true,
+    tokens: [{ id: "gate", edgeId: edge.id, stepId: "s", createdAt: 0, consumed: false, dismissed: false, ready: false, boundary: false, needsRelease: true,
       source: { id: "context", kind: "text", sourceNodeId: "upstream", capturedAt: 0, title: "input", text: "wait" } }],
   };
   const index = runtimeIndex({ document, runs: [run], live: [] });
@@ -414,14 +414,14 @@ test("overview atlas evicts least-recently-used pages, re-rasterizes evicted key
     running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" },
   };
   const first: OverviewVisual = {
-    title: "First", detail: "Agent", icon: "agent", kind: "agent", status: "draft", participation: "bypassed",
+    title: "First", detail: "Agent", icon: "agent", kind: "agent", status: "draft", runMode: "bypass",
     width: 280, height: 118, ports: [{ kind: "continuation", direction: "out", id: "out", x: 280, y: 24, linked: true }],
   };
   const atlas = new OverviewCardAtlas(palette, 1);
   const tile1 = atlas.get(first, 2.2);
   assert.ok(clipped >= 1 && arcs >= 2);
   for (let index = 0; index < 2200; index++) {
-    atlas.get({ ...first, participation: undefined, ports: [], title: `Evict-${index}` }, 2.2);
+    atlas.get({ ...first, runMode: undefined, ports: [], title: `Evict-${index}` }, 2.2);
   }
   const before = atlas.rasterizations;
   const tile2 = atlas.get(first, 2.2);

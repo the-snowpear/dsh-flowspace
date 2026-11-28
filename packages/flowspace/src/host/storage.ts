@@ -3,7 +3,8 @@ import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
 import { canConnect, canStreamTo, structuredInput } from "../core/connect.ts";
 import { hasStreamingEvents } from "../core/eventPolicy.ts";
-import { migrateGraph } from "../core/migrate.ts";
+import { migrateDocument, migrateGraph, migrateRun } from "../core/migrate.ts";
+import { reconcileLoopLimits } from "../core/graph.ts";
 import { canLinkMessage } from "../core/messages.ts";
 import { descriptorOf } from "../core/nodes/registry.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
@@ -349,12 +350,11 @@ const node = z.object({
   planMode: z.boolean().optional(),
   customTitle: z.boolean().optional(),
   subAgentsExpanded: z.boolean().optional(),
-  task: z.string(),
+  instruction: z.string(),
   draft: z.string(),
-  continuationPrompt: z.string().optional(),
-  continuationCollapsed: z.boolean().optional(),
+  sessionOrigin: z.object({ fork: z.string().min(1) }).optional(),
   nativeTrigger: z.enum(["inherit", "enabled", "disabled"]),
-  participation: z.enum(["global", "manual", "paused", "bypassed"]),
+  runMode: z.enum(["auto", "confirm", "bypass", "off"]),
   text: z.string(),
   sourceNodeId: z.string().optional(),
   sourceSeq: z.number().optional(),
@@ -435,22 +435,101 @@ export const flowContentSchema: z.ZodType<FlowContent> = z.object({
   }
 });
 
-const edge = z.object({
-  loadoutSentVersions: z.record(z.string(), z.string()).optional(),
-  readOnlyOverride: z.boolean().optional(),
+const edgeBaseShape = {
   id: z.string(),
   source: z.string(),
   target: z.string(),
-  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z.number().finite().optional(),
-  slotLabel: z.string().optional(),
-  slotPin: z.enum(["live", "turn"]).optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
   sourcePort: z.string().optional(),
   targetPort: z.string().optional(),
+  waypoints: z.array(waypoint).optional(),
+  placedCapsules: z.array(z.string()).optional(),
+  authoredByDirectorNodeId: z.string().optional(),
+  directorRevision: z.number().int().nonnegative().optional(),
+};
+
+const edgeEventConfigSchema = z.object({
+  mode: z.enum(["end", "change", "continuous"]).optional(),
+  kinds: z.array(z.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+  reasons: z.array(z.string()).optional(),
+  cooldownMs: z.number().int().nonnegative().optional(),
+  maxTimes: z.number().int().positive().optional(),
+  full: z.boolean().optional(),
+});
+
+const continuationEdgeSchema = z.strictObject({
+  ...edgeBaseShape,
+  kind: z.literal("continuation"),
+  mode: z.enum(["conclusion", "session"]),
+  trigger: z.enum(["auto", "confirm"]),
+  emitMode: z.enum(["stream", "end"]).optional(),
+  delivery: z.object({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(),
+  logic: z.object({
+    negate: z.boolean().optional(),
+    fromRound: z.number().int().nonnegative().optional(),
+    maxTimes: z.number().int().nonnegative().optional(),
+    delayMs: z.number().int().nonnegative().optional(),
+  }).optional(),
+  agentReleasePolicy: z.object({
+    mode: z.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z.array(z.string()).optional(),
+  }).optional(),
+});
+
+const referenceEdgeSchema = z.strictObject({
+  ...edgeBaseShape,
+  kind: z.literal("reference"),
+  always: z.boolean(),
+  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z.number().finite().optional(),
+  slotLabel: z.string().optional(),
+  slotPin: z.enum(["live", "turn"]).optional(),
+  permission: z.enum(["read", "advance", "edit"]).optional(),
+  ask: z.boolean().optional(),
+  readOnlyOverride: z.boolean().optional(),
+  loadoutSentVersions: z.record(z.string(), z.string()).optional(),
+  sentVersion: z.string().optional(),
+  currentVersion: z.string().optional(),
+  sourceItemKey: z.string().optional(),
+  snapshotTitle: z.string().optional(),
+  snapshotText: z.string().optional(),
+  snapshotContent: flowContentSchema.optional(),
+});
+
+const eventEdgeSchema = z.strictObject({
+  ...edgeBaseShape,
+  kind: z.literal("event"),
+  event: edgeEventConfigSchema,
+});
+
+const edge: z.ZodType<FlowEdge> = z.discriminatedUnion("kind", [
+  continuationEdgeSchema,
+  referenceEdgeSchema,
+  eventEdgeSchema,
+]);
+
+const legacyNode = node.extend({
+  instruction: z.string().optional(),
+  draft: z.string().optional(),
+  runMode: z.enum(["auto", "confirm", "bypass", "off"]).optional(),
+  task: z.string().optional(),
+  continuationPrompt: z.string().optional(),
+  continuationCollapsed: z.boolean().optional(),
+  participation: z.enum(["global", "manual", "paused", "bypassed"]).optional(),
+}).passthrough();
+
+const legacyEdge = z.object({
+  ...edgeBaseShape,
+  kind: z.enum(["reference", "continuation", "event"]),
+  loadoutSentVersions: z.record(z.string(), z.string()).optional(),
+  readOnlyOverride: z.boolean().optional(),
+  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z.number().finite().optional(),
+  slotLabel: z.string().optional(),
+  slotPin: z.enum(["live", "turn"]).optional(),
   emitMode: z.enum(["stream", "end"]).optional(),
   permission: z.enum(["read", "advance", "edit"]).optional(),
   ask: z.boolean().optional(),
@@ -461,19 +540,11 @@ const edge = z.object({
     maxTimes: z.number().int().nonnegative().optional(),
     delayMs: z.number().int().nonnegative().optional(),
   }).optional(),
-  kind: z.enum(["reference", "continuation", "event"]),
-  event: z.object({
-    mode: z.enum(["end", "change", "continuous"]).optional(),
-    kinds: z.array(z.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-    reasons: z.array(z.string()).optional(),
-    cooldownMs: z.number().int().nonnegative().optional(),
-    maxTimes: z.number().int().positive().optional(),
-    full: z.boolean().optional(),
-  }).optional(),
-  mode: z.enum(["conclusion", "session", "fork"]),
-  trigger: z.enum(["off", "auto", "confirm"]),
-  maxRounds: z.number().int().positive(),
-  always: z.boolean(),
+  event: edgeEventConfigSchema.optional(),
+  mode: z.enum(["conclusion", "session", "fork"]).optional(),
+  trigger: z.enum(["off", "auto", "confirm"]).optional(),
+  maxRounds: z.number().int().positive().optional(),
+  always: z.boolean().optional(),
   sentVersion: z.string().optional(),
   currentVersion: z.string().optional(),
   sourceItemKey: z.string().optional(),
@@ -481,15 +552,13 @@ const edge = z.object({
   snapshotText: z.string().optional(),
   snapshotContent: flowContentSchema.optional(),
   originMode: z.enum(["conclusion", "session", "fork"]).optional(),
-  waypoints: z.array(waypoint).optional(),
-  placedCapsules: z.array(z.string()).optional(),
   agentReleasePolicy: z.object({
     mode: z.enum(["allow", "confirm", "human-only"]),
     allowedNodeIds: z.array(z.string()).optional(),
   }).optional(),
-  authoredByDirectorNodeId: z.string().optional(),
-  directorRevision: z.number().int().nonnegative().optional(),
-});
+}).passthrough();
+
+const loopLimitsSchema = z.record(z.string(), z.number().int().positive()).optional();
 
 const messageEndpoint = z.object({ nodeId: z.string().min(1), portId: z.literal("message") });
 const messageDelivery = z.object({ whenBusy: z.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z.enum(["hold", "wake"]).default("hold") });
@@ -515,8 +584,30 @@ export const workflowTemplateSchema: z.ZodType<WorkflowTemplate> = z.object({
   h: z.number().positive(),
   nodes: z.array(node),
   edges: z.array(edge),
+  loopLimits: loopLimitsSchema,
   messageLinks: z.array(messageLinkSchema).optional(),
   ports: z.array(groupPort),
+});
+
+export const legacyWorkflowTemplateSchema = z.object({
+  id: z.string(),
+  fanout: fanoutPairIds.optional(),
+  title: z.string(),
+  description: z.string(),
+  revision: z.number().int().positive(),
+  builtin: z.boolean().optional(),
+  color: z.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  nodes: z.array(legacyNode),
+  edges: z.array(legacyEdge),
+  loopLimits: loopLimitsSchema,
+  messageLinks: z.array(messageLinkSchema).optional(),
+  ports: z.array(groupPort),
+}).transform((raw) => {
+  const tpl = structuredClone(raw) as unknown as WorkflowTemplate;
+  migrateGraph(tpl);
+  return tpl;
 });
 
 export const canvasSnapshotSchema: z.ZodType<CanvasSnapshot> = z.object({
@@ -525,6 +616,7 @@ export const canvasSnapshotSchema: z.ZodType<CanvasSnapshot> = z.object({
   createdAt: z.number(),
   nodes: z.array(node),
   edges: z.array(edge),
+  loopLimits: loopLimitsSchema,
   messageLinks: z.array(messageLinkSchema).optional(),
   viewport: z.object({
     x: z.number(),
@@ -547,6 +639,67 @@ export const canvasSnapshotSchema: z.ZodType<CanvasSnapshot> = z.object({
     .optional(),
 });
 
+const legacyCanvasSnapshotSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  createdAt: z.number(),
+  nodes: z.array(legacyNode),
+  edges: z.array(legacyEdge),
+  loopLimits: loopLimitsSchema,
+  messageLinks: z.array(messageLinkSchema).optional(),
+  viewport: z.object({
+    x: z.number(),
+    y: z.number(),
+    zoom: z.number().positive(),
+  }),
+  summary: z
+    .object({
+      drafts: z.number(),
+      stopping: z.number(),
+      awaiting: z.number(),
+      queued: z.number(),
+      recentOutputs: z.array(
+        z.object({
+          title: z.string(),
+          snippet: z.string(),
+        }),
+      ),
+    })
+    .optional(),
+}).transform((raw) => {
+  const snap = structuredClone(raw) as unknown as CanvasSnapshot;
+  migrateGraph(snap);
+  return snap;
+});
+
+const documentSettingsSchema = z.object({
+  nativeChatTriggers: z.boolean(),
+  reducedMotion: z.boolean(),
+  automaticTriggers: z.boolean().optional(),
+  strictWebToolTaint: z.boolean().optional(),
+  messagesPaused: z.boolean().optional(),
+  budget: budget.optional(),
+  triggerGuards: z.object({
+    cooldownSec: z.number().nonnegative().optional(), dailyLimit: z.number().int().positive().optional(),
+    busy: z.enum(["skip", "queue", "interrupt"]).optional(),
+  }).optional(),
+  listLimit: z.number().int().positive().optional(),
+  agentControl: agentControlSettings.optional(),
+});
+
+const documentPrefsSchema = z
+  .object({
+    theme: z.enum(["dark", "light", "auto"]).optional(),
+    wheel: z.enum(["zoom", "pan"]).optional(),
+    wireRouting: z.enum(["avoid", "overlap"]).optional(),
+    snap: z.boolean().optional(),
+    filter: z.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+    hiddenWorkspaces: z.array(z.string()).optional(),
+    showBranches: z.boolean().optional(),
+    showWorktrees: z.boolean().optional(),
+  })
+  .optional();
+
 export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
   containerRevision: z.number().int().nonnegative().optional(),
   version: z.literal(1),
@@ -557,40 +710,44 @@ export const documentSchema: z.ZodType<FlowspaceDocument> = z.object({
   title: z.string(),
   nodes: z.array(node),
   edges: z.array(edge),
+  loopLimits: loopLimitsSchema,
   messageLinks: z.array(messageLinkSchema).optional(),
   viewport: z.object({
     x: z.number(),
     y: z.number(),
     zoom: z.number().positive(),
   }),
-  settings: z.object({
-    nativeChatTriggers: z.boolean(),
-    reducedMotion: z.boolean(),
-    automaticTriggers: z.boolean().optional(),
-    strictWebToolTaint: z.boolean().optional(),
-    messagesPaused: z.boolean().optional(),
-    budget: budget.optional(),
-    triggerGuards: z.object({
-      cooldownSec: z.number().nonnegative().optional(), dailyLimit: z.number().int().positive().optional(),
-      busy: z.enum(["skip", "queue", "interrupt"]).optional(),
-    }).optional(),
-    listLimit: z.number().int().positive().optional(),
-    agentControl: agentControlSettings.optional(),
-  }),
-  prefs: z
-    .object({
-      theme: z.enum(["dark", "light", "auto"]).optional(),
-      wheel: z.enum(["zoom", "pan"]).optional(),
-      wireRouting: z.enum(["avoid", "overlap"]).optional(),
-      snap: z.boolean().optional(),
-      filter: z.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-      hiddenWorkspaces: z.array(z.string()).optional(),
-      showBranches: z.boolean().optional(),
-      showWorktrees: z.boolean().optional(),
-    })
-    .optional(),
+  settings: documentSettingsSchema,
+  prefs: documentPrefsSchema,
   templates: z.array(workflowTemplateSchema).optional(),
   snapshots: z.array(canvasSnapshotSchema).optional(),
+});
+
+export const legacyDocumentSchema = z.object({
+  containerRevision: z.number().int().nonnegative().optional(),
+  version: z.literal(1),
+  docRevision: z.number().int().nonnegative().optional(),
+  directorRevision: z.number().int().nonnegative().optional(),
+  generationRevision,
+  id: z.literal("main"),
+  title: z.string(),
+  nodes: z.array(legacyNode),
+  edges: z.array(legacyEdge),
+  loopLimits: loopLimitsSchema,
+  messageLinks: z.array(messageLinkSchema).optional(),
+  viewport: z.object({
+    x: z.number(),
+    y: z.number(),
+    zoom: z.number().positive(),
+  }),
+  settings: documentSettingsSchema,
+  prefs: documentPrefsSchema,
+  templates: z.array(legacyWorkflowTemplateSchema).optional(),
+  snapshots: z.array(legacyCanvasSnapshotSchema).optional(),
+}).transform((raw) => {
+  const doc = structuredClone(raw) as unknown as FlowspaceDocument;
+  migrateDocument(doc);
+  return doc;
 });
 
 const directorElementStatus = z.enum(["applied", "reverted", "superseded", "user_modified"] satisfies [DirectorElementStatus, ...DirectorElementStatus[]]);
@@ -622,13 +779,18 @@ const directorBatchSummary = z.object({
   revertedAt: z.number().optional(),
   revertedBy: z.string().optional(),
 });
-const directorBatchSchema: z.ZodType<DirectorBatch> = directorBatchSummary.extend({
-  beforeNodes: z.array(node),
-  beforeEdges: z.array(edge),
-  afterNodes: z.array(node),
-  afterEdges: z.array(edge),
+const directorBatchSchema = directorBatchSummary.extend({
+  beforeNodes: z.array(legacyNode),
+  beforeEdges: z.array(legacyEdge),
+  afterNodes: z.array(legacyNode),
+  afterEdges: z.array(legacyEdge),
   beforeMessageLinks: z.array(messageLinkSchema).optional(),
   afterMessageLinks: z.array(messageLinkSchema).optional(),
+}).transform((raw) => {
+  const batch = structuredClone(raw) as unknown as DirectorBatch;
+  migrateGraph({ nodes: batch.beforeNodes, edges: batch.beforeEdges });
+  migrateGraph({ nodes: batch.afterNodes, edges: batch.afterEdges });
+  return batch;
 });
 const controlAuditSchema = z.object({
   id: z.string(),
@@ -686,18 +848,19 @@ export const flowspaceDomain = defineDomain({
     family_message_owners: domainTable(familyMessageOwnersSchema),
     trusted_packs: domainTable(trustedPackSchema),
     pack_states: domainTable(z.json()),
-    documents: domainTable(documentSchema),
+    documents: domainTable(legacyDocumentSchema),
     runs: domainTable(
       z.custom<FlowspaceRun>(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v,
       ).transform((run) => {
         // Older runs only timestamped the snapshot captured when producing a token.
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
+        migrateRun(run);
         return run;
       }),
     ),
-    templates: domainTable(workflowTemplateSchema),
-    snapshots: domainTable(canvasSnapshotSchema),
+    templates: domainTable(legacyWorkflowTemplateSchema),
+    snapshots: domainTable(legacyCanvasSnapshotSchema),
     roles: domainTable(roleDefinitionSchema),
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
@@ -728,7 +891,7 @@ export const flowspaceDomain = defineDomain({
   },
 });
 
-export type GraphShape = Pick<FlowspaceDocument, "nodes" | "edges" | "messageLinks">;
+export type GraphShape = Pick<FlowspaceDocument, "nodes" | "edges" | "loopLimits" | "messageLinks">;
 export interface GraphCheckOptions {
   mode?: "load" | "edit";
   previous?: GraphShape;
@@ -740,7 +903,7 @@ const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: 
 
 /** Custom-package problems are derived diagnostics; structural errors still reject the document. */
 export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): GraphDiagnostic[] {
-  if (options.mode === "edit" && graph.edges.some(edge => edge.kind === "continuation" && edge.trigger === "off"))
+  if (options.mode === "edit" && graph.edges.some(edge => edge.kind === "continuation" && edge.trigger !== "auto" && edge.trigger !== "confirm"))
     throw new Error("接续线仅支持自动或等待确认；静态材料请使用引用线");
   migrateGraph(graph, { legacyContinuations: options.mode !== "edit" });
   validateLoadouts(graph);
@@ -755,7 +918,7 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
   const invalidNodes = new Set<string>();
   const report = (problem: GraphDiagnostic, node?: FlowNode, edge?: FlowEdge) => {
     const source = edge && nodes.get(edge.source), target = edge && nodes.get(edge.target);
-    const tolerable = isCustomNode(node) || isCustomNode(source) || isCustomNode(target) ||
+    const tolerable = problem.code === "flow_continuation_event_conflict" || isCustomNode(node) || isCustomNode(source) || isCustomNode(target) ||
       !!edge && isLegacyToolEdge(edge, source, target);
     const unchanged = edge
       ? !changedEdges.has(edge.id) && !changedNodes.has(edge.source) && !changedNodes.has(edge.target)
@@ -769,6 +932,18 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
       throw new Error("身份模式与收尾检查次数只能用于 Agent 节点");
     if (n.kind !== "agent" && (n.canvasRole !== undefined || n.trustTier !== undefined || n.canvasPolicy !== undefined)) {
       throw new Error("画布控制角色、信任档位与策略只能用于 Agent 节点");
+    }
+    if (n.sessionOrigin) {
+      const forkSource = nodes.get(n.sessionOrigin.fork);
+      if (n.kind !== "agent" || !forkSource || forkSource.kind !== "agent" || forkSource.id === n.id) {
+        throw new Error("会话来源分叉只能用于 Agent 节点且必须指向另一个存在的 Agent 节点");
+      }
+    }
+    if (options.mode === "edit" && n.sessionId) {
+      const prev = previousNodes.get(n.id);
+      if (prev?.sessionId && !deepEqual(n.sessionOrigin, prev.sessionOrigin)) {
+        throw new Error("会话已创建，不能修改会话分叉来源");
+      }
     }
     if (n.fanout) {
       const fan = nodes.get(n.fanout.fanId), merge = nodes.get(n.fanout.mergeId);
@@ -842,7 +1017,7 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
         while (pending.length) {
           const current = pending.pop()!;
           for (const link of graph.edges) {
-            if (link.source !== current || link.kind === "reference" || link.trigger === "off" || seen.has(link.target)) continue;
+            if (link.source !== current || link.kind === "reference" || seen.has(link.target)) continue;
             seen.add(link.target);
             pending.push(link.target);
           }
@@ -852,15 +1027,18 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
         if (seen.has(edge.source) && !edge.event?.maxTimes)
           report({ edgeId: edge.id, code: "flow_event_loop_limit", message: "事件环路需要次数上限" }, undefined, edge);
       }
-      if (edge.emitMode && (source?.kind !== "agent" || edge.kind !== "continuation" ||
+      if (edge.kind === "continuation" && edge.emitMode && (source?.kind !== "agent" ||
           !target || !structuredInput(target, edge.targetPort)))
         report({ edgeId: edge.id, code: "flow_invalid_emit_mode", message: "产出模式需要 Agent 接续到列表或记录输入" }, undefined, edge);
-      if (edge.emitMode === "stream" && target && !canStreamTo(target, edge.targetPort))
+      if (edge.kind === "continuation" && edge.emitMode === "stream" && target && !canStreamTo(target, edge.targetPort))
         report({ edgeId: edge.id, code: "flow_invalid_stream_mode", message: "随出随发需要扇出、合并分拣或数据节点" }, undefined, edge);
       continue;
     }
     report({ edgeId: edge.id, code: result.reason, message: tFor("zh", result.reason) }, undefined, edge);
   }
+  const reconciledLoops = reconcileLoopLimits(graph.nodes, graph.edges, graph.loopLimits);
+  if (reconciledLoops) graph.loopLimits = reconciledLoops;
+  else delete graph.loopLimits;
   if (graph.messageLinks) {
     graph.messageLinks = graph.messageLinks.filter(link => nodes.has(link.a.nodeId) && nodes.has(link.b.nodeId));
     if (new Set(graph.messageLinks.map(link => link.id)).size !== graph.messageLinks.length) throw new Error("消息线身份重复");

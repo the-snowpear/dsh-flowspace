@@ -101,8 +101,8 @@ export function RoleNodeBody({ node, team, snapshot, routes, running, members = 
         <>
           <label className="fs-role-field">
             <span>{t("teamRoleDuty")}</span>
-            <input value={node.task} placeholder={t("teamRoleDutyPlaceholder")} spellCheck={false}
-              onChange={(event) => onEdit({ task: event.target.value })} />
+            <input value={node.instruction} placeholder={t("teamRoleDutyPlaceholder")} spellCheck={false}
+              onChange={(event) => onEdit({ instruction: event.target.value })} />
           </label>
           <label className="fs-role-field">
             <span>{t("teamRolePersona")}</span>

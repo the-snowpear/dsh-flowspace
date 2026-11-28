@@ -26,7 +26,8 @@ const blockerRank: Record<Blocker["state"], number> = {
 };
 
 function snapshot(node: FlowNode, edge: FlowEdge, content: FlowContent, text = textOfContent(content)): ContextSnapshot {
-  return inheritTaint({ id: edge.id, sourceNodeId: node.id, title: edge.snapshotTitle ?? node.title, capturedAt: 0,
+  const title = (edge.kind === "reference" ? edge.snapshotTitle : undefined) ?? node.title;
+  return inheritTaint({ id: edge.id, sourceNodeId: node.id, title, capturedAt: 0,
     kind: content.dataType === "file" ? "file" : "text", text, content } as ContextSnapshot, node, content);
 }
 
@@ -46,8 +47,7 @@ export function createStaticResolver(
   const incoming = new Map<string, FlowEdge[]>();
   // A dispatch receives active continuation tokens first; reference attachments follow in document order.
   for (const attached of [false, true]) for (const edge of doc.edges) {
-    if (edge.generatedBy || (edge.kind === "reference" || edge.trigger === "off") !== attached) continue;
-    if (edge.kind === "continuation" && edge.trigger === "off" && nodes.get(edge.target)?.flowType === "flowspace/fanout") continue;
+    if (edge.generatedBy || (edge.kind === "reference") !== attached) continue;
     const list = incoming.get(edge.target);
     if (list) list.push(edge);
     else incoming.set(edge.target, [edge]);
@@ -61,15 +61,16 @@ export function createStaticResolver(
     if (override) return fromSnapshot(edge.id, override);
     const source = nodes.get(edge.source), target = nodes.get(edge.target);
     if (!source || !target) return dynamic;
-    if (edge.snapshotContent) return fromSnapshot(edge.id, snapshot(source, edge, edge.snapshotContent, edge.snapshotText));
-    if (edge.snapshotText !== undefined)
-      return fromSnapshot(edge.id, snapshot(source, edge, { dataType: "text", value: edge.snapshotText }));
+    const refEdge = edge.kind === "reference" ? edge : undefined;
+    if (refEdge?.snapshotContent) return fromSnapshot(edge.id, snapshot(source, edge, refEdge.snapshotContent, refEdge.snapshotText));
+    if (refEdge?.snapshotText !== undefined)
+      return fromSnapshot(edge.id, snapshot(source, edge, { dataType: "text", value: refEdge.snapshotText }));
     if (source.kind === "board") {
-      const ref = resolveBoardReference(source, edge.sourceItemKey, limit);
+      const ref = resolveBoardReference(source, refEdge?.sourceItemKey, limit);
       if (ref.missing) return dynamic;
-      const content = boardContent(source, edge.sourceItemKey, limit) ?? { dataType: "text", value: ref.text };
+      const content = boardContent(source, refEdge?.sourceItemKey, limit) ?? { dataType: "text", value: ref.text };
       return { state: "ready", source: { ...snapshot(source, edge, content, ref.text), title: ref.title,
-        referenceKind: edge.sourceItemKey === undefined ? "board" : "board-card" } };
+        referenceKind: refEdge?.sourceItemKey === undefined ? "board" : "board-card" } };
     }
     if (source.kind === "file") {
       const paths = selectedFileContent(source, limit);
@@ -78,7 +79,7 @@ export function createStaticResolver(
       const content = textInput ? { dataType: "text" as const, value: "" } : paths;
       return { state: "ready", source: { ...snapshot(source, edge, content), referenceKind: "file" } };
     }
-    if ((edge.sourcePort && edge.sourcePort !== "out") || source.participation === "paused" || source.participation === "bypassed")
+    if ((edge.sourcePort && edge.sourcePort !== "out") || source.runMode === "off" || source.runMode === "bypass")
       return dynamic;
     const result = output(source.id);
     return result.state === "ready" ? fromSnapshot(edge.id, snapshot(source, edge, result.content)) : result;
@@ -144,15 +145,17 @@ export function createStaticResolver(
     const node = nodes.get(nodeId);
     if (!node || signing.has(nodeId)) return nodeId;
     signing.add(nodeId);
-    const semantics = [limit, node.id, node.kind, node.title, node.participation, node.flowType, node.config,
+    const semantics = [limit, node.id, node.kind, node.title, node.runMode, node.flowType, node.config,
       node.text, node.taint, node.fixed, node.pinned, node.columns, node.selectedItems, node.boardSettings?.refScope,
       ...(node.kind === "file" ? [node.worktreePath ?? node.cwd, sourceVersions[nodeId]] : [])];
     const dependencies = (incoming.get(nodeId) ?? []).map(edge => {
       const source = nodes.get(edge.source);
-      const value = edge.snapshotContent ?? edge.snapshotText ?? (source?.kind === "board" && edge.sourceItemKey !== undefined
-        ? boardContent(source, edge.sourceItemKey, limit) : signature(edge.source));
-      return [edge.id, edge.kind, edge.sourcePort, edge.targetPort, edge.trigger, edge.sourceItemKey, edge.snapshotTitle, value,
-        edge.snapshotContent ? edge.snapshotText : undefined];
+      const ref = edge.kind === "reference" ? edge : undefined;
+      const value = ref?.snapshotContent ?? ref?.snapshotText ?? (source?.kind === "board" && ref?.sourceItemKey !== undefined
+        ? boardContent(source, ref.sourceItemKey, limit) : signature(edge.source));
+      return [edge.id, edge.kind, edge.sourcePort, edge.targetPort, edge.kind === "continuation" ? edge.trigger : undefined,
+        ref?.sourceItemKey, ref?.snapshotTitle, value,
+        ref?.snapshotContent ? ref.snapshotText : undefined];
     });
     signing.delete(nodeId);
     const key = hashContentText(JSON.stringify([semantics, dependencies]));

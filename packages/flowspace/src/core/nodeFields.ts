@@ -60,10 +60,9 @@ export const PORTABLE_STRIP_EDGE_FIELDS = [
   "loadoutSentVersions",
   "sentVersion",
   "currentVersion",
-  "originMode",
   "authoredByDirectorNodeId",
   "directorRevision",
-] as const satisfies readonly (keyof FlowEdge)[];
+] as const;
 
 /**
  * Authored node fields synchronized from a template slot onto an unbound canvas instance
@@ -73,8 +72,8 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
   "title",
   "titleKey",
   "customTitle",
-  "task",
-  "continuationPrompt",
+  "instruction",
+  "sessionOrigin",
   "text",
   "flowType",
   "config",
@@ -98,7 +97,7 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
   "slotId",
   "roleLabel",
   "nativeTrigger",
-  "participation",
+  "runMode",
   "rerun",
   "fixed",
   "expanded",
@@ -115,9 +114,9 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
 /** Authored node fields whose divergence from a fanout master marks the lane as overridden. */
 export const FANOUT_OVERRIDE_NODE_FIELDS = [
   "title",
-  "task",
+  "instruction",
   "draft",
-  "continuationPrompt",
+  "sessionOrigin",
   "text",
   "config",
   "configVersion",
@@ -147,7 +146,7 @@ export const FANOUT_OVERRIDE_NODE_FIELDS = [
   "maxInstances",
   "slotId",
   "nativeTrigger",
-  "participation",
+  "runMode",
   "rerun",
 ] as const satisfies readonly (keyof FlowNode)[];
 
@@ -162,7 +161,6 @@ export const FANOUT_OVERRIDE_EDGE_FIELDS = [
   "trigger",
   "emitMode",
   "always",
-  "maxRounds",
   "logic",
   "sourceItemKey",
   "permission",
@@ -173,10 +171,11 @@ export const FANOUT_OVERRIDE_EDGE_FIELDS = [
   "slotOrder",
   "slotLabel",
   "slotPin",
-] as const satisfies readonly (keyof FlowEdge)[];
+] as const;
 
-export function stripFields<T extends object>(target: T, fields: readonly (keyof T)[]): T {
-  for (const field of fields) delete target[field];
+export function stripFields<T extends object>(target: T, fields: readonly string[]): T {
+  const record = target as Record<string, unknown>;
+  for (const field of fields) delete record[field];
   return target;
 }
 
@@ -221,7 +220,17 @@ export function syncTemplateAuthoredFields(target: FlowNode, source: FlowNode): 
         typeof value === "object" && value !== null ? structuredClone(value) : value;
     }
   }
-  target.draft = source.task || source.draft;
+  target.draft = source.draft;
+}
+
+/** Remap fork session origin when copying or instantiating a subgraph/template. */
+export function remapSessionOrigin(
+  node: FlowNode,
+  ids: ReadonlyMap<string, string>,
+): void {
+  if (!node.sessionOrigin?.fork) return;
+  const remapped = ids.get(node.sessionOrigin.fork);
+  if (remapped) node.sessionOrigin = { fork: remapped };
 }
 
 /** Remap scoped canvas-control references when a node is copied or instantiated. */
@@ -259,6 +268,7 @@ export function remapAgentReleasePolicy(
   edge: FlowEdge,
   ids: ReadonlyMap<string, string>,
 ): void {
+  if (edge.kind !== "continuation") return;
   const allowed = edge.agentReleasePolicy?.allowedNodeIds;
   if (!allowed) return;
   edge.agentReleasePolicy!.allowedNodeIds = allowed.map((id) => ids.get(id) ?? id);

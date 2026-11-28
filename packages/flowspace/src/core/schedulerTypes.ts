@@ -23,7 +23,7 @@ export interface RuntimeAdapter {
   cancel(step: RunStep): Promise<void>;
   capture(
     node: FlowNode,
-    mode: ContextMode,
+    mode: ContextMode | "fork",
     seq?: number,
     output?: string,
   ): Promise<ContextSnapshot>;

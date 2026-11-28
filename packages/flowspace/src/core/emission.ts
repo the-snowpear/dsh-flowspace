@@ -1,9 +1,9 @@
-import type { FlowEdge, FlowNode, FlowspaceRun, JsonValue } from "../types.ts";
+import type { ContinuationEdge, FlowNode, FlowspaceRun, JsonValue } from "../types.ts";
 import { structuredInput } from "./connect.ts";
 import { parseMarkdownFences } from "./utils.ts";
 
 export interface EmissionTarget {
-  edge: FlowEdge;
+  edge: ContinuationEdge;
   node: FlowNode;
   type: "list" | "record";
 }
@@ -12,9 +12,9 @@ export function emissionTargets(run: FlowspaceRun, sourceId: string): EmissionTa
   if (!run.graph.nodes.some(node => node.id === sourceId && node.kind === "agent")) return [];
   const targets: EmissionTarget[] = [];
   for (const edge of run.graph.edges) {
-    if (edge.source !== sourceId || edge.kind !== "continuation" || edge.trigger === "off" || edge.sourcePort === "error") continue;
+    if (edge.source !== sourceId || edge.kind !== "continuation" || edge.sourcePort === "error") continue;
     const node = run.graph.nodes.find(candidate => candidate.id === edge.target);
-    if (!node || node.participation === "paused") continue;
+    if (!node || node.runMode === "off") continue;
     const type = structuredInput(node, edge.targetPort);
     if (type) targets.push({ edge, node, type });
   }

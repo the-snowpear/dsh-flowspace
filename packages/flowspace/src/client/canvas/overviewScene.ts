@@ -96,7 +96,7 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
     const presentationFocus = props.snapshot?.presentation?.nodeIds.includes(n.id);
     add({ id: n.id, node: n, box, kind: "node", visual: {
       title: n.title, detail: `${n.kind === "flow" ? flowTitle(n.flowType) : t(`nodeKind_${n.kind}`)} · ${t(needsRepair ? "flow_graph_repair" : status || "draft")}`,
-      icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, participation: n.participation,
+      icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, runMode: n.runMode,
       accent: presentationFocus || n.canvasRole === "director" ? "violet" : n.canvasRole === "operator" ? "teal" : undefined,
       width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex, props.doc?.messageLinks),
     } });

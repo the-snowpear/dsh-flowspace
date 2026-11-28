@@ -17,8 +17,9 @@ export function containerPermission(node: FlowNode | undefined, edge: FlowEdge):
 
 export function boardIdsForReference(node: FlowNode, edge: FlowEdge): Set<string> {
   const columns = normalizeBoardColumns(node.columns);
-  return edge.sourceItemKey !== undefined
-    ? new Set(findBoardCard(columns, edge.sourceItemKey) ? [edge.sourceItemKey] : [])
+  const itemKey = edge.kind === "reference" ? edge.sourceItemKey : undefined;
+  return itemKey !== undefined
+    ? new Set(findBoardCard(columns, itemKey) ? [itemKey] : [])
     : new Set(referenceColumns(columns, node.selectedItems, node.boardSettings?.refScope)
         .flatMap(column => column.cards.map(card => card.id)));
 }

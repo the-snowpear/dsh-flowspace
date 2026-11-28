@@ -1,9 +1,12 @@
 import { localizedText } from "./nodes/portTemplates.ts";
 import type {
   BoardColumn,
+  ContinuationEdge,
+  EventEdge,
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
+  ReferenceEdge,
 } from "../types.ts";
 import { defaultBoardWithExamples, findBoardCard, formatBoardMarkdown, normalizeBoardColumns } from "./board.ts";
 import { tFor, type Locale } from "./i18n.ts";
@@ -91,10 +94,13 @@ export function boardSummaryText(
 }
 
 export function referenceTitle(node: FlowNode | undefined, edge: FlowEdge): string {
-  if (node?.kind === "board" && edge.sourceItemKey !== undefined) {
-    return findBoardCard(node.columns ?? [], edge.sourceItemKey)?.card.text || node.title;
+  if (edge.kind === "reference") {
+    if (node?.kind === "board" && edge.sourceItemKey !== undefined) {
+      return findBoardCard(node.columns ?? [], edge.sourceItemKey)?.card.text || node.title;
+    }
+    if (edge.snapshotTitle) return edge.snapshotTitle;
   }
-  return edge.snapshotTitle || node?.title || edge.source;
+  return node?.title || edge.source;
 }
 
 /** Derive an auto-title from the first non-empty line of a draft prompt (D38). */
@@ -114,10 +120,7 @@ export function deriveDraftTitle(
 export function syncUntitledAgentNode(node: FlowNode): boolean {
   if (node.kind !== "agent" || node.customTitle) return false;
   if (!DEFAULT_AGENT_TITLES.has(node.title.trim())) return false;
-  const seed =
-    node.draft.trim() ||
-    node.task.trim() ||
-    (node.continuationPrompt ?? "").trim();
+  const seed = node.draft.trim() || node.instruction.trim();
   if (!seed) return false;
   const derived = deriveDraftTitle(seed, node.title || "新 Agent");
   if (derived && derived !== node.title) {
@@ -179,10 +182,10 @@ export function newNode(
       kind === "git" ||
       kind === "role" ||
       kind === "flow",
-    task: "",
+    instruction: "",
     draft: "",
     nativeTrigger: "inherit",
-    participation: "global",
+    runMode: "auto",
     text: columns ? boardSummaryText(columns) : "",
     fixed: kind !== "detail",
     collapsed: false,
@@ -227,7 +230,7 @@ export function newControlAgentNode(
   node.canvasRole = role;
   node.trustTier = "collaborate";
   node.color = role === "director" ? "violet" : "teal";
-  node.participation = role === "director" ? "manual" : "global";
+  node.runMode = role === "director" ? "confirm" : "auto";
   node.nativeTrigger = role === "director" ? "disabled" : "inherit";
   if (role === "operator") node.canvasToolsOnly = false;
   node.tab = "conversation";
@@ -235,20 +238,41 @@ export function newControlAgentNode(
   return node;
 }
 
+export function newEdge(source: string, target: string, kind: "continuation"): ContinuationEdge;
+export function newEdge(source: string, target: string, kind: "reference"): ReferenceEdge;
+export function newEdge(source: string, target: string, kind: "event"): EventEdge;
+export function newEdge(source: string, target: string, kind: FlowEdge["kind"]): FlowEdge;
 export function newEdge(
   source: string,
   target: string,
   kind: FlowEdge["kind"],
 ): FlowEdge {
+  if (kind === "continuation") {
+    return {
+      id: uid(),
+      source,
+      target,
+      kind: "continuation",
+      mode: "conclusion",
+      trigger: "auto",
+      waypoints: [],
+    };
+  }
+  if (kind === "event") {
+    return {
+      id: uid(),
+      source,
+      target,
+      kind: "event",
+      event: { kinds: ["done"], cooldownMs: 1000, maxTimes: 10 },
+      waypoints: [],
+    };
+  }
   return {
     id: uid(),
     source,
     target,
-    kind,
-    ...(kind === "event" ? { event: { kinds: ["done" as const], cooldownMs: 1000, maxTimes: 10 } } : {}),
-    mode: "conclusion",
-    trigger: kind === "reference" ? "off" : "auto",
-    maxRounds: 3,
+    kind: "reference",
     always: false,
     waypoints: [],
   };
@@ -333,7 +357,7 @@ export function sample(
             true,
           ],
         ];
-  const nodes = prompts.map(([title, task, roleLabel, full], i) => ({
+  const nodes = prompts.map(([title, instruction, roleLabel, full], i) => ({
     ...newNode(
       "agent",
       baseX + (kind === "parallel" ? (i === 2 ? 396 : 0) : i * 396),
@@ -350,9 +374,8 @@ export function sample(
     parentId: group.id,
     expanded: full as boolean,
     roleLabel: roleLabel as string,
-    task: task as string,
-    draft: task as string,
-    continuationPrompt: i > 0 ? (task as string) : undefined,
+    instruction: instruction as string,
+    draft: i === 0 ? (instruction as string) : "",
   }));
   const fileItems = availableFiles ? availableFiles.slice(0, 4) : [];
   const firstFile = fileItems[0] ?? "";

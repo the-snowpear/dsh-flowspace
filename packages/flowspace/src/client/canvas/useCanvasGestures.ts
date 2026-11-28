@@ -928,7 +928,7 @@ export function useCanvasGestures({
       type Match = {
         nodeIds: string[];
         portId?: string;
-        slot?: FlowEdge["slot"];
+        slot?: import("../../sdk/index.ts").AgentReferenceSlot;
         point: ReturnType<typeof endpoint>;
         label: string;
         isOriginalTarget: boolean;
@@ -938,7 +938,7 @@ export function useCanvasGestures({
         ids: string[],
         portId: string | undefined,
         label: string,
-        slot?: FlowEdge["slot"],
+        slot?: import("../../sdk/index.ts").AgentReferenceSlot,
       ): Match | undefined => {
         const nodeIds = ids.filter((id) => {
           const target = nodesById.get(id);
@@ -978,7 +978,7 @@ export function useCanvasGestures({
             nodeIds.length === 1 &&
             nodeIds[0] === original.target &&
             (portId ?? "in") === (original.targetPort ?? "in") &&
-            (slot === undefined || (original.slot ?? "inject") === slot),
+            (slot === undefined || (original.kind === "reference" ? (original.slot ?? "inject") : "inject") === slot),
         };
       };
 
@@ -999,7 +999,9 @@ export function useCanvasGestures({
           ids,
           socket.dataset.portId,
           socket.title || nodesById.get(ids[0])?.title || "",
-          editableAgentSlots.includes(socket.dataset.agentSlot as never) ? socket.dataset.agentSlot as FlowEdge["slot"] : undefined,
+          editableAgentSlots.includes(socket.dataset.agentSlot as never)
+            ? (socket.dataset.agentSlot as import("../../sdk/index.ts").AgentReferenceSlot)
+            : undefined,
         );
         return {
           current: snappedTarget?.point ?? current,
@@ -1528,8 +1530,8 @@ export function useCanvasGestures({
           }
           const anchor: WireAnchor = {
             sourcePort: edge.sourcePort,
-            sourceItemKey: edge.sourceItemKey,
-            mode: edge.mode,
+            sourceItemKey: edge.kind === "reference" ? edge.sourceItemKey : undefined,
+            mode: edge.kind === "continuation" ? edge.mode : undefined,
             edgeId: edge.id,
           };
           const fromPt = endpoint(
@@ -1586,8 +1588,8 @@ export function useCanvasGestures({
             [edge.source],
             {
               sourcePort: edge.sourcePort,
-              sourceItemKey: edge.sourceItemKey,
-              mode: edge.mode,
+              sourceItemKey: edge.kind === "reference" ? edge.sourceItemKey : undefined,
+              mode: edge.kind === "continuation" ? edge.mode : undefined,
               edgeId: edge.id,
             },
             edge,
@@ -1606,6 +1608,7 @@ export function useCanvasGestures({
             edit((d) => {
               const existing = d.edges.find((x) => x.id === edge.id);
               if (!existing) return;
+              const existingSlot = existing.kind === "reference" ? existing.slot : undefined;
               const validTargets = targetIds.filter((tid) => {
                 const tn = d.nodes.find((n) => n.id === tid);
                 return (
@@ -1615,7 +1618,7 @@ export function useCanvasGestures({
                     source: d.nodes.find((n) => n.id === existing.source),
                     target: tn,
                     targetPort,
-                    slot: hasSlotPanel(tn) ? targetSlot ?? existing.slot : undefined,
+                    slot: existing.kind === "reference" && hasSlotPanel(tn) ? targetSlot ?? existingSlot : undefined,
                     edges: d.edges,
                     edgeId: existing.id,
                   }).ok
@@ -1630,7 +1633,7 @@ export function useCanvasGestures({
                     ...existing,
                     target: firstTarget,
                     targetPort,
-                    slot: targetSlot ?? existing.slot,
+                    slot: existing.kind === "reference" ? targetSlot ?? existingSlot : undefined,
                   }),
               );
               if (dup) {
@@ -1639,8 +1642,10 @@ export function useCanvasGestures({
               } else {
                 existing.target = firstTarget;
                 existing.targetPort = targetPort;
-                if (hasSlotPanel(d.nodes.find(node => node.id === firstTarget))) existing.slot = targetSlot ?? existing.slot;
-                else delete existing.slot;
+                if (existing.kind === "reference") {
+                  if (hasSlotPanel(d.nodes.find(node => node.id === firstTarget))) existing.slot = targetSlot ?? existing.slot;
+                  else delete existing.slot;
+                }
                 existing.waypoints = [];
               }
               for (const extraId of restTargets) {
@@ -1650,7 +1655,7 @@ export function useCanvasGestures({
                       ...existing,
                       target: extraId,
                       targetPort,
-                      slot: targetSlot ?? existing.slot,
+                      slot: existing.kind === "reference" ? targetSlot ?? existingSlot : undefined,
                     }),
                   )
                 ) {

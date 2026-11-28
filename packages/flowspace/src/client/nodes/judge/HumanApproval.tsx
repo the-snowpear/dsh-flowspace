@@ -67,8 +67,13 @@ export function UntrustedInputSummary({ step }: { step: RunStep }) {
   </section>;
 }
 
-export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: RunStep; showQuestion?: boolean }) {
-  const { node, run, step, bridge, showQuestion } = props;
+export function HumanApproval(props: NodeViewProps & {
+  run: FlowspaceRun;
+  step: RunStep;
+  showQuestion?: boolean;
+  onSubmit?: (option: string, values: JsonObject) => Promise<void>;
+}) {
+  const { node, run, step, bridge, showQuestion, onSubmit } = props;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [values, setValues] = useState<JsonObject>(() => step.human?.initial ?? {});
@@ -106,7 +111,8 @@ export function HumanApproval(props: NodeViewProps & { run: FlowspaceRun; step: 
     setPending(true);
     setError("");
     try {
-      await bridge.answerHuman(run.id, step.id, option, submittedValues);
+      if (onSubmit) await onSubmit(option, submittedValues);
+      else await bridge.answerHuman(run.id, step.id, option, submittedValues);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
       setPending(false);

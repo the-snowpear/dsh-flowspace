@@ -169,7 +169,7 @@ test("item-level AI requests retain keys, cumulative native usage and the succes
 
 test("concurrent streamed appends commit once in admission order and isolate each run's accumulator", async () => {
   const doc = emptyDocument(), a = newNode("agent", 0, 0, "A"), b = newNode("agent", 0, 300, "B");
-  a.task = b.task = "Emit";
+  a.instruction = b.instruction = "Emit";
   const acc = newFlowNode("flowspace/accumulate", 420, 0);
   doc.nodes = [a, b, acc];
   doc.edges = [a, b].map(node => ({ ...newEdge(node.id, acc.id, "continuation"), emitMode: "stream" }));

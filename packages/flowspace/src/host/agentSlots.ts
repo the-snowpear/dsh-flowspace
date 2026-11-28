@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type {} from "@deepseek-ai/dsh-skill";
-import type { AgentCheckRecord, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
+import type { AgentCheckRecord, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
 import type { SlotManifestEntry } from "../sdk/index.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
 import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
@@ -56,7 +56,7 @@ interface PreparedSlot {
   skill?: { name: string; description: string; content: string };
 }
 interface SlotEntry {
-  edge: FlowEdge;
+  edge: ReferenceEdge;
   source: FlowNode;
   slot: Slot;
   order: number;
@@ -297,7 +297,7 @@ export class AgentSlotService {
     turn: number; output: ContextSnapshot; signal: AbortSignal; completedRounds?: number; extraRounds?: number;
   }): Promise<{ checks: AgentCheckRecord[]; limitReached: boolean }> {
     if (context.signal.aborted || !this.deps.check || node.sessionId !== agent.id) return { checks: [], limitReached: false };
-    const definitions = this.definitions(node).filter(entry => entry.slot === "check" && entry.source.participation !== "paused" && entry.source.participation !== "bypassed");
+    const definitions = this.definitions(node).filter(entry => entry.slot === "check" && entry.source.runMode !== "off" && entry.source.runMode !== "bypass");
     if (!definitions.length) return { checks: [], limitReached: false };
     let state = this.checkRounds.get(agent.id);
     if (!state || state.turn !== context.turn) {

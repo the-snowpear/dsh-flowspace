@@ -23,6 +23,7 @@ import { DshRuntime } from "../src/host/runtime.ts";
 import { inspectEdgePayload } from "../src/host/edgeInspector.ts";
 import { packToolName } from "../src/host/packTools.ts";
 import { operationToolSchema } from "../src/host/nodes/operations.ts";
+import { switchNodeSubtype, SUBTYPE_GROUPS } from "../src/core/nodes/subtypeSwitch.ts";
 
 test("conditions validate operands and evaluate ordered JSON and text rules", () => {
   const config = condition.configSchema.parse({ branches: [
@@ -132,8 +133,9 @@ test("revision one instances sync the decision gate while preserving existing se
   previous.nodes = previous.nodes.filter(n => n.id !== gateSlot);
   previous.nodes.find(n => n.id === "slot-tdd-summary")!.x = 744;
   const verifier = previous.nodes.find(n => n.id === verifierSlot)!;
-  verifier.task = verifier.draft = verifier.continuationPrompt =
+  verifier.instruction =
     "Audit the turn diff and run typecheck + tests independently: cite exact file/line failures for repair, or sign off when clean.";
+  verifier.draft = "";
   previous.edges = previous.edges.filter(edge => edge.target !== gateSlot);
   for (const edge of previous.edges.filter(edge => edge.source === gateSlot)) {
     edge.source = verifierSlot;
@@ -145,9 +147,8 @@ test("revision one instances sync the decision gate while preserving existing se
     const slots = new Map(doc.nodes.filter(n => n.templateSlotId).map(n => [n.templateSlotId, n.id]));
     const live = doc.nodes.find(n => n.id === slots.get(verifierSlot))!;
     live.sessionId = "session-fixture";
-    live.task = "My attached session task.";
     live.draft = "Unsent draft.";
-    live.continuationPrompt = "Reproduce the Windows failure.";
+    live.instruction = "Reproduce the Windows failure.";
     const client = newNode("agent", 1500, 700);
     const external = newEdge(live.id, client.id, "continuation");
     doc.nodes.push(client);
@@ -163,15 +164,14 @@ test("revision one instances sync the decision gate while preserving existing se
     assert.equal(doc.edges.find(e => e.id === external.id), external);
     assert.deepEqual(group.ports, ports);
     assert.equal(live.sessionId, "session-fixture");
-    assert.equal(live.task, "My attached session task.");
     assert.equal(live.draft, "Unsent draft.");
-    assert.equal(live.continuationPrompt, "Reproduce the Windows failure.\n\n" + tFor("en", "flow_tdd_marker"));
+    assert.equal(live.instruction, "Reproduce the Windows failure.\n\n" + tFor("en", "flow_tdd_marker"));
     const gate = doc.nodes.find(n => n.templateSlotId === gateSlot)!;
     assert.ok(doc.edges.some(e => e.source === live.id && e.target === gate.id && e.targetPort === "in"));
     assert.deepEqual(doc.edges.filter(e => e.source === gate.id).map(e => e.sourcePort), ["else", "pass"]);
-    const prompt = live.continuationPrompt;
+    const prompt = live.instruction;
     synchronizeTemplate(doc, group.id, next, keepTasks);
-    assert.equal(live.continuationPrompt, prompt);
+    assert.equal(live.instruction, prompt);
     assert.equal(doc.nodes.filter(n => n.templateSlotId === gateSlot).length, 1);
   }
 });
@@ -331,4 +331,55 @@ test("X-Ray expands Loadout with effective names and read-only revocation", asyn
   f.edge.readOnlyOverride = true; value = await f.inspect();
   assert.match(value.content, /仅只读降权/); assert.match(value.content, /副作用工具已禁用/);
   assert.doesNotMatch(value.content, /note_write/);
+});
+
+test("switchNodeSubtype migrates compatible fields within each family and reports dropped non-default fields", () => {
+  assert.deepEqual(SUBTYPE_GROUPS.map((g) => g.id), ["judge", "human", "list-source", "list-transform"]);
+
+  // 1. Judge group: condition -> ai-judge preserves branch IDs/labels and rejects cross-group switch
+  const cond = newFlowNode("flowspace/condition", 0, 0, "zh");
+  cond.config = {
+    branches: [
+      { id: "pass", label: "通过", match: "all", rules: [{ field: "text", op: "contains", value: "OK" }] },
+      { id: "fix", label: "返工", match: "any", rules: [{ field: "text", op: "contains", value: "ERR" }] },
+    ],
+  };
+  const toAi = switchNodeSubtype(cond, "flowspace/ai-judge", "zh");
+  assert.equal(toAi.patch.flowType, "flowspace/ai-judge");
+  assert.deepEqual(
+    ((toAi.patch.config as { branches: Array<{ id: string; label: string }> }).branches).map((b) => [b.id, b.label]),
+    [["pass", "通过"], ["fix", "返工"]],
+  );
+
+  // 2. Human group: human-form -> human-review preserves question/fields/timeoutSec; -> human-choice drops non-default fields
+  const form = newFlowNode("flowspace/human-form", 0, 0, "zh");
+  form.config = {
+    ...form.config,
+    question: "请复核结论",
+    timeoutSec: 120,
+    fields: [{ name: "notes", label: "备注", type: "text", required: true }],
+  };
+  const toReview = switchNodeSubtype(form, "flowspace/human-review", "zh");
+  assert.equal((toReview.patch.config as Record<string, unknown>).question, "请复核结论");
+  assert.equal((toReview.patch.config as Record<string, unknown>).timeoutSec, 120);
+  const toChoice = switchNodeSubtype(form, "flowspace/human-choice", "zh");
+  assert.equal((toChoice.patch.config as Record<string, unknown>).question, "请复核结论");
+  assert.ok(toChoice.droppedFields.includes("fields"), `expected fields in droppedFields, got ${JSON.stringify(toChoice.droppedFields)}`);
+
+  // 3. List-source group: split(code-blocks) -> parse preserves code-blocks as kind
+  const split = newFlowNode("flowspace/split", 0, 0, "zh");
+  split.config = { ...split.config, mode: "code-blocks", delimiter: "---" };
+  const toParse = switchNodeSubtype(split, "flowspace/parse", "zh");
+  assert.equal((toParse.patch.config as Record<string, unknown>).kind, "code-blocks");
+  assert.ok(toParse.droppedFields.includes("delimiter"));
+
+  // 4. List-transform group: map -> filter preserves schema-valid mode/code
+  const mapNode = newFlowNode("flowspace/map", 0, 0, "zh");
+  mapNode.config = { ...mapNode.config, mode: "code", code: { source: "(input) => Boolean(input.item)", timeoutMs: 2500 } };
+  const toFilter = switchNodeSubtype(mapNode, "flowspace/filter", "zh");
+  assert.equal(toFilter.patch.flowType, "flowspace/filter");
+  assert.deepEqual((toFilter.patch.config as Record<string, unknown>).code, { source: "(input) => Boolean(input.item)", timeoutMs: 2500 });
+
+  // Cross-group switch must reject
+  assert.throws(() => switchNodeSubtype(cond, "flowspace/human-choice", "zh"), /不能切换/);
 });

@@ -90,7 +90,7 @@ export class TeamAssets {
         if (!staff.teamModel) throw new Error(`岗位「${label}」还没有选择模型 / Role "${label}" needs a model`);
         role = {
           id: `canvas-${staff.id}`, title: label, revision: 1, persona: staff.text, model: staff.teamModel,
-          description: staff.task.trim() || staff.text.split(/\r?\n/).find((line) => line.trim())?.trim() || label,
+          description: staff.instruction.trim() || staff.text.split(/\r?\n/).find((line) => line.trim())?.trim() || label,
         };
       }
       if (!roles.some((known) => known.id === role.id)) roles.push(role);

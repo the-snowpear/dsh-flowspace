@@ -9,7 +9,7 @@ import { createFanoutPair } from "../src/core/fanout.ts";
 import { localizedStarterDocument } from "../src/client/templates.ts";
 import { type FlowspaceDocument } from "../src/types.ts";
 import { documentSchema, checkDocument } from "../src/host/storage.ts";
-import { serializeSubgraphClipboard, pasteSubgraphClipboard, toggleNodesParticipation } from "../src/client/subgraphs.ts";
+import { serializeSubgraphClipboard, pasteSubgraphClipboard, toggleNodesRunMode } from "../src/client/subgraphs.ts";
 import { launchPlan } from "../src/core/graph.ts";
 import { buildDerivedStructure, resolveDraftAffiliation } from "../src/client/structure.ts";
 import { nodeStatusOf } from "../src/client/SurfaceViews.tsx";
@@ -224,7 +224,7 @@ const CJK = /[㐀-鿿豈-﫿]/;
 function starterStrings(doc: FlowspaceDocument): string[] {
   return doc.nodes.flatMap((n) => [
     n.title,
-    n.task,
+    n.instruction,
     n.draft,
     n.text,
     ...(n.ports ?? []).map((p) => p.name),
@@ -299,7 +299,7 @@ test("subgraph paste and fork drafts stay runtime-free and Host-valid", () => {
   const bound = {
     ...newNode("agent", 80, 120, "Bound"),
     sessionId: "session-1",
-    task: "analyze",
+    instruction: "analyze",
   };
   const next = newNode("agent", 480, 120, "Next");
   doc.nodes.push(bound, next);
@@ -319,19 +319,19 @@ test("subgraph paste and fork drafts stay runtime-free and Host-valid", () => {
     "cloned edges are re-pointed at the pasted nodes",
   );
 
-  /* Fork Hypothesis shape created by the canvas: draft + single `fork` continuation */
-  const fork = newNode("agent", 480, 520, "Bound ⎇ 1");
+  /* Fork Hypothesis shape created by the canvas: unbound agent with sessionOrigin.fork + confirm continuation */
+  const fork = { ...newNode("agent", 480, 520, "Bound ⎇ 1"), sessionOrigin: { fork: bound.id } };
   doc.nodes.push(fork);
   doc.edges.push({
     ...newEdge(bound.id, fork.id, "continuation"),
-    mode: "fork",
-    trigger: "off",
+    mode: "conclusion",
+    trigger: "confirm",
   });
 
-  /* Mute/Bypass toggles cycle back to global */
-  assert.equal(toggleNodesParticipation(doc.nodes, [next.id], "bypassed"), "bypassed");
-  assert.equal(toggleNodesParticipation(doc.nodes, [next.id], "bypassed"), "global");
-  assert.equal(toggleNodesParticipation(doc.nodes, [next.id], "paused"), "paused");
+  /* Mute/Bypass toggles cycle back to auto */
+  assert.equal(toggleNodesRunMode(doc.nodes, [next.id], "bypass"), "bypass");
+  assert.equal(toggleNodesRunMode(doc.nodes, [next.id], "bypass"), "auto");
+  assert.equal(toggleNodesRunMode(doc.nodes, [next.id], "off"), "off");
 
   const wire = sanitizeDocumentForWire(doc);
   documentSchema.parse(wire);
@@ -343,7 +343,7 @@ test("M03 & D18: 4-state capsuleStateOf and rerun on-source-update", () => {
   const note = { ...newNode("note", 0, 0, "Spec"), text: "v1" };
   const agent = {
     ...newNode("agent", 360, 0, "Builder"),
-    task: "Build spec",
+    instruction: "Build spec",
     draft: "",
     lastSubmittedTask: "Build spec",
     rerun: "update" as const,

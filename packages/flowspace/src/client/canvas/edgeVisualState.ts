@@ -23,10 +23,9 @@ export function edgeVisualState(edge: FlowEdge, { nodesById, sourceVersions, run
     return slot === "inject" || slot === "task" ? capsuleStateOf(edge, sourceVersions) : `slot-${slot}`;
   }
   if (runtime.latestToken.get(edge.id)?.skip) return "skipped";
-  if (nodesById.get(edge.target)?.participation === "bypassed") return "bypassed";
+  if (nodesById.get(edge.target)?.runMode === "bypass") return "bypassed";
   const tokens = runtime.tokens.get(edge.id) ?? [];
-  if (tokens.some(token => !token.ready && !token.consumed && !token.dismissed && token.boundary)) return "boundary";
-  if (tokens.some(token => !token.ready && !token.consumed && !token.dismissed && !token.boundary)) return "waiting";
+  if (tokens.some(token => !token.ready && !token.consumed && !token.dismissed)) return "waiting";
   if (tokens.some(token => token.ready && !token.consumed)) return "queued";
   const error = edge.kind === "continuation" && edge.sourcePort === "error";
   if (runtime.statuses.get(edge.target) === "running" && runtime.runningConsumed.has(edge.id)) return error ? "error-active" : "active";

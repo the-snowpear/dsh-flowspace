@@ -1,5 +1,6 @@
-import type { FlowEdge, FlowspaceDocument } from "../../types.ts";
+import type { FlowspaceDocument, ReferenceEdge } from "../../types.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
+import type { EdgePatch } from "../canvas/canvasTypes.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
 import { editableAgentSlots, slotAccepts, slotEdges, slotIcons } from "../canvas/agentSlotLayout.ts";
@@ -14,7 +15,7 @@ export function LoadoutFull(props: NodeViewProps) {
   const { node, doc } = props;
   return <FlowShell {...props} lead={<span>{t("loadout_hint")}</span>}>
     <div className="fs-loadout-summary">{editableAgentSlots.map(slot => {
-      const edges = slotEdges(doc, node.id, slot);
+      const edges = slotEdges(doc, node.id, slot).filter((edge): edge is ReferenceEdge => edge.kind === "reference");
       if (!edges.length) return null;
       return <div key={slot}><span><Icon name={slotIcons[slot]} />{t("agent_slot_" + slot)}</span>
         <small>{edges.map(edge => edge.slotLabel || doc.nodes.find(source => source.id === edge.source)?.title || edge.source).join(" · ")}</small></div>;
@@ -22,10 +23,12 @@ export function LoadoutFull(props: NodeViewProps) {
   </FlowShell>;
 }
 export function LoadoutFields({ nodeId, doc, editEdge, disconnect }: {
-  nodeId: string; doc: FlowspaceDocument; editEdge: (id: string, patch: Partial<FlowEdge>) => void; disconnect: (id: string) => void;
+  nodeId: string; doc: FlowspaceDocument; editEdge: (id: string, patch: EdgePatch) => void; disconnect: (id: string) => void;
 }) {
   const nodes = new Map(doc.nodes.map(node => [node.id, node]));
-  const incoming = editableAgentSlots.flatMap(slot => slotEdges(doc, nodeId, slot).map(edge => ({ edge, slot })));
+  const incoming = editableAgentSlots.flatMap(slot => slotEdges(doc, nodeId, slot)
+    .filter((edge): edge is ReferenceEdge => edge.kind === "reference")
+    .map(edge => ({ edge, slot })));
   return <section className="fs-loadout-fields"><h3 className="field-label">{t("loadout_title")}</h3>
     <p className="inspector-description">{t("loadout_edit_hint")}</p>
     {!incoming.length && <p className="muted">{t("loadout_empty")}</p>}

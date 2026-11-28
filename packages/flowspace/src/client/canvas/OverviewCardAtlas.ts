@@ -18,7 +18,7 @@ export interface OverviewVisual {
   icon: string;
   kind: string;
   status: string;
-  participation?: string;
+  runMode?: string;
   accent?: string;
   width: number;
   height: number;
@@ -114,7 +114,7 @@ export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, pale
   ctx.roundRect(0.5, 0.5, width - 1, height - 1, 16);
   ctx.fillStyle = visual.kind === "note" ? `color-mix(in oklab, ${ink} 4%, ${palette.surface})` : palette.surface;
   ctx.fill();
-  if (visual.participation === "bypassed") {
+  if (visual.runMode === "bypass") {
     ctx.save();
     ctx.clip();
     ctx.strokeStyle = ink;

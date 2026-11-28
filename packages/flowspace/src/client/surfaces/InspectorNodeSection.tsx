@@ -12,17 +12,20 @@ import type {
   AgentHumanPolicy,
   CanvasControlAction,
   CanvasTrustTier,
-  FlowEdge,
   FlowNode,
   FlowspaceDocument,
   FlowspaceSnapshot,
+  RunMode,
   StartRequest,
   WorkspaceBrief,
 } from "../../types.ts";
 import { isContainer } from "../../core/containers.ts";
-import { descriptorOf } from "../../core/nodes/registry.ts";
+import { descriptorOf, isExecutable } from "../../core/nodes/registry.ts";
+import { subtypeGroupOf, switchNodeSubtype } from "../../core/nodes/subtypeSwitch.ts";
 import type { CanvasBridge } from "../bridge.ts";
-import { t } from "../i18n.ts";
+import type { EdgePatch } from "../canvas/canvasTypes.ts";
+import { InspectorExplainSection } from "../components/NodeExplainChip.tsx";
+import { getLanguage, t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { ConfigForm } from "../nodes/ConfigForm.tsx";
 import { ContainerHistory } from "../nodes/ContainerControls.tsx";
@@ -38,7 +41,7 @@ export interface InspectorNodeSectionProps {
   bridge?: CanvasBridge;
   selectedNode: FlowNode;
   onEditNode: (id: string, changes: Partial<FlowNode>) => void;
-  onEditEdge: (id: string, changes: Partial<FlowEdge>) => void;
+  onEditEdge: (id: string, changes: EdgePatch) => void;
   onDisconnectEdge: (id: string) => void;
   onApplyConfig: (id: string, config: NonNullable<FlowNode["config"]>, version: number) => Promise<void>;
   onDeleteSelection: () => void;
@@ -46,9 +49,11 @@ export interface InspectorNodeSectionProps {
   onOpenDetail: (nodeId: string) => void;
   onOpenWindow: (nodeId: string) => void;
   onRunFromHere?: (nodeId: string) => void;
+  onRunOnly?: (nodeId: string) => void;
   onRunToHere?: (nodeId: string) => void;
   onForkHypothesis?: (nodeId: string) => void;
   onStopNode?: (nodeId: string) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export function InspectorNodeSection({
@@ -66,11 +71,14 @@ export function InspectorNodeSection({
   onOpenDetail,
   onOpenWindow,
   onRunFromHere,
+  onRunOnly,
   onRunToHere,
   onForkHypothesis,
   onStopNode,
+  onShowToast,
 }: InspectorNodeSectionProps) {
       const [previewOpen, setPreviewOpen] = useState(false);
+      const [droppedNotice, setDroppedNotice] = useState("");
       const controlPolicy = selectedNode.canvasPolicy ?? {};
       const updateControlPolicy = (patch: Partial<NonNullable<FlowNode["canvasPolicy"]>>) => onEditNode(selectedNode.id, {
         canvasPolicy: { ...controlPolicy, ...patch },
@@ -81,8 +89,13 @@ export function InspectorNodeSection({
       const tainted = !!selectedNode.sessionId && runtimeIndex(snapshot).taintedSessions.has(selectedNode.sessionId);
       const webFetched = !!selectedNode.sessionId && runtimeIndex(snapshot).webFetchedSessions.has(selectedNode.sessionId);
       const descriptor = selectedNode.kind === "flow" ? descriptorOf(selectedNode.flowType) : undefined;
+      const executable = isExecutable(selectedNode);
+      const subtypeGroup = selectedNode.kind === "flow" ? subtypeGroupOf(selectedNode.flowType) : undefined;
+      const forkCandidates = selectedNode.kind === "agent"
+        ? doc.nodes.filter((n) => n.kind === "agent" && n.id !== selectedNode.id)
+        : [];
       const canRunPartial = Boolean(
-        onRunFromHere || onRunToHere || bridge,
+        onRunFromHere || onRunOnly || onRunToHere || bridge,
       );
 
       return (
@@ -92,11 +105,20 @@ export function InspectorNodeSection({
           <GraphDiagnostics diagnostics={runtimeIndex(snapshot).nodeDiagnostics.get(selectedNode.id)}>
             <button type="button" className="text-button" onClick={onDeleteSelection}>{t("delete")}</button>
           </GraphDiagnostics>
-          {selectedNode.kind === "agent" && (
+          {executable && (
             <span className={`status status-${state}`}>
               <i />
               {t(state)}
             </span>
+          )}
+
+          {executable && bridge && (
+            <InspectorExplainSection
+              key={`explain-${selectedNode.id}`}
+              nodeId={selectedNode.id}
+              snapshot={snapshot}
+              bridge={bridge}
+            />
           )}
 
           {selectedNode.kind === "agent" && (tainted || webFetched) && <p className={tainted ? "fs-slot-warning" : "inspector-description"} role="status">
@@ -218,6 +240,59 @@ export function InspectorNodeSection({
             }
           />
 
+          {subtypeGroup && (
+            <section className="fs-subtype-switcher">
+              <label className="fs-field">
+                <span className="field-label">{t("subtypeSwitchLabel")}</span>
+                <select
+                  className="text-field select-field"
+                  value={selectedNode.flowType ?? subtypeGroup.defaultFlowType}
+                  onChange={(event) => {
+                    const nextType = event.target.value;
+                    if (nextType === selectedNode.flowType) return;
+                    const { patch, droppedFields } = switchNodeSubtype(selectedNode, nextType, getLanguage());
+                    onEditNode(selectedNode.id, patch);
+                    if (droppedFields.length) {
+                      const notice = t("subtypeSwitchDropped", { fields: droppedFields.join(", ") });
+                      setDroppedNotice(notice);
+                      onShowToast?.(notice);
+                    } else {
+                      setDroppedNotice("");
+                    }
+                  }}
+                >
+                  {subtypeGroup.subtypes.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {flowTitle(sub)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {droppedNotice && <p className="fs-slot-warning" role="status">{droppedNotice}</p>}
+            </section>
+          )}
+
+          {executable && (
+            <section className="fs-run-mode-section">
+              <label className="field-label">{t("runMode")}</label>
+              <div className="choice-buttons vertical">
+                {(["auto", "confirm", "bypass", "off"] as const).map((val: RunMode) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={selectedNode.runMode === val ? "selected" : ""}
+                    onClick={() => onEditNode(selectedNode.id, { runMode: val })}
+                  >
+                    {t(`runMode_${val}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="inspector-description">
+                {t(`runMode_${selectedNode.runMode}_hint`)}
+              </p>
+            </section>
+          )}
+
           {selectedNode.kind === "flow" && bridge && <SandboxWidgetView key={selectedNode.id} node={selectedNode} doc={doc} snapshot={snapshot}
             bridge={bridge} surface="inspector" run={runtimeIndex(snapshot).latestRun.get(selectedNode.id)}
             applyConfig={async patch => { const config = { ...selectedNode.config, ...patch }; await onApplyConfig(selectedNode.id, config, descriptor?.version ?? selectedNode.configVersion ?? 1); return config; }} />}
@@ -326,121 +401,146 @@ export function InspectorNodeSection({
                 </p>
               )}
 
-              <div className="switch-row">
-                <span>{t("planMode")}</span>
+              <label className="field-label">{t("sessionOrigin")}</label>
+              <div className="choice-buttons">
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={!!selectedNode.planMode}
-                  className="switch"
-                  onClick={() =>
+                  disabled={!!selectedNode.sessionId}
+                  className={!selectedNode.sessionOrigin ? "selected" : ""}
+                  onClick={() => onEditNode(selectedNode.id, { sessionOrigin: undefined })}
+                >
+                  {t("sessionOriginNew")}
+                </button>
+                <button
+                  type="button"
+                  disabled={!!selectedNode.sessionId || !forkCandidates.length}
+                  className={selectedNode.sessionOrigin?.fork ? "selected" : ""}
+                  onClick={() => {
+                    const fallback = selectedNode.sessionOrigin?.fork ?? forkCandidates[0]?.id;
+                    if (fallback) onEditNode(selectedNode.id, { sessionOrigin: { fork: fallback } });
+                  }}
+                >
+                  {t("sessionOriginFork")}
+                </button>
+              </div>
+              {selectedNode.sessionOrigin?.fork && (
+                <select
+                  className="text-field select-field"
+                  disabled={!!selectedNode.sessionId}
+                  value={selectedNode.sessionOrigin.fork}
+                  onChange={(e) =>
                     onEditNode(selectedNode.id, {
-                      planMode: !selectedNode.planMode,
+                      sessionOrigin: e.target.value ? { fork: e.target.value } : undefined,
                     })
                   }
-                />
-              </div>
+                >
+                  <option value="">{t("sessionOriginSelect")}</option>
+                  {forkCandidates.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {selectedNode.sessionId && (
+                <p className="inspector-description">{t("sessionOriginLocked")}</p>
+              )}
 
-              <label className="field-label">{t("savedTask")}</label>
+              <label className="field-label">{t("nodeInstruction")}</label>
               <textarea
                 className="text-field"
                 rows={3}
-                value={selectedNode.task}
-                placeholder={t("taskPlaceholder")}
+                value={selectedNode.instruction}
+                placeholder={t("nodeInstructionPlaceholder")}
                 onChange={(e) =>
-                  onEditNode(selectedNode.id, { task: e.target.value })
+                  onEditNode(selectedNode.id, { instruction: e.target.value })
                 }
               />
 
-              <label className="field-label">
-                {t("continuationInstruction")}
-              </label>
+              <label className="field-label">{t("nodeDraft")}</label>
               <textarea
                 className="text-field"
                 rows={2}
-                value={selectedNode.continuationPrompt ?? selectedNode.task}
-                placeholder={t("continuationPlaceholder")}
+                value={selectedNode.draft}
+                placeholder={t("nodeDraftPlaceholder")}
                 onChange={(e) =>
-                  onEditNode(selectedNode.id, {
-                    continuationPrompt: e.target.value,
-                  })
+                  onEditNode(selectedNode.id, { draft: e.target.value })
                 }
               />
 
-              <label className="field-label">{t("nativeTriggerLabel")}</label>
-              <div className="choice-buttons">
-                {(
-                  [
-                    [
-                      "inherit",
-                      t("inheritGlobal", {
-                        state: doc.settings.nativeChatTriggers
-                          ? t("enabled")
-                          : t("disabled"),
-                      }),
-                    ],
-                    ["enabled", t("enabled")],
-                    ["disabled", t("disabled")],
-                  ] as const
-                ).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    className={
-                      selectedNode.nativeTrigger === val ? "selected" : ""
-                    }
-                    onClick={() =>
-                      onEditNode(selectedNode.id, { nativeTrigger: val })
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {selectedNode.lastSubmittedTask && (
+                <>
+                  <label className="field-label">{t("lastSubmittedHistory")}</label>
+                  <pre className="file-preview user-content">{selectedNode.lastSubmittedTask}</pre>
+                </>
+              )}
 
-              <label className="field-label">{t("participation")}</label>
-              <div className="choice-buttons vertical">
-                {(
-                  [
-                    ["global", "global"],
-                    ["manual", "manual"],
-                    ["paused", "pausedParticipation"],
-                    ["bypassed", "bypassParticipation"],
-                  ] as const
-                ).map(([val, labelKey]) => (
+              <details className="fs-control-advanced">
+                <summary>{t("advancedSettings")}</summary>
+                <div className="switch-row">
+                  <span>{t("planMode")}</span>
                   <button
-                    key={val}
                     type="button"
-                    className={
-                      (selectedNode.participation as string) === val
-                        ? "selected"
-                        : ""
-                    }
+                    role="switch"
+                    aria-checked={!!selectedNode.planMode}
+                    className="switch"
                     onClick={() =>
                       onEditNode(selectedNode.id, {
-                        participation: val as FlowNode["participation"],
+                        planMode: !selectedNode.planMode,
                       })
                     }
-                  >
-                    {t(labelKey)}
-                  </button>
-                ))}
-              </div>
+                  />
+                </div>
+                <p className="inspector-description">{t("planModeHint")}</p>
 
-              <label className="field-label">{t("rerunRule")}</label>
-              <select
-                className="text-field"
-                value={selectedNode.rerun ?? "change"}
-                onChange={(e) =>
-                  onEditNode(selectedNode.id, {
-                    rerun: e.target.value as FlowNode["rerun"],
-                  })
-                }
-              >
-                <option value="change">{t("onInput")}</option>
-                <option value="update">{t("onUpdate")}</option>
-                <option value="always">{t("everyRun")}</option>
-              </select>
+                <label className="field-label">{t("nativeTriggerLabel")}</label>
+                <div className="choice-buttons">
+                  {(
+                    [
+                      [
+                        "inherit",
+                        t("inheritGlobal", {
+                          state: doc.settings.nativeChatTriggers
+                            ? t("enabled")
+                            : t("disabled"),
+                        }),
+                      ],
+                      ["enabled", t("enabled")],
+                      ["disabled", t("disabled")],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={
+                        selectedNode.nativeTrigger === val ? "selected" : ""
+                      }
+                      onClick={() =>
+                        onEditNode(selectedNode.id, { nativeTrigger: val })
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="inspector-description">{t("nativeTriggerHint")}</p>
+
+                <label className="field-label">{t("rerunRule")}</label>
+                <select
+                  className="text-field"
+                  value={selectedNode.rerun ?? "change"}
+                  onChange={(e) =>
+                    onEditNode(selectedNode.id, {
+                      rerun: e.target.value as FlowNode["rerun"],
+                    })
+                  }
+                >
+                  <option value="change">{t("onInput")}</option>
+                  <option value="update">{t("onUpdate")}</option>
+                  <option value="always">{t("everyRun")}</option>
+                </select>
+                <p className="inspector-description">{t("rerunHint")}</p>
+              </details>
 
               <div className="inspector-divider" />
               {state === "running" && (onStopNode || bridge) && (
@@ -470,14 +570,31 @@ export function InspectorNodeSection({
                         onRunFromHere(selectedNode.id);
                       } else {
                         void bridge?.start({
-                          kind: "from-node" as StartRequest["kind"],
+                          kind: "single" as StartRequest["kind"],
+                          nodeIds: [selectedNode.id],
+                        });
+                      }
+                    }}
+                  >
+                    <Icon name="play" />
+                    <span>{t("runStartSingle")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      if (onRunOnly) {
+                        onRunOnly(selectedNode.id);
+                      } else {
+                        void bridge?.start({
+                          kind: "only" as StartRequest["kind"],
                           nodeIds: [selectedNode.id],
                         });
                       }
                     }}
                   >
                     <Icon name="runFrom" />
-                    <span>{t("runFromHere")}</span>
+                    <span>{t("runOnlyThis")}</span>
                   </button>
                   <button
                     type="button"
@@ -537,6 +654,45 @@ export function InspectorNodeSection({
                   <span>{t("openNativeChat")}</span>
                 </button>
               )}
+            </>
+          )}
+
+          {selectedNode.kind === "flow" && executable && canRunPartial && (
+            <>
+              <div className="inspector-divider" />
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  if (onRunFromHere) onRunFromHere(selectedNode.id);
+                  else void bridge?.start({ kind: "single", nodeIds: [selectedNode.id] });
+                }}
+              >
+                <Icon name="play" />
+                <span>{t("runStartSingle")}</span>
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  if (onRunOnly) onRunOnly(selectedNode.id);
+                  else void bridge?.start({ kind: "only", nodeIds: [selectedNode.id] });
+                }}
+              >
+                <Icon name="runFrom" />
+                <span>{t("runOnlyThis")}</span>
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  if (onRunToHere) onRunToHere(selectedNode.id);
+                  else void bridge?.start({ kind: "to-node", nodeIds: [selectedNode.id] });
+                }}
+              >
+                <Icon name="runTo" />
+                <span>{t("runToHere")}</span>
+              </button>
             </>
           )}
 

@@ -25,6 +25,7 @@ import type {
   ExtendLoopRequest,
   InvocationContext,
   JsonObject,
+  ReferenceEdge,
 } from "../types.ts";
 import { appendControlAudit, type FlowspaceHostState } from "./state.ts";
 import { requestToolApproval, jsonToolOutput, zodToolSchema } from "./toolPrimitives.ts";
@@ -46,7 +47,7 @@ const pendingArgs = z.object({
 });
 
 const startArgs = z.object({
-  kind: z.enum(["single", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  kind: z.enum(["single", "only", "selection", "group", "global", "from-node", "to-node"]).optional(),
   nodeIds: z.array(z.string()).optional(),
   excludeRootIds: z.array(z.string()).optional(),
   triggerNodeId: z.string().optional(),
@@ -904,7 +905,7 @@ export class OperatorService {
           if (kind === "release" && token.planGate) continue;
           if (kind === "security" && !token.planGate) continue;
           const targetNode = run.graph.nodes.find((candidate) => candidate.id === edge.target);
-          const isGateEdge = edge.trigger === "confirm" && !token.boundary && !token.loopCapReached;
+          const isGateEdge = edge.kind === "continuation" && edge.trigger === "confirm" && !token.loopCapReached;
           const effectivePolicy = token.planGate
             ? "human-only" as const
             : resolveReleaseTokenPolicy(
@@ -913,7 +914,7 @@ export class OperatorService {
               isGateEdge ? edge.agentReleasePolicy : undefined,
               isGateEdge,
             );
-          items.push({ type: token.planGate ? "security" : "release", runId: run.id, tokenId: token.id, edgeId: edge.id, nodeId: edge.target, needsRelease: token.needsRelease, boundary: token.boundary, loopCapReached: token.loopCapReached, planGate: token.planGate, effectivePolicy, delegatable: effectivePolicy !== "human-only" && !token.planGate, targetTitle: targetNode?.title });
+          items.push({ type: token.planGate ? "security" : "release", runId: run.id, tokenId: token.id, edgeId: edge.id, nodeId: edge.target, needsRelease: token.needsRelease, loopCapReached: token.loopCapReached, planGate: token.planGate, effectivePolicy, delegatable: effectivePolicy !== "human-only" && !token.planGate, targetTitle: targetNode?.title });
         }
       }
       const result = { items };
@@ -1080,11 +1081,11 @@ export class OperatorService {
       const token = run.tokens.find((candidate) => candidate.id === args.tokenId);
       const edge = token && run.graph.edges.find((candidate) => candidate.id === token.edgeId);
       if (!token || !edge || token.consumed || token.dismissed ||
-          !(token.needsRelease || token.boundary || token.loopCapReached || token.planGate)) throw new Error("令牌当前不在待放行状态");
+          !(token.needsRelease || token.loopCapReached || token.planGate)) throw new Error("令牌当前不在待放行状态");
       if (!access.visible.has(edge.source) || !access.visible.has(edge.target)) throw new Error("令牌端点超出操作员作用域");
       if (token.planGate) throw new Error("Plan 门控必须由用户处理");
       if (args.accept && token.loopCapReached) this.loopReleasePrecheck(access, run, edge);
-      const isGateEdge = edge.trigger === "confirm" && !token.boundary && !token.loopCapReached;
+      const isGateEdge = edge.kind === "continuation" && edge.trigger === "confirm" && !token.loopCapReached;
       const policy = resolveReleaseTokenPolicy(
         access.actor,
         this.deps.state.doc.settings.agentControl,
@@ -1137,14 +1138,14 @@ export class OperatorService {
         const fresh = freshRun?.tokens.find((candidate) => candidate.id === args.tokenId);
         const freshEdge = fresh && freshRun?.graph.edges.find((candidate) => candidate.id === fresh.edgeId);
         if (fresh?.planGate) throw new Error("Plan 门控必须由用户处理");
-        if (!fresh || fresh.consumed || fresh.dismissed || !(fresh.needsRelease || fresh.boundary || fresh.loopCapReached)) {
+        if (!fresh || fresh.consumed || fresh.dismissed || !(fresh.needsRelease || fresh.loopCapReached)) {
           return { ok: true, runId: args.runId, tokenId: args.tokenId, accepted: fresh ? !fresh.dismissed : args.accept, handledByUser: true, message: "用户已处理" };
         }
         if (!freshRun || !this.visibleRun(freshAccess, freshRun) || !freshEdge ||
             !freshAccess.visible.has(freshEdge.source) || !freshAccess.visible.has(freshEdge.target)) {
           throw new Error("令牌或端点已超出操作员作用域");
         }
-        const freshIsGateEdge = freshEdge.trigger === "confirm" && !fresh.boundary && !fresh.loopCapReached;
+        const freshIsGateEdge = freshEdge.kind === "continuation" && freshEdge.trigger === "confirm" && !fresh.loopCapReached;
         const freshPolicy = resolveReleaseTokenPolicy(
           freshAccess.actor,
           this.deps.state.doc.settings.agentControl,
@@ -1180,7 +1181,7 @@ export class OperatorService {
       const access = this.requireAccess(sessionId, "board", "canvas_board_action");
       const node = this.deps.state.doc.nodes.find((candidate) => candidate.id === args.nodeId);
       if (!node || node.kind !== "board" || !access.visible.has(node.id)) throw new Error("目标看板不可见或不存在");
-      const refs = this.deps.state.doc.edges.filter((edge) => edge.kind === "reference" && edge.source === node.id && edge.target === access.actor.id);
+      const refs = this.deps.state.doc.edges.filter((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.source === node.id && edge.target === access.actor.id);
       const store = this.deps.containers;
       if (!store) throw new Error("看板存储服务尚未初始化");
       if (args.action === "read") {
@@ -1238,7 +1239,7 @@ export class OperatorService {
         const current = this.deps.state.doc.nodes.find((candidate) => candidate.id === args.nodeId);
         if (!current || current.kind !== "board" || !freshAccess.visible.has(current.id)) throw new Error("看板已移除或不可见");
         if ((freshAccess.actor.trustTier ?? "collaborate") === "observe") throw new Error("observe 档只能读取看板");
-        const freshRefs = this.deps.state.doc.edges.filter((edge) => edge.kind === "reference" && edge.source === current.id && edge.target === freshAccess.actor.id);
+        const freshRefs = this.deps.state.doc.edges.filter((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.source === current.id && edge.target === freshAccess.actor.id);
         const freshPermission = freshRefs.map((edge) => containerPermission(current, edge)).reduce<"read" | "advance" | "edit">((strictest, value) => {
           const rank = { read: 0, advance: 1, edit: 2 } as const;
           return rank[value] < rank[strictest] ? value : strictest;

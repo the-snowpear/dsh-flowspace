@@ -63,7 +63,12 @@ export function ReplayDock({ run, time, setTime, exit }: {
   </div>;
 }
 
-export function Breakpoint({ run, step, bridge }: { run: FlowspaceRun; step: RunStep; bridge: CanvasBridge }) {
+export function Breakpoint({ run, step, bridge, onAction }: {
+  run: FlowspaceRun;
+  step: RunStep;
+  bridge: CanvasBridge;
+  onAction?: (action: "continue" | "step" | "skip", task?: string) => Promise<void>;
+}) {
   const [task, setTask] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -81,7 +86,10 @@ export function Breakpoint({ run, step, bridge }: { run: FlowspaceRun; step: Run
         disabled={busy || !!run.budgetPause} key={action} onClick={() => {
           setBusy(true);
           setError("");
-          void bridge.debugStep({ runId: run.id, stepId: step.id, action, task }).catch(failure => setError(String(failure))).finally(() => setBusy(false));
+          const promise = onAction
+            ? onAction(action, task)
+            : bridge.debugStep({ runId: run.id, stepId: step.id, action, task });
+          void promise.catch(failure => setError(String(failure))).finally(() => setBusy(false));
         }}>{t(`flow_bp_${action}`)}</button>)}
       <button type="button" className="text-button" onClick={() => setTask(step.task)}>{t("flow_bp_edit")}</button>
     </div>

@@ -5,7 +5,8 @@ import { type FlowspaceRun, type RunStep, type MessageLink, type DirectorBatch, 
 import { DocumentService } from "../src/host/documentService.ts";
 import assert from "node:assert/strict";
 import { SnapshotFeed } from "../src/host/snapshotFeed.ts";
-import { type PendingItemSources, derivePendingItems } from "../src/host/pendingItems.ts";
+import { type PendingItemSources, derivePendingItems, deriveNodeExplanations, explainNode } from "../src/host/pendingItems.ts";
+import { FlowspaceService } from "../src/index.ts";
 import { installNativePending } from "../src/host/nativePending.ts";
 import { Scheduler } from "../src/core/scheduler.ts";
 import { createDraftPersistence, reconcileCanvasDrafts } from "../src/client/draftPersistence.ts";
@@ -143,7 +144,7 @@ test("DocumentService.persist skips unchanged documents, templates, snapshots, a
   assert.equal(publishes, 2);
 
   const revNode = newNode("agent", 0, 0, "Revision checks");
-  revNode.task = "draft";
+  revNode.instruction = "draft";
   revNode.draft = "draft";
   state.doc.nodes.push(revNode);
   await service.persist({ silent: true });
@@ -317,7 +318,7 @@ test("Host keeps token gates distinct and excludes delays, settled and invalid g
     token("consumed", { consumed: true }), token("dismissed", { dismissed: true }), token("missing", { edgeId: "missing" })];
   const result = derivePendingItems(f.input);
   assert.deepEqual(result.map(item => item.kind === "token" ? [item.tokenId, item.gate] : []).sort(),
-    [["boundary", "boundary"], ["confirmation", "confirmation"], ["delayed-manual", "confirmation"], ["loop", "loop-cap"], ["plan", "plan"]]);
+    [["confirmation", "confirmation"], ["delayed-manual", "confirmation"], ["loop", "loop-cap"], ["plan", "plan"]]);
   for (const item of result) assert.deepEqual([item.nodeId, item.title, item.detail], ["target", "Source → Target", "Validated input"]);
 });
 
@@ -332,9 +333,24 @@ test("Host derives independent held messages, native requests and one actionable
   f.input.triggerStatuses = [{ id: "source", hits: 2, missed: 0, pausedReason: "Global switch off" }];
   const result = derivePendingItems(f.input);
   assert.deepEqual(result, [
-    { id: "native:session:approval-7", kind: "native-approval", nodeId: "source", title: "Source", detail: "Allow terminal", createdAt: 3, sessionId: "session", interactionKind: "approval" },
-    { id: "message:held-1", kind: "message", nodeId: "target", title: "Target", detail: "Hand over report", reason: "Waiting for release", createdAt: 4, messageId: "held-1", linkId: "pipe", fromNodeId: "source" },
-    { id: "trigger:source:event-1", kind: "trigger", nodeId: "source", title: "Source", detail: "Global switch off\nFile changed", createdAt: 5, eventId: "event-1", queuedCount: 4 },
+    {
+      id: "native:session:approval-7", kind: "native-approval", nodeId: "source", title: "Source", detail: "Allow terminal", createdAt: 3, sessionId: "session", interactionKind: "approval",
+      actions: [{ id: "open", label: "openApprovalTab", icon: "chat", primary: true, mode: "open-chat" }],
+    },
+    {
+      id: "message:held-1", kind: "message", nodeId: "target", title: "Target", detail: "Hand over report", reason: "Waiting for release", createdAt: 4, messageId: "held-1", linkId: "pipe", fromNodeId: "source",
+      actions: [
+        { id: "release", label: "message_release", icon: "play", primary: true, mode: "direct" },
+        { id: "discard", label: "message_discard", mode: "direct" },
+      ],
+    },
+    {
+      id: "trigger:source:event-1", kind: "trigger", nodeId: "source", title: "Source", detail: "Global switch off\nFile changed", createdAt: 5, eventId: "event-1", queuedCount: 4,
+      actions: [
+        { id: "drain", label: "trigger_drain", icon: "play", primary: true, mode: "direct" },
+        { id: "skip", label: "trigger_skip", mode: "direct" },
+      ],
+    },
   ]);
   f.document.nodes[1].removed = true;
   assert.equal(derivePendingItems(f.input).some(item => item.kind === "message"), false);
@@ -397,8 +413,8 @@ function watch(id: string): CanvasWatchRecord {
 
 function persistenceFixture(t: TestContext, seeded = false) {
   const state = createHostState();
-  const a = { ...newNode("agent", 0, 0, "Agent A"), id: "a", task: "First task", draft: "first" },
-    b = { ...newNode("agent", 400, 0, "Agent B"), id: "b", task: "Second task", draft: "second" };
+  const a = { ...newNode("agent", 0, 0, "Agent A"), id: "a", instruction: "First task", draft: "first" },
+    b = { ...newNode("agent", 400, 0, "Agent B"), id: "b", instruction: "Second task", draft: "second" };
   state.doc = { ...emptyDocument(), docRevision: 3, nodes: [a, b] };
   if (seeded) { state.directorBatches = [batch("batch")]; state.controlAudit = [audit("audit")]; state.watches = [watch("watch")]; }
   const tables = Object.fromEntries(["documents", "templates", "snapshots", "runs", "director_batches", "control_audit", "watches"].map(name => [name, table()]));
@@ -599,29 +615,155 @@ test("save acknowledgements preserve concurrent local text without granting a co
   assert.equal(conflict.docRevision, 1); assert.equal(conflict.nodes[0].draft, "typed in flight");
 });
 
-test("shared pending actions route exact Host identities and retain loop extension, dismiss, messages and trigger controls", async () => {
-  const calls: unknown[][] = [];
-  const bridge = Object.fromEntries(["extendLoop", "release", "openChat", "resumeWatchedStep", "remindEmission", "command", "releaseMessage", "discardMessage", "drainTrigger", "skipTriggerInbox"]
-    .map(method => [method, (...args: unknown[]) => { calls.push([method, ...args]); return Promise.resolve(); }])) as unknown as CanvasBridge;
-  const base = { id: "pending", nodeId: "target", title: "Target", detail: "", createdAt: 1 };
-  const token: PendingItem = { ...base, kind: "token", runId: "run-A", tokenId: "token-B", edgeId: "edge-C", sourceNodeId: "source", gate: "confirmation" };
-  for (const gate of ["confirmation", "boundary", "plan"] as const) {
-    const actions = pendingActions({ ...token, gate }, bridge);
-    assert.deepEqual(actions.map(action => action.id), ["release", "dismiss"]);
-    await actions[0].invoke(); await actions[1].invoke();
+test("shared pending actions strictly invoke Host-issued actions through unified resolvePending", async () => {
+  const calls: Array<{ itemId: string; actionId: string; payload?: unknown }> = [];
+  const bridge = {
+    resolvePending: (req: { itemId: string; actionId: string; payload?: unknown }) => {
+      calls.push(req);
+      return Promise.resolve({ ok: true });
+    },
+  } as unknown as CanvasBridge;
+  const f = fixture();
+  const source = { id: "source-output", sourceNodeId: f.source.id, title: "Source", kind: "text" as const, text: "input", capturedAt: 1 };
+  f.run.tokens = [
+    { id: "tok-confirm", edgeId: f.edge.id, stepId: "s0", source, createdAt: 1, ready: false, consumed: false, boundary: false, dismissed: false },
+    { id: "tok-plan", edgeId: f.edge.id, stepId: "s0", source, createdAt: 2, ready: false, consumed: false, boundary: false, dismissed: false, planGate: true },
+    { id: "tok-loop", edgeId: f.edge.id, stepId: "s0", source, createdAt: 3, ready: false, consumed: false, boundary: false, dismissed: false, loopCapReached: true },
+  ];
+  f.run.budgetPause = { dimension: "tokens", value: 101, limit: 100, at: 4, nodeId: f.target.id };
+  f.run.steps = [
+    f.step("step-watch", { createdAt: 5, watching: { summary: "waiting", resumeRequired: true } }),
+    f.step("step-emit", { createdAt: 6, state: "completed", emission: { missing: true, mode: "end", dataType: "list" } }),
+  ];
+  f.document.messageLinks = [{ id: "pipe-E", a: { nodeId: "source", portId: "message" }, b: { nodeId: "target", portId: "message" }, enabled: false } as MessageLink];
+  f.input.native = [{ id: "approval-Z", sessionId: "session", kind: "approval", detail: "Allow", createdAt: 7 }];
+  f.input.messages = [{ id: "message-D", linkId: "pipe-E", nodeId: "target", fromNodeId: "source", preview: "Hi", createdAt: 8 }];
+  f.input.triggers = [{ nodeId: "source", eventId: "head-F", summary: "Tick", at: 9, count: 9 }];
+  const items = derivePendingItems(f.input);
+  assert.ok(items.length >= 9);
+  for (const item of items) {
+    const actions = pendingActions(item, bridge);
+    assert.ok(actions.length > 0, `item ${item.id} must have Host-issued actions`);
+    for (const action of actions) await action.invoke();
   }
-  await pendingActions({ ...token, gate: "loop-cap" }, bridge)[0].invoke();
-  await pendingActions({ ...base, kind: "native-approval", sessionId: "session-Z", interactionKind: "approval" }, bridge)[0].invoke();
-  await pendingActions({ ...base, kind: "watch", runId: "run-A", stepId: "step-B" }, bridge)[0].invoke();
-  await pendingActions({ ...base, kind: "emission", runId: "run-C", stepId: "step-D" }, bridge)[0].invoke();
-  await pendingActions({ ...base, kind: "budget", runId: "run-A", dimension: "tokens", value: 101, limit: 100 }, bridge)[0].invoke();
-  for (const action of pendingActions({ ...base, kind: "message", messageId: "message-D", linkId: "pipe-E", fromNodeId: "sender" }, bridge)) await action.invoke();
-  for (const action of pendingActions({ ...base, kind: "trigger", eventId: "head-F", queuedCount: 9 }, bridge)) await action.invoke();
   assert.deepEqual(calls, [
-    ...Array.from({ length: 3 }, () => [["release", "run-A", "token-B", true], ["release", "run-A", "token-B", false]]).flat(),
-    ["extendLoop", { runId: "run-A", edgeId: "edge-C", nodeId: "target", extraRounds: 1 }],
-    ["openChat", "session-Z"], ["resumeWatchedStep", "run-A", "step-B"], ["remindEmission", "run-C", "step-D"], ["command", "run-A", "resume"],
-    ["releaseMessage", { id: "message-D" }], ["discardMessage", { id: "message-D" }],
-    ["drainTrigger", { nodeId: "target" }], ["skipTriggerInbox", { nodeId: "target" }],
+    { itemId: "token:run:tok-confirm", actionId: "release" },
+    { itemId: "token:run:tok-confirm", actionId: "dismiss" },
+    { itemId: "token:run:tok-plan", actionId: "release" },
+    { itemId: "token:run:tok-plan", actionId: "dismiss" },
+    { itemId: "token:run:tok-loop", actionId: "extend" },
+    { itemId: "token:run:tok-loop", actionId: "dismiss" },
+    { itemId: "budget:run", actionId: "resume" },
+    { itemId: "step:run:step-watch", actionId: "resume" },
+    { itemId: "emission:run:step-emit", actionId: "remind" },
+    { itemId: "native:session:approval-Z", actionId: "open" },
+    { itemId: "message:message-D", actionId: "release" },
+    { itemId: "message:message-D", actionId: "discard" },
+    { itemId: "trigger:source:head-F", actionId: "drain" },
+    { itemId: "trigger:source:head-F", actionId: "skip" },
+  ]);
+});
+
+test("explainNode and deriveNodeExplanations share derivePendingItems reasons and explain off/bypass/diagnostic states", () => {
+  const f = fixture();
+  const offNode = { ...newNode("agent", 800, 0, "OffNode"), id: "off-node", runMode: "off" as const };
+  const bypassNode = { ...newNode("agent", 1200, 0, "BypassNode"), id: "bypass-node", runMode: "bypass" as const };
+  f.document.nodes.push(offNode, bypassNode);
+  const source = { id: "s1", sourceNodeId: f.source.id, title: "Source", kind: "text" as const, text: "ready", capturedAt: 1 };
+  f.run.tokens = [{ id: "tok-1", edgeId: f.edge.id, stepId: "s0", source, createdAt: 1, ready: false, consumed: false, boundary: false, dismissed: false }];
+  const diagnostics = [{ nodeId: bypassNode.id, code: "flow_continuation_event_conflict", message: "同向连线冲突" }];
+
+  const targetExp = explainNode(f.input, f.target.id, diagnostics);
+  assert.equal(targetExp.state, "waiting");
+  assert.ok(targetExp.headline);
+  assert.ok(targetExp.reasons.some((r) => r.code === "edge_confirm" && r.pendingItemId === "token:run:tok-1"));
+
+  const offExp = explainNode(f.input, offNode.id, diagnostics);
+  assert.equal(offExp.state, "off");
+  assert.ok(offExp.reasons.some((r) => r.code === "run_mode_off"));
+
+  const bypassExp = explainNode(f.input, bypassNode.id, diagnostics);
+  assert.equal(bypassExp.state, "bypass");
+  assert.ok(bypassExp.reasons.some((r) => r.code === "run_mode_bypass"));
+  assert.ok(bypassExp.reasons.some((r) => r.code === "graph_diagnostic"));
+
+  const summaries = deriveNodeExplanations(f.input, diagnostics);
+  assert.equal(summaries[f.target.id]?.severity, "waiting");
+  assert.equal(summaries[offNode.id]?.severity, "blocked");
+});
+
+test("Host resolvePending dispatches every PendingItem action kind and rejects stale or invalid actions", async () => {
+  const f = fixture();
+  const source = { id: "s1", sourceNodeId: f.source.id, title: "Source", kind: "text" as const, text: "input", capturedAt: 1 };
+  f.run.tokens = [
+    { id: "tok-c", edgeId: f.edge.id, stepId: "s0", source, createdAt: 1, ready: false, consumed: false, boundary: false, dismissed: false },
+    { id: "tok-l", edgeId: f.edge.id, stepId: "s0", source, createdAt: 2, ready: false, consumed: false, boundary: false, dismissed: false, loopCapReached: true },
+  ];
+  f.run.budgetPause = { dimension: "tokens", value: 200, limit: 100, at: 3, nodeId: f.target.id };
+  f.run.steps = [
+    f.step("st-human", { createdAt: 4, human: { question: "Approve?", options: ["approve", "reject"] } }),
+    f.step("st-debug", { createdAt: 5, debug: { reason: "breakpoint", tools: [], originalTask: "t", continuation: false, references: [] } }),
+    f.step("st-watch", { createdAt: 6, watching: { summary: "watching", resumeRequired: true } }),
+    f.step("st-emit", { createdAt: 7, state: "completed", emission: { missing: true, mode: "end", dataType: "list" } }),
+  ];
+  f.document.messageLinks = [{ id: "link-1", a: { nodeId: "source", portId: "message" }, b: { nodeId: "target", portId: "message" }, enabled: false } as MessageLink];
+  const state = createHostState();
+  state.doc = f.document;
+  state.runs = [f.run];
+  const calls: unknown[][] = [];
+  const hostStub = Object.assign(Object.create(FlowspaceService.prototype), {
+    state,
+    nativePending: { list: () => [{ id: "nat-1", sessionId: "session", kind: "approval", detail: "Allow", createdAt: 8 }] },
+    messages: {
+      pendingMessages: () => [{ id: "msg-1", linkId: "link-1", nodeId: "target", fromNodeId: "source", preview: "Hi", createdAt: 9 }],
+      release: async (id: string) => { calls.push(["msg.release", id]); },
+      discard: async (id: string) => { calls.push(["msg.discard", id]); },
+    },
+    triggers: {
+      list: () => [{ id: "source", hits: 1, missed: 0 }],
+      inbox: () => [{ eventId: "ev-1", summary: "Tick", at: 10 }],
+      drain: async (id: string) => { calls.push(["trig.drain", id]); },
+      skip: async (id: string) => { calls.push(["trig.skip", id]); },
+    },
+    watches: {
+      resumeWatchedStep: async (runId: string, stepId: string) => { calls.push(["watch.resume", runId, stepId]); },
+    },
+    scheduler: {
+      release: async (runId: string, tokenId: string, accept: boolean) => { calls.push(["tok.release", runId, tokenId, accept]); },
+      extendLoop: async (req: unknown) => { calls.push(["tok.extend", req]); },
+      answerHuman: async (runId: string, stepId: string, opt: string, payload: unknown) => { calls.push(["human", runId, stepId, opt, payload]); },
+      debugStep: async (runId: string, stepId: string, action: string, task: unknown) => { calls.push(["debug", runId, stepId, action, task]); },
+      command: async (runId: string, cmd: string) => { calls.push(["cmd", runId, cmd]); },
+      remindEmission: async (runId: string, stepId: string) => { calls.push(["emit.remind", runId, stepId]); },
+    },
+  });
+
+  await hostStub.resolvePending({ itemId: "token:run:tok-c", actionId: "release" });
+  await hostStub.resolvePending({ itemId: "token:run:tok-c", actionId: "dismiss" });
+  await hostStub.resolvePending({ itemId: "token:run:tok-l", actionId: "extend", payload: { extraRounds: 2 } });
+  await hostStub.resolvePending({ itemId: "step:run:st-human", actionId: "approve" });
+  await hostStub.resolvePending({ itemId: "step:run:st-debug", actionId: "continue", payload: { task: "edited" } });
+  await hostStub.resolvePending({ itemId: "budget:run", actionId: "resume" });
+  await hostStub.resolvePending({ itemId: "step:run:st-watch", actionId: "resume" });
+  await hostStub.resolvePending({ itemId: "emission:run:st-emit", actionId: "remind" });
+  await hostStub.resolvePending({ itemId: "message:msg-1", actionId: "release" });
+  await hostStub.resolvePending({ itemId: "trigger:source:ev-1", actionId: "drain" });
+  const nativeRes = await hostStub.resolvePending({ itemId: "native:session:nat-1", actionId: "open" });
+  assert.deepEqual(nativeRes, { openSessionId: "session" });
+
+  await assert.rejects(() => hostStub.resolvePending({ itemId: "token:run:missing", actionId: "release" }), /不存在/);
+  await assert.rejects(() => hostStub.resolvePending({ itemId: "token:run:tok-c", actionId: "bogus" }), /不支持操作/);
+
+  assert.deepEqual(calls, [
+    ["tok.release", "run", "tok-c", true],
+    ["tok.release", "run", "tok-c", false],
+    ["tok.extend", { runId: "run", edgeId: "edge", nodeId: "target", extraRounds: 2 }],
+    ["human", "run", "st-human", "approve", undefined],
+    ["debug", "run", "st-debug", "continue", "edited"],
+    ["cmd", "run", "resume"],
+    ["watch.resume", "run", "st-watch"],
+    ["emit.remind", "run", "st-emit"],
+    ["msg.release", "msg-1"],
+    ["trig.drain", "source"],
   ]);
 });

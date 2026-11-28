@@ -51,7 +51,7 @@ function fakeAssets() {
 
 test("role nodes wired into a canvas team become its slots, left to right", () => {
   const lead = { ...newNode("agent", 0, 0, "Canvas team"), teamConfig: { persona: "Lead", norms: "Be brief" } };
-  const inline = { ...newNode("role", 300, 400, "测试员"), staffOf: lead.id, text: "Write tests", task: "Testing",
+  const inline = { ...newNode("role", 300, 400, "测试员"), staffOf: lead.id, text: "Write tests", instruction: "Testing",
     teamModel: model, maxInstances: 2 };
   const library = { ...newNode("role", 0, 400, "Reviewer"), staffOf: lead.id, roleRef: role.id, slotId: "review" };
   const loose = { ...newNode("role", 600, 400, "Loose"), teamModel: model };

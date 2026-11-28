@@ -1,7 +1,7 @@
 import type {
   ContextSnapshot,
+  ContinuationEdge,
   FlowContent,
-  FlowEdge,
   FlowItem,
   FlowNode,
   FlowspaceRun,
@@ -122,7 +122,7 @@ export class EmissionController {
   private pushEmissionDeliveries(
     run: FlowspaceRun,
     step: RunStep,
-    deliveries: { edge: FlowEdge; node: FlowNode; source?: ContextSnapshot }[],
+    deliveries: { edge: ContinuationEdge; node: FlowNode; source?: ContextSnapshot }[],
     planGate: boolean,
   ): void {
     for (const { edge, node, source } of deliveries) {

@@ -7,7 +7,7 @@ import { t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { formatTime } from "./formatters.ts";
 import { summarizeRunSteps } from "./RunWidgets.tsx";
-import { PendingItemsView } from "./PendingItemsView.tsx";
+import { findTokenPendingItem, pendingActionLabel, PendingItemsView } from "./PendingItemsView.tsx";
 
 export interface RunOverviewDockProps {
   doc: FlowspaceDocument;
@@ -141,11 +141,25 @@ export function RunOverviewDock({
                   {run.title}
                 </h3>
               </div>
-              {blocker && (
+              {blocker && (() => {
+                const pending = blocker.gate ? findTokenPendingItem(snapshot, run.id, blocker.gate.id) : undefined;
+                const primaryAction = pending?.actions.find((a) => a.primary) ?? pending?.actions[0];
+                return (
                 <div
                   style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                 >
-                  {blocker.gate ? (
+                  {pending && primaryAction && bridge ? (
+                    <button
+                      type="button"
+                      className="button button-amber"
+                      onClick={() =>
+                        void bridge.resolvePending({ itemId: pending.id, actionId: primaryAction.id })
+                      }
+                    >
+                      {primaryAction.icon && <Icon name={primaryAction.icon} />}
+                      <span>{pendingActionLabel(primaryAction.label)}</span>
+                    </button>
+                  ) : blocker.gate ? (
                     blocker.gate.loopCapReached && blocker.gateEdge ? (
                       <button
                         type="button"
@@ -184,7 +198,8 @@ export function RunOverviewDock({
                     </button>
                   )}
                 </div>
-              )}
+                );
+              })()}
               <div className="run-head-actions">
                 {["running", "waiting"].includes(run.state) && (
                   <button

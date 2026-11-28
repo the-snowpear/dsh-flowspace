@@ -207,7 +207,6 @@ export function CanvasDialogsHost({
           for (const e of doc.edges) {
             if (
               e.kind === "continuation" &&
-              e.trigger !== "off" &&
               e.source === id &&
               !reach.has(e.target)
             ) {
@@ -221,7 +220,7 @@ export function CanvasDialogsHost({
         const confirmIds = downstream.filter((id) => {
           const n = doc.nodes.find((x) => x.id === id);
           return (
-            n?.participation === "manual" ||
+            n?.runMode === "confirm" ||
             doc.edges.some(
               (e) =>
                 e.kind === "continuation" &&
@@ -249,7 +248,6 @@ export function CanvasDialogsHost({
             .filter(
               (e) =>
                 e.kind === "continuation" &&
-                e.trigger !== "off" &&
                 e.target === id &&
                 reach.has(e.source),
             )
@@ -600,7 +598,7 @@ export function CanvasDialogsHost({
                   <Icon name="agent" />
                   <div>
                     <b className="user-content">{n.title}</b>
-                    <p className="user-content">{n.task || n.draft}</p>
+                    <p className="user-content">{n.instruction || n.draft}</p>
                   </div>
                 </div>
               ))}

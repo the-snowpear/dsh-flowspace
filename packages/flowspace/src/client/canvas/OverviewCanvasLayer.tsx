@@ -131,7 +131,7 @@ class OverviewSurface {
       const x = card.box.x + (delta?.dx ?? 0), y = card.box.y + (delta?.dy ?? 0);
       if (!intersects({ ...card.box, x, y }, area)) continue;
       const tile = this.atlas.get(card.visual, typeScaleFor(Math.min(cam.zoom, 0.49)));
-      ctx.globalAlpha = card.visual.participation === "paused" ? 0.62 : 1;
+      ctx.globalAlpha = card.visual.runMode === "off" ? 0.62 : 1;
       ctx.drawImage(tile.page.canvas, tile.x, tile.y, tile.w, tile.h,
         x - 6, y - 6, tile.w / tile.density, tile.h / tile.density);
       const selected = this.props.selectionNodeSet.has(id) || this.props.selectedStructureId === id;

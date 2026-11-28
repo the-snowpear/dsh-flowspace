@@ -109,11 +109,12 @@ function nodeSummary(node: FlowNode, detailed = false) {
   if (!detailed) return summary;
   return {
     ...summary,
-    task: truncate(node.task),
-    continuationPrompt: truncate(node.continuationPrompt),
+    instruction: truncate(node.instruction),
+    draft: truncate(node.draft),
+    sessionOrigin: node.sessionOrigin,
     text: truncate(node.text),
     config: node.config,
-    participation: node.participation,
+    runMode: node.runMode,
     planMode: node.planMode,
     nativeTrigger: node.nativeTrigger,
     ...(node.kind === "board"
@@ -358,6 +359,7 @@ export class DirectorService {
       ...(section === "nodes" || section === "all" ? { nodes: nodes.map((node) => nodeSummary(node, true)) } : {}),
       ...(section === "overview" ? { nodes: nodes.map((node) => nodeSummary(node)) } : {}),
       ...(section === "edges" || section === "all" ? { edges: edges.map((edge) => structuredClone(edge)),
+        ...(doc.loopLimits ? { loopLimits: structuredClone(doc.loopLimits) } : {}),
         messageLinks: (doc.messageLinks ?? []).filter(link => nodes.some(node => node.id === link.a.nodeId) && nodes.some(node => node.id === link.b.nodeId)).map(link => structuredClone(link)) } : {}),
       ...(section === "templates" || section === "all" ? { templates: structuredClone(doc.templates ?? []) } : {}),
       ...(section === "node_catalog" || section === "all" ? { catalog: compactCatalog(args.flowTypes) } : {}),
@@ -439,7 +441,7 @@ export class DirectorService {
       while (queue.length) {
         const source = queue.shift()!;
         for (const edge of run.graph.edges) {
-          if (edge.source !== source || edge.kind === "reference" || edge.trigger === "off" || active.has(edge.target)) continue;
+          if (edge.source !== source || edge.kind === "reference" || active.has(edge.target)) continue;
           active.add(edge.target);
           queue.push(edge.target);
         }
@@ -540,7 +542,7 @@ export class DirectorService {
       if (op.op !== "update_node" || typeof op.nodeId !== "string" || !op.patch || typeof op.patch !== "object") continue;
       const patch = op.patch as Record<string, unknown>;
       if (["x", "y", "width", "height"].some((key) => key in patch)) layoutRevs.add(op.nodeId);
-      if ("task" in patch || "draft" in patch) draftRevs.add(op.nodeId);
+      if ("instruction" in patch || "draft" in patch) draftRevs.add(op.nodeId);
     }
     if (args.layout?.mode === "arrange_group" || args.layout?.mode === "arrange_all") {
       for (const id of preview.updatedNodeIds) layoutRevs.add(id);

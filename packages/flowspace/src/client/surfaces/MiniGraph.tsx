@@ -82,7 +82,7 @@ export function MiniGraph({
         wires.filter(({ edge }) => edge.kind === kind).map(({ edge, geom }) => (
           <path
             key={edge.id}
-            className={kind === "reference" ? "mg-ref" : `mg-flow ${edge.trigger === "confirm" ? "mg-confirm" : ""}`}
+            className={kind === "reference" ? "mg-ref" : `mg-flow ${edge.kind === "continuation" && edge.trigger === "confirm" ? "mg-confirm" : ""}`}
             vectorEffect="non-scaling-stroke"
             d={geom.path}
           />
@@ -97,7 +97,7 @@ export function MiniGraph({
         const mgState =
           n.kind !== "agent"
             ? "other"
-            : (n.participation as string) === "bypassed" || st === "bypassed"
+            : n.runMode === "bypass" || st === "bypassed"
               ? "bypassed"
               : st === "completed" || st === "done"
                 ? "done"

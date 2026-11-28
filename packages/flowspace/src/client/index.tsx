@@ -291,7 +291,7 @@ function FlowspaceComposerDock({
   const node = doc?.nodes.find((n) => n.sessionId === sessionId);
   if (!doc || !node) return null;
   const incomingRefs = doc.edges.filter(
-    (e) => e.kind === "reference" && e.target === node.id &&
+    (e): e is import("../types.ts").ReferenceEdge => e.kind === "reference" && e.target === node.id &&
       !!doc.nodes.find(source => source.id === e.source) && isInjectReference(doc.nodes.find(source => source.id === e.source)!, e),
   );
   if (!incomingRefs.length) return null;
@@ -300,7 +300,7 @@ function FlowspaceComposerDock({
   const toggleCapsule = (edgeId: string, pinOnly: boolean) => {
     const next = structuredClone(doc);
     const target = next.edges.find((e) => e.id === edgeId);
-    if (!target) return;
+    if (!target || target.kind !== "reference") return;
     if (!pinOnly && target.sentVersion && !target.always) {
       target.sentVersion = "";
     } else {

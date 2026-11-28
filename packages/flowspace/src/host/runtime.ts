@@ -558,7 +558,7 @@ export class DshRuntime implements RuntimeAdapter {
     }
   }
 
-  async capture(node: FlowNode, mode: ContextMode, seq?: number, output?: string): Promise<ContextSnapshot> {
+  async capture(node: FlowNode, mode: ContextMode | "fork", seq?: number, output?: string): Promise<ContextSnapshot> {
     const sessionId = node.sessionId ?? this.findNode(node.id)?.sessionId;
     if (mode === "fork" && sessionId) this.gateOptions?.assertCanFork?.(sessionId);
     const result = await this.captureSource(node, mode, seq, output);
@@ -567,7 +567,7 @@ export class DshRuntime implements RuntimeAdapter {
 
   private async captureSource(
     node: FlowNode,
-    mode: ContextMode,
+    mode: ContextMode | "fork",
     seq?: number,
     output?: string,
   ): Promise<ContextSnapshot> {
@@ -681,7 +681,8 @@ export class DshRuntime implements RuntimeAdapter {
     liveLookup = true, displayPath = new Set<string>()): Promise<ContextSnapshot> {
     const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
     const current = liveLookup ? this.findNode(node.id) ?? doc?.nodes.find(candidate => candidate.id === node.id) : undefined;
-    if (!current && doc && edge?.snapshotContent === undefined && edge?.snapshotText === undefined)
+    const ref = edge?.kind === "reference" ? edge : undefined;
+    if (!current && doc && ref?.snapshotContent === undefined && ref?.snapshotText === undefined)
       throw new Error("引用来源节点已删除：" + node.title);
     node = current ?? node;
     const target = liveLookup && targetNode
@@ -693,45 +694,46 @@ export class DshRuntime implements RuntimeAdapter {
   private async readReferenceSource(node: FlowNode, edge: FlowEdge | undefined, limit: number, target: FlowNode | undefined,
     displayPath: Set<string>, liveLookup: boolean): Promise<ContextSnapshot> {
     const refKind = this.inferReferenceKind(node);
-    if (edge?.snapshotContent) {
+    const ref = edge?.kind === "reference" ? edge : undefined;
+    if (ref?.snapshotContent) {
       return {
-        id: uid(), kind: edge.snapshotContent.dataType === "file" ? "file" : "text", referenceKind: refKind,
-        sourceNodeId: node.id, title: edge.snapshotTitle || node.title,
-        text: edge.snapshotText ?? textOfContent(edge.snapshotContent), content: edge.snapshotContent,
-        version: shortHash(JSON.stringify(edge.snapshotContent)), capturedAt: Date.now(),
+        id: uid(), kind: ref.snapshotContent.dataType === "file" ? "file" : "text", referenceKind: refKind,
+        sourceNodeId: node.id, title: ref.snapshotTitle || node.title,
+        text: ref.snapshotText ?? textOfContent(ref.snapshotContent), content: ref.snapshotContent,
+        version: shortHash(JSON.stringify(ref.snapshotContent)), capturedAt: Date.now(),
       };
     }
-    if (edge?.snapshotText !== undefined) {
+    if (ref?.snapshotText !== undefined) {
       return {
         id: uid(), kind: "text", referenceKind: refKind,
-        sourceNodeId: node.id, title: edge.snapshotTitle || node.title,
-        text: edge.snapshotText, version: shortHash(edge.snapshotText), capturedAt: Date.now(),
+        sourceNodeId: node.id, title: ref.snapshotTitle || node.title,
+        text: ref.snapshotText, version: shortHash(ref.snapshotText), capturedAt: Date.now(),
       };
     }
     const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
     if (doc && edge && target && dataDescriptors.some(descriptor => descriptor.flowType === node.flowType) && dataMode(node) === "rule")
       return readStaticSlot(doc, node, edge, target, this);
-    if (node.flowType === "flowspace/constant" && edge?.snapshotText === undefined) {
+    if (node.flowType === "flowspace/constant" && ref?.snapshotText === undefined) {
       const content = transformData(node, [], limit);
       return { ...snapshotWithContent(node, content), version: shortHash(JSON.stringify(node.config)) };
     }
     if (node.kind === "board") {
-      const itemKey = edge?.sourceItemKey;
-      const ref = resolveBoardReference(node, itemKey, limit);
+      const itemKey = ref?.sourceItemKey;
+      const boardRef = resolveBoardReference(node, itemKey, limit);
       return {
         id: uid(),
         kind: "text",
         referenceKind: itemKey === undefined ? "board" : "board-card",
         sourceNodeId: node.id,
-        ...ref,
+        ...boardRef,
         content: boardContent(node, itemKey, limit),
         version: shortHash(resolveBoardReference(node, itemKey).text),
         capturedAt: Date.now(),
       };
     }
-    if (node.kind === "agent") return this.capture(node, edge?.mode ?? "conclusion");
+    if (node.kind === "agent") return this.capture(node, edge?.kind === "continuation" ? edge.mode : "conclusion");
     if (node.kind === "display" && !node.fixed && !node.pinned) {
-      const input = doc?.edges.find(candidate => candidate.kind === "reference" && candidate.target === node.id);
+      const input = doc?.edges.find((candidate): candidate is import("../types.ts").ReferenceEdge => candidate.kind === "reference" && candidate.target === node.id);
       const source = input && (this.findNode(input.source) ?? doc?.nodes.find(candidate => candidate.id === input.source));
       if (input) {
         if (!source && input.snapshotContent === undefined && input.snapshotText === undefined)

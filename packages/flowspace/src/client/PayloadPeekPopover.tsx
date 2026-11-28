@@ -65,7 +65,8 @@ function extractNodeText(
     };
   }
   if (node.kind === "board") {
-    return { text: resolveBoardReference(node, edge.sourceItemKey, listLimit).text };
+    const sourceItemKey = edge.kind === "reference" ? edge.sourceItemKey : undefined;
+    return { text: resolveBoardReference(node, sourceItemKey, listLimit).text };
   }
   if (node.kind === "file") {
     const selected = node.selectedItems?.length
@@ -105,20 +106,21 @@ export function buildLocalEdgePayloadFallback(
     .findLast((tk) => tk.edgeId === edge.id);
 
   const liveResolved = extractNodeText(src, snapshot, edge, doc.settings.listLimit);
-  const boardItem = src?.kind === "board" && edge.sourceItemKey !== undefined;
+  const refEdge = edge.kind === "reference" ? edge : undefined;
+  const boardItem = src?.kind === "board" && refEdge?.sourceItemKey !== undefined;
   const captured = capturedSource ?? capturedToken?.source;
-  const frozenText = edge.snapshotContent
-    ? edge.snapshotText ?? textOfContent(edge.snapshotContent)
-    : edge.snapshotText;
-  const slot = src && edge.kind === "reference" && !isLoadoutNode(src) && (tgt?.kind === "agent" || isLoadoutNode(tgt))
-    ? effectiveReferenceSlot(src, edge) : undefined;
+  const frozenText = refEdge?.snapshotContent
+    ? refEdge.snapshotText ?? textOfContent(refEdge.snapshotContent)
+    : refEdge?.snapshotText;
+  const slot = src && refEdge && !isLoadoutNode(src) && (tgt?.kind === "agent" || isLoadoutNode(tgt))
+    ? effectiveReferenceSlot(src, refEdge) : undefined;
   let content = captured?.text ?? (boardItem && frozenText === undefined ? liveResolved.text : frozenText ?? liveResolved.text);
   // Offline previews show canvas facts. The Host supplies resolved values, virtual tool names and permissions.
   if (!captured && frozenText === undefined && src) {
     if (isLoadoutNode(src)) {
       const prefix = "loadout:" + JSON.stringify([edge.id]).slice(0, -1);
       const entries = expandAgentReferences(doc, edge.target).filter(entry => entry.edge.id.startsWith(prefix));
-      content = `${src.title}${edge.readOnlyOverride ? " · " + t("loadout_read_only") : ""}
+      content = `${src.title}${refEdge?.readOnlyOverride ? " · " + t("loadout_read_only") : ""}
 ` +
         entries.map(entry => `[${entry.slot}] ${entry.source.title}${entry.edge.readOnlyOverride ? " · read-only" : ""}`).join(`
 `);
@@ -132,9 +134,9 @@ ${JSON.stringify(src.config ?? {}, null, 2)}`;
         (value ? JSON.stringify(value.value, null, 2) : String(src.config?.initial ?? ""));
     }
   }
-  const structured = captured ? captured.content : edge.snapshotContent ??
-    (src?.kind === "board" && (boardItem || !edge.snapshotText)
-      ? boardContent(src, edge.sourceItemKey, doc.settings.listLimit) : undefined);
+  const structured = captured ? captured.content : refEdge?.snapshotContent ??
+    (src?.kind === "board" && (boardItem || !refEdge?.snapshotText)
+      ? boardContent(src, refEdge?.sourceItemKey, doc.settings.listLimit) : undefined);
   const sourceTitle = capturedSource?.title ?? (src?.kind === "board" ? capturedToken?.source.title : undefined) ?? referenceTitle(src, edge);
   const seq = capturedSource?.seq ?? capturedToken?.source.seq ?? liveResolved.seq;
   const sessionId =
@@ -152,7 +154,7 @@ ${JSON.stringify(src.config ?? {}, null, 2)}`;
   const firstLine =
     content
       .split(/\r?\n/)
-      .map((l) => l.trim())
+      .map((l: string) => l.trim())
       .find(Boolean) ?? "";
 
   return {
@@ -170,7 +172,7 @@ ${JSON.stringify(src.config ?? {}, null, 2)}`;
     willSpill,
     freshness,
     summary: [slot ? `[${slot}]` : "", firstLine.slice(0, 120),
-      src && containerPermission(src, edge) !== "read" ? `${containerPermission(src, edge)}${edge.ask ? " · approval" : ""}` : ""].filter(Boolean).join(" · "),
+      src && containerPermission(src, edge) !== "read" ? `${containerPermission(src, edge)}${refEdge?.ask ? " · approval" : ""}` : ""].filter(Boolean).join(" · "),
     content,
   };
 }

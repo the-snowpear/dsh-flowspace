@@ -34,7 +34,7 @@ async function webhook(host: Host) {
     configVersion: 1,
     trigger: { enabled: true },
   };
-  const agent = { ...newNode("agent", 400, 0), task: "Summarize event", draft: "Summarize event" };
+  const agent = { ...newNode("agent", 400, 0), instruction: "Summarize event", draft: "Summarize event" };
   const router = { ...newNode("flow", 800, 0), flowType, configVersion: 1, config: { words: ["event"] } };
   doc.nodes = [trigger, agent, router];
   doc.edges = [newEdge(trigger.id, agent.id, "continuation"), newEdge(agent.id, router.id, "continuation")];
@@ -168,7 +168,7 @@ async function taint(host: Host) {
   const svc = host.ctx.flowspace,
     doc = emptyDocument();
   const source = { ...newNode("note", 0, 0, "外部输入"), text: "untrusted result", taint: "untrusted" as const };
-  const agent = { ...newNode("agent", 400, 0), task: "Read external context", draft: "Read external context" };
+  const agent = { ...newNode("agent", 400, 0), instruction: "Read external context", draft: "Read external context" };
   doc.nodes = [source, agent];
   doc.edges = [{ ...newEdge(source.id, agent.id, "reference"), slot: "context" }];
   await svc.save(doc);
@@ -385,7 +385,7 @@ async function nativeTools(host: Host) {
       { name: "flow_emit", args: { items: ["first", { nested: [null, 2] }] } },
     ];
     const next = svc.snapshot().document;
-    next.nodes.find((n) => n.id === agent.id)!.task =
+    next.nodes.find((n) => n.id === agent.id)!.instruction =
       "FLOWSPACE_SMOKE_TOOLS " + JSON.stringify(actions) + "\ncounter={{var.counter}}";
     await svc.save(next);
     const run = await waitRun(
@@ -462,7 +462,7 @@ async function installTeamBranches(host: Host, doc: ReturnType<typeof emptyDocum
   });
   const lead = {
     ...newNode("agent", 0, 0),
-    task: "FLOWSPACE_TEST_DELEGATE_AND_REPORT",
+    instruction: "FLOWSPACE_TEST_DELEGATE_AND_REPORT",
     cwd: host.workspace,
     teamRef: { teamId: blueprint.id, revision: blueprint.revision },
   };
@@ -548,13 +548,14 @@ async function recoveryFixture(host: Host) {
   const [a, b, c] = ["Analyze", "Review", "Summarize"].map((title, i) => ({
     ...newNode("agent", 420 * i, 0, title),
     cwd: host.workspace,
-    task: `Reply briefly to ${title}`,
+    instruction: `Reply briefly to ${title}`,
   }));
+  b.sessionOrigin = { fork: a.id };
   const criteria = { ...newNode("note", 0, 300), text: "NATIVE_CRITERIA_42" };
   const material = { ...newNode("note", 400, 300), text: "LONG_REFERENCE_".repeat(6000) };
   doc.nodes = [a, b, c, criteria, material];
   doc.edges = [
-    { ...newEdge(a.id, b.id, "continuation"), mode: "fork" },
+    newEdge(a.id, b.id, "continuation"),
     { ...newEdge(b.id, c.id, "continuation"), trigger: "confirm" },
     { ...newEdge(criteria.id, a.id, "reference"), always: true },
     { ...newEdge(material.id, b.id, "reference"), always: true },

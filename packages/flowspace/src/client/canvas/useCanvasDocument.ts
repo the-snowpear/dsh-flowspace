@@ -362,16 +362,11 @@ export function useCanvasDocument({
         }),
         edges: local.edges.map((e) => {
           const hostEdge = hostEdges.get(e.id);
-          if (!hostEdge) return e;
-          if (
-            e.sentVersion === hostEdge.sentVersion &&
-            e.originMode === (hostEdge.originMode ?? e.originMode)
-          )
-            return e;
+          if (!hostEdge || e.kind !== "reference" || hostEdge.kind !== "reference") return e;
+          if (e.sentVersion === hostEdge.sentVersion) return e;
           return {
             ...e,
             sentVersion: hostEdge.sentVersion,
-            originMode: hostEdge.originMode ?? e.originMode,
           };
         }),
       };

@@ -293,7 +293,7 @@ function endpointPort(node: FlowNode, edge: FlowEdge, direction: "in" | "out", r
   if (id !== direction) return undefined;
   return { id, direction, role: edge.kind, dataType: edge.kind === "event" ? "signal" :
     node.kind === "file" && direction === "out" ? "file" :
-    node.kind === "board" && direction === "out" ? (edge.sourceItemKey ? "record" : "list") : "text" };
+    node.kind === "board" && direction === "out" ? (edge.kind === "reference" && edge.sourceItemKey ? "record" : "list") : "text" };
 }
 
 /** Recompute ports alongside an edit, resetting disconnected generics and reclaiming unused grow slots. */
@@ -346,7 +346,7 @@ export function reconcileResolvedPorts(doc: Pick<FlowspaceDocument, "nodes" | "e
           const peer = nodes.get(isTarget ? edge.source : edge.target);
           if (!peer) continue;
           const peerPort = endpointPort(peer, edge, isTarget ? "out" : "in", expanded);
-          let type = isTarget && edge.snapshotContent ? edge.snapshotContent.dataType : peerPort?.dataType;
+          let type = isTarget && edge.kind === "reference" && edge.snapshotContent ? edge.snapshotContent.dataType : peerPort?.dataType;
           if (isTarget && peer.kind === "agent" && edge.kind === "continuation" &&
               (port.dataType === "list" || port.dataType === "record")) type = port.dataType;
           if (type && type !== "any" && port.allowedTypes?.includes(type)) bindings[port.typeGroup] ??= type;

@@ -37,7 +37,7 @@ import { mergeExecutor } from "./host/nodes/merge.ts";
 import { OperationService } from "./host/nodes/operations.ts";
 import { ArenaStore, randomExecutor } from "./host/nodes/play.ts";
 import { OperatorService } from "./host/operatorService.ts";
-import { derivePendingItems } from "./host/pendingItems.ts";
+import { deriveNodeExplanations, derivePendingItems, explainNode, type PendingItemSources } from "./host/pendingItems.ts";
 import { installNativePending } from "./host/nativePending.ts";
 import { WatchService } from "./host/watchService.ts";
 import { ReferenceService } from "./host/referenceService.ts";
@@ -118,6 +118,9 @@ import type {
   HumanAnswerRequest,
   InspectEdgeRequest,
   JsonObject,
+  NodeExplanation,
+  ResolvePendingRequest,
+  ResolvePendingResult,
   LaunchPlan,
   LaunchTriggerRequest,
   ReleaseRequest,
@@ -413,7 +416,7 @@ export class FlowspaceService extends TypertRemoteService {
       read: async (source, edge, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
         const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
-          : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
+          : source.kind === "agent" ? await this.runtime.capture(source, edge.kind === "continuation" ? edge.mode : "conclusion")
             : isPackReadSource(source) ? (await readPackSlot(source)).snapshot
             : await readStaticSlot(this.state.doc, source, edge, target, this.runtime);
         const hydrated = await this.runtime.hydrateContent(captured);
@@ -575,9 +578,6 @@ export class FlowspaceService extends TypertRemoteService {
           if (!node) return;
           node.sessionId = sessionId;
           syncUntitledAgentNode(node);
-          if (node.continuationPrompt === undefined && node.task.trim()) {
-            node.continuationPrompt = node.task;
-          }
           if (fork) {
             const source = this.state.doc.nodes.find(
               (n) => n.id === fork.sourceNodeId,
@@ -586,20 +586,14 @@ export class FlowspaceService extends TypertRemoteService {
             node.cwd = source?.cwd;
             node.branch = source?.branch;
             node.worktreePath = source?.worktreePath;
-            for (const edge of this.state.doc.edges.filter(
-              (e) => e.target === nodeId && e.mode === "fork",
-            )) {
-              edge.originMode = "fork";
-              edge.mode = "conclusion";
-            }
           }
         },
         submitted: async (id, task, isContinuation) => {
           const n = this.state.doc.nodes.find((item) => item.id === id);
           if (n) {
             syncUntitledAgentNode(n);
-            n.lastSubmittedTask = isContinuation ? task : n.task || task;
-            if (!isContinuation && n.draft === task) n.draft = "";
+            n.lastSubmittedTask = task;
+            if (!isContinuation && n.draft.trim() && n.draft.trim() === task.trim()) n.draft = "";
           }
         },
       },
@@ -1136,16 +1130,15 @@ export class FlowspaceService extends TypertRemoteService {
     const sections: AgentPromptPreview["sections"] = agent ? await nativePromptSections(agent, slots)
       : slots.sections.map(section => ({ id: section.id, title: section.title, text: section.text,
         slot: section.slot, edgeId: section.edgeId, tokens: section.estimatedTokens }));
-    const injectReferences = expandAgentReferences(this.state.doc,node.id).filter(entry=>entry.slot==="inject").map(entry=>({edge:entry.edge,source:entry.source}));
-    for(const edge of this.state.doc.edges.filter(edge=>edge.target===node.id&&edge.kind==='continuation'&&edge.trigger==='off')){
-      const source=this.state.doc.nodes.find(source=>source.id===edge.source);if(source)injectReferences.push({edge,source});
-    }
-    for (const {edge,source} of injectReferences) {
+    const injectReferences = expandAgentReferences(this.state.doc, node.id)
+      .filter((entry) => entry.slot === "inject")
+      .map((entry) => ({ edge: entry.edge, source: entry.source }));
+    for (const { edge, source } of injectReferences) {
       const captured = isVariableNode(source) ? this.variables.reference(source)
-        : source.kind === "agent" ? await this.runtime.capture(source, edge.mode)
+        : source.kind === "agent" ? await this.runtime.capture(source, "conclusion")
           : await readStaticSlot(this.state.doc, source, edge, node, this.runtime);
       const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
-      if (edge.kind === "reference" && !edge.always && edge.sentVersion === version) continue;
+      if (!edge.always && edge.sentVersion === version) continue;
       const text = await this.runtime.contextText([captured], node.sessionId, true);
       sections.push({ id: "inject:" + edge.id, title: edge.slotLabel ?? source.title, text,
         slot: "inject", edgeId: edge.id, tokens: estimatedTokens(text) });
@@ -1278,6 +1271,99 @@ export class FlowspaceService extends TypertRemoteService {
     return this.nodeCatalog.snapshot();
   }
 
+  private pendingSources(
+    docCopy = sanitizeDocumentForWire(this.state.doc),
+    runs = structuredClone(this.state.runs),
+  ): PendingItemSources {
+    const native = this.nativePending.list();
+    const triggers = this.triggers?.list() ?? [];
+    return {
+      document: docCopy,
+      runs,
+      native,
+      messages: this.messages?.pendingMessages() ?? [],
+      triggerStatuses: triggers,
+      triggers: triggers.flatMap((status) => {
+        const inbox = this.triggers.inbox(status.id), first = inbox[0];
+        return first ? [{ nodeId: status.id, eventId: first.eventId, summary: first.summary, at: first.at, count: inbox.length }] : [];
+      }),
+    };
+  }
+
+  @Remote
+  explainNode(request: { nodeId: string }): NodeExplanation {
+    const docCopy = sanitizeDocumentForWire(this.state.doc);
+    const sources = this.pendingSources(docCopy);
+    const diagnostics = this.nodeCatalog.diagnostics(docCopy);
+    return explainNode(sources, request.nodeId, diagnostics);
+  }
+
+  @Remote
+  async resolvePending(request: ResolvePendingRequest): Promise<ResolvePendingResult> {
+    const sources = this.pendingSources();
+    const item = derivePendingItems(sources).find((entry) => entry.id === request.itemId);
+    if (!item) throw new Error("该待处理项已不存在或已处理");
+    const allowedAction = item.actions.find((action) => action.id === request.actionId);
+    if (!allowedAction && !(item.kind === "human" && request.actionId === "submit")) {
+      throw new Error(`该待处理项不支持操作：${request.actionId}`);
+    }
+    const payload = request.payload;
+    switch (item.kind) {
+      case "token":
+        if (request.actionId === "extend") {
+          const extraRounds = typeof payload?.extraRounds === "number" && payload.extraRounds > 0
+            ? Math.trunc(payload.extraRounds) : 1;
+          await this.scheduler.extendLoop({ runId: item.runId, edgeId: item.edgeId, nodeId: item.nodeId, extraRounds });
+        } else if (request.actionId === "release") {
+          await this.scheduler.release(item.runId, item.tokenId, true);
+        } else if (request.actionId === "dismiss") {
+          await this.scheduler.release(item.runId, item.tokenId, false);
+        } else {
+          throw new Error(`未知的令牌操作：${request.actionId}`);
+        }
+        return {};
+      case "check":
+      case "execution-approval":
+      case "human": {
+        if (allowedAction?.mode === "human-input" && payload === undefined) {
+          return {};
+        }
+        const option = request.actionId === "submit" ? "out" : request.actionId;
+        await this.scheduler.answerHuman(item.runId, item.stepId, option, payload);
+        return {};
+      }
+      case "debug": {
+        if (request.actionId !== "continue" && request.actionId !== "step" && request.actionId !== "skip") {
+          throw new Error(`未知的断点操作：${request.actionId}`);
+        }
+        const task = typeof payload?.task === "string" ? payload.task : undefined;
+        await this.scheduler.debugStep(item.runId, item.stepId, request.actionId, task);
+        return {};
+      }
+      case "budget":
+        await this.scheduler.command(item.runId, "resume");
+        return {};
+      case "watch":
+        await this.watches.resumeWatchedStep(item.runId, item.stepId);
+        return {};
+      case "emission":
+        await this.scheduler.remindEmission(item.runId, item.stepId);
+        return {};
+      case "message":
+        if (request.actionId === "release") await this.messages.release(item.messageId);
+        else if (request.actionId === "discard") await this.messages.discard(item.messageId);
+        else throw new Error(`未知的消息操作：${request.actionId}`);
+        return {};
+      case "trigger":
+        if (request.actionId === "drain") await this.triggers.drain(item.nodeId);
+        else if (request.actionId === "skip") await this.triggers.skip(item.nodeId);
+        else throw new Error(`未知的触发器操作：${request.actionId}`);
+        return {};
+      case "native-approval":
+        return { openSessionId: item.sessionId };
+    }
+  }
+
   @Remote
   snapshot(): FlowspaceSnapshot {
     const sourceVersions = this.references.computeSourceVersions();
@@ -1292,25 +1378,22 @@ export class FlowspaceService extends TypertRemoteService {
         else if (step.human) delete step.human.heldByUser;
       }
     }
-    const native = this.nativePending.list();
+    const sources = this.pendingSources(docCopy, runs);
     const live = [...this.state.live.values()].map(item => ({ ...item,
-      pendingInput: native.filter(pending => pending.sessionId === item.sessionId).map(pending => pending.kind) }));
-    const triggers = this.triggers?.list() ?? [];
-    const pendingItems = derivePendingItems({ document: docCopy, runs, native,
-      messages: this.messages?.pendingMessages() ?? [], triggerStatuses: triggers,
-      triggers: triggers.flatMap(status => {
-        const inbox = this.triggers.inbox(status.id), first = inbox[0];
-        return first ? [{ nodeId: status.id, eventId: first.eventId, summary: first.summary, at: first.at, count: inbox.length }] : [];
-      }),
-    });
+      pendingInput: sources.native.filter(pending => pending.sessionId === item.sessionId).map(pending => pending.kind) }));
+    const triggers = [...sources.triggerStatuses];
+    const diagnostics = this.nodeCatalog.diagnostics(docCopy);
+    const pendingItems = derivePendingItems(sources);
+    const nodeExplanations = deriveNodeExplanations(sources, diagnostics);
     return {
       document: docCopy,
       pendingItems,
+      nodeExplanations,
       messageSummaries: this.messages?.summaries() ?? [],
       taintedSessionIds: this.taintGuard.listTainted(),
       webFetchedSessionIds: this.taintGuard.listWebFetched(),
       catalogRevision: this.nodeCatalog.revision,
-      diagnostics: this.nodeCatalog.diagnostics(docCopy),
+      diagnostics,
       runs,
       live,
       nativeMessages: [...this.state.nativeMessages.values()].sort(

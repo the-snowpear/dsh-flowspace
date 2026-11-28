@@ -14,8 +14,15 @@ const emptyPreview = (state: "trial" | "waiting" | "error", message?: string): D
 
 function latestSources(runs: FlowspaceRun[], doc: FlowspaceDocument, node: FlowNode) {
   const wiring = (graph: Pick<FlowspaceDocument, "edges">) => graph.edges.filter(edge => edge.target === node.id)
-    .map(edge => [edge.source, edge.kind, edge.sourcePort, edge.targetPort, edge.mode, edge.trigger, edge.emitMode,
-      edge.sourceItemKey, edge.snapshotText, edge.snapshotContent]);
+    .map(edge => [
+      edge.source, edge.kind, edge.sourcePort, edge.targetPort,
+      edge.kind === "continuation" ? edge.mode : undefined,
+      edge.kind === "continuation" ? edge.trigger : undefined,
+      edge.kind === "continuation" ? edge.emitMode : undefined,
+      edge.kind === "reference" ? edge.sourceItemKey : undefined,
+      edge.kind === "reference" ? edge.snapshotText : undefined,
+      edge.kind === "reference" ? edge.snapshotContent : undefined,
+    ]);
   const current = wiring(doc);
   if (!current.length) return;
   const ports = JSON.stringify(current);

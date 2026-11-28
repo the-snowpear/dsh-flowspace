@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { SessionReference } from "@deepseek-ai/dsh-api-session-controller/client";
 import type {
   AgentTab,
@@ -9,6 +9,7 @@ import type {
   FlowspaceSnapshot,
   FlowToken,
   LiveNodeState,
+  ReferenceEdge,
   RunStep,
   TeamModelRoute,
   TeamSlotView,
@@ -20,10 +21,12 @@ import { markAgentReferenceSent, type ExpandedAgentReference } from "../../../co
 import { isLoadoutNode } from "../../../core/nodes/loadout.ts";
 import { isTeamNode } from "../../../core/team.ts";
 import type { CanvasBridge } from "../../bridge.ts";
+import { NodeExplainChip } from "../../components/NodeExplainChip.tsx";
 import { capsuleStateOf } from "../../geometry.ts";
 import { t } from "../../i18n.ts";
 import { Icon, kindIconName } from "../../icons.tsx";
 import { formatTime } from "../../SurfaceViews.tsx";
+import { findTokenPendingItem, pendingActionLabel } from "../../surfaces/PendingItemsView.tsx";
 import { CrewFrame } from "../../TeamCanvas.tsx";
 import { AgentCheckResults } from "../../nodes/AgentCheckResults.tsx";
 import { editableAgentSlots, slotAccepts, slotIcons, slotReferenceRestricted } from "../agentSlotLayout.ts";
@@ -123,6 +126,7 @@ export function AgentNodeBody({
   } = cardActions;
 
   const activeTab: AgentTab = node.tab ?? "task";
+  const [instructionOpen, setInstructionOpen] = useState(false);
   const wsName =
     workspaces.find((w) => w.id === node.workspaceId)?.name ||
     node.cwd?.split(/[\\/]/).filter(Boolean).pop() ||
@@ -180,7 +184,7 @@ export function AgentNodeBody({
           onClick={() => openInputHub(node.id, "reference")}><Icon name="gear" /></button>
       </div>
       <div className="reference-tray">
-        {incomingRefs.filter(edge => isLoadoutNode(nodesById.get(edge.source))).map(edge => <button type="button" key={edge.id}
+        {incomingRefs.filter((edge): edge is ReferenceEdge => edge.kind === "reference" && isLoadoutNode(nodesById.get(edge.source))).map(edge => <button type="button" key={edge.id}
           className="capsule capsule-slot-loadout" data-reference-edge={edge.id} data-reference-slot="loadout"
           title={nodesById.get(edge.source)?.title} onClick={event => openAnchoredMenu(event.currentTarget, [
             { label: t("inspect"), icon: "eye", fn: () => inspectEdge(edge.id) },
@@ -353,7 +357,7 @@ export function AgentNodeBody({
               key={prompt}
               onClick={() => {
                 if (!node.sessionId) {
-                  editNode(node.id, { draft: prompt, task: prompt, tab: "conversation" });
+                  editNode(node.id, { draft: prompt, tab: "conversation" });
                   bindAgentSession(node);
                   return;
                 }
@@ -380,8 +384,10 @@ export function AgentNodeBody({
   const tabs: AgentTab[] = isTeam
     ? ["task", "conversation", "execution", "crew"]
     : ["task", "conversation", "execution"];
-  const usesContinuationPreset =
-    Boolean(node.sessionId) && hasActiveInboundContinuation;
+  const forkSourceTitle = node.sessionOrigin?.fork
+    ? (nodesById.get(node.sessionOrigin.fork)?.title ?? node.sessionOrigin.fork)
+    : undefined;
+  const canLaunch = Boolean(node.draft.trim() || node.instruction.trim());
 
   return (
     <div className="agent-body">
@@ -477,6 +483,15 @@ export function AgentNodeBody({
         )}
       </div>
 
+      {state !== "running" && state !== "settling" && (
+        <NodeExplainChip
+          nodeId={node.id}
+          snapshot={snapshot}
+          bridge={bridge}
+          onError={reportError}
+        />
+      )}
+
       {renderDirectorQuickPrompts()}
 
       {placement !== "conversation" && (
@@ -515,43 +530,67 @@ export function AgentNodeBody({
         </div>
       )}
 
-      {waitingGates.map(({ run, token }) => (
-        <div className="approval-box fs-card-top-gate" key={token.id}>
-          <span className="approval-heading">
-            <Icon name="pause" />
-            <b>
-              {t(token.boundary ? "scopeBoundary" : "waitingConfirmation")}
-            </b>
-            <span className="user-content">· {token.source.title}</span>
-          </span>
-          {token.source.text && (
-            <div className="approval-snippet user-content">
-              {token.source.text.slice(0, 180)}
+      {waitingGates.map(({ run, token }) => {
+        const pending = findTokenPendingItem(snapshot, run.id, token.id);
+        return (
+          <div className="approval-box fs-card-top-gate" key={token.id}>
+            <span className="approval-heading">
+              <Icon name={token.loopCapReached ? "loopPlus" : "pause"} />
+              <b>
+                {t(token.loopCapReached ? "loopCapGate" : "waitingConfirmation")}
+              </b>
+              <span className="user-content">· {token.source.title}</span>
+            </span>
+            {token.source.text && (
+              <div className="approval-snippet user-content">
+                {token.source.text.slice(0, 180)}
+              </div>
+            )}
+            <div className="button-row">
+              {pending?.actions.length ? (
+                pending.actions.map((action) => (
+                  <button
+                    key={action.id}
+                    type="button"
+                    data-pending-action={action.id}
+                    className={action.primary ? "button button-amber" : "button button-quiet"}
+                    onClick={() =>
+                      void bridge
+                        .resolvePending({ itemId: pending.id, actionId: action.id })
+                        .catch(reportError)
+                    }
+                  >
+                    {action.icon && <Icon name={action.icon} />}
+                    <span>{pendingActionLabel(action.label)}</span>
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="button button-amber"
+                    onClick={() =>
+                      void bridge.release(run.id, token.id, true).catch(reportError)
+                    }
+                  >
+                    <Icon name="play" />
+                    <span>{t("release")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    onClick={() =>
+                      void bridge.release(run.id, token.id, false).catch(reportError)
+                    }
+                  >
+                    <span>{t("dismiss")}</span>
+                  </button>
+                </>
+              )}
             </div>
-          )}
-          <div className="button-row">
-            <button
-              type="button"
-              className="button button-amber"
-              onClick={() =>
-                void bridge.release(run.id, token.id, true).catch(reportError)
-              }
-            >
-              <Icon name="play" />
-              <span>{t("release")}</span>
-            </button>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() =>
-                void bridge.release(run.id, token.id, false).catch(reportError)
-              }
-            >
-              <span>{t("dismiss")}</span>
-            </button>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {checkAwaiting.map(step => <section key={step.id} className="approval-box fs-card-top-gate fs-agent-check-gate" role="status">
         <span className="approval-heading"><Icon name="hand" /><b>{t("agent_checks_human_only")}</b></span>
@@ -577,27 +616,23 @@ export function AgentNodeBody({
               <button
                 type="button"
                 className="fs-continuation-bar-toggle"
-                onClick={() =>
-                  editNode(node.id, {
-                    continuationCollapsed: !node.continuationCollapsed,
-                  })
-                }
+                onClick={() => setInstructionOpen((v) => !v)}
               >
                 <Icon name="bolt" />
-                <span>{t("continuationInstruction")}</span>
+                <span>{t("nodeInstruction")}</span>
                 <Icon name="chev" />
               </button>
-              {!node.continuationCollapsed && (
+              {instructionOpen && (
                 <textarea
                   className="fs-continuation-input"
                   rows={2}
-                  placeholder={t("continuationPlaceholder")}
-                  value={node.continuationPrompt ?? node.task}
+                  placeholder={t("nodeInstructionPlaceholder")}
+                  value={node.instruction}
                   onFocus={() => setEditingNodeId(node.id)}
                   onBlur={() => setEditingNodeId(null)}
                   onChange={(e) =>
                     editNode(node.id, {
-                      continuationPrompt: e.target.value,
+                      instruction: e.target.value,
                     })
                   }
                 />
@@ -713,7 +748,11 @@ export function AgentNodeBody({
         <>
           <div className="node-scroll task-content">
             {hasForkInbound && !node.sessionId && (
-              <p className="muted">{t("forkDraftHint")}</p>
+              <p className="muted">
+                {forkSourceTitle
+                  ? t("sessionOriginForkFrom", { title: forkSourceTitle })
+                  : t("forkDraftHint")}
+              </p>
             )}
             {latestOutput && (
               <div className="fs-overview-output">
@@ -736,40 +775,18 @@ export function AgentNodeBody({
                 </div>
               </div>
             )}
-            <div className="task-label">
-              {t(
-                usesContinuationPreset
-                  ? "continuationInstruction"
-                  : node.sessionId
-                    ? "savedTask"
-                    : "task",
-              )}
-            </div>
+            <div className="task-label">{t("nodeInstruction")}</div>
             <textarea
               className="task-editor"
-              aria-label={`${node.title} · ${t("task")}`}
-              placeholder={t(
-                usesContinuationPreset
-                  ? "continuationPlaceholder"
-                  : "taskPlaceholder",
-              )}
+              aria-label={`${node.title} · ${t("nodeInstruction")}`}
+              placeholder={t("nodeInstructionPlaceholder")}
               spellCheck={false}
-              value={
-                usesContinuationPreset
-                  ? (node.continuationPrompt ?? node.task)
-                  : node.draft || node.task
-              }
+              rows={2}
+              value={node.instruction}
               onFocus={() => setEditingNodeId(node.id)}
               onBlur={() => setEditingNodeId(null)}
               onChange={(e) =>
-                editNode(
-                  node.id,
-                  usesContinuationPreset
-                    ? { continuationPrompt: e.target.value }
-                    : node.sessionId && state !== "draft"
-                      ? { task: e.target.value }
-                      : { draft: e.target.value, task: e.target.value },
-                )
+                editNode(node.id, { instruction: e.target.value })
               }
               onKeyDown={(e) => {
                 if (e.key === "@" && !e.nativeEvent.isComposing) {
@@ -782,7 +799,40 @@ export function AgentNodeBody({
                 } else if (
                   e.key === "Enter" &&
                   !e.shiftKey &&
-                  !e.nativeEvent.isComposing
+                  !e.nativeEvent.isComposing &&
+                  canLaunch
+                ) {
+                  e.preventDefault();
+                  launchScope({ kind: "single", nodeIds: [node.id] });
+                }
+              }}
+            />
+            <div className="task-label">{t("nodeDraft")}</div>
+            <textarea
+              className="fs-continuation-input"
+              aria-label={`${node.title} · ${t("nodeDraft")}`}
+              placeholder={t("nodeDraftPlaceholder")}
+              spellCheck={false}
+              rows={2}
+              value={node.draft}
+              onFocus={() => setEditingNodeId(node.id)}
+              onBlur={() => setEditingNodeId(null)}
+              onChange={(e) =>
+                editNode(node.id, { draft: e.target.value })
+              }
+              onKeyDown={(e) => {
+                if (e.key === "@" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  setPaletteDialog({
+                    targetNodeId: node.id,
+                    query: "",
+                    index: 0,
+                  });
+                } else if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  canLaunch
                 ) {
                   e.preventDefault();
                   launchScope({ kind: "single", nodeIds: [node.id] });
@@ -905,17 +955,28 @@ export function AgentNodeBody({
               )}
               <button
                 type="button"
+                className="icon-button"
+                title={t("runOnlyThis")}
+                aria-label={t("runOnlyThis")}
+                disabled={!canLaunch}
+                onClick={() => {
+                  editNode(node.id, { tab: "conversation" });
+                  launchScope({ kind: "only", nodeIds: [node.id] });
+                }}
+              >
+                <Icon name="runFrom" />
+              </button>
+              <button
+                type="button"
                 className="button button-primary"
-                disabled={!(node.draft.trim() || node.task.trim())}
+                disabled={!canLaunch}
                 onClick={() => {
                   editNode(node.id, { tab: "conversation" });
                   launchScope({ kind: "single", nodeIds: [node.id] });
                 }}
               >
                 <Icon name="play" />
-                <span>
-                  {t(node.sessionId && state !== "draft" ? "rerun" : "run")}
-                </span>
+                <span>{t("runStartSingle")}</span>
               </button>
             </div>
           </footer>

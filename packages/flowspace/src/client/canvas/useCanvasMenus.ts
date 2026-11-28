@@ -21,6 +21,7 @@ import {
   cleanRetiredLanes,
   resumeMasterSync,
 } from "../../core/fanout.ts";
+import { isExecutable } from "../../core/nodes/registry.ts";
 import { isTeamNode, staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import {
@@ -48,7 +49,7 @@ import {
 } from "../subgraphs.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
 import { catalogVersion } from "../catalog.ts";
-import { matchesCreateQuery, nodeCreateCatalog, nodeCreateCategoryKeys } from "../nodeCreateCatalog.ts";
+import { filterCreateCatalog, matchesCreateQuery, nodeCreateCatalog, nodeCreateCategoryKeys } from "../nodeCreateCatalog.ts";
 import type { MenuItem, MenuState } from "../ui/ContextMenu.tsx";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import {
@@ -143,11 +144,12 @@ export interface UseCanvasMenusOptions {
   openTeam: (nodeId: string, rowId?: string) => void;
   launchScope: (req: StartRequest) => void;
   runFromHere: (nodeId: string) => void;
+  runOnly: (nodeId: string) => void;
   runToHere: (nodeId: string) => void;
   forkHypothesis: (sourceId: string) => void;
   stopNode: (nodeId: string) => void;
-  toggleParticipation: (
-    mode: "paused" | "bypassed",
+  toggleRunMode: (
+    mode: "off" | "bypass",
     explicit?: string[],
   ) => boolean;
   openDetailCard: (agentId: string) => void;
@@ -210,10 +212,11 @@ export function useCanvasMenus({
   openTeam,
   launchScope,
   runFromHere,
+  runOnly,
   runToHere,
   forkHypothesis,
   stopNode,
-  toggleParticipation,
+  toggleRunMode,
   openDetailCard,
   selectPasteResult,
   toggleNodeForm,
@@ -309,7 +312,7 @@ export function useCanvasMenus({
           canvasRole: "director",
           trustTier: "collaborate",
           color: "violet",
-          participation: "manual",
+          runMode: "confirm",
           nativeTrigger: "disabled",
           tab: "conversation",
         },
@@ -594,17 +597,19 @@ export function useCanvasMenus({
             fn: () => openTeam(node.id),
           });
         }
+        const canLaunchAgent = Boolean(node.draft.trim() || node.instruction.trim());
         items.push(
           {
-            label: t("runSingle"),
+            label: t("runStartSingle"),
             icon: "play",
-            disabled: !(node.draft.trim() || node.task.trim()),
-            fn: () => launchScope({ kind: "single", nodeIds: [node.id] }),
+            disabled: !canLaunchAgent,
+            fn: () => runFromHere(node.id),
           },
           {
-            label: t("runFromHere"),
+            label: t("runOnlyThis"),
             icon: "runFrom",
-            fn: () => runFromHere(node.id),
+            disabled: !canLaunchAgent,
+            fn: () => runOnly(node.id),
           },
           {
             label: t("runToHere"),
@@ -634,16 +639,16 @@ export function useCanvasMenus({
           {
             label: t("toggleBypass"),
             icon: "bypass",
-            checked: node.participation === "bypassed",
+            checked: node.runMode === "bypass",
             shortcut: "Ctrl B",
-            fn: () => toggleParticipation("bypassed", [node.id]),
+            fn: () => toggleRunMode("bypass", [node.id]),
           },
           {
             label: t("toggleMute"),
             icon: "mute",
-            checked: node.participation === "paused",
+            checked: node.runMode === "off",
             shortcut: "Ctrl M",
-            fn: () => toggleParticipation("paused", [node.id]),
+            fn: () => toggleRunMode("off", [node.id]),
           },
           {
             label: t("executionDetail"),
@@ -658,6 +663,39 @@ export function useCanvasMenus({
             fn: () => bridge.openChat(node.sessionId!),
           });
         }
+      } else if (isExecutable(node)) {
+        items.push(
+          {
+            label: t("runStartSingle"),
+            icon: "play",
+            fn: () => runFromHere(node.id),
+          },
+          {
+            label: t("runOnlyThis"),
+            icon: "runFrom",
+            fn: () => runOnly(node.id),
+          },
+          {
+            label: t("runToHere"),
+            icon: "runTo",
+            fn: () => runToHere(node.id),
+          },
+          { divider: true },
+          {
+            label: t("toggleBypass"),
+            icon: "bypass",
+            checked: node.runMode === "bypass",
+            shortcut: "Ctrl B",
+            fn: () => toggleRunMode("bypass", [node.id]),
+          },
+          {
+            label: t("toggleMute"),
+            icon: "mute",
+            checked: node.runMode === "off",
+            shortcut: "Ctrl M",
+            fn: () => toggleRunMode("off", [node.id]),
+          },
+        );
       }
       items.push(
         {
@@ -757,12 +795,13 @@ export function useCanvasMenus({
       edit,
       openAnchoredMenu,
       runFromHere,
+      runOnly,
       runToHere,
       openTeam,
       forkHypothesis,
       stopNode,
       snapshot,
-      toggleParticipation,
+      toggleRunMode,
       selectPasteResult,
       showToast,
       setFormModal,
@@ -928,14 +967,23 @@ export function useCanvasMenus({
     const list: PaletteEntry[] = [];
 
     if (!targetId) {
-      list.push(...nodeCreateCatalog(doc, getLanguage()).map(entry => ({
+      const createEntries = filterCreateCatalog(nodeCreateCatalog(doc, getLanguage()), needle);
+      list.push(...createEntries.map(entry => ({
         id: entry.id, label: entry.label, detail: entry.description, keywords: entry.keywords,
         section: t(nodeCreateCategoryKeys[entry.category]), icon: entry.icon,
         fn: () => executeCreateSelection(entry.selection),
       })));
+      const singleSelected = selection.nodes.length === 1
+        ? doc.nodes.find((n) => n.id === selection.nodes[0])
+        : undefined;
       const cmds: [string, string, () => void][] = [
         ["ctrl_ask_director", "lead", () => focusDirector([...selection.nodes, ...selection.groups])],
         ["runAll", "play", () => launchScope({ kind: "global", nodeIds: [] })],
+        ...(singleSelected && isExecutable(singleSelected) ? [
+          ["runStartSingle", "play", () => runFromHere(singleSelected.id)] as [string, string, () => void],
+          ["runOnlyThis", "runFrom", () => runOnly(singleSelected.id)] as [string, string, () => void],
+          ["runToHere", "runTo", () => runToHere(singleSelected.id)] as [string, string, () => void],
+        ] : []),
         ["groupSelection", "group", groupSelected],
         [tidyLabel, "tidy", () => arrangeTopology()],
         ["fitView", "fit", () => fitView(false)],
@@ -1004,7 +1052,6 @@ export function useCanvasMenus({
               const tgt = d.nodes.find((x) => x.id === targetId);
               if (tgt) {
                 tgt.draft = `${tgt.draft ? tgt.draft + " " : ""}@${filePath} `;
-                if (!tgt.sessionId) tgt.task = tgt.draft;
               }
             });
           },

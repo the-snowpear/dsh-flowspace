@@ -37,7 +37,7 @@ export function agentSlotPreviewKey(doc: FlowspaceDocument, nodeId: string, snap
   }
   return JSON.stringify([
     doc.nodes.filter(node => ids.has(node.id)).map(node => [node.id, node.kind, node.flowType, node.title, node.text,
-      node.config, node.configVersion, node.resolvedPorts, node.sessionId, node.identityMode, node.taint, node.participation,
+      node.config, node.configVersion, node.resolvedPorts, node.sessionId, node.identityMode, node.taint, node.runMode,
       node.columns, node.items, node.selectedItems, node.cwd, node.branch, node.gitCommitOid, node.changesSessionId,
       node.terminalSessionId, node.terminalId, snapshot?.sourceVersions?.[node.id]]),
     doc.edges.filter(edge => edge.kind === "reference" && targets.has(edge.target)),
@@ -59,7 +59,6 @@ export function slotReferenceRestricted(reference: ExpandedAgentReference): bool
 }
 export function slotEdges(doc: FlowspaceDocument, nodeId: string, slot: AgentReferenceSlot): FlowEdge[] {
   return slot === "task" ? doc.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation")
-    .toSorted((a, b) => (a.slotOrder ?? 0) - (b.slotOrder ?? 0))
     : agentAssembly(doc, nodeId).references.filter(reference => reference.slot === slot).map(reference => reference.edge);
 }
 export function slotAccepts(source: FlowNode, slot: AgentReferenceSlot, sourcePort?: string): boolean {
@@ -74,7 +73,7 @@ export function reorderSlotEdges(doc: FlowspaceDocument, nodeId: string, slot: A
   const ordered = edges.filter(edge => edge !== moved);
   const index = beforeId ? ordered.findIndex(edge => edge.id === beforeId) : ordered.length;
   ordered.splice(index < 0 ? ordered.length : index, 0, moved);
-  ordered.forEach((edge, order) => { edge.slotOrder = order; });
+  ordered.forEach((edge, order) => { if (edge.kind === "reference") edge.slotOrder = order; });
 }
 /** The float never changes document geometry or the actual reference endpoint. */
 export function agentSlotLayout(doc: FlowspaceDocument, nodeId: string, progress: number, lod: boolean,

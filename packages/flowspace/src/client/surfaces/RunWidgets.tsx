@@ -40,15 +40,13 @@ export function summarizeRunSteps(
     const gateEdge = gate && edges.get(gate.edgeId);
     const live = liveNodes.get(nodeId);
 
-    let state = (node.participation as string) === "bypassed" ? "bypassed" : "pending";
+    let state = node.runMode === "bypass" ? "bypassed" : "pending";
     let reason = "";
     if (gate && ["running", "waiting", "paused"].includes(run.state)) {
       state = "waiting";
       reason = gate.loopCapReached
         ? "loopCapGate"
-        : gate.boundary
-          ? "scopeBoundary"
-          : "waitingConfirmation";
+        : "waitingConfirmation";
     } else if (live?.pendingInput.length && latest && !latest.endedAt) {
       state = "waiting";
       reason = "approvalNeeded";

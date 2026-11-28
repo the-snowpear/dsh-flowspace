@@ -28,6 +28,9 @@ import type {
   InspectEdgeRequest,
   JsonObject,
   LaunchPlan,
+  NodeExplanation,
+  ResolvePendingRequest,
+  ResolvePendingResult,
   RoleDefinition,
   RunReport,
   SaveRoleRequest,
@@ -110,6 +113,8 @@ export interface CanvasBridge {
   command(runId: string, action: "pause" | "resume" | "cancel"): Promise<void>;
   resumeWatchedStep(runId: string, stepId: string): Promise<void>;
   release(runId: string, tokenId: string, accept: boolean): Promise<void>;
+  explainNode(nodeId: string): Promise<NodeExplanation>;
+  resolvePending(req: ResolvePendingRequest): Promise<ResolvePendingResult>;
   answerHuman(runId: string, stepId: string, option: string, values?: JsonObject): Promise<void>;
   holdHuman(runId: string, stepId: string, hold: boolean): Promise<void>;
   interceptHumanProposal(runId: string, stepId: string): Promise<void>;
@@ -430,6 +435,14 @@ export class FlowClient implements CanvasBridge {
     accept: boolean,
   ): Promise<void> {
     value(await this.ctx.remote.flowspace.release({ runId, tokenId, accept }));
+  }
+  async explainNode(nodeId: string): Promise<NodeExplanation> {
+    return value(await this.ctx.remote.flowspace.explainNode({ nodeId }));
+  }
+  async resolvePending(req: ResolvePendingRequest): Promise<ResolvePendingResult> {
+    const res = value(await this.ctx.remote.flowspace.resolvePending(req));
+    if (res.openSessionId) this.openChat(res.openSessionId);
+    return res;
   }
   async restoreSnapshot(snapshotId: string): Promise<FlowspaceDocument> {
     return value(

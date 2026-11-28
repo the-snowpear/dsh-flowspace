@@ -128,14 +128,14 @@
   border-color: var(--note-border);
 }
 
-/* Muted (paused) & Bypassed (bypassed) Participation Treatments */
-.fs-root .node:is(.is-muted, .participation-paused, [data-participation="paused"]) {
+/* Off (off) & Bypass (bypass) RunMode Treatments */
+.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"], .participation-paused, [data-participation="paused"]) {
   opacity: 0.68;
   border-style: dashed;
   border-color: color-mix(in oklab, var(--amber) 45%, var(--border-strong));
   filter: saturate(0.75);
 }
-.fs-root .node:is(.is-bypassed, .participation-bypassed, [data-participation="bypassed"]) {
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) {
   --kc: var(--violet);
   opacity: 0.66;
   border-style: dashed;
@@ -164,10 +164,111 @@
 }
 .fs-root .node-bypass-badge,
 .fs-root .node-participation-badge.is-bypassed,
-.fs-root .node:is(.is-bypassed, .participation-bypassed, [data-participation="bypassed"]) .node-participation-badge {
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) .node-participation-badge {
   color: var(--violet);
   background: var(--violet-soft);
   border-color: var(--violet-border);
+}
+
+/* Stage A4 explain chip & popover + A12 flow card subtype switcher */
+.fs-root .fs-explain-wrap {
+  position: relative;
+  margin: 4px 10px 2px;
+}
+.fs-root .fs-explain-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: var(--r-full);
+  font-size: 11px;
+  line-height: 1.3;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.fs-root .fs-explain-chip.severity-waiting {
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+.fs-root .fs-explain-chip.severity-blocked {
+  color: var(--red);
+  background: color-mix(in oklab, var(--red) 12%, transparent);
+  border-color: color-mix(in oklab, var(--red) 40%, var(--border));
+}
+.fs-root .fs-explain-headline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-root .fs-explain-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  padding: 8px 10px;
+  border-radius: var(--r-md, 10px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--card-shadow);
+}
+.fs-root .fs-explain-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.fs-root .fs-explain-reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.fs-root .fs-explain-reasons > li {
+  padding-left: 8px;
+  border-left: 2px solid var(--border-strong);
+}
+.fs-root .fs-explain-reasons > li.severity-waiting {
+  border-left-color: var(--amber);
+}
+.fs-root .fs-explain-reasons > li.severity-blocked {
+  border-left-color: var(--red);
+}
+.fs-root .fs-explain-actions {
+  margin-top: 4px;
+}
+.fs-root .fs-inspector-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+.fs-root .fs-explain-panel {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.fs-root .fs-card-subtype-bar {
+  padding: 4px 10px 0;
+}
+.fs-root .fs-card-subtype-select {
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 /* Prominent stop control on running Agent headers */
@@ -2166,12 +2267,12 @@
 .fs-root .node:is(.status-error, .status-aborted, .status-interrupted) {
   border-color: color-mix(in oklab, var(--red) 40%, var(--card-border));
 }
-.fs-root .node:is(.is-muted, .participation-paused, [data-participation="paused"]) {
+.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"], .participation-paused, [data-participation="paused"]) {
   filter: none;
   opacity: 0.62;
   border-style: solid;
 }
-.fs-root .node:is(.is-bypassed, .participation-bypassed, [data-participation="bypassed"]) {
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) {
   border-style: solid;
 }
 

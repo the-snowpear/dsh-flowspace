@@ -1,3 +1,4 @@
+import { isExecutable } from "../core/nodes/registry.ts";
 import { reconcileResolvedPorts } from "../core/nodes/catalog.ts";
 import type {
   FlowEdge,
@@ -5,6 +6,7 @@ import type {
   FlowNode,
   FlowspaceDocument,
   GroupPort,
+  RunMode,
 } from "../types.ts";
 import { groupDescendants, uid } from "../core/document.ts";
 import { cloneMessageLinks, remapAgentReleasePolicy, remapCanvasPolicyScope, remapNodeAgentPolicy, stripEdgeForPortableTemplate, stripForFreshInstance } from "../core/nodeFields.ts";
@@ -58,7 +60,7 @@ function sanitizeClonedNode(
   // The team reference belongs to the canvas document. Session identity is per instance.
 
   if (clone.kind === "agent") {
-    clone.draft = clone.task || clone.draft || "";
+    clone.draft = clone.draft || "";
     if (clone.tab === "conversation") {
       clone.tab = "task";
     }
@@ -94,20 +96,16 @@ function sanitizeClonedEdge(
   clone.id = uid();
   clone.source = sourceId;
   clone.target = targetId;
-  delete clone.sentVersion;
-  delete clone.placedCapsules;
+  if (clone.kind === "reference") {
+    delete clone.sentVersion;
+    delete clone.placedCapsules;
+  }
   delete clone.generatedBy;
   delete clone.generatedRevision;
   delete clone.masterEdgeId;
   delete clone.itemKey;
   delete clone.authoredByDirectorNodeId;
   delete clone.directorRevision;
-  if (clone.originMode === "fork") {
-    clone.mode = "fork";
-    delete clone.originMode;
-  } else {
-    delete clone.originMode;
-  }
   clone.waypoints = keepWaypoints
     ? clone.waypoints?.map((wp) => ({
         x: Math.round((wp.x + dx) * 10) / 10,
@@ -548,25 +546,36 @@ export function distributeNodes(
 }
 
 /**
- * Toggles Mute (`paused`) or Bypass (`bypassed`) participation on target Agent nodes,
- * cycling back to `"global"` when all selected Agents are already in `mode`.
+ * Toggles Off (`off`) or Bypass (`bypass`) runMode on target executable nodes (Agent & Flow),
+ * cycling back to `"auto"` when all selected executable nodes are already in `mode`.
  */
+export function toggleNodesRunMode(
+  nodes: FlowNode[],
+  targetIds: string[],
+  mode: "off" | "bypass",
+): RunMode {
+  const targetSet = new Set(targetIds);
+  const targets = nodes.filter(
+    (n) => isExecutable(n) && targetSet.has(n.id),
+  );
+  if (!targets.length) return "auto";
+  const allAlreadyInMode = targets.every((n) => n.runMode === mode);
+  const nextMode: RunMode = allAlreadyInMode ? "auto" : mode;
+  for (const node of targets) {
+    node.runMode = nextMode;
+  }
+  return nextMode;
+}
+
+/** @deprecated Alias for toggleNodesRunMode supporting legacy callers. */
 export function toggleNodesParticipation(
   nodes: FlowNode[],
   targetIds: string[],
-  mode: "paused" | "bypassed",
-): "global" | "paused" | "bypassed" {
-  const targetSet = new Set(targetIds);
-  const agents = nodes.filter(
-    (n) => n.kind === "agent" && targetSet.has(n.id),
+  mode: "paused" | "bypassed" | "off" | "bypass",
+): RunMode {
+  return toggleNodesRunMode(
+    nodes,
+    targetIds,
+    mode === "bypassed" || mode === "bypass" ? "bypass" : "off",
   );
-  if (!agents.length) return "global";
-  const allAlreadyInMode = agents.every(
-    (a) => (a.participation as string) === mode,
-  );
-  const nextMode = allAlreadyInMode ? "global" : mode;
-  for (const ag of agents) {
-    (ag as { participation: string }).participation = nextMode;
-  }
-  return nextMode;
 }

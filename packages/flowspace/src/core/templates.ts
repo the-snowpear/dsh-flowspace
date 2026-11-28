@@ -2,6 +2,7 @@ import { cloneMessageLinks } from "./nodeFields.ts";
 import type {
   BoardColumn,
   CanvasSnapshot,
+  ContinuationEdge,
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
@@ -27,6 +28,7 @@ import {
   remapAgentReleasePolicy,
   remapCanvasPolicyScope,
   remapNodeAgentPolicy,
+  remapSessionOrigin,
   syncTemplateAuthoredFields,
 } from "./nodeFields.ts";
 import { inferGroupPorts } from "./geometry.ts";
@@ -37,6 +39,7 @@ import { defaultSlotForSource } from "./agentSlots.ts";
 import { isLoadoutNode } from "./nodes/loadout.ts";
 import { portsOf } from "./nodes/registry.ts";
 import { migrateGraph } from "./migrate.ts";
+import { cycleKeyOf, cyclesOf, setCycleMaxRounds } from "./graph.ts";
 
 const pick = <T,>(locale: Locale, zh: T, en: T): T =>
   locale === "en" ? en : zh;
@@ -59,18 +62,16 @@ function tplAgent(
   title: string,
   x: number,
   y: number,
-  task: string,
+  instruction: string,
   opts: Partial<FlowNode> & { downstream?: boolean } = {},
 ): FlowNode {
-  const { downstream, ...rest } = opts;
+  const { downstream: _downstream, ...rest } = opts;
   const node: FlowNode = {
     ...newNode("agent", x, y, title),
     id: slotId,
     templateSlotId: slotId,
-    task,
-    draft: task,
-    continuationPrompt:
-      rest.continuationPrompt ?? (downstream ? task : undefined),
+    instruction,
+    draft: rest.draft ?? "",
     expanded: rest.expanded ?? true,
     ...rest,
   };
@@ -175,7 +176,7 @@ function playTemplate(locale: Locale, mode: typeof playModes[number]): WorkflowT
     doc.nodes.push(node);
     return node;
   };
-  const link = (source: FlowNode, target: FlowNode, patch: Partial<FlowEdge> = {}) =>
+  const link = (source: FlowNode, target: FlowNode, patch: Partial<Omit<ContinuationEdge, "kind" | "id" | "source" | "target">> = {}) =>
     doc.edges.push({ ...newEdge(source.id, target.id, "continuation"), ...patch });
   if (mode === "arena" || mode === "jury") {
     const models = add(newFlowNode("flowspace/constant", 24, 64, locale), "models");
@@ -209,9 +210,10 @@ function playTemplate(locale: Locale, mode: typeof playModes[number]): WorkflowT
     const judge = add(newFlowNode("flowspace/ai-judge", 768, 56, locale), "judge");
     judge.title = label("judge");
     judge.config = { ...judge.config, provider: "@available", model: "0" };
-    link(first, second, { maxRounds: 2 });
-    link(second, first, { maxRounds: 2, logic: { maxTimes: 1 } });
+    link(first, second);
+    link(second, first, { logic: { maxTimes: 1 } });
     link(second, judge, { logic: { fromRound: 2, maxTimes: 1 } });
+    setCycleMaxRounds(doc, cycleKeyOf([first.id, second.id]), 2);
   } else if (mode === "wall") {
     const first = add(tplAgent("first", label("wall_educator"), 24, 60,
       `${label("wall_educator_task")}\n${label("wall_task")}`), "first");
@@ -483,16 +485,16 @@ export function builtinTemplates(
       180,
       pick(
         locale,
-        "对照验收看板，先编写或更新复现/边界测试，再完成最小干净实现并运行检查命令汇报结果。",
-        "Follow the acceptance board: write or update tests first, implement the minimal clean change, and run local check commands.",
+        "阅读下游独立验证员指出的失败项或边界缺陷，做最小定向修复并重新运行测试核验；若已全部通过请简要确认。",
+        "Address the exact test/type defects cited by the Independent Verifier with minimal targeted edits and re-verify.",
       ),
       {
         roleLabel: "implementation",
         expanded: true,
-        continuationPrompt: pick(
+        draft: pick(
           locale,
-          "阅读下游独立验证员指出的失败项或边界缺陷，做最小定向修复并重新运行测试核验；若已全部通过请简要确认。",
-          "Address the exact test/type defects cited by the Independent Verifier with minimal targeted edits and re-verify.",
+          "对照验收看板，先编写或更新复现/边界测试，再完成最小干净实现并运行检查命令汇报结果。",
+          "Follow the acceptance board: write or update tests first, implement the minimal clean change, and run local check commands.",
         ),
       },
     ),
@@ -553,7 +555,6 @@ export function builtinTemplates(
       id: "etdd-forward",
       mode: "conclusion",
       trigger: "auto",
-      maxRounds: 3,
     },
     {
       ...newEdge("slot-tdd-verifier", "slot-tdd-gate", "continuation"),
@@ -565,7 +566,6 @@ export function builtinTemplates(
       sourcePort: "else",
       mode: "conclusion",
       trigger: "auto",
-      maxRounds: 3,
       waypoints: [
         { x: 1080, y: 604 },
         { x: 24, y: 604 },
@@ -604,7 +604,7 @@ export function builtinTemplates(
         "继承上游探索历史，设计并论证「改动面最小、零破坏性、最快上线」的保守修复方案及具体代码落点。",
         "Inheriting forked history, design and justify a minimal-blast-radius, backwards-compatible patch with exact code touchpoints.",
       ),
-      { roleLabel: "implementation", downstream: true, expanded: false },
+      { roleLabel: "implementation", sessionOrigin: { fork: "slot-fork-root" }, expanded: false },
     ),
     tplAgent(
       "slot-fork-b",
@@ -616,7 +616,7 @@ export function builtinTemplates(
         "继承上游探索历史，设计并论证「消除历史包袱、边界最清晰、长期可演进」的架构级重构方案及迁移步骤。",
         "Inheriting forked history, design and justify a clean structural refactor eliminating tech debt with clear migration steps.",
       ),
-      { roleLabel: "implementation", downstream: true, expanded: false },
+      { roleLabel: "implementation", sessionOrigin: { fork: "slot-fork-root" }, expanded: false },
     ),
     tplAgent(
       "slot-fork-judge",
@@ -635,13 +635,13 @@ export function builtinTemplates(
     {
       ...newEdge("slot-fork-root", "slot-fork-a", "continuation"),
       id: "efork-a",
-      mode: "fork",
+      mode: "conclusion",
       trigger: "confirm",
     },
     {
       ...newEdge("slot-fork-root", "slot-fork-b", "continuation"),
       id: "efork-b",
-      mode: "fork",
+      mode: "conclusion",
       trigger: "confirm",
     },
     {
@@ -883,6 +883,9 @@ export function builtinTemplates(
       h: 644,
       nodes: tddNodes,
       edges: tddEdges,
+      loopLimits: {
+        [cycleKeyOf(["slot-tdd-author", "slot-tdd-verifier", "slot-tdd-gate"])]: 3,
+      },
       ports: [
         {
           id: "in-tdd-context",
@@ -1214,6 +1217,7 @@ export function captureTemplate(
       stripForPortableTemplate(clone);
       remapCanvasPolicyScope(clone, slotOf);
       remapNodeAgentPolicy(clone, slotOf);
+      remapSessionOrigin(clone, slotOf);
       return {
         ...clone,
         id: slot,
@@ -1230,7 +1234,6 @@ export function captureTemplate(
             : undefined,
         x: n.x - group.x,
         y: n.y - group.y,
-        draft: n.task || n.draft,
       };
     });
 
@@ -1265,6 +1268,14 @@ export function captureTemplate(
     })
     .filter((p) => p.nodes.length > 0);
 
+  const loopLimits: Record<string, number> = {};
+  for (const cycle of cyclesOf(doc.nodes, doc.edges, doc.loopLimits)) {
+    if (cycle.nodeIds.every((id) => inside.has(id)) && doc.loopLimits?.[cycle.key] !== undefined) {
+      const mapped = cycle.nodeIds.map((id) => slotOf.get(id)!);
+      loopLimits[cycleKeyOf(mapped)] = doc.loopLimits[cycle.key];
+    }
+  }
+
   const template: WorkflowTemplate = {
     id: uid(),
     title,
@@ -1276,6 +1287,7 @@ export function captureTemplate(
     ...(group.fanout ? { fanout: remapFanout(group.fanout, slotOf) } : {}),
     nodes,
     edges: assignReferenceSlots(nodes, edges),
+    ...(Object.keys(loopLimits).length ? { loopLimits } : {}),
     ...(doc.messageLinks ? { messageLinks: cloneMessageLinks(doc.messageLinks, slotOf, { x: -group.x, y: -group.y }) } : {}),
     ports,
   };
@@ -1338,6 +1350,7 @@ export function instantiateTemplate(
     if (clone.ports) clone.ports = remapGroupPorts(clone.ports, idMap);
     remapCanvasPolicyScope(clone, idMap);
     remapNodeAgentPolicy(clone, idMap);
+    remapSessionOrigin(clone, idMap);
     stripForFreshInstance(clone);
     const slotKey = n.templateSlotId ?? n.id;
     return {
@@ -1358,8 +1371,6 @@ export function instantiateTemplate(
               ? { workspaceId: placement.workspaceId }
               : {}),
             ...(placement?.cwd ? { cwd: placement.cwd } : {}),
-            draft: n.task || n.draft,
-            continuationPrompt: n.continuationPrompt ?? n.task,
           }
         : (n.kind === "git" || n.kind === "file") && placement?.cwd
           ? { cwd: placement.cwd }
@@ -1383,9 +1394,19 @@ export function instantiateTemplate(
 
   group.ports = remapGroupPorts(template.ports, idMap);
 
-  migrateGraph({ nodes: createdNodes, edges: createdEdges }, { legacyContinuations: false });
+  const createdGraph = { nodes: createdNodes, edges: createdEdges, ...(template.loopLimits ? { loopLimits: {} as Record<string, number> } : {}) };
+  if (template.loopLimits) {
+    for (const [key, limit] of Object.entries(template.loopLimits)) {
+      const mapped = key.split(",").map((id) => idMap.get(id)).filter((id): id is string => !!id);
+      if (mapped.length) createdGraph.loopLimits![cycleKeyOf(mapped)] = limit;
+    }
+  }
+  migrateGraph(createdGraph, { legacyContinuations: false });
   doc.nodes.push(group, ...createdNodes);
   doc.edges.push(...assignReferenceSlots(createdNodes, createdEdges));
+  if (createdGraph.loopLimits && Object.keys(createdGraph.loopLimits).length) {
+    doc.loopLimits = { ...(doc.loopLimits ?? {}), ...createdGraph.loopLimits };
+  }
   const messageLinks = cloneMessageLinks(template.messageLinks, idMap, { x, y, allocateId });
   if (messageLinks.length) (doc.messageLinks ??= []).push(...messageLinks);
   return group;
@@ -1436,7 +1457,7 @@ export function computeSyncPlan(
     const src = template.nodes.find(
       (t) => (t.templateSlotId ?? t.id) === n.templateSlotId,
     );
-    return src && n.kind === "agent" && n.task !== src.task;
+    return src && n.kind === "agent" && n.instruction !== src.instruction;
   });
   return { template, outside, locked, added, removed, edited };
 }
@@ -1501,15 +1522,15 @@ export function synchronizeTemplate(
         // R1 preserves the session and authored task. Only the continuation
         // that feeds the new gate needs its machine-readable output contract.
         const contract = (["zh", "en"] as const).map(locale => tFor(locale, "flow_tdd_marker"))
-          .find(text => src.continuationPrompt?.endsWith(text));
-        const prompt = existing.continuationPrompt?.trim() ? existing.continuationPrompt :
-          (existing.sessionId ? existing.task || existing.draft : existing.draft || existing.task);
-        if (contract && !prompt.endsWith(contract)) existing.continuationPrompt = [prompt, contract].filter(Boolean).join("\n\n");
+          .find(text => src.instruction.endsWith(text));
+        const prompt = existing.instruction.trim() ? existing.instruction : existing.draft;
+        if (contract && !prompt.endsWith(contract)) existing.instruction = [prompt, contract].filter(Boolean).join("\n\n");
       }
       if (!keepTasks && !existing.sessionId) {
         syncTemplateAuthoredFields(existing, src);
         remapCanvasPolicyScope(existing, slotToNodeId);
         remapNodeAgentPolicy(existing, slotToNodeId);
+        remapSessionOrigin(existing, slotToNodeId);
         existing.staffOf = src.staffOf ? slotToNodeId.get(src.staffOf) : undefined;
       }
     } else {
@@ -1519,6 +1540,7 @@ export function synchronizeTemplate(
       if (clone.ports) clone.ports = remapGroupPorts(clone.ports, slotToNodeId);
       remapCanvasPolicyScope(clone, slotToNodeId);
       remapNodeAgentPolicy(clone, slotToNodeId);
+      remapSessionOrigin(clone, slotToNodeId);
       if (clone.staffOf) clone.staffOf = slotToNodeId.get(clone.staffOf);
       stripForFreshInstance(clone);
       doc.nodes.push({
@@ -1535,7 +1557,6 @@ export function synchronizeTemplate(
                 ? { workspaceId: placement.workspaceId }
                 : {}),
               ...(placement?.cwd ? { cwd: placement.cwd } : {}),
-              draft: src.task || src.draft,
             }
           : (src.kind === "git" || src.kind === "file") && placement?.cwd
             ? { cwd: placement.cwd }
@@ -1582,22 +1603,28 @@ export function synchronizeTemplate(
       (o) => o.source === source && o.target === target && o.kind === e.kind &&
         o.sourcePort === e.sourcePort && o.targetPort === e.targetPort,
     );
-    const clone = {
+    const clone: FlowEdge = {
       ...structuredClone(e),
       id: prev?.id ?? uid(),
       source,
       target,
-      sentVersion: prev?.sentVersion,
-      originMode: prev?.originMode,
-      mode: prev?.originMode === "fork" ? prev.mode : e.mode,
       waypoints:
         prev?.waypoints ??
         e.waypoints?.map((p) => ({ x: group.x + p.x, y: group.y + p.y })),
     };
+    if (clone.kind === "reference" && prev?.kind === "reference" && prev.sentVersion !== undefined) {
+      clone.sentVersion = prev.sentVersion;
+    }
     remapAgentReleasePolicy(clone, slotToNodeId);
     doc.edges.push(...assignReferenceSlots(doc.nodes, [clone]));
   }
-  migrateGraph({ nodes: doc.nodes.filter(node => mappedIds.has(node.id)), edges: doc.edges }, { legacyContinuations: false });
+  if (template.loopLimits) {
+    for (const [key, limit] of Object.entries(template.loopLimits)) {
+      const mapped = key.split(",").map((id) => slotToNodeId.get(id)).filter((id): id is string => !!id);
+      if (mapped.length) (doc.loopLimits ??= {})[cycleKeyOf(mapped)] = limit;
+    }
+  }
+  migrateGraph({ nodes: doc.nodes.filter(node => mappedIds.has(node.id)), edges: doc.edges, loopLimits: doc.loopLimits }, { legacyContinuations: false });
 
   if (doc.messageLinks || template.messageLinks) {
     const keep = (doc.messageLinks ?? []).filter(link => !(mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId)));
@@ -1613,7 +1640,7 @@ export function buildSnapshot(
 ): CanvasSnapshot {
   const agents = doc.nodes.filter((n) => n.kind === "agent");
   const drafts = agents.filter(
-    (n) => !n.sessionId && (n.draft.trim() || n.task.trim()),
+    (n) => !n.sessionId && (n.draft.trim() || n.instruction.trim()),
   ).length;
   const stopping = hostSnapshot?.live.filter((l) => l.running).length ?? 0;
   const awaiting =
@@ -1656,6 +1683,7 @@ export function buildSnapshot(
       return n;
     }),
     edges: structuredClone(doc.edges),
+    ...(doc.loopLimits ? { loopLimits: structuredClone(doc.loopLimits) } : {}),
     ...(doc.messageLinks ? { messageLinks: structuredClone(doc.messageLinks) } : {}),
     viewport: structuredClone(doc.viewport),
     summary: {

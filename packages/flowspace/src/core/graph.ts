@@ -1,6 +1,7 @@
 import { expandAgentReferences, isInjectReference } from "./agentSlots.ts";
 import { canStartFlowNode } from "./nodes/policy.ts";
 import type {
+  ContinuationEdge,
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
@@ -8,11 +9,25 @@ import type {
   LaunchPlan,
   StartRequest,
 } from "../types.ts";
-import { groupDescendants, members } from "./document.ts";
-import { descriptorOf, isExecutable } from "./nodes/registry.ts";
+import { members } from "./document.ts";
+import { isExecutable } from "./nodes/registry.ts";
 
-export function activeEdges(edges: FlowEdge[]): FlowEdge[] {
-  return edges.filter((e) => e.kind === "continuation" && e.trigger !== "off");
+export const DEFAULT_LOOP_MAX_ROUNDS = 3;
+
+export function activeEdges(edges: readonly FlowEdge[]): ContinuationEdge[] {
+  return edges.filter((e): e is ContinuationEdge => e.kind === "continuation");
+}
+
+/** Stable SCC key: sorted unique node IDs joined by comma. */
+export function cycleKeyOf(nodeIds: readonly string[]): string {
+  return [...new Set(nodeIds)].sort().join(",");
+}
+
+export interface CycleInfo {
+  key: string;
+  nodeIds: string[];
+  edgeIds: string[];
+  maxRounds: number;
 }
 
 /** Return whether a node is inside the immutable authorization boundary of a run. */
@@ -30,20 +45,18 @@ export function reachableWithEvents(
   edges: FlowEdge[],
   nodes?: FlowNode[],
 ): string[] {
-  const pausedIds = nodes
-    ? new Set(nodes.filter((node) => node.participation === "paused").map((node) => node.id))
+  const offIds = nodes
+    ? new Set(nodes.filter((node) => node.runMode === "off").map((node) => node.id))
     : new Set<string>();
   const links = edges.filter(
-    (edge) =>
-      (edge.kind === "continuation" || edge.kind === "event") &&
-      edge.trigger !== "off",
+    (edge) => edge.kind === "continuation" || edge.kind === "event",
   );
   const found = new Set<string>();
   const visit = (id: string): void => {
-    if (pausedIds.has(id) || found.has(id)) return;
+    if (offIds.has(id) || found.has(id)) return;
     found.add(id);
     for (const edge of links) {
-      if (edge.source === id && !pausedIds.has(edge.target)) visit(edge.target);
+      if (edge.source === id && !offIds.has(edge.target)) visit(edge.target);
     }
   };
   roots.forEach(visit);
@@ -52,27 +65,25 @@ export function reachableWithEvents(
 
 /**
  * Forward reachability along active continuation edges.
- * When `nodes` is provided, `paused` (Muted) nodes act as execution stops while
- * `bypassed` nodes remain transparent pass-through conduits.
+ * When `nodes` is provided, `off` (disabled) nodes act as execution stops while
+ * `bypass` nodes remain transparent pass-through conduits.
  */
 export function reachable(
   roots: string[],
   edges: FlowEdge[],
   nodes?: FlowNode[],
 ): string[] {
-  const pausedIds = nodes
-    ? new Set(
-        nodes.filter((n) => n.participation === "paused").map((n) => n.id),
-      )
+  const offIds = nodes
+    ? new Set(nodes.filter((n) => n.runMode === "off").map((n) => n.id))
     : new Set<string>();
-  const validRoots = roots.filter((id) => !pausedIds.has(id));
+  const validRoots = roots.filter((id) => !offIds.has(id));
   const found = new Set(validRoots);
   const links = activeEdges(edges);
   const visit = (id: string): void => {
     for (const e of links) {
       if (
         e.source === id &&
-        !pausedIds.has(e.target) &&
+        !offIds.has(e.target) &&
         !found.has(e.target)
       ) {
         found.add(e.target);
@@ -86,26 +97,24 @@ export function reachable(
 
 /**
  * Upstream ancestor cone leading into `targets` along active continuation edges,
- * stopping at `paused` (Muted) nodes. Used by `"to-node"` partial DAG execution.
+ * stopping at `off` nodes. Used by `"to-node"` partial DAG execution.
  */
 export function ancestorsOf(
   targets: string[],
   edges: FlowEdge[],
   nodes?: FlowNode[],
 ): string[] {
-  const pausedIds = nodes
-    ? new Set(
-        nodes.filter((n) => n.participation === "paused").map((n) => n.id),
-      )
+  const offIds = nodes
+    ? new Set(nodes.filter((n) => n.runMode === "off").map((n) => n.id))
     : new Set<string>();
-  const validTargets = targets.filter((id) => !pausedIds.has(id));
+  const validTargets = targets.filter((id) => !offIds.has(id));
   const found = new Set(validTargets);
   const links = activeEdges(edges);
   const visitBack = (id: string): void => {
     for (const e of links) {
       if (
         e.target === id &&
-        !pausedIds.has(e.source) &&
+        !offIds.has(e.source) &&
         !found.has(e.source)
       ) {
         found.add(e.source);
@@ -118,7 +127,7 @@ export function ancestorsOf(
 }
 
 /**
- * Resolve direct or bypassed upstream connections (`u -> [bypassed...] -> v`).
+ * Resolve direct or bypassed upstream connections (`u -> [bypass...] -> v`).
  */
 export function hasEligibleUpstream(
   targetId: string,
@@ -144,9 +153,9 @@ export function hasEligibleUpstream(
 
 /** Strongly connected components and stable DFS order distinguish loop feedback. */
 export function graphOrder(
-  nodes: FlowNode[],
-  edges: FlowEdge[],
-  roots: string[],
+  nodes: readonly FlowNode[],
+  edges: readonly FlowEdge[],
+  roots: readonly string[],
 ): {
   component: Map<string, number>;
   rank: Map<string, number>;
@@ -200,8 +209,81 @@ export function graphOrder(
   return { component, rank, cyclic };
 }
 
+/** Enumerate all active cyclic SCCs with their stable key, nodes, internal edges, and effective limit. */
+export function cyclesOf(
+  nodes: readonly FlowNode[],
+  edges: readonly FlowEdge[],
+  loopLimits?: Readonly<Record<string, number>>,
+): CycleInfo[] {
+  const links = activeEdges(edges);
+  const ids = [...new Set([...nodes.filter(isExecutable).map((n) => n.id), ...links.flatMap((e) => [e.source, e.target])])];
+  const { component, cyclic } = graphOrder(nodes, links, ids);
+  const nodesByComp = new Map<number, string[]>();
+  const edgesByComp = new Map<number, string[]>();
+  for (const id of ids) {
+    const comp = component.get(id);
+    if (comp === undefined || !cyclic.has(comp)) continue;
+    const list = nodesByComp.get(comp);
+    if (list) list.push(id);
+    else nodesByComp.set(comp, [id]);
+  }
+  for (const edge of links) {
+    const sc = component.get(edge.source);
+    const tc = component.get(edge.target);
+    if (sc === undefined || sc !== tc || !cyclic.has(sc)) continue;
+    const list = edgesByComp.get(sc);
+    if (list) list.push(edge.id);
+    else edgesByComp.set(sc, [edge.id]);
+  }
+  const result: CycleInfo[] = [];
+  for (const [comp, memberIds] of nodesByComp) {
+    const edgeIds = edgesByComp.get(comp) ?? [];
+    if (!edgeIds.length) continue;
+    const sortedNodes = [...new Set(memberIds)].sort();
+    const key = sortedNodes.join(",");
+    const rawLimit = loopLimits?.[key];
+    const maxRounds = typeof rawLimit === "number" && Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.trunc(rawLimit)
+      : DEFAULT_LOOP_MAX_ROUNDS;
+    result.push({ key, nodeIds: sortedNodes, edgeIds, maxRounds });
+  }
+  return result.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/**
+ * Reconcile document-level loopLimits when topology changes (cycles created, split, merged, or broken).
+ * When cycles split or merge, overlapping prior entries contribute their minimum value (A7).
+ */
+export function reconcileLoopLimits(
+  nodes: readonly FlowNode[],
+  edges: readonly FlowEdge[],
+  previous?: Readonly<Record<string, number>>,
+): Record<string, number> | undefined {
+  const cycles = cyclesOf(nodes, edges);
+  if (!cycles.length) return undefined;
+  const priorEntries = Object.entries(previous ?? {})
+    .filter(([, limit]) => typeof limit === "number" && Number.isFinite(limit) && limit >= 1)
+    .map(([key, limit]) => ({ key, nodes: new Set(key.split(",").filter(Boolean)), limit: Math.trunc(limit) }));
+
+  const next: Record<string, number> = {};
+  for (const cycle of cycles) {
+    const exact = previous?.[cycle.key];
+    if (typeof exact === "number" && Number.isFinite(exact) && exact >= 1) {
+      next[cycle.key] = Math.trunc(exact);
+      continue;
+    }
+    const overlapping = priorEntries
+      .filter((entry) => cycle.nodeIds.some((id) => entry.nodes.has(id)))
+      .map((entry) => entry.limit);
+    if (overlapping.length) {
+      next[cycle.key] = Math.min(...overlapping);
+    }
+  }
+  return Object.keys(next).length ? next : undefined;
+}
+
 /** Active edges inside strongly connected components, optionally limited to one edge's cycle. */
-export function cycleEdgesOf(edges: FlowEdge[], edgeId?: string): Set<string> {
+export function cycleEdgesOf(edges: readonly FlowEdge[], edgeId?: string): Set<string> {
   const links = activeEdges(edges);
   const ids = [...new Set(links.flatMap(edge => [edge.source, edge.target]))];
   const { component, cyclic } = graphOrder([], links, ids);
@@ -215,10 +297,27 @@ export function cycleEdgesOf(edges: FlowEdge[], edgeId?: string): Set<string> {
   }).map(edge => edge.id));
 }
 
-/** A loop has one effective limit; edit all edges in its SCC in the same canvas edit. */
-export function setCycleMaxRounds(edges: FlowEdge[], edgeId: string, maxRounds: number): void {
-  const peers = cycleEdgesOf(edges, edgeId);
-  for (const edge of edges) if (peers.has(edge.id)) edge.maxRounds = maxRounds;
+/** Find the CycleInfo containing a given edge (or node), if any. */
+export function cycleForEdge(
+  nodes: readonly FlowNode[],
+  edges: readonly FlowEdge[],
+  edgeId: string,
+  loopLimits?: Readonly<Record<string, number>>,
+): CycleInfo | undefined {
+  return cyclesOf(nodes, edges, loopLimits).find((cycle) => cycle.edgeIds.includes(edgeId));
+}
+
+/** Set the cycle-level round limit on a document/graph by cycle key or representative edge ID. */
+export function setCycleMaxRounds(
+  graph: Pick<FlowspaceDocument, "nodes" | "edges" | "loopLimits">,
+  keyOrEdgeId: string,
+  maxRounds: number,
+): boolean {
+  const cycles = cyclesOf(graph.nodes, graph.edges, graph.loopLimits);
+  const target = cycles.find((cycle) => cycle.key === keyOrEdgeId || cycle.edgeIds.includes(keyOrEdgeId));
+  if (!target) return false;
+  (graph.loopLimits ??= {})[target.key] = Math.max(1, Math.trunc(maxRounds));
+  return true;
 }
 
 export function isFanoutMaster(graph: Pick<FlowspaceDocument, "nodes">, node: FlowNode): boolean {
@@ -241,6 +340,7 @@ export function launchPlan(
   busy: Set<string>,
   waiting: Set<string>,
 ): LaunchPlan {
+  const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
   const expandIds = (rawIds: string[]): string[] =>
     rawIds.flatMap((id) =>
       doc.nodes.find((n) => n.id === id)?.kind === "group"
@@ -250,46 +350,42 @@ export function launchPlan(
 
   const explicitTargetIds = new Set(expandIds(request.nodeIds));
   const selected =
-    request.kind === "global"
+    effectiveKind === "global"
       ? doc.nodes.map((n) => n.id)
-      : request.kind === "from-node"
-        ? reachable([...explicitTargetIds], doc.edges, doc.nodes)
-        : request.kind === "to-node"
-          ? ancestorsOf([...explicitTargetIds], doc.edges, doc.nodes)
-          : expandIds(request.nodeIds);
+      : effectiveKind === "to-node"
+        ? ancestorsOf([...explicitTargetIds], doc.edges, doc.nodes)
+        : expandIds(request.nodeIds);
 
   const pool = doc.nodes.filter(
     (n) => selected.includes(n.id) && (canStartNode(doc, n) ||
-      (explicitTargetIds.has(n.id) && ["single", "from-node", "to-node"].includes(request.kind) &&
+      (explicitTargetIds.has(n.id) && ["single", "only", "to-node"].includes(effectiveKind) &&
         isExecutable(n) && !n.generatedBy && !isFanoutMaster(doc, n))),
   );
   const skipped: LaunchPlan["skipped"] = [];
   const bypassedIds = new Set<string>();
   const forceTargetSet =
-    request.kind === "single" || request.kind === "from-node"
+    effectiveKind === "single" || effectiveKind === "only"
       ? explicitTargetIds
       : new Set<string>();
 
   const admitNode = (n: FlowNode, forceSelf: boolean): string => {
     if (busy.has(n.id)) return "正在运行";
     if (waiting.has(n.id)) return "等待确认";
-    if (n.participation === "paused") return "暂停参与";
-    if (n.participation === "bypassed") {
+    if (n.runMode === "off") return "已停用";
+    if (n.runMode === "bypass") {
       bypassedIds.add(n.id);
       return "已旁路透传";
     }
     if (
-      n.kind === "agent" && !n.draft.trim() &&
-      !n.task.trim() &&
-      !(n.continuationPrompt ?? "").trim()
+      n.kind === "agent" && !n.draft.trim() && !n.instruction.trim()
     ) {
-      return "尚未填写任务";
+      return "尚未填写指令或消息";
     }
-    if (!forceSelf && n.participation === "manual") return "仅手动启动";
+    if (!forceSelf && n.runMode === "confirm") return "需确认后运行";
     if (
       n.kind === "agent" && !forceSelf &&
       !n.draft.trim() &&
-      n.lastSubmittedTask === n.task &&
+      n.lastSubmittedTask === n.instruction &&
       n.rerun !== "always" &&
       !(
         n.rerun === "update" &&
@@ -315,7 +411,7 @@ export function launchPlan(
   });
 
   // For `"to-node"`, if every upstream ancestor was clean/already completed, run the target itself!
-  if (request.kind === "to-node" && eligible.length === 0) {
+  if (effectiveKind === "to-node" && eligible.length === 0) {
     for (const n of pool) {
       if (!explicitTargetIds.has(n.id)) continue;
       const why = admitNode(n, true);
@@ -347,32 +443,36 @@ export function launchPlan(
 
   const traversable = new Set([...bypassedIds, ...doc.nodes
     .filter((n) => (n.kind === "flow" || n.generatedBy || isFanoutMaster(doc, n)) &&
-      isExecutable(n) && n.participation !== "paused").map((n) => n.id)]);
+      isExecutable(n) && n.runMode !== "off").map((n) => n.id)]);
   const roots = [...ids].filter(
     (id) =>
-      request.kind === "single" ||
-      (request.kind === "from-node" && explicitTargetIds.has(id)) ||
+      effectiveKind === "single" ||
+      effectiveKind === "only" ||
       !hasEligibleUpstream(id, ids, traversable, links),
   );
-  let covered = new Set(reachable(roots, links, doc.nodes));
+  let covered = new Set(effectiveKind === "only" ? roots : reachable(roots, links, doc.nodes));
   for (const id of ids) {
     if (!covered.has(id)) {
       roots.push(id);
-      covered = new Set(reachable(roots, links, doc.nodes));
+      covered = new Set(effectiveKind === "only" ? roots : reachable(roots, links, doc.nodes));
     }
   }
-  const later = [...covered].filter(
-    (id) =>
-      !roots.includes(id) &&
-      selected.includes(id) &&
-      !bypassedIds.has(id),
-  );
+  const later = effectiveKind === "only"
+    ? []
+    : [...covered].filter(
+        (id) =>
+          !roots.includes(id) &&
+          selected.includes(id) &&
+          !bypassedIds.has(id),
+      );
   const confirmTargets = new Set<string>();
-  for (const e of links) {
-    if (!covered.has(e.source) || bypassedIds.has(e.target)) continue;
-    const targetNode = doc.nodes.find((n) => n.id === e.target);
-    if (e.trigger === "confirm" || targetNode?.participation === "manual") {
-      confirmTargets.add(e.target);
+  if (effectiveKind !== "only") {
+    for (const e of links) {
+      if (!covered.has(e.source) || bypassedIds.has(e.target)) continue;
+      const targetNode = doc.nodes.find((n) => n.id === e.target);
+      if (e.trigger === "confirm" || targetNode?.runMode === "confirm") {
+        confirmTargets.add(e.target);
+      }
     }
   }
   return {
@@ -382,4 +482,3 @@ export function launchPlan(
     skipped: skipped.filter((s) => !later.includes(s.nodeId)),
   };
 }
-

@@ -279,7 +279,7 @@ export class MessageService {
     const released = this.released(record, link, target);
     if (envelope.hop > link.limits.maxHops && !released) { await this.hold(record, "已达到自动往返次数上限"); return; }
     if (!released && (this.deps.document().settings.automaticTriggers !== true ||
-        [source, target].some(node => node.participation === "paused" || node.participation === "bypassed" || this.deps.deliveryPaused?.(node)))) {
+        [source, target].some(node => node.runMode === "off" || node.runMode === "bypass" || this.deps.deliveryPaused?.(node)))) {
       await this.hold(record, "画布或端点暂停了自动消息投递"); return;
     }
     const adapter = this.deps.adapters.forNode(target);

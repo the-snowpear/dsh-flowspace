@@ -1,5 +1,6 @@
 import test, { type TestContext } from "node:test";
 import { emptyDocument, newNode, newEdge, newFlowNode, newControlAgentNode } from "../src/core/document.ts";
+import { cycleKeyOf, setCycleMaxRounds } from "../src/core/graph.ts";
 import { type RunStep, type FlowEdge, type ContextSnapshot, type FlowspaceRun, type FlowNode, type VariableRecord } from "../src/types.ts";
 import { type RuntimeAdapter, type SchedulerStore, Scheduler } from "../src/core/scheduler.ts";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ function fixture(count = 3) {
   const doc = emptyDocument();
   doc.nodes = Array.from({ length: count }, (_, i) => ({
     ...newNode("agent", i * 400, 0, String(i)),
-    task: `task ${i}`,
+    instruction: `task ${i}`,
     draft: `task ${i}`,
   }));
   const sent: RunStep[] = [],
@@ -179,7 +180,7 @@ test("restart marks work interrupted without resending and survives deleted exte
   const f = fixture(3);
   f.edge(0, 1);
   f.edge(1, 2);
-  f.doc.nodes[2].participation = "manual";
+  f.doc.nodes[2].runMode = "confirm";
   await f.scheduler.start({ kind: "global", nodeIds: [] });
   await f.finish(0, "completed", "done-0");
   // Simulate step 1 throwing session/not-found during reconcile while step 0 stays safe
@@ -191,10 +192,10 @@ test("restart marks work interrupted without resending and survives deleted exte
   assert.equal(f.sent.length, 2);
 });
 
-test("Muted (`paused`) intermediate branch never deadlocks sibling diamond joins", async () => {
+test("Muted (`off`) intermediate branch never deadlocks sibling diamond joins", async () => {
   const f = fixture(4);
-  // Diamond: 0 -> 1 (paused) -> 3 AND 0 -> 2 (active) -> 3
-  f.doc.nodes[1].participation = "paused";
+  // Diamond: 0 -> 1 (off) -> 3 AND 0 -> 2 (active) -> 3
+  f.doc.nodes[1].runMode = "off";
   f.edge(0, 1);
   f.edge(1, 3);
   f.edge(0, 2);
@@ -361,7 +362,7 @@ for (const graceful of [false, true]) {
 function baselineSchedulerFixture(count = 3) {
   const doc = emptyDocument();
   doc.nodes = Array.from({ length: count }, (_, i) => ({
-    ...newNode("agent", i * 400, 0, String(i)), task: "task " + i, draft: "task " + i,
+    ...newNode("agent", i * 400, 0, String(i)), instruction: "task " + i, draft: "task " + i,
   }));
   const sent: RunStep[] = [];
   const delivered: string[] = [];
@@ -413,8 +414,9 @@ function operatorFor(f: ReturnType<typeof baselineSchedulerFixture>, nodeIds = f
 
 async function parkedCycle(f: ReturnType<typeof baselineSchedulerFixture>) {
   f.edge(0, 1);
-  f.edge(1, 2, { maxRounds: 1 });
-  f.edge(2, 1, { maxRounds: 1 });
+  f.edge(1, 2);
+  f.edge(2, 1);
+  setCycleMaxRounds(f.doc, cycleKeyOf([f.doc.nodes[1].id, f.doc.nodes[2].id]), 1);
   await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
   for (let i = 0; i < 3; i++) await f.finish(i);
   return f.scheduler.runs[0];
@@ -444,7 +446,8 @@ test("concurrent release and extend_loop cannot spend the same quota slot", asyn
     service.control({ runId: run.id, action: "extend_loop", nodeId: f.doc.nodes[1].id }, actor.sessionId!),
   ]);
   assert.equal(outcomes.filter((result) => result.status === "fulfilled").length, 1);
-  assert.deepEqual(run.graph.edges.slice(1).map((edge) => edge.maxRounds), [2, 2]);
+  const key = cycleKeyOf([f.doc.nodes[1].id, f.doc.nodes[2].id]);
+  assert.equal(run.graph.loopLimits?.[key], 2);
   service.dispose();
 });
 
@@ -486,7 +489,7 @@ test("host/serialQueue serializes execution and isolates errors", async () => {
 function wireFixture(count = 4) {
   const doc = emptyDocument();
   doc.nodes = Array.from({ length: count }, (_, index) => ({
-    ...newNode("agent", index * 400, 0, `Agent ${index}`), task: `task ${index}`, draft: `task ${index}`,
+    ...newNode("agent", index * 400, 0, `Agent ${index}`), instruction: `task ${index}`, draft: `task ${index}`,
   }));
   const sent: RunStep[] = [];
   const runtime: RuntimeAdapter = {
@@ -730,7 +733,7 @@ function makeSchedulerFixture() {
   const doc = emptyDocument();
   doc.nodes = ["Analyze", "Review", "Summarize"].map((title, i) => ({
     ...newNode("agent", i * 400, 0, title),
-    task: `initial ${title}`,
+    instruction: `initial ${title}`,
     draft: `initial ${title}`,
   }));
   const sent: RunStep[] = [];
@@ -769,18 +772,18 @@ function makeSchedulerFixture() {
     },
     submitted: async (id, task, isContinuation) => {
       const n = doc.nodes.find((n) => n.id === id)!;
-      n.lastSubmittedTask = isContinuation ? task : n.task || task;
+      n.lastSubmittedTask = isContinuation ? task : n.instruction || task;
       if (!isContinuation && n.draft === task) n.draft = "";
     },
   });
   return { doc, sent, scheduler };
 }
 
-test("upstream continuation uses continuationPrompt and preserves live chat draft", async () => {
+test("upstream continuation uses instruction and preserves live chat draft", async () => {
   const { doc, sent, scheduler } = makeSchedulerFixture();
   const [a, b] = doc.nodes;
   b.sessionId = "live-session-b";
-  b.continuationPrompt = "Auto review upstream conclusions carefully";
+  b.instruction = "Auto review upstream conclusions carefully";
   b.draft = "Half-typed manual question in chat box";
   doc.edges.push(newEdge(a.id, b.id, "continuation"));
 
@@ -828,4 +831,172 @@ test("rerunFailed re-executes only failed step and downstream while keeping comp
   await scheduler.finish(sent[2].sessionId!, 3, "completed", 30, "REVIEW_OK");
   assert.equal(sent.length, 4);
   assert.equal(sent[3].nodeId, c.id);
+});
+
+test("unified runMode (auto, confirm, bypass, off) works consistently on both Agent and executable Flow nodes", async (t) => {
+  t.after(registerDescriptor({
+    flowType: "test/echo-flow", version: 1, family: "data", titleKey: "flow_node", descKey: "flow_node",
+    icon: "data", configSchema: z.object({}), defaultConfig: {}, capabilities: {},
+    size: { compact: [240, 88], full: [280, 160] }, experimental: true, quickCreate: { canvas: false },
+    ports: () => [
+      { id: "in", role: "continuation", direction: "in", dataType: "text" },
+      { id: "out", role: "continuation", direction: "out", dataType: "text" },
+    ],
+  }));
+  // 1. Flow node confirm holds incoming token until released; bypass forwards upstream input without executing.
+  for (const mode of ["confirm", "bypass", "off"] as const) {
+    const doc = emptyDocument();
+    const a = { ...newNode("agent", 0, 0, "A"), instruction: "start" };
+    const flow = { ...newFlowNode("test/echo-flow", 350, 0), runMode: mode };
+    const b = { ...newNode("agent", 700, 0, "B"), instruction: "finish" };
+    doc.nodes = [a, flow, b];
+    doc.edges = [newEdge(a.id, flow.id, "continuation"), newEdge(flow.id, b.id, "continuation")];
+    const sent: RunStep[] = [];
+    let flowExecuted = 0;
+    const scheduler = new Scheduler({
+      ensure: async (n) => n.sessionId ?? `s-${n.id}`,
+      send: async (s) => { sent.push(structuredClone(s)); },
+      cancel: async () => {},
+      capture: async (n, k, seq = 1, text = "") => ({ id: `${n.id}-${seq}`, kind: k, sourceNodeId: n.id, sourceSessionId: n.sessionId, title: n.title, text, seq, capturedAt: 1 }),
+      reference: async (n) => ({ id: n.id, kind: "text", sourceNodeId: n.id, title: n.title, text: n.text, capturedAt: 1 }),
+      execute: async (node, step) => {
+        flowExecuted++;
+        return { output: `flow(${step.sources[0]?.text ?? ""})`, source: snapshotWithContent(node, { dataType: "text", value: `flow(${step.sources[0]?.text ?? ""})` }) };
+      },
+    }, {
+      document: () => doc, changed: async () => {}, submitted: async () => {},
+      bound: async (id, sid) => { doc.nodes.find((n) => n.id === id)!.sessionId = sid; },
+    });
+    await scheduler.start({ kind: "single", nodeIds: [a.id] });
+    await scheduler.claim(sent[0].requestId, 1);
+    await scheduler.finish(sent[0].sessionId!, 1, "completed", 10, "payload-A");
+    const run = scheduler.runs[0];
+    if (mode === "confirm") {
+      assert.equal(flowExecuted, 0);
+      assert.equal(run.state, "waiting");
+      const tok = run.tokens.find((tk) => !tk.ready && !tk.consumed)!;
+      await scheduler.release(run.id, tok.id, true);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      await scheduler.transact(async () => {});
+      assert.equal(flowExecuted, 1);
+      assert.equal(sent.length, 2);
+      assert.equal(sent[1].sources[0].text, "flow(payload-A)");
+    } else if (mode === "bypass") {
+      assert.equal(flowExecuted, 0, "bypassed flow node must not execute");
+      assert.equal(sent.length, 2);
+      assert.equal(sent[1].nodeId, b.id);
+      assert.equal(sent[1].sources[0].text, "payload-A");
+    } else {
+      assert.equal(flowExecuted, 0, "off flow node must not execute");
+      assert.equal(sent.length, 1, "off flow node must not forward downstream");
+      assert.equal(run.state, "completed");
+    }
+  }
+});
+
+test("manual start prefers one-shot draft and falls back to instruction; continuation only uses instruction", async () => {
+  const { doc, sent, scheduler } = makeSchedulerFixture();
+  const [a, b] = doc.nodes;
+  a.instruction = "Persistent instruction A";
+  a.draft = "One-shot draft A";
+  b.instruction = "Persistent instruction B";
+  b.draft = "Unrelated user draft B";
+  doc.edges.push(newEdge(a.id, b.id, "continuation"));
+
+  // Manual start uses draft, clears draft on submitted, keeps instruction intact.
+  await scheduler.start({ kind: "single", nodeIds: [a.id] });
+  assert.equal(sent[0].task, "One-shot draft A");
+  assert.equal(a.draft, "");
+  assert.equal(a.instruction, "Persistent instruction A");
+
+  // Continuation to B uses B's instruction and never touches B's draft.
+  await scheduler.claim(sent[0].requestId, 1);
+  await scheduler.finish(sent[0].sessionId!, 1, "completed", 10, "A-out");
+  assert.equal(sent[1].task, "Persistent instruction B");
+  assert.equal(b.draft, "Unrelated user draft B");
+
+  // Second manual start on A (now with empty draft) falls back to instruction without clearing instruction.
+  await scheduler.start({ kind: "only", nodeIds: [a.id] });
+  assert.equal(sent[2].task, "Persistent instruction A");
+  assert.equal(a.instruction, "Persistent instruction A");
+});
+
+test("start verbs: single, from-node alias, only (no downstream), and to-node with clean scope boundary", async () => {
+  const f = fixture(3);
+  const [a, b, c] = f.doc.nodes;
+  f.edge(0, 1);
+  f.edge(1, 2);
+
+  // 1. to-node on B runs A -> B and terminates cleanly at scope boundary without boundary pending tokens.
+  const toStarted = await f.scheduler.start({ kind: "to-node", nodeIds: [b.id] });
+  const toRun = f.scheduler.runs.find((r) => r.id === toStarted.id)!;
+  assert.equal(f.sent.length, 1);
+  assert.equal(f.sent[0].nodeId, a.id);
+  await f.finish(0, "completed", "A-result");
+  assert.equal(f.sent.length, 2);
+  assert.equal(f.sent[1].nodeId, b.id);
+  await f.finish(1, "completed", "B-result");
+  assert.equal(f.sent.length, 2, "C must not run outside to-node scope");
+  assert.equal(toRun.state, "completed", "scope boundary completes cleanly instead of waiting");
+  assert.equal(toRun.tokens.some((tk) => tk.boundary && !tk.dismissed), false, "no pending boundary tokens");
+  assert.ok(toRun.notes.some((note) => note.includes("到达范围边界，可从这里继续")), `expected boundary note in ${JSON.stringify(toRun.notes)}`);
+
+  // 2. only on B runs strictly B without advancing to C.
+  const onlyStarted = await f.scheduler.start({ kind: "only", nodeIds: [b.id] });
+  const onlyRun = f.scheduler.runs.find((r) => r.id === onlyStarted.id)!;
+  assert.equal(f.sent.length, 3);
+  assert.equal(f.sent[2].nodeId, b.id);
+  await f.finish(2, "completed", "B-only-result");
+  assert.equal(f.sent.length, 3, "only must not trigger downstream C");
+  assert.equal(onlyRun.state, "completed");
+
+  // 3. from-node alias behaves identically to single (collects completed upstream A and advances B -> C).
+  const fromStarted = await f.scheduler.start({ kind: "from-node", nodeIds: [b.id] });
+  const fromRun = f.scheduler.runs.find((r) => r.id === fromStarted.id)!;
+  assert.equal(f.sent.length, 4);
+  assert.equal(f.sent[3].nodeId, b.id);
+  assert.equal(f.sent[3].sources[0]?.text, "output 0");
+  await f.finish(3, "completed", "B-from-result");
+  assert.equal(f.sent.length, 5);
+  assert.equal(f.sent[4].nodeId, c.id);
+  await f.finish(4, "completed", "C-result");
+  assert.equal(fromRun.state, "completed");
+});
+
+test("Agent sessionOrigin.fork triggers session fork on first run without edge mode fork", async () => {
+  const f = fixture(2);
+  const [a, b] = f.doc.nodes;
+  b.sessionOrigin = { fork: a.id };
+  const e = f.edge(0, 1);
+  assert.equal(e.kind === "continuation" ? e.mode : undefined, "conclusion");
+
+  await f.scheduler.start({ kind: "single", nodeIds: [a.id] });
+  await f.finish(0, "completed", "baseline");
+  assert.equal(f.sent.length, 2);
+  assert.equal(f.sent[1].nodeId, b.id);
+  assert.equal(b.sessionId, `fork-${b.id}`, "sessionOrigin.fork invoked runtime.ensure with fork info");
+});
+
+test("cycle-level loopLimits enforce cap across SCC and extendLoop increments cycle limit", async () => {
+  const f = fixture(3);
+  const [start, a, b] = f.doc.nodes;
+  f.edge(0, 1);
+  f.edge(1, 2);
+  f.edge(2, 1);
+  const key = cycleKeyOf([a.id, b.id]);
+  setCycleMaxRounds(f.doc, key, 1);
+
+  const started = await f.scheduler.start({ kind: "single", nodeIds: [start.id] });
+  const run = f.scheduler.runs.find((r) => r.id === started.id)!;
+  await f.finish(0, "completed", "seed");
+  await f.finish(1, "completed", "a1");
+  await f.finish(2, "completed", "b1");
+  assert.equal(run.state, "waiting");
+  const loopTok = run.tokens.find((tk) => tk.loopCapReached && !tk.consumed)!;
+  assert.ok(loopTok);
+
+  await f.scheduler.extendLoop({ runId: run.id, edgeId: loopTok.edgeId, nodeId: a.id, extraRounds: 1 });
+  assert.equal(run.graph.loopLimits?.[key], 2);
+  assert.equal(f.sent.length, 4);
+  assert.equal(f.sent[3].nodeId, a.id);
 });

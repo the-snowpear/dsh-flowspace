@@ -1,6 +1,7 @@
 import { hasSlotPanel } from "./agentSlotLayout.ts";
 import { defaultSlotForSource } from "../../core/agentSlots.ts";
-import type { FlowEdge, FlowNode, FlowspaceDocument } from "../../types.ts";
+import type { AgentReferenceSlot } from "../../sdk/index.ts";
+import type { ContextMode, ContinuationEdge, EventEdge, FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
 import { groupDescendants, newEdge } from "../../core/document.ts";
 import { portsOf } from "../../core/nodes/registry.ts";
@@ -39,9 +40,14 @@ export interface PayloadPeekState {
   anchor: { x: number; y: number };
 }
 
-export type WireEnds = Pick<FlowEdge, "sourcePort" | "targetPort" | "sourceItemKey" | "slot">;
+export interface WireEnds {
+  sourcePort?: string;
+  targetPort?: string;
+  sourceItemKey?: string;
+  slot?: AgentReferenceSlot;
+}
 export type WireAnchor = WireEnds & {
-  mode?: FlowEdge["mode"];
+  mode?: ContextMode;
   edgeId?: string;
   direction?: "in" | "out";
 };
@@ -125,27 +131,63 @@ export function matchesWire(
   candidate: FlowEdge,
   edge: Pick<FlowEdge, "source" | "target" | "kind"> & WireEnds,
 ) {
+  const candSlot = candidate.kind === "reference" ? (candidate.slot ?? "inject") : "inject";
+  const edgeSlot = edge.kind === "reference" ? (edge.slot ?? "inject") : "inject";
+  const candItem = candidate.kind === "reference" ? candidate.sourceItemKey : undefined;
+  const edgeItem = edge.kind === "reference" ? edge.sourceItemKey : undefined;
   return (
     candidate.source === edge.source &&
     candidate.target === edge.target &&
     candidate.kind === edge.kind &&
-    (candidate.slot ?? "inject") === (edge.slot ?? "inject") &&
-    candidate.sourceItemKey === edge.sourceItemKey &&
+    candSlot === edgeSlot &&
+    candItem === edgeItem &&
     (candidate.sourcePort ?? "out") === (edge.sourcePort ?? "out") &&
     (candidate.targetPort ?? "in") === (edge.targetPort ?? "in")
   );
 }
+
+export type AnyEdgePatch = Partial<ContinuationEdge> | Partial<ReferenceEdge> | Partial<EventEdge>;
 
 export function addWire(
   doc: FlowspaceDocument,
   source: FlowNode,
   target: FlowNode,
   kind: FlowEdge["kind"],
-  patch: Partial<FlowEdge> = {},
+  patch: AnyEdgePatch = {},
 ) {
-  const edge = { ...newEdge(source.id, target.id, kind), ...patch };
-  if (kind === "reference" && hasSlotPanel(target) && edge.slot === undefined)
-    edge.slot = defaultSlotForSource(source, { port: connectionPort(source, kind, "out", edge.sourcePort) });
+  let edge: FlowEdge;
+  if (kind === "reference") {
+    const refPatch = patch as Partial<ReferenceEdge>;
+    const refEdge: ReferenceEdge = {
+      ...(newEdge(source.id, target.id, "reference") as ReferenceEdge),
+      ...refPatch,
+      kind: "reference",
+      source: source.id,
+      target: target.id,
+    };
+    if (hasSlotPanel(target) && refEdge.slot === undefined) {
+      refEdge.slot = defaultSlotForSource(source, { port: connectionPort(source, kind, "out", refEdge.sourcePort) });
+    }
+    edge = refEdge;
+  } else if (kind === "event") {
+    const evtPatch = patch as Partial<EventEdge>;
+    edge = {
+      ...(newEdge(source.id, target.id, "event") as EventEdge),
+      ...evtPatch,
+      kind: "event",
+      source: source.id,
+      target: target.id,
+    };
+  } else {
+    const contPatch = patch as Partial<ContinuationEdge>;
+    edge = {
+      ...(newEdge(source.id, target.id, "continuation") as ContinuationEdge),
+      ...contPatch,
+      kind: "continuation",
+      source: source.id,
+      target: target.id,
+    };
+  }
   const check = canCreateWire({ ...edge, source, target, edges: doc.edges });
   if (check.ok && !doc.edges.some((candidate) => matchesWire(candidate, edge))) {
     doc.edges.push(edge);
@@ -157,8 +199,11 @@ export function connectCanvasNodes(doc: FlowspaceDocument, fromIds: string[], to
   for (const source of doc.nodes.filter(node => fromIds.includes(node.id))) {
     const capture = kind === "reference" && ["git", "changes", "terminal"].includes(source.kind) && source.text.trim()
       ? { snapshotTitle: source.title, snapshotText: source.text } : {};
+    const patch: AnyEdgePatch = kind === "reference"
+      ? { sourcePort: ends.sourcePort, targetPort: ends.targetPort, sourceItemKey: ends.sourceItemKey, slot: ends.slot, ...capture }
+      : { sourcePort: ends.sourcePort, targetPort: ends.targetPort };
     for (const target of doc.nodes.filter(node => toIds.includes(node.id) && node.id !== source.id))
-      addWire(doc, source, target, kind, { ...ends, ...capture });
+      addWire(doc, source, target, kind, patch);
   }
 }
 
@@ -167,7 +212,6 @@ export function addNodeMention(doc: FlowspaceDocument, source: FlowNode, target:
   if (!doc.edges.some(edge => edge.kind === "reference" && edge.source === source.id && edge.target === target.id))
     addWire(doc, source, target, "reference");
   target.draft = `${target.draft ? target.draft + " " : ""}@${source.title} `;
-  target.task = target.draft;
 }
 
 export function removeCanvasNodes(doc: FlowspaceDocument, selected: string[]) {
@@ -196,7 +240,7 @@ export function linkWireDrop(
   doc: FlowspaceDocument,
   wire: WireDropContext,
   created: FlowNode,
-  patch: Partial<FlowEdge> = {},
+  patch: AnyEdgePatch = {},
 ) {
   const originId =
     wire.direction === "out" ? wire.sourceNode?.id : wire.targetNode?.id;
@@ -205,11 +249,13 @@ export function linkWireDrop(
   for (const anchor of doc.nodes.filter((node) => ids.includes(node.id))) {
     const [source, target] =
       wire.direction === "out" ? [anchor, created] : [created, anchor];
-    const ports =
+    const ports: AnyEdgePatch =
       wire.direction === "out"
-        ? { sourcePort: wire.portId, sourceItemKey: wire.sourceItemKey }
+        ? kind === "reference"
+          ? { sourcePort: wire.portId, sourceItemKey: wire.sourceItemKey }
+          : { sourcePort: wire.portId }
         : { targetPort: wire.portId };
-    addWire(doc, source, target, kind, { ...patch, ...ports });
+    addWire(doc, source, target, kind, { ...patch, ...ports } as AnyEdgePatch);
   }
 }
 

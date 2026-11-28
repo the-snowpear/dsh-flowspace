@@ -1,3 +1,4 @@
+import { isExecutable } from "../../core/nodes/registry.ts";
 import { InspectorMessageLinkSection } from "./InspectorMessageLinkSection.tsx";
 import type { MessageLink } from "../../sdk/index.ts";
 import type {
@@ -7,9 +8,11 @@ import type {
   FlowspaceSnapshot,
   GroupColor,
   GroupPort,
+  RunMode,
   WorkspaceBrief,
 } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
+import type { EdgePatch } from "../canvas/canvasTypes.ts";
 import { inferGroupPorts } from "../geometry.ts";
 import { t } from "../i18n.ts";
 import { Icon, kindIconName, PortMark } from "../icons.tsx";
@@ -35,7 +38,8 @@ export interface InspectorProps {
   onClose: () => void;
   onEditNode: (id: string, changes: Partial<FlowNode>) => void;
   onApplyConfig: (id: string, config: NonNullable<FlowNode["config"]>, version: number) => Promise<void>;
-  onEditEdge: (id: string, changes: Partial<FlowEdge>) => void;
+  onEditEdge: (id: string, changes: EdgePatch) => void;
+  onSetCycleMaxRounds?: (cycleKey: string, maxRounds: number) => void;
   onDisconnectEdge: (id: string) => void;
   onDeleteSelection: () => void;
   onInsertFanout?: (edgeId: string) => void;
@@ -55,14 +59,14 @@ export interface InspectorProps {
   onDistribute?: (axis: DistributeAxis) => void;
   onGroupSelected?: () => void;
   onDuplicateSelected?: () => void;
-  onBatchParticipation?: (
-    participation: "global" | "manual" | "paused" | "bypassed",
-  ) => void;
+  onBatchRunMode?: (runMode: RunMode) => void;
   onRunSelection?: () => void;
   onRunFromHere?: (nodeId: string) => void;
+  onRunOnly?: (nodeId: string) => void;
   onRunToHere?: (nodeId: string) => void;
   onForkHypothesis?: (nodeId: string) => void;
   onStopNode?: (nodeId: string) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export function InspectorPanel({
@@ -82,6 +86,7 @@ export function InspectorPanel({
   onEditNode,
   onApplyConfig,
   onEditEdge,
+  onSetCycleMaxRounds,
   onDisconnectEdge,
   onDeleteSelection,
   onInsertFanout,
@@ -100,12 +105,14 @@ export function InspectorPanel({
   onDistribute,
   onGroupSelected,
   onDuplicateSelected,
-  onBatchParticipation,
+  onBatchRunMode,
   onRunSelection,
   onRunFromHere,
+  onRunOnly,
   onRunToHere,
   onForkHypothesis,
   onStopNode,
+  onShowToast,
 }: InspectorProps) {
   const titleOf = (id: string) =>
     doc.nodes.find((n) => n.id === id)?.title ?? id;
@@ -128,23 +135,19 @@ export function InspectorPanel({
   const renderBody = () => {
     /* 1. Multi-Select ComfyUI Inspector (2+ nodes selected) */
     if (selectedNodes && selectedNodes.length >= 2) {
-      const selectedAgents = selectedNodes.filter((n) => n.kind === "agent");
+      const selectedExecutable = selectedNodes.filter(isExecutable);
       const kindCounts = new Map<string, number>();
       for (const n of selectedNodes) {
         kindCounts.set(n.kind, (kindCounts.get(n.kind) ?? 0) + 1);
       }
 
-      const applyBatchParticipation = (
-        val: "global" | "manual" | "paused" | "bypassed",
-      ) => {
-        if (onBatchParticipation) {
-          onBatchParticipation(val);
+      const applyBatchRunMode = (val: RunMode) => {
+        if (onBatchRunMode) {
+          onBatchRunMode(val);
           return;
         }
-        for (const ag of selectedAgents) {
-          onEditNode(ag.id, {
-            participation: val as FlowNode["participation"],
-          });
+        for (const node of selectedExecutable) {
+          onEditNode(node.id, { runMode: val });
         }
       };
 
@@ -219,29 +222,22 @@ export function InspectorPanel({
             </>
           )}
 
-          {selectedAgents.length > 0 && (
+          {selectedExecutable.length > 0 && (
             <>
-              <label className="field-label">{t("batchParticipation")}</label>
+              <label className="field-label">{t("runMode")}</label>
               <div className="choice-buttons vertical">
-                {(
-                  [
-                    ["global", "global"],
-                    ["manual", "manual"],
-                    ["paused", "pausedParticipation"],
-                    ["bypassed", "bypassParticipation"],
-                  ] as const
-                ).map(([val, labelKey]) => {
-                  const allMatch = selectedAgents.every(
-                    (ag) => (ag.participation as string) === val,
+                {(["auto", "confirm", "bypass", "off"] as const).map((val: RunMode) => {
+                  const allMatch = selectedExecutable.every(
+                    (node) => node.runMode === val,
                   );
                   return (
                     <button
                       key={val}
                       type="button"
                       className={allMatch ? "selected" : ""}
-                      onClick={() => applyBatchParticipation(val)}
+                      onClick={() => applyBatchRunMode(val)}
                     >
-                      {t(labelKey)}
+                      {t(`runMode_${val}`)}
                     </button>
                   );
                 })}
@@ -250,7 +246,7 @@ export function InspectorPanel({
           )}
 
           <div className="inspector-divider" />
-          {onRunSelection && selectedAgents.length > 0 && (
+          {onRunSelection && selectedExecutable.length > 0 && (
             <button
               type="button"
               className="button button-primary"
@@ -301,6 +297,7 @@ export function InspectorPanel({
           titleOf={titleOf}
           triggerExtendLoop={triggerExtendLoop}
           onEditEdge={onEditEdge}
+          onSetCycleMaxRounds={onSetCycleMaxRounds}
           onDeleteSelection={onDeleteSelection}
           onInsertFanout={onInsertFanout}
           onReleaseToken={onReleaseToken}
@@ -472,9 +469,11 @@ export function InspectorPanel({
           onOpenDetail={onOpenDetail}
           onOpenWindow={onOpenWindow}
           onRunFromHere={onRunFromHere}
+          onRunOnly={onRunOnly}
           onRunToHere={onRunToHere}
           onForkHypothesis={onForkHypothesis}
           onStopNode={onStopNode}
+          onShowToast={onShowToast}
         />
       );
     }

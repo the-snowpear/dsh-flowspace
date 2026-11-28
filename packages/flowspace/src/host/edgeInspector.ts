@@ -13,7 +13,7 @@ import { hasSideEffects, isVariableNode, nodeFaces } from "../core/nodes/policy.
 import { descriptorOf } from "../core/nodes/registry.ts";
 import { extractFileNodePaths } from "../core/utils.ts";
 import { stepRoutes } from "../core/schedulerTokens.ts";
-import type { ContextSnapshot, EdgePayloadPreview, FlowEdge, FlowNode, InspectEdgeRequest } from "../types.ts";
+import type { ContextSnapshot, EdgePayloadPreview, FlowEdge, FlowNode, InspectEdgeRequest, ReferenceEdge } from "../types.ts";
 import { MAX_INLINE_CONTEXT_BYTES } from "./content.ts";
 import { operationToolSchema } from "./nodes/operations.ts";
 import { packToolName, packToolNeedsApproval } from "./packTools.ts";
@@ -56,13 +56,13 @@ function checkDescription(source: FlowNode): string {
   return `收尾检查：${source.title}\n类型：${source.flowType ?? source.kind}\n通过条件：${criterion}\n规则与配置：\n${JSON.stringify(config, null, 2)}`;
 }
 
-function toolDescription(source: FlowNode, edge: FlowEdge): string {
+function toolDescription(source: FlowNode, edge: ReferenceEdge): string {
   const schema = isOperation(source.flowType) ? operationToolSchema(source) : manifestNodeOf(source.flowType)?.toolSchema;
   if (!schema) return `工具：${source.title}\n未声明参数 Schema，当前不能注册为具名工具。`;
   const disabled = edge.readOnlyOverride && hasSideEffects(source);
   const approval = packToolNeedsApproval(source, edge, false) ? "每次调用前审批" : "按当前授权调用";
   return `工具：${packToolName(source, edge.id, { toolSchema: schema })}\n${localizedText(schema.description)}\n` +
-    `状态：${disabled ? "仅只读降权，已禁用副作用工具" : source.participation === "paused" || source.participation === "bypassed" ? "节点已暂停或旁路，当前不注册" : "挂载后可用"}\n` +
+    `状态：${disabled ? "仅只读降权，已禁用副作用工具" : source.runMode === "off" || source.runMode === "bypass" ? "节点已停用或透传跳过，当前不注册" : "挂载后可用"}\n` +
     `审批：${approval}${hasSideEffects(source) ? "；受污染会话始终需要审批" : ""}\n参数 Schema：\n${JSON.stringify(schema.parameters, null, 2)}`;
 }
 
@@ -94,7 +94,7 @@ export async function inspectEdgePayload(
   const slot = edge.kind === "reference" && !isLoadoutNode(source) && (target.kind === "agent" || isLoadoutNode(target))
     ? effectiveReferenceSlot(source, edge) : undefined;
   let freshness: EdgePayloadPreview["freshness"] = "live";
-  if (slot === "inject") {
+  if (slot === "inject" && edge.kind === "reference") {
     // Only message attachments have sent/pending capsule state.
     references.invalidateFileFingerprints();
     const sourceVersions = references.computeSourceVersions();
@@ -125,7 +125,7 @@ export async function inspectEdgePayload(
   const portOutput = completedFlow && stepRoutes(completedFlow).includes(outputPort)
     ? completedFlow.portOutputs?.[outputPort] : undefined;
   let content = "";
-  let structured = runToken?.source.content ?? edge.snapshotContent;
+  let structured = runToken?.source.content ?? (edge.kind === "reference" ? edge.snapshotContent : undefined);
   let sessionId: string | undefined;
   let seq: number | undefined;
   let totalDiskBytes = 0;
@@ -140,7 +140,7 @@ export async function inspectEdgePayload(
     structured = portOutput.content;
     sessionId = portOutput.sourceSessionId;
     seq = portOutput.seq;
-  } else if (edge.snapshotContent !== undefined || edge.snapshotText !== undefined) {
+  } else if (edge.kind === "reference" && (edge.snapshotContent !== undefined || edge.snapshotText !== undefined)) {
     content = edge.snapshotText ?? textOfContent(edge.snapshotContent!);
   } else if (edge.kind === "reference" && isLoadoutNode(source)) {
     const prefix = "loadout:" + JSON.stringify([edge.id]).slice(0, -1);
@@ -154,7 +154,7 @@ export async function inspectEdgePayload(
           (entry.slot === "tool" ? ` · ${toolDescription(entry.source, entry.edge).split("\n")[0]}` : "") +
           (grant ? `\n  ${grant}` : "");
       }).join("\n") : "（装备包为空，或装配已由直连引用覆盖）");
-  } else if (slot === "tool") {
+  } else if (slot === "tool" && edge.kind === "reference") {
     content = toolDescription(source, edge);
   } else if (slot === "check") {
     content = checkDescription(source);
@@ -176,7 +176,7 @@ export async function inspectEdgePayload(
   } else if (source.kind === "agent") {
     sessionId = source.sessionId;
     if (source.sessionId) {
-      if (edge.mode === "fork") {
+      if (edge.kind === "continuation" && target.kind === "agent" && target.sessionOrigin?.fork === source.id) {
         try {
           using obs = await ctx.sessionQuery.observeSession(
             source.sessionId as SessionId,
@@ -199,23 +199,22 @@ export async function inspectEdgePayload(
         }
       } else {
         try {
-          const cap = await runtime.capture(source, edge.mode);
+          const cap = await runtime.capture(source, edge.kind === "continuation" ? edge.mode : "conclusion");
           content = cap.text;
           seq = cap.seq;
         } catch {
-          content = source.draft || source.task || "(会话暂无输出)";
+          content = source.draft || source.instruction || "(会话暂无输出)";
         }
       }
     } else {
       content =
         source.draft.trim() ||
-        source.task.trim() ||
+        source.instruction.trim() ||
         "(尚未启动草稿 — 启动运行后将在此传递输出)";
     }
   } else if (
     source.kind === "file" &&
-    edge.snapshotText === undefined &&
-    edge.snapshotContent === undefined
+    (edge.kind !== "reference" || (edge.snapshotText === undefined && edge.snapshotContent === undefined))
   ) {
     const cap = await readStaticSlot(state.doc, source, edge, target, runtime);
     structured = cap.content;
@@ -277,7 +276,7 @@ export async function inspectEdgePayload(
   return {
     edgeId: edge.id,
     kind: edge.kind,
-    mode: edge.kind === "reference" ? source.kind : edge.mode,
+    mode: edge.kind === "reference" ? source.kind : edge.kind === "continuation" ? edge.mode : "event",
     sourceTitle:
       source.kind === "board"
         ? (runToken?.source.title ?? referenceTitle(source, edge))

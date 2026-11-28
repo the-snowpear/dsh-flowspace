@@ -30,7 +30,7 @@ export interface CanvasShortcutsInput {
   duplicateSelection: () => boolean;
   selectAllVisible: () => void;
   ungroup: (gid: string) => void;
-  toggleParticipation: (mode: "bypassed" | "paused") => void;
+  toggleRunMode: (mode: "bypass" | "off") => void;
   runSelection: () => void;
   performUndo: (redo: boolean) => void;
   openWindow: (id: string) => void;
@@ -179,12 +179,12 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
         }
         if (lowerKey === "b") {
           ev.preventDefault();
-          s.toggleParticipation("bypassed");
+          s.toggleRunMode("bypass");
           return;
         }
         if (lowerKey === "m") {
           ev.preventDefault();
-          s.toggleParticipation("paused");
+          s.toggleRunMode("off");
           return;
         }
       }

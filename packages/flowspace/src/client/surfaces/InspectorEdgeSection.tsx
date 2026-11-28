@@ -15,10 +15,10 @@ import type {
 } from "../../types.ts";
 import { canConnect, canStreamTo, structuredInput } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
-import { cycleEdgesOf } from "../../core/graph.ts";
+import { cycleForEdge } from "../../core/graph.ts";
 import { canInsertFanout } from "../../core/fanout.ts";
-import { descriptorOf } from "../../core/nodes/registry.ts";
 import type { CanvasBridge } from "../bridge.ts";
+import type { EdgePatch } from "../canvas/canvasTypes.ts";
 import { capsuleStateOf } from "../geometry.ts";
 import { t } from "../i18n.ts";
 import { Icon, kindIconName } from "../icons.tsx";
@@ -27,6 +27,7 @@ import { DeliverySettings, PermissionSettings, ToolPermissionSettings } from "..
 import { EventSettings } from "../nodes/InteractionViews.tsx";
 import { PayloadPeekCard } from "../PayloadPeekPopover.tsx";
 import { needsManualRelease } from "./formatters.ts";
+import { findTokenPendingItem, pendingActionLabel } from "./PendingItemsView.tsx";
 
 export interface InspectorEdgeSectionProps {
   doc: FlowspaceDocument;
@@ -35,7 +36,8 @@ export interface InspectorEdgeSectionProps {
   selectedEdge: FlowEdge;
   titleOf: (id: string) => string;
   triggerExtendLoop: (runId: string, edgeId: string, nodeId?: string) => void;
-  onEditEdge: (id: string, changes: Partial<FlowEdge>) => void;
+  onEditEdge: (id: string, changes: EdgePatch) => void;
+  onSetCycleMaxRounds?: (cycleKey: string, maxRounds: number) => void;
   onDeleteSelection: () => void;
   onInsertFanout?: (edgeId: string) => void;
   onReleaseToken: (runId: string, tokenId: string, accept: boolean) => void;
@@ -49,6 +51,7 @@ export function InspectorEdgeSection({
   titleOf,
   triggerExtendLoop,
   onEditEdge,
+  onSetCycleMaxRounds,
   onDeleteSelection,
   onInsertFanout,
   onReleaseToken,
@@ -56,15 +59,18 @@ export function InspectorEdgeSection({
       const sourceNode = doc.nodes.find((n) => n.id === selectedEdge.source);
       const targetNode = doc.nodes.find((n) => n.id === selectedEdge.target);
       const containerTarget = isContainer(targetNode);
-      const loadoutMount = selectedEdge.kind === "reference" && isLoadoutNode(sourceNode) && hasSlotPanel(targetNode);
+      const refEdge = selectedEdge.kind === "reference" ? selectedEdge : undefined;
+      const loadoutMount = Boolean(refEdge && isLoadoutNode(sourceNode) && hasSlotPanel(targetNode));
       const loadoutEntries = loadoutMount && targetNode ? expandAgentReferences(doc, targetNode.id)
         .filter(reference => reference.via[0] === sourceNode!.id) : [];
-      const cycleEdge = cycleEdgesOf(doc.edges).has(selectedEdge.id);
+      const cycle = selectedEdge.kind === "continuation"
+        ? cycleForEdge(doc.nodes, doc.edges, selectedEdge.id, doc.loopLimits)
+        : undefined;
       const mergedCount = runtimeIndex(snapshot).latestToken.get(selectedEdge.id)?.source.meta?.mergedCount ?? 0;
-      const toolReference = sourceNode && hasSlotPanel(targetNode) && isAgentToolReference(sourceNode, selectedEdge);
-      const injectReference = !loadoutMount && sourceNode && isInjectReference(sourceNode, selectedEdge);
-      const referenceSlot = !loadoutMount && selectedEdge.kind === "reference" && sourceNode && hasSlotPanel(targetNode)
-        ? effectiveReferenceSlot(sourceNode, selectedEdge) : undefined;
+      const toolReference = Boolean(refEdge && sourceNode && hasSlotPanel(targetNode) && isAgentToolReference(sourceNode, refEdge));
+      const injectReference = Boolean(!loadoutMount && refEdge && sourceNode && isInjectReference(sourceNode, refEdge));
+      const referenceSlot = !loadoutMount && refEdge && sourceNode && hasSlotPanel(targetNode)
+        ? effectiveReferenceSlot(sourceNode, refEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
       const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
         wirePortIds(candidate, selectedEdge.kind, direction).flatMap((portId) => {
@@ -72,7 +78,7 @@ export function InspectorEdgeSection({
           return canConnect({ ...selectedEdge, source: sourceNode, target: targetNode, ...change, edges: doc.edges, edgeId: selectedEdge.id }).ok
             ? [{ value: JSON.stringify([candidate.id, portId]), title: candidate.title + " · " + portId }] : [];
         }));
-      const hasStructuredOutput = selectedEdge.kind === "continuation" && selectedEdge.trigger !== "off" &&
+      const hasStructuredOutput = selectedEdge.kind === "continuation" &&
         sourceNode?.kind === "agent" && targetNode && !containerTarget && structuredInput(targetNode, selectedEdge.targetPort);
       const waitingTokens: { run: FlowspaceRun; token: FlowToken }[] =
         snapshot?.runs
@@ -112,10 +118,10 @@ export function InspectorEdgeSection({
               </select>
             </label>;
           })}</div>}
-          {loadoutMount && <section className="fs-edge-slot-settings fs-loadout-preview">
+          {loadoutMount && refEdge && <section className="fs-edge-slot-settings fs-loadout-preview">
             <div className="switch-row"><span>{t("loadout_read_only")}</span>
               <button type="button" role="switch" className="switch" aria-label={t("loadout_read_only")}
-                aria-checked={!!selectedEdge.readOnlyOverride} onClick={() => onEditEdge(selectedEdge.id, { readOnlyOverride: !selectedEdge.readOnlyOverride })} />
+                aria-checked={!!refEdge.readOnlyOverride} onClick={() => onEditEdge(refEdge.id, { readOnlyOverride: !refEdge.readOnlyOverride })} />
             </div>
             <p className="inspector-description">{t("loadout_read_only_hint")}</p>
             <span className="field-label">{t("loadout_sources", { count: loadoutEntries.length })}</span>
@@ -125,24 +131,24 @@ export function InspectorEdgeSection({
               {reference.edge.readOnlyOverride && <small>{t("loadout_read_only")}</small>}
             </div>)}</div>
           </section>}
-          {referenceSlot && sourceNode && <section className="fs-edge-slot-settings">
+          {referenceSlot && refEdge && sourceNode && <section className="fs-edge-slot-settings">
             <label className="fs-field"><span className="field-label">{t("agent_slots_title")}</span>
-              <select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(selectedEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
+              <select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(refEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
                 {!editableAgentSlots.includes(referenceSlot) && <option value={referenceSlot}>{t("agent_slot_" + referenceSlot)}</option>}
-                {editableAgentSlots.filter(slot => slotAccepts(sourceNode, slot, selectedEdge.sourcePort)).map(slot => <option key={slot} value={slot}>{t("agent_slot_" + slot)}</option>)}
+                {editableAgentSlots.filter(slot => slotAccepts(sourceNode, slot, refEdge.sourcePort)).map(slot => <option key={slot} value={slot}>{t("agent_slot_" + slot)}</option>)}
               </select>
             </label>
             <label className="fs-field"><span className="field-label">{t("agent_slot_label")}</span>
-              <input className="text-field" value={selectedEdge.slotLabel ?? ""} placeholder={sourceNode.title}
-                onChange={event => onEditEdge(selectedEdge.id, { slotLabel: event.target.value || undefined })} />
+              <input className="text-field" value={refEdge.slotLabel ?? ""} placeholder={sourceNode.title}
+                onChange={event => onEditEdge(refEdge.id, { slotLabel: event.target.value || undefined })} />
             </label>
             <label className="fs-field"><span className="field-label">{t("agent_slot_order")}</span>
-              <input className="text-field" type="number" step={1} value={selectedEdge.slotOrder ?? 0}
-                onChange={event => { if (event.target.value && event.target.validity.valid) onEditEdge(selectedEdge.id, { slotOrder: event.target.valueAsNumber }); }} />
+              <input className="text-field" type="number" step={1} value={refEdge.slotOrder ?? 0}
+                onChange={event => { if (event.target.value && event.target.validity.valid) onEditEdge(refEdge.id, { slotOrder: event.target.valueAsNumber }); }} />
             </label>
             {referenceSlot === "context" && <label className="fs-field"><span className="field-label">{t("agent_slot_refresh")}</span>
-              <select className="text-field select-field" value={selectedEdge.slotPin ?? "live"}
-                onChange={event => onEditEdge(selectedEdge.id, { slotPin: event.target.value as FlowEdge["slotPin"] })}>
+              <select className="text-field select-field" value={refEdge.slotPin ?? "live"}
+                onChange={event => onEditEdge(refEdge.id, { slotPin: event.target.value as "live" | "turn" })}>
                 <option value="live">{t("agent_slot_live")}</option><option value="turn">{t("agent_slot_turn")}</option>
               </select>
             </label>}
@@ -161,9 +167,8 @@ export function InspectorEdgeSection({
                   [
                     ["conclusion", "turn"],
                     ["session", "clock"],
-                    ["fork", "fork"],
                   ] as const
-                ).filter(([mode]) => mode !== "fork" || targetNode.kind === "agent" && !targetNode.sessionId).map(([mode, glyph]) => {
+                ).map(([mode, glyph]) => {
                   const eligibility = canConnect({ ...selectedEdge, mode, source: sourceNode, target: targetNode,
                     edges: doc.edges, edgeId: selectedEdge.id });
                   return (
@@ -245,34 +250,29 @@ export function InspectorEdgeSection({
                   </div>
                 </>
               )}
-              {!containerTarget && cycleEdge && <><label className="field-label" htmlFor="fs-edge-rounds">
-                {t("maxRounds")}
+              {!containerTarget && cycle && <><label className="field-label" htmlFor="fs-edge-rounds">
+                {t("cycleMaxRounds")}
               </label>
               <div className="rounds-field">
                 <input
                   id="fs-edge-rounds"
                   type="number"
                   min={1}
-                  max={12}
-                  value={selectedEdge.maxRounds}
-                  onChange={(e) =>
-                    onEditEdge(selectedEdge.id, {
-                      maxRounds: Math.max(1, Number(e.target.value) || 3),
-                    })
-                  }
+                  max={99}
+                  value={cycle.maxRounds}
+                  onChange={(e) => {
+                    const next = Math.max(1, Math.min(99, Math.trunc(Number(e.target.value) || 3)));
+                    onSetCycleMaxRounds?.(cycle.key, next);
+                  }}
                 />
-                <span>{t("rounds", { count: selectedEdge.maxRounds })}</span>
-              </div></>}
+                <span>{t("rounds", { count: cycle.maxRounds })}</span>
+              </div>
+              <p className="inspector-description">{t("cycleMaxRoundsHint")}</p></>}
 
               {!containerTarget && <details className="fs-control-advanced">
                 <summary>{t("flow_edge_advanced")}</summary>
                 <EdgeLogicForm edge={selectedEdge} apply={logic => onEditEdge(selectedEdge.id, { logic })} />
               </details>}
-              {selectedEdge.originMode && (
-                <p className="muted">
-                  {t("createdBy", { mode: t(selectedEdge.originMode) })}
-                </p>
-              )}
             </>
           ) : (
             <>
@@ -342,59 +342,79 @@ export function InspectorEdgeSection({
             bridge={bridge}
           />
 
-          {waitingTokens.map(({ run, token }) => (
-            <div className="approval-box" key={token.id}>
-              <span className="approval-heading">
-                <Icon name={token.loopCapReached ? "loopPlus" : "pause"} />
-                <b>
-                  {t(
-                    token.loopCapReached
-                      ? "loopCapGate"
-                      : token.boundary
-                        ? "scopeBoundary"
+          {waitingTokens.map(({ run, token }) => {
+            const pending = findTokenPendingItem(snapshot, run.id, token.id);
+            return (
+              <div className="approval-box" key={token.id}>
+                <span className="approval-heading">
+                  <Icon name={token.loopCapReached ? "loopPlus" : "pause"} />
+                  <b>
+                    {t(
+                      token.loopCapReached
+                        ? "loopCapGate"
                         : "waitingConfirmation",
+                    )}
+                  </b>
+                </span>
+                <div className="approval-snippet user-content">
+                  {token.source.text.slice(0, 320) || token.source.title}
+                </div>
+                <div className="button-row">
+                  {pending && bridge ? (
+                    pending.actions.map((action) => (
+                      <button
+                        key={action.id}
+                        type="button"
+                        data-pending-action={action.id}
+                        className={action.primary ? "button button-amber" : "button button-quiet"}
+                        onClick={() =>
+                          void bridge.resolvePending({ itemId: pending.id, actionId: action.id })
+                        }
+                      >
+                        {action.icon && <Icon name={action.icon} />}
+                        <span>{pendingActionLabel(action.label)}</span>
+                      </button>
+                    ))
+                  ) : (
+                    <>
+                      {token.loopCapReached ? (
+                        <button
+                          type="button"
+                          className="button button-amber"
+                          onClick={() =>
+                            triggerExtendLoop(
+                              run.id,
+                              selectedEdge.id,
+                              selectedEdge.target,
+                            )
+                          }
+                        >
+                          <Icon name="loopPlus" />
+                          <span>{t("extendLoopOne")}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button button-amber"
+                          onClick={() => onReleaseToken(run.id, token.id, true)}
+                        >
+                          <Icon name="play" />
+                          <span>{t("release")}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="button button-quiet"
+                        onClick={() => onReleaseToken(run.id, token.id, false)}
+                      >
+                        <span>{t("dismiss")}</span>
+                      </button>
+                    </>
                   )}
-                </b>
-              </span>
-              <div className="approval-snippet user-content">
-                {token.source.text.slice(0, 320) || token.source.title}
+                </div>
               </div>
-              <div className="button-row">
-                {token.loopCapReached ? (
-                  <button
-                    type="button"
-                    className="button button-amber"
-                    onClick={() =>
-                      triggerExtendLoop(
-                        run.id,
-                        selectedEdge.id,
-                        selectedEdge.target,
-                      )
-                    }
-                  >
-                    <Icon name="loopPlus" />
-                    <span>{t("extendLoopOne")}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="button button-amber"
-                    onClick={() => onReleaseToken(run.id, token.id, true)}
-                  >
-                    <Icon name="play" />
-                    <span>{t("release")}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  onClick={() => onReleaseToken(run.id, token.id, false)}
-                >
-                  <span>{t("dismiss")}</span>
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
 
           {(selectedEdge.waypoints?.length ?? 0) > 0 && (
             <button

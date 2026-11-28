@@ -28,10 +28,11 @@ export type NodeKind =
   | "terminal"
   | "role"
   | "flow";
-export type ContextMode = "conclusion" | "session" | "fork";
-export type Trigger = "off" | "auto" | "confirm";
+export type ContextMode = "conclusion" | "session";
+export type ContinuationTrigger = "auto" | "confirm";
+export type Trigger = ContinuationTrigger;
 export type NativeTrigger = "inherit" | "enabled" | "disabled";
-export type ParticipationMode = "global" | "manual" | "paused" | "bypassed";
+export type RunMode = "auto" | "confirm" | "bypass" | "off";
 export type GroupColor = "violet" | "teal" | "blue" | "amber";
 export type AgentTab = "task" | "conversation" | "execution" | "crew";
 export type TeamLayout = "row" | "orbit" | "tree";
@@ -558,18 +559,21 @@ export interface FlowNode {
   planMode?: boolean;
   customTitle?: boolean;
   subAgentsExpanded?: boolean;
-  task: string;
+  /** Persistent instruction used when triggered by upstream completion (or manual fallback). */
+  instruction: string;
+  /** One-shot manual message draft; cleared after manual submission. */
   draft: string;
-  /** Independent prompt sent when triggered by upstream completion (M02). */
-  continuationPrompt?: string;
+  /** Optional fork source for unbound Agent drafts (session birth origin). */
+  sessionOrigin?: { fork: string };
   continuationCollapsed?: boolean;
   nativeTrigger: NativeTrigger;
-  participation: ParticipationMode;
+  runMode: RunMode;
   text: string;
   sourceNodeId?: string;
   sourceSeq?: number;
   fixed: boolean;
   collapsed: boolean;
+  /** Read-only history of last submitted prompt. */
   lastSubmittedTask?: string;
   /** Optional rich canvas UI metadata persisted in DSH storageDomain */
   tab?: AgentTab;
@@ -603,26 +607,26 @@ export interface Waypoint {
   y: number;
 }
 
-export interface FlowEdge {
-  loadoutSentVersions?: Record<string, string>;
-  /** A persisted loadout mount can only lower inherited container and tool permissions. */
-  readOnlyOverride?: boolean;
+export interface FlowEdgeBase {
   id: string;
   source: string;
   target: string;
-  slot?: AgentReferenceSlot;
-  slotOrder?: number;
-  slotLabel?: string;
-  slotPin?: "live" | "turn";
+  sourcePort?: string;
+  targetPort?: string;
   generatedBy?: string;
   masterEdgeId?: string;
   itemKey?: string;
   generatedRevision?: number;
-  sourcePort?: string;
-  targetPort?: string;
+  waypoints?: Waypoint[];
+  authoredByDirectorNodeId?: string;
+  directorRevision?: number;
+}
+
+export interface ContinuationEdge extends FlowEdgeBase {
+  kind: "continuation";
+  mode: ContextMode;
+  trigger: ContinuationTrigger;
   emitMode?: "stream" | "end";
-  permission?: ContainerPermission;
-  ask?: boolean;
   delivery?: { mode: "lines" | "paragraph" | "list"; columnId?: string };
   logic?: {
     negate?: boolean;
@@ -630,25 +634,37 @@ export interface FlowEdge {
     maxTimes?: number;
     delayMs?: number;
   };
-  kind: WireKind;
-  event?: EventPolicy;
-  mode: ContextMode;
-  trigger: Trigger;
-  maxRounds: number;
+  agentReleasePolicy?: { mode: AgentHumanPolicy; allowedNodeIds?: string[] };
+}
+
+export interface ReferenceEdge extends FlowEdgeBase {
+  kind: "reference";
+  mode?: ContextMode;
   always: boolean;
+  slot?: AgentReferenceSlot;
+  slotOrder?: number;
+  slotLabel?: string;
+  slotPin?: "live" | "turn";
+  permission?: ContainerPermission;
+  ask?: boolean;
+  /** A persisted loadout mount can only lower inherited container and tool permissions. */
+  readOnlyOverride?: boolean;
+  loadoutSentVersions?: Record<string, string>;
   sentVersion?: string;
   currentVersion?: string;
   sourceItemKey?: string;
   snapshotTitle?: string;
   snapshotText?: string;
   snapshotContent?: FlowContent;
-  originMode?: ContextMode;
-  waypoints?: Waypoint[];
   placedCapsules?: string[];
-  agentReleasePolicy?: { mode: AgentHumanPolicy; allowedNodeIds?: string[] };
-  authoredByDirectorNodeId?: string;
-  directorRevision?: number;
 }
+
+export interface EventEdge extends FlowEdgeBase {
+  kind: "event";
+  event: EventPolicy;
+}
+
+export type FlowEdge = ContinuationEdge | ReferenceEdge | EventEdge;
 
 export type WireKind = "reference" | "continuation" | "event";
 export type FlowEventKind = "running" | "waiting" | "done" | "error" | "budget" | "output" | "tool" | "usage" | "container";
@@ -718,6 +734,7 @@ export interface WorkflowTemplate {
   h: number;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  loopLimits?: Record<string, number>;
   messageLinks?: MessageLink[];
   ports: GroupPort[];
 }
@@ -728,6 +745,7 @@ export interface CanvasSnapshot {
   createdAt: number;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  loopLimits?: Record<string, number>;
   messageLinks?: MessageLink[];
   viewport: { x: number; y: number; zoom: number };
   summary?: {
@@ -759,6 +777,8 @@ export interface FlowspaceDocument {
   title: string;
   nodes: FlowNode[];
   edges: FlowEdge[];
+  /** Cycle-level maxRounds keyed by sorted SCC node IDs (e.g. "a,b"). */
+  loopLimits?: Record<string, number>;
   messageLinks?: MessageLink[];
   viewport: { x: number; y: number; zoom: number };
   settings: { nativeChatTriggers: boolean; reducedMotion: boolean; listLimit?: number; automaticTriggers?: boolean;
@@ -1095,6 +1115,8 @@ export interface FlowspaceRun {
   budgetPause?: { nodeId?: string; dimension: keyof BudgetLimits; value: number; limit: number; at: number };
   budgetAcknowledged?: string[];
   singleStep?: boolean;
+  /** Launched via StartRequest.kind === "only": records results without advancing downstream tokens. */
+  singleNodeOnly?: boolean;
   spawnedBy?: RunSpawnOrigin;
   watchOnly?: boolean;
   stateSeq?: number;
@@ -1116,7 +1138,7 @@ export interface FlowspaceRun {
   pausedBy?: "user" | "agent" | "budget";
   roots: string[];
   participants: string[];
-  graph: { nodes: FlowNode[]; edges: FlowEdge[] };
+  graph: { nodes: FlowNode[]; edges: FlowEdge[]; loopLimits?: Record<string, number> };
   listLimit?: number;
   steps: RunStep[];
   tokens: FlowToken[];
@@ -1346,6 +1368,77 @@ export interface MessageHistoryResponse { messages: MessageEnvelope[]; nextCurso
 export interface MessageActionRequest { id: string; }
 export interface MessageGrantRequest { linkId: string; nodeId: string; trusted?: boolean; allowWake?: boolean; }
 
+export interface PendingItemAction {
+  id: string;
+  label: string;
+  icon?: string;
+  primary?: boolean;
+  /** Optional client UI affordance hint (form/debug inputs or client chat focus). */
+  mode?: "direct" | "human-input" | "debug-input" | "open-chat";
+}
+
+export interface ResolvePendingRequest {
+  itemId: string;
+  actionId: string;
+  payload?: JsonObject;
+}
+
+export interface ResolvePendingResult {
+  openSessionId?: string;
+}
+
+export type NodeExplanationCode =
+  | "run_mode_off"
+  | "run_mode_bypass"
+  | "run_mode_confirm"
+  | "waiting_inputs"
+  | "edge_confirm"
+  | "plan_gate"
+  | "loop_cap"
+  | "breakpoint"
+  | "budget"
+  | "human_wait"
+  | "execution_approval"
+  | "check_limit"
+  | "native_approval"
+  | "emission_missing"
+  | "watch_wait"
+  | "message_wait"
+  | "trigger_wait"
+  | "trigger_disabled"
+  | "automatic_triggers_off"
+  | "native_chat_triggers_off"
+  | "no_prompt"
+  | "rerun_unchanged"
+  | "upstream_skipped"
+  | "upstream_error"
+  | "out_of_scope"
+  | "missing_pack"
+  | "graph_diagnostic";
+
+export interface NodeExplanationReason {
+  code: NodeExplanationCode;
+  summary: string;
+  detail?: string;
+  severity: "info" | "waiting" | "blocked" | "error";
+  edgeId?: string;
+  runId?: string;
+  pendingItemId?: string;
+}
+
+export interface NodeExplanation {
+  nodeId: string;
+  state: "running" | "waiting" | "idle" | "blocked" | "error" | "off" | "bypass";
+  headline?: string;
+  reasons: NodeExplanationReason[];
+}
+
+export interface NodeExplanationSummary {
+  headline: string;
+  count: number;
+  severity: NodeExplanationReason["severity"];
+}
+
 /** Host-owned, actionable queue; clients render these identities without reconstructing blockers. */
 export type PendingItem = {
   id: string;
@@ -1353,6 +1446,7 @@ export type PendingItem = {
   title: string;
   detail: string;
   createdAt: number;
+  actions: PendingItemAction[];
 } & (
   | { kind: "human"; humanKind: "approval" | "form" | "select" | "score" | "review"; runId: string; stepId: string }
   | { kind: "execution-approval" | "check" | "watch" | "emission"; runId: string; stepId: string }
@@ -1360,7 +1454,7 @@ export type PendingItem = {
   | { kind: "budget"; runId: string; dimension: keyof BudgetLimits; value: number; limit: number }
   | { kind: "native-approval"; sessionId: string; interactionKind: string }
   | { kind: "token"; runId: string; tokenId: string; edgeId: string; sourceNodeId: string;
-      gate: "confirmation" | "boundary" | "plan" | "loop-cap" }
+      gate: "confirmation" | "plan" | "loop-cap" }
   | { kind: "message"; messageId: string; linkId: string; fromNodeId: string; reason?: string }
   | { kind: "trigger"; eventId: string; queuedCount: number }
 );
@@ -1374,6 +1468,7 @@ export interface FlowspaceSnapshot {
   runs: FlowspaceRun[];
   live: LiveNodeState[];
   pendingItems: PendingItem[];
+  nodeExplanations?: Record<string, NodeExplanationSummary>;
   nativeMessages?: NativeAgentMessage[];
   messageSummaries?: MessageLinkSummary[];
   nativeOperations?: NativeOperation[];
@@ -1397,6 +1492,7 @@ export interface StartRequest {
   nodeIds: string[];
   kind:
     | "single"
+    | "only"
     | "selection"
     | "group"
     | "global"

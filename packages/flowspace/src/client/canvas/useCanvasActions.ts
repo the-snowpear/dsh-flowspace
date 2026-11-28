@@ -19,6 +19,7 @@ import type {
   FlowspaceSnapshot,
   LaunchPlan,
   NodeKind,
+  RunMode,
   StartRequest,
   TeamDependencies,
   TeamModel,
@@ -43,7 +44,8 @@ import {
   workflowNodes,
 } from "../../core/document.ts";
 import { canInsertFanout, createFanoutPair } from "../../core/fanout.ts";
-import { setCycleMaxRounds } from "../../core/graph.ts";
+import { setCycleMaxRounds as applyCycleMaxRounds } from "../../core/graph.ts";
+import { isExecutable } from "../../core/nodes/registry.ts";
 import { isTeamNode, staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { arrangeCanvas } from "../canvasLayout.ts";
@@ -73,7 +75,7 @@ import {
   duplicateSubgraph,
   pasteSubgraphClipboard,
   serializeSubgraphClipboard,
-  toggleNodesParticipation,
+  toggleNodesRunMode,
   type AlignMode,
   type DistributeAxis,
   type SubgraphClipboard,
@@ -467,7 +469,7 @@ export function useCanvasActions({
   const editNode = useCallback(
     (id: string, changes: Partial<FlowNode>) => {
       const textOnly = Object.keys(changes).every((k) =>
-        ["draft", "task", "text"].includes(k),
+        ["draft", "instruction", "text"].includes(k),
       );
       if (
         changes.expanded === undefined &&
@@ -502,13 +504,21 @@ export function useCanvasActions({
   );
 
   const editEdge = useCallback(
-    (id: string, changes: Partial<FlowEdge>) => {
+    (id: string, changes: import("./canvasTypes.ts").EdgePatch) => {
       edit((d) => {
         const e = d.edges.find((x) => x.id === id);
         if (e) {
           Object.assign(e, changes);
-          if (changes.maxRounds !== undefined) setCycleMaxRounds(d.edges, id, changes.maxRounds);
         }
+      });
+    },
+    [edit],
+  );
+
+  const setCycleMaxRounds = useCallback(
+    (cycleKeyOrEdgeId: string, maxRounds: number) => {
+      edit((d) => {
+        applyCycleMaxRounds(d, cycleKeyOrEdgeId, maxRounds);
       });
     },
     [edit],
@@ -813,7 +823,7 @@ export function useCanvasActions({
         },
         patch:
           kind === "agent"
-            ? { title, customTitle: true, draft, participation: "manual" }
+            ? { title, customTitle: true, draft, runMode: "confirm" }
             : {
                 title,
                 customTitle: true,
@@ -1034,52 +1044,44 @@ export function useCanvasActions({
     });
   }, [docRef, setSelection, isNodeVisible]);
 
-  const participationTargets = useCallback(
+  const runModeTargets = useCallback(
     (explicit?: string[]) => {
       const ids = explicit ?? [
         ...selection.nodes,
         ...selection.groups.flatMap((gid) => members(docRef.current, gid)),
       ];
       return ids.filter((id) =>
-        docRef.current.nodes.some((n) => n.id === id && n.kind === "agent"),
+        docRef.current.nodes.some((n) => n.id === id && isExecutable(n)),
       );
     },
     [docRef, selection.nodes, selection.groups],
   );
 
-  const toggleParticipation = useCallback(
-    (mode: "paused" | "bypassed", explicit?: string[]): boolean => {
-      const ids = participationTargets(explicit);
+  const toggleRunMode = useCallback(
+    (mode: "off" | "bypass", explicit?: string[]): boolean => {
+      const ids = runModeTargets(explicit);
       if (!ids.length) return false;
-      let next = "global";
+      let next: RunMode = "auto";
       edit((d) => {
-        next = toggleNodesParticipation(d.nodes, ids, mode);
+        next = toggleNodesRunMode(d.nodes, ids, mode);
       });
-      showToast(
-        next === "global"
-          ? t("global")
-          : t(
-              mode === "bypassed"
-                ? "bypassParticipation"
-                : "pausedParticipation",
-            ),
-      );
+      showToast(t(`runMode_${next}`));
       return true;
     },
-    [participationTargets, edit, showToast],
+    [runModeTargets, edit, showToast],
   );
 
-  const setBatchParticipation = useCallback(
-    (participation: FlowNode["participation"]) => {
-      const ids = participationTargets();
+  const setBatchRunMode = useCallback(
+    (runMode: RunMode) => {
+      const ids = runModeTargets();
       if (!ids.length) return;
       edit((d) => {
         for (const n of d.nodes) {
-          if (ids.includes(n.id)) n.participation = participation;
+          if (ids.includes(n.id)) n.runMode = runMode;
         }
       });
     },
-    [participationTargets, edit],
+    [runModeTargets, edit],
   );
 
   const alignSelection = useCallback(
@@ -1158,7 +1160,7 @@ export function useCanvasActions({
       if (replayLocked.current) return;
       void (async () => {
         await flush();
-        if (req.kind === "single" && req.nodeIds.length === 1) {
+        if ((req.kind === "single" || req.kind === "only") && req.nodeIds.length === 1) {
           const target = docRef.current.nodes.find(
             (n) => n.id === req.nodeIds[0],
           );
@@ -1338,7 +1340,11 @@ export function useCanvasActions({
   );
 
   const runFromHere = useCallback(
-    (nodeId: string) => launchScope({ kind: "from-node", nodeIds: [nodeId] }),
+    (nodeId: string) => launchScope({ kind: "single", nodeIds: [nodeId] }),
+    [launchScope],
+  );
+  const runOnly = useCallback(
+    (nodeId: string) => launchScope({ kind: "only", nodeIds: [nodeId] }),
     [launchScope],
   );
   const runToHere = useCallback(
@@ -1361,8 +1367,8 @@ export function useCanvasActions({
         return;
       }
       const sb = nodeBox(source, false, true);
-      const siblings = docRef.current.edges.filter(
-        (e) => e.source === sourceId && e.mode === "fork",
+      const siblings = docRef.current.nodes.filter(
+        (n) => n.sessionOrigin?.fork === sourceId,
       ).length;
       const forked: FlowNode = {
         ...newNode(
@@ -1377,13 +1383,14 @@ export function useCanvasActions({
         worktreePath: source.worktreePath,
         roleLabel: source.roleLabel,
         parentId: source.parentId,
+        sessionOrigin: { fork: sourceId },
         expanded: true,
       };
       edit((d) => {
         d.nodes.push(forked);
         addWire(d, source, forked, "continuation", {
-          mode: "fork",
-          trigger: "off",
+          mode: "conclusion",
+          trigger: "confirm",
         });
       });
       pendingFocusRef.current = forked.id;
@@ -1651,6 +1658,7 @@ export function useCanvasActions({
             : n;
         });
         d.edges = structuredClone(snap.edges);
+        d.loopLimits = snap.loopLimits ? structuredClone(snap.loopLimits) : undefined;
         d.messageLinks = structuredClone(snap.messageLinks ?? []);
         d.viewport = structuredClone(snap.viewport);
       });
@@ -1828,6 +1836,7 @@ export function useCanvasActions({
     editBoard,
     editNode,
     editEdge,
+    setCycleMaxRounds,
     toggleNodeForm,
     openWindow,
     returnWindow,
@@ -1845,8 +1854,8 @@ export function useCanvasActions({
     pasteClipboard,
     duplicateSelection,
     selectAllVisible,
-    toggleParticipation,
-    setBatchParticipation,
+    toggleRunMode,
+    setBatchRunMode,
     alignSelection,
     distributeSelection,
     performUndo,
@@ -1857,6 +1866,7 @@ export function useCanvasActions({
     runSelection,
     extendLoop,
     runFromHere,
+    runOnly,
     runToHere,
     stopNode,
     forkHypothesis,

@@ -1,6 +1,7 @@
 import type {
   ContextSnapshot,
-  FlowEdge,
+  ContinuationEdge,
+  EventEdge,
   FlowNode,
   FlowspaceRun,
   FlowToken,
@@ -51,14 +52,14 @@ export function hasAgentErrorOutlet(run: FlowspaceRun, nodeId: string): boolean 
   return activeEdges(run.graph.edges).some((edge) => {
     if (edge.source !== nodeId || edge.sourcePort !== "error") return false;
     const target = run.graph.nodes.find((node) => node.id === edge.target);
-    return !!target && target.participation !== "paused" &&
+    return !!target && target.runMode !== "off" &&
       (isExecutable(target) || isContainer(target)) && isWithinHardBoundary(run, target.id);
   });
 }
 
 export function edgeFires(
   run: FlowspaceRun,
-  edge: FlowEdge,
+  edge: ContinuationEdge,
   step: RunStep,
   selected: boolean,
 ): boolean {
@@ -75,7 +76,7 @@ export function edgeFires(
 
 export function pushToken(
   run: FlowspaceRun,
-  edge: FlowEdge,
+  edge: ContinuationEdge | EventEdge,
   step: RunStep,
   target: FlowNode,
   source: ContextSnapshot | undefined,
@@ -109,15 +110,43 @@ export function pushToken(
     run.tokens.push(ignored);
     return;
   }
-  const boundary = !!source && !!run.scope && !run.scope.includes(target.id);
+  // A5: reaching the selection/group/partial run.scope boundary ends cleanly with a note instead of parking.
+  if (run.scope && !run.scope.includes(target.id)) {
+    if (source) {
+      addNoteOnce(run, `在 ${target.title} 处到达范围边界，可从这里继续`);
+    }
+    const stopped: FlowToken = {
+      id: uid(),
+      edgeId: edge.id,
+      stepId: step.id,
+      source: source ?? {
+        id: uid(),
+        kind: "text",
+        sourceNodeId: edge.source,
+        text: "",
+        title: "",
+        capturedAt: now,
+      },
+      ...(source ? {} : { skip: true }),
+      createdAt: now,
+      ready: false,
+      consumed: true,
+      consumedAt: now,
+      boundary: false,
+      dismissed: true,
+    };
+    run.tokens.push(stopped);
+    return;
+  }
+  const edgeConfirm = edge.kind === "continuation" && edge.trigger === "confirm";
   const needsRelease =
     !!source &&
     (planGate ||
-      boundary ||
-      edge.trigger === "confirm" ||
-      target.participation === "manual");
+      edgeConfirm ||
+      target.runMode === "confirm");
+  const delayMs = edge.kind === "continuation" ? edge.logic?.delayMs : undefined;
   const delayUntil =
-    source && edge.logic?.delayMs ? now + edge.logic.delayMs : undefined;
+    source && delayMs ? now + delayMs : undefined;
   const ready = !needsRelease && delayUntil === undefined;
   const token: FlowToken = {
     id: uid(),
@@ -142,7 +171,7 @@ export function pushToken(
     createdAt: now,
     delayUntil,
     readyAt: ready ? now : delayUntil,
-    boundary,
+    boundary: false,
     ready,
     consumed: false,
     dismissed: false,
@@ -160,8 +189,8 @@ export function pushToken(
 
 /**
  * Capture upstream snapshots at exact `seq` and route tokens across outgoing active
- * edges, respecting `paused` stops, `scope` boundaries, `confirm`/`manual` gates,
- * and `R2` Plan gates.
+ * edges, respecting `off` stops, `singleNodeOnly` mode, `scope` boundaries,
+ * `confirm` gates, and `R2` Plan gates.
  */
 export async function emitDownstreamTokens(
   runtime: RuntimeAdapter,
@@ -176,6 +205,8 @@ export async function emitDownstreamTokens(
   forwarded?: ContextSnapshot,
   omit?: Set<string>,
 ): Promise<void> {
+  // A3: "only" runs record results normally without advancing any downstream tokens.
+  if (run.singleNodeOnly) return;
   const outgoing = activeEdges(run.graph.edges).filter(
     (edge) => edge.source === sourceNode.id,
   );
@@ -190,7 +221,7 @@ export async function emitDownstreamTokens(
     const target = run.graph.nodes.find((node) => node.id === edge.target);
     if (
       !target ||
-      target.participation === "paused" ||
+      target.runMode === "off" ||
       (!isExecutable(target) && !isContainer(target))
     ) {
       continue;
@@ -204,13 +235,9 @@ export async function emitDownstreamTokens(
       ? errorOutlet && edgeFires(run, edge, step, true)
       : !errorOutlet && edgeFires(run, edge, step, selected));
     try {
-      const mode =
-        target.participation === "bypassed" && edge.mode === "fork"
-          ? "conclusion"
-          : edge.mode;
       const source = fires
         ? (step.portOutputs?.[portId] ?? forwarded ??
-          (await runtime.capture({ ...sourceNode, sessionId }, mode, seq, output)))
+          (await runtime.capture({ ...sourceNode, sessionId }, edge.mode, seq, output)))
         : undefined;
       pushToken(run, edge, step, target, source, planGateActive, armDelay);
     } catch (error) {
@@ -228,12 +255,13 @@ export function forwardThroughBypass(
   cycleEdges: Set<string>,
   armDelay: (run: FlowspaceRun, token: FlowToken) => void,
 ): void {
+  if (run.singleNodeOnly) return;
   addNoteOnce(run, `${node.title}：已旁路透传上游上下文`);
   for (const edge of activeEdges(run.graph.edges).filter(
     (candidate) => candidate.source === node.id,
   )) {
     const target = run.graph.nodes.find((entry) => entry.id === edge.target);
-    if (!target || target.participation === "paused" ||
+    if (!target || target.runMode === "off" ||
         (!isExecutable(target) && !isContainer(target))) {
       continue;
     }

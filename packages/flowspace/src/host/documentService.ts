@@ -3,7 +3,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { mergeResultPort } from "../core/connect.ts";
-import { migrateDocument, migrateGraph } from "../core/migrate.ts";
+import { migrateDocument, migrateRun } from "../core/migrate.ts";
 import { rebaseContainerChanges } from "../core/containers.ts";
 import {
   emptyDocument,
@@ -53,7 +53,8 @@ import {
   checkDocument,
   documentSchema,
   type flowspaceDomain,
-  workflowTemplateSchema,
+  legacyDocumentSchema,
+  legacyWorkflowTemplateSchema,
 } from "./storage.ts";
 import type { TeamAssets } from "./teamAssets.ts";
 import type { TeamRuntime } from "./teamRuntime.ts";
@@ -112,7 +113,7 @@ export async function loadInitialHostState(
   state.runs = [...domain.table("runs").entries()]
     .map(([, r]) => structuredClone(r))
     .sort((a, b) => a.createdAt - b.createdAt);
-  for (const run of state.runs) migrateGraph(run.graph);
+  for (const run of state.runs) migrateRun(run);
   state.watches = [...domain.table("watches").entries()]
     .map(([, watch]) => structuredClone(watch))
     .sort((a, b) => a.createdAt - b.createdAt);
@@ -537,21 +538,19 @@ export class DocumentService {
     }
     for (const edge of next.edges) {
       const old = previousEdges.get(edge.id);
-      if (!portable && old?.loadoutSentVersions) edge.loadoutSentVersions = structuredClone(old.loadoutSentVersions);
-      else delete edge.loadoutSentVersions;
+      if (edge.kind === "reference") {
+        if (!portable && old?.kind === "reference" && old.loadoutSentVersions) edge.loadoutSentVersions = structuredClone(old.loadoutSentVersions);
+        else delete edge.loadoutSentVersions;
+        if (old?.kind === "reference" && edge.sentVersion === undefined && old.sentVersion) {
+          edge.sentVersion = old.sentVersion;
+        } else if (edge.sentVersion === "") {
+          delete edge.sentVersion;
+        }
+      }
       const userChanged = Boolean(old && old.directorRevision !== undefined && structureFingerprint(old) !== structureFingerprint(edge));
       if (!old && !hostDirectorEdgeIds.has(edge.id) && !directorWrite) {
         delete edge.authoredByDirectorNodeId;
         delete edge.directorRevision;
-      }
-      if (old?.originMode === "fork") {
-        edge.originMode = "fork";
-        edge.mode = old.mode;
-      }
-      if (old && edge.sentVersion === undefined && old.sentVersion) {
-        edge.sentVersion = old.sentVersion;
-      } else if (edge.sentVersion === "") {
-        delete edge.sentVersion;
       }
       if (!directorWrite) {
         if (old?.authoredByDirectorNodeId === undefined) delete edge.authoredByDirectorNodeId;
@@ -692,9 +691,9 @@ export class DocumentService {
         throw new Error("Choose one canvas or workflow template to import.");
       }
       const template =
-        request.template && workflowTemplateSchema.parse(request.template);
+        request.template && legacyWorkflowTemplateSchema.parse(request.template);
       const next = request.document
-        ? documentSchema.parse(sanitizeDocumentForWire(request.document))
+        ? legacyDocumentSchema.parse(sanitizeDocumentForWire(request.document))
         : structuredClone(state.doc);
       if (template) {
         if (next.templates?.some((existing) => existing.id === template.id)) {
@@ -819,6 +818,7 @@ export class DocumentService {
         ...state.doc,
         nodes: restoredNodes,
         edges: structuredClone(snap.edges),
+        ...(snap.loopLimits ? { loopLimits: structuredClone(snap.loopLimits) } : { loopLimits: undefined }),
         messageLinks: structuredClone(snap.messageLinks ?? []),
         viewport: structuredClone(snap.viewport),
       });
@@ -846,9 +846,7 @@ export class DocumentService {
           )!,
         );
       }
-      if (
-        state.doc.edges.some((e) => e.target === node.id && e.mode === "fork")
-      ) {
+      if (node.sessionOrigin?.fork) {
         throw new Error("分叉草稿将在接续时创建会话");
       }
       if (
@@ -880,9 +878,6 @@ export class DocumentService {
         node.sessionId = await runtime.ensure(node);
       }
       syncUntitledAgentNode(node);
-      if (node.continuationPrompt === undefined && node.task.trim()) {
-        node.continuationPrompt = node.task;
-      }
       await this.persist();
       if (request.sessionId) this.syncTeams();
       return structuredClone(state.doc.nodes.find((n) => n.id === node.id)!);

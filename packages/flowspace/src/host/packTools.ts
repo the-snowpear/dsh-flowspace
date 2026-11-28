@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
-import type { FlowEdge, FlowNode, FlowspaceDocument, JsonObject, PreparedOperation } from "../types.ts";
+import type { FlowNode, FlowspaceDocument, JsonObject, PreparedOperation, ReferenceEdge } from "../types.ts";
 import type { ManifestNodeDecl, NodeToolResult } from "../sdk/index.ts";
 import { manifestNodeOf } from "../core/nodes/catalog.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
@@ -33,7 +33,7 @@ interface SessionTools {
   registrations: Map<string, Registration>;
 }
 interface ToolReference {
-  edge: FlowEdge;
+  edge: ReferenceEdge;
   source: FlowNode;
   descriptor: Pick<ManifestNodeDecl, "toolSchema">;
   signature: string;
@@ -45,7 +45,7 @@ const toolOutput: ToolDefinition["output"] = {
 };
 
 /** Host policy for the tool face. A user waiver never exempts a tainted side-effect call. */
-export function packToolNeedsApproval(node: FlowNode, edge: Pick<FlowEdge, "ask">, tainted: boolean): boolean {
+export function packToolNeedsApproval(node: FlowNode, edge: Pick<ReferenceEdge, "ask">, tainted: boolean): boolean {
   return hasSideEffects(node) ? tainted || edge.ask !== false : edge.ask === true;
 }
 
@@ -67,11 +67,11 @@ export class PackToolService {
     const reference = expandAgentReferences(doc, state.targetId).find(reference => reference.edge.id === edgeId && reference.slot === "tool");
     const edge = reference?.edge;
     const source = reference?.source;
-    if (!edge || !source || source.participation === "paused" || source.participation === "bypassed" ||
+    if (!edge || !source || source.runMode === "off" || source.runMode === "bypass" ||
         !isAgentToolReference(source, edge) || edge.readOnlyOverride && hasSideEffects(source)) return;
     const descriptor = isOperation(source.flowType) ? { toolSchema: operationToolSchema(source) } : manifestNodeOf(source.flowType);
     if (!descriptor?.toolSchema || !nodeFaces(source).includes("tool")) return;
-    const signature = canonicalJson({ source: source.id, participation: source.participation, flowType: source.flowType, config: source.config ?? {},
+    const signature = canonicalJson({ source: source.id, runMode: source.runMode, flowType: source.flowType, config: source.config ?? {},
       title: source.title, cwd: source.cwd, worktreePath: source.worktreePath,
       port: edge.sourcePort ?? "out", slot: edge.slot ?? "tool", ask: edge.ask, readOnlyOverride: edge.readOnlyOverride, descriptor,
       fingerprint: isOperation(source.flowType) ? "native" : this.deps.fingerprint?.(source) ?? "native" });

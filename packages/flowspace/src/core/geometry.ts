@@ -60,6 +60,7 @@ export function capsuleStateOf(
   edge: FlowEdge,
   sourceVersions?: Record<string, string>,
 ): CapsuleState {
+  if (edge.kind !== "reference") return "sent";
   if (edge.always) return "always";
   if (!edge.sentVersion) return "pending";
   const current = edge.currentVersion ?? sourceVersions?.[edge.source];
@@ -349,8 +350,7 @@ export function inferGroupPorts(
           (e) =>
             e.kind === "continuation" &&
             e.target === n.id &&
-            inside.has(e.source) &&
-            e.trigger !== "off",
+            inside.has(e.source),
         ),
     );
     for (const n of roots.length ? roots : [agents[0]]) {
@@ -374,8 +374,7 @@ export function inferGroupPorts(
           (e) =>
             e.kind === "continuation" &&
             e.source === n.id &&
-            inside.has(e.target) &&
-            e.trigger !== "off",
+            inside.has(e.target),
         ),
     );
     for (const n of leaves.length ? leaves : [agents[agents.length - 1]]) {

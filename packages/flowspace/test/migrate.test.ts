@@ -1,6 +1,7 @@
 import test from "node:test";
 import { newNode, newEdge, newFlowNode, emptyDocument } from "../src/core/document.ts";
-import { migrateGraph, migrateDocument } from "../src/core/migrate.ts";
+import { migrateGraph, migrateDocument, migrateRun } from "../src/core/migrate.ts";
+import { cycleKeyOf, reconcileLoopLimits } from "../src/core/graph.ts";
 import assert from "node:assert/strict";
 import { connectionPort } from "../src/core/connect.ts";
 import { type ContextSnapshot, type FlowspaceRun, type FlowNode } from "../src/types.ts";
@@ -22,7 +23,7 @@ test("legacy off continuations become idempotent references without losing froze
   const graph = { nodes: [source, target], edges: [edge] };
   migrateGraph(graph);
   assert.equal(edge.kind, "reference");
-  assert.equal(edge.trigger, "off");
+  assert.equal("trigger" in edge, false);
   assert.equal(edge.slot, "inject");
   assert.deepEqual(edge.snapshotContent, { dataType: "record", value: { nested: [null, "value"] } });
   assert.equal(edge.sentVersion, "v1");
@@ -222,4 +223,115 @@ test("a trusted migrate face upgrades old node config through frozen sandbox cod
   await service.migrateDocument(doc);
   assert.deepEqual(doc.nodes[0].config, { text: "preserved" });
   assert.equal(doc.nodes[0].configVersion, 2);
+});
+
+test("Stage A migration upgrades participation, prompts, fork origin, cycle loopLimits, and strips legacy fields idempotently", () => {
+  const a = newNode("agent", 0, 0, "A");
+  const b = newNode("agent", 400, 0, "B");
+  const c = newNode("agent", 800, 0, "C");
+  const d = newNode("agent", 1200, 0, "D");
+  for (const n of [a, b, c, d]) {
+    delete (n as unknown as Record<string, unknown>).runMode;
+    delete (n as unknown as Record<string, unknown>).instruction;
+  }
+  Object.assign(a, { participation: "global", task: "First shot", continuationPrompt: "Repeat A", draft: "" });
+  Object.assign(b, { participation: "manual", task: "Only task", draft: "" });
+  Object.assign(c, { participation: "bypassed", sessionId: "bound-c", task: "Old C", continuationPrompt: "Auto C", draft: "Live draft C" });
+  Object.assign(d, { participation: "paused", task: "Paused D", draft: "" });
+
+  const forkEdge = { ...newEdge(a.id, b.id, "continuation"), mode: "fork" as never, originMode: "fork" as never, maxRounds: 5 };
+  const cycleForward = { ...newEdge(b.id, c.id, "continuation"), maxRounds: 4 };
+  const cycleBack = { ...newEdge(c.id, b.id, "continuation"), maxRounds: 2 };
+  const badRef = { ...newEdge(a.id, d.id, "reference"), trigger: "confirm", mode: "session" };
+
+  const doc = {
+    ...emptyDocument(),
+    nodes: [a, b, c, d],
+    edges: [forkEdge, cycleForward, cycleBack, badRef],
+  } as any;
+  doc.templates = [{ id: "tpl", title: "T", description: "", revision: 1, w: 800, h: 400, ports: [], nodes: structuredClone(doc.nodes), edges: structuredClone(doc.edges) }];
+  doc.snapshots = [{ id: "snap", title: "S", createdAt: 1, viewport: { x: 0, y: 0, zoom: 1 }, nodes: structuredClone(doc.nodes), edges: structuredClone(doc.edges) }];
+
+  migrateDocument(doc);
+  const once = structuredClone(doc);
+  migrateDocument(doc);
+  assert.deepEqual(doc, once, "migration must be strictly idempotent");
+
+  for (const graph of [doc, doc.templates[0], doc.snapshots[0]]) {
+    const [ma, mb, mc, md] = graph.nodes;
+    // A1: participation -> runMode
+    assert.deepEqual([ma.runMode, mb.runMode, mc.runMode, md.runMode], ["auto", "confirm", "bypass", "off"]);
+    for (const node of graph.nodes) {
+      assert.equal("participation" in node, false);
+      assert.equal("task" in node, false);
+      assert.equal("continuationPrompt" in node, false);
+    }
+    for (const edge of graph.edges) assert.equal("originMode" in edge, false);
+    // A2: instruction & draft rules
+    assert.deepEqual([ma.instruction, ma.draft], ["Repeat A", "First shot"]);
+    assert.deepEqual([mb.instruction, mb.draft], ["Only task", ""]);
+    assert.deepEqual([mc.instruction, mc.draft], ["Auto C", "Live draft C"]);
+    // A6: fork edge moved to target sessionOrigin
+    assert.equal(graph.edges[0].mode, "conclusion");
+    assert.deepEqual(mb.sessionOrigin, { fork: ma.id });
+    // A7: cycle loopLimits uses min(maxRounds) inside SCC and drops non-cycle maxRounds
+    const key = cycleKeyOf([mb.id, mc.id]);
+    assert.deepEqual(graph.loopLimits, { [key]: 2 });
+    for (const edge of graph.edges) assert.equal("maxRounds" in edge, false);
+    // A9: cross-kind fields stripped from reference edge
+    assert.equal("trigger" in graph.edges[3], false);
+    assert.equal("mode" in graph.edges[3], false);
+  }
+
+  // A7: SCC merge/split reconciliation takes minimum of overlapping cycle limits
+  const e = newNode("agent", 1600, 0, "E");
+  const mergedNodes = [b, c, e];
+  const mergedEdges = [
+    newEdge(b.id, c.id, "continuation"),
+    newEdge(c.id, e.id, "continuation"),
+    newEdge(e.id, b.id, "continuation"),
+  ];
+  const reconciled = reconcileLoopLimits(mergedNodes, mergedEdges, {
+    [cycleKeyOf([b.id, c.id])]: 4,
+    [cycleKeyOf([c.id, e.id])]: 2,
+  });
+  assert.deepEqual(reconciled, { [cycleKeyOf([b.id, c.id, e.id])]: 2 });
+});
+
+test("migrateRun cleanly settles legacy persisted boundary tokens and completes waiting runs", () => {
+  const a = newNode("agent", 0, 0, "A");
+  const b = newNode("agent", 400, 0, "BoundaryTarget");
+  const edge = newEdge(a.id, b.id, "continuation");
+  const run: FlowspaceRun = {
+    id: "legacy-boundary-run",
+    title: "Legacy Boundary",
+    origin: "canvas",
+    state: "waiting",
+    createdAt: 1,
+    scope: [a.id],
+    roots: [a.id],
+    participants: [a.id],
+    graph: { nodes: [a, b], edges: [edge] },
+    notes: [],
+    steps: [{ id: "s1", requestId: "r1", nodeId: a.id, state: "completed", iteration: 1, task: "go", sources: [], createdAt: 1, endedAt: 2 }],
+    tokens: [{
+      id: "tok-boundary",
+      edgeId: edge.id,
+      stepId: "s1",
+      source: { id: "src-1", kind: "text", sourceNodeId: a.id, title: "A", text: "done", capturedAt: 2 },
+      ready: false,
+      consumed: false,
+      dismissed: false,
+      boundary: true,
+      needsRelease: true,
+      createdAt: 2,
+    }],
+  };
+
+  migrateRun(run);
+  assert.equal(run.state, "completed");
+  assert.equal(run.tokens[0].boundary, false);
+  assert.equal(run.tokens[0].dismissed, true);
+  assert.equal(run.tokens[0].consumed, true);
+  assert.ok(run.notes.includes("在 BoundaryTarget 处到达范围边界，可从这里继续"));
 });

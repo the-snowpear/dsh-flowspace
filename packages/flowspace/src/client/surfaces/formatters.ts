@@ -1,3 +1,4 @@
+import { cyclesOf } from "../../core/graph.ts";
 import type {
   FlowToken,
   FlowspaceSnapshot,
@@ -97,18 +98,14 @@ export function templateCapabilityBadges(tpl: WorkflowTemplate): {
   if (tpl.nodes.some((n) => n.planMode)) {
     badges.push({ label: t("badgePlan") });
   }
-  if (tpl.edges.some((e) => e.mode === "fork")) {
+  if (tpl.nodes.some((n) => Boolean(n.sessionOrigin?.fork))) {
     badges.push({ label: t("badgeFork") });
   }
   const contEdges = tpl.edges.filter((e) => e.kind === "continuation");
-  const loopEdge = contEdges.find((e) =>
-    contEdges.some(
-      (back) => back.source === e.target && back.target === e.source,
-    ),
-  );
-  if (loopEdge) {
+  const firstCycle = cyclesOf(tpl.nodes, tpl.edges, tpl.loopLimits)[0];
+  if (firstCycle) {
     badges.push({
-      label: t("badgeLoop", { count: loopEdge.maxRounds || 3 }),
+      label: t("badgeLoop", { count: firstCycle.maxRounds }),
       warn: true,
     });
   }
@@ -125,7 +122,7 @@ export function templateCapabilityBadges(tpl: WorkflowTemplate): {
   ) {
     badges.push({ label: t("badgeTools") });
   }
-  if (tpl.edges.some((e) => e.trigger === "confirm")) {
+  if (contEdges.some((e) => e.trigger === "confirm")) {
     badges.push({ label: t("confirm"), warn: true });
   }
   return badges;

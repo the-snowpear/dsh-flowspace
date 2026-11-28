@@ -142,7 +142,7 @@ test("the bilingual content template has stable slots and three static draft ite
 function setup(t: TestContext, formats: ["list" | "record", "stream" | "end"][], cap = 1000) {
   const doc = emptyDocument();
   doc.settings.listLimit = cap;
-  const producer = { ...newNode("agent", 0, 0), title: "producer", task: "items", draft: "items" };
+  const producer = { ...newNode("agent", 0, 0), title: "producer", instruction: "items", draft: "items" };
   doc.nodes.push(producer);
   const calls: RunStep[] = [];
   for (const [i, [dataType, mode]] of formats.entries()) {

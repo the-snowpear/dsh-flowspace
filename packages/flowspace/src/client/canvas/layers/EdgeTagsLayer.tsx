@@ -1,9 +1,10 @@
 import { AgentSlotPanel } from "../AgentSlotPanel.tsx";
 import { effectiveReferenceSlot } from "../../../core/agentSlots.ts";
+import { cyclesOf, setCycleMaxRounds } from "../../../core/graph.ts";
 import { isLoadoutNode } from "../../../core/nodes/loadout.ts";
 import { referenceWireBadge } from "../edgeVisualState.ts";
 import { slotIcons } from "../agentSlotLayout.ts";
-import { memo, useMemo, useSyncExternalStore } from "react";
+import { memo, useMemo, useState, useSyncExternalStore } from "react";
 import { previewDragWire } from "./dragWires.tsx";
 import type { WireLayout } from "../ViewportCard.tsx";
 import type { CanvasWorldProps } from "../canvasWorldTypes.ts";
@@ -16,6 +17,7 @@ import { WireListLabel } from "../../nodes/DataPreview.tsx";
 import { edgeLabels } from "../../nodes/edgeLabels.ts";
 import { isRemovedLaneWire } from "../../nodes/FanoutView.tsx";
 import { intersects, runtimeIndex } from "../../sceneModel.ts";
+import { findTokenPendingItem, pendingActionLabel } from "../../surfaces/PendingItemsView.tsx";
 import { useCanvasInteractionStore, useHoveredEdge } from "../interactionStore.ts";
 
 type EdgeTagsLayerProps = Pick<CanvasWorldProps,
@@ -84,9 +86,32 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
   } = props;
   const runtime = runtimeIndex(snapshot);
   const hoveredEdgeId = useHoveredEdge();
+  const [editingCycle, setEditingCycle] = useState<{ key: string; value: string } | null>(null);
+  const cycleBadges = useMemo(() => {
+    if (lod) return [];
+    const cycles = cyclesOf(doc.nodes, doc.edges, doc.loopLimits);
+    if (!cycles.length) return [];
+    const wireByEdge = new Map(wireLayouts.map((w) => [w.edge.id, w]));
+    const latestRun = snapshot?.runs.findLast((r) => ["running", "waiting", "paused"].includes(r.state)) ?? snapshot?.runs.at(-1);
+    return cycles.flatMap((cycle) => {
+      const cycleWires = cycle.edgeIds
+        .map((eid) => wireByEdge.get(eid))
+        .filter((w): w is WireLayout => Boolean(w));
+      if (!cycleWires.length) return [];
+      const anchor = cycleWires.reduce((best, cur) => (cur.geom.label.y > best.geom.label.y ? cur : best), cycleWires[0]);
+      const pos = { x: anchor.geom.label.x, y: anchor.geom.label.y + 24 };
+      const box = { x: pos.x - 60, y: pos.y - 16, w: 120, h: 32 };
+      if (!intersects(box, wireViewport)) return [];
+      const nodeSet = new Set(cycle.nodeIds);
+      const current = latestRun
+        ? Math.max(0, ...latestRun.steps.filter((s) => nodeSet.has(s.nodeId)).map((s) => s.iteration))
+        : 0;
+      return [{ cycle, current, pos }];
+    });
+  }, [doc.nodes, doc.edges, doc.loopLimits, wireLayouts, wireViewport, lod, snapshot?.runs]);
   const visible = useMemo(() => wireLayouts.filter(wire =>
     intersects(wire.extent, wireViewport) &&
-    ((!rasterScene && !lod) || ["waiting", "boundary", "skipped", "broken"].includes(wire.evState) ||
+    ((!rasterScene && !lod) || ["waiting", "skipped", "broken"].includes(wire.evState) ||
       wire.edge.id === selection.edge || wire.edge.id === hoveredEdgeId ||
       (!lod && !!referenceWireBadge(wire.edge, nodesById.get(wire.edge.source), nodesById.get(wire.edge.target))) ||
       (!rasterScene && !!wire.edge.waypoints?.length))),
@@ -99,7 +124,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     const isSpotlight = hoveredEdgeId === edge.id;
     const badge = referenceWireBadge(edge, nodesById.get(edge.source), nodesById.get(edge.target));
     const showTag =
-      (!rasterScene && !lod) || !!waitingTok || evState === "boundary" || evState === "skipped" || evState === "broken" ||
+      (!rasterScene && !lod) || !!waitingTok || evState === "skipped" || evState === "broken" ||
       selection.edge === edge.id || isSpotlight || !lod && !!badge;
     const waypoints = edge.waypoints ?? [];
     if (!showTag && !waypoints.length) return null;
@@ -198,7 +223,6 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                   ? {
                       conclusion: "at",
                       session: "clock",
-                      fork: "branch",
                     }[edge.mode]
                   : referenceSlot ? slotIcons[referenceSlot] : "at"
               }
@@ -230,7 +254,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
             {permission !== "read" && badge?.labelKey !== "flow_permission_" + permission && (
               <small>
                 {t(`flow_permission_${permission}`)}
-                {edge.ask ? " ?" : ""}
+                {edge.kind === "reference" && edge.ask ? " ?" : ""}
               </small>
             )}
             {edge.kind === "continuation" && (
@@ -239,9 +263,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                   name={
                     edge.trigger === "auto"
                       ? "bolt"
-                      : edge.trigger === "confirm"
-                        ? "pause"
-                        : "off"
+                      : "pause"
                   }
                 />
               </i>
@@ -264,27 +286,33 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
           >
             <Icon name="xray" />
           </button>
-          {waitingTok && (
-            <button
-              type="button"
-              className="edge-release"
-              title={t("release")}
-              aria-label={t("release")}
-              onClick={(ev) => {
-                ev.stopPropagation();
-                void bridge
-                  .release(
-                    waitingTok.run.id,
-                    waitingTok.token.id,
-                    true,
-                  )
-                  .catch(reportError);
-              }}
-            >
-              <Icon name="play" />
-              <span>{t("release")}</span>
-            </button>
-          )}
+          {waitingTok && (() => {
+            const pending = findTokenPendingItem(snapshot, waitingTok.run.id, waitingTok.token.id);
+            const primaryAction = pending?.actions.find((a) => a.primary) ?? pending?.actions[0];
+            return (
+              <button
+                type="button"
+                className="edge-release"
+                title={primaryAction ? pendingActionLabel(primaryAction.label) : t("release")}
+                aria-label={primaryAction ? pendingActionLabel(primaryAction.label) : t("release")}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  if (pending && primaryAction) {
+                    void bridge
+                      .resolvePending({ itemId: pending.id, actionId: primaryAction.id })
+                      .catch(reportError);
+                  } else {
+                    void bridge
+                      .release(waitingTok.run.id, waitingTok.token.id, true)
+                      .catch(reportError);
+                  }
+                }}
+              >
+                <Icon name={primaryAction?.icon ?? "play"} />
+                <span>{primaryAction ? pendingActionLabel(primaryAction.label) : t("release")}</span>
+              </button>
+            );
+          })()}
         </div>
       );
     };
@@ -339,6 +367,66 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
         className="fs-tags-layer"
         data-fs-semantic={lod || undefined}
       >
+        {/* Cycle-level round limit badges (A7) */}
+        {cycleBadges.map(({ cycle, current, pos }) => {
+          const isEditing = editingCycle?.key === cycle.key;
+          const commit = () => {
+            if (!editingCycle) return;
+            const parsed = Math.max(1, Math.min(99, Math.trunc(Number(editingCycle.value) || cycle.maxRounds)));
+            edit((d) => { setCycleMaxRounds(d, cycle.key, parsed); });
+            setEditingCycle(null);
+          };
+          return (
+            <div
+              key={`cycle-${cycle.key}`}
+              className="fs-cycle-badge"
+              data-cycle-key={cycle.key}
+              style={{ left: pos.x, top: pos.y }}
+              onPointerDown={(ev) => ev.stopPropagation()}
+            >
+              {isEditing ? (
+                <form
+                  className="fs-cycle-badge-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    commit();
+                  }}
+                >
+                  <Icon name="loopPlus" />
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    autoFocus
+                    aria-label={t("cycleMaxRounds")}
+                    value={editingCycle.value}
+                    onChange={(ev) => setEditingCycle({ key: cycle.key, value: ev.target.value })}
+                    onBlur={commit}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Escape") {
+                        ev.stopPropagation();
+                        setEditingCycle(null);
+                      }
+                    }}
+                  />
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  title={t("cycleMaxRoundsHint")}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setEditingCycle({ key: cycle.key, value: String(cycle.maxRounds) });
+                  }}
+                >
+                  <Icon name="loopPlus" />
+                  <span>{t("cycleRoundsBadge", { current, max: cycle.maxRounds })}</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+
         {/* Exchange Count Pill Tags */}
         {!lod &&
           exchanges.map((ex) => {
@@ -477,11 +565,9 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
               const label = referenceTitle(sat.sourceNode, sat.edge);
               const modeGlyph =
                 sat.edge.kind === "continuation"
-                  ? sat.edge.mode === "fork"
-                    ? "⑂"
-                    : sat.edge.mode === "session"
-                      ? "⏱"
-                      : "→"
+                  ? sat.edge.mode === "session"
+                    ? "⏱"
+                    : "→"
                   : "@";
               return (
                 <button

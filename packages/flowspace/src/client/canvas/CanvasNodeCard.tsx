@@ -25,11 +25,14 @@ import type {
 import { connectionPort } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
 import { hasStatusPort, isTriggerNode, triggerKind } from "../../core/nodes/policy.ts";
-import { descriptorOf, portsOf } from "../../core/nodes/registry.ts";
+import { descriptorOf, isExecutable, portsOf } from "../../core/nodes/registry.ts";
+import { subtypeGroupOf, switchNodeSubtype } from "../../core/nodes/subtypeSwitch.ts";
 import { isTeamNode } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
+import { flowTitle } from "../catalog.ts";
+import { NodeExplainChip } from "../components/NodeExplainChip.tsx";
 import { portY, type Box } from "../geometry.ts";
-import { t } from "../i18n.ts";
+import { getLanguage, t } from "../i18n.ts";
 import { Icon, PortMark, kindIconName } from "../icons.tsx";
 import { hasUnusedResult, LaneBadges } from "../nodes/FanoutView.tsx";
 import { FlowCountdown } from "../nodes/index.ts";
@@ -163,6 +166,7 @@ export function useNodeCardRenderer({
       const {
         editNode,
         selectNode,
+        showToast,
         openNodeContextMenu,
         startNodeMove,
         startResize,
@@ -214,7 +218,7 @@ export function useNodeCardRenderer({
         if (seen.has(id)) return 0;
         seen.add(id);
         const depth = Math.max(-1, ...(edgeIndex.incoming.get(id) ?? [])
-          .filter((edge) => edge.kind === "continuation" && edge.trigger !== "off")
+          .filter((edge) => edge.kind === "continuation")
           .map((edge) => directorLayerOf(edge.source, seen))) + 1;
         seen.delete(id);
         directorLayerMemo.set(id, Math.max(0, depth));
@@ -497,15 +501,12 @@ export function useNodeCardRenderer({
       const incomingRefs = incoming.filter(
         (e) => e.kind === "reference" && e.target === node.id && !!nodesById.get(e.source),
       );
-      const hasForkInbound = incoming.some(
-        (e) => e.target === node.id && e.mode === "fork",
-      );
+      const hasForkInbound = Boolean(node.sessionOrigin?.fork);
       const hasActiveInboundContinuation = incoming.some(
-        (e) =>
-          e.kind === "continuation" &&
-          e.target === node.id &&
-          e.trigger !== "off",
+        (e) => e.kind === "continuation" && e.target === node.id,
       );
+      const executable = isExecutable(node);
+      const subtypeGroup = node.kind === "flow" ? subtypeGroupOf(node.flowType) : undefined;
 
       const roleText = node.roleLabel
         ? dictRoleLabel(node.roleLabel)
@@ -748,9 +749,11 @@ export function useNodeCardRenderer({
             node.removed ? "fs-lane-removed" : "",
             node.pinned ? "is-pinned" : "",
             waitingGates.length || waitingHuman ? "needs-confirmation" : "",
-            node.kind === "agent" && node.participation !== "global"
-              ? `participation-${node.participation}`
+            executable && node.runMode && node.runMode !== "auto"
+              ? `run-mode-${node.runMode}`
               : "",
+            executable && node.runMode === "bypass" ? "is-bypassed" : "",
+            executable && node.runMode === "off" ? "is-muted" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -766,9 +769,7 @@ export function useNodeCardRenderer({
                 ? "git"
                 : undefined
           }
-          data-participation={
-            node.kind === "agent" ? node.participation : undefined
-          }
+          data-run-mode={executable ? node.runMode : undefined}
           onFocusCapture={(ev) => {
             if (
               (ev.target as HTMLElement).closest(
@@ -965,18 +966,13 @@ export function useNodeCardRenderer({
                 {t("flow_skipped")}
               </span>
             )}
-            {node.kind === "agent" &&
-              (node.participation === "bypassed" ||
-                node.participation === "paused") && (
+            {executable &&
+              (node.runMode === "bypass" || node.runMode === "off") && (
                 <span
-                  className={`node-participation-badge is-${node.participation}`}
-                  title={t(
-                    node.participation === "bypassed"
-                      ? "bypassParticipation"
-                      : "pausedParticipation",
-                  )}
+                  className={`node-participation-badge ${node.runMode === "bypass" ? "is-bypassed" : "is-off"}`}
+                  title={t(`runMode_${node.runMode}_hint`)}
                 >
-                  {t(node.participation === "bypassed" ? "bypassed" : "paused")}
+                  {t(`runMode_${node.runMode}`)}
                 </span>
               )}
             <div className="node-actions">
@@ -1066,6 +1062,38 @@ export function useNodeCardRenderer({
 
           {node.breakpoint && (
             <span title={t("flow_bp_title")} className="fs-bp-marker" />
+          )}
+          {!compact && subtypeGroup && (
+            <div className="fs-card-subtype-bar" onPointerDown={(ev) => ev.stopPropagation()}>
+              <select
+                className="fs-card-subtype-select"
+                aria-label={t("subtypeSwitchLabel")}
+                value={node.flowType ?? subtypeGroup.defaultFlowType}
+                onChange={(ev) => {
+                  const nextType = ev.target.value;
+                  if (nextType === node.flowType) return;
+                  const { patch, droppedFields } = switchNodeSubtype(node, nextType, getLanguage());
+                  editNode(node.id, patch);
+                  if (droppedFields.length) {
+                    showToast(t("subtypeSwitchDropped", { fields: droppedFields.join(", ") }));
+                  }
+                }}
+              >
+                {subtypeGroup.subtypes.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {flowTitle(sub)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {!compact && node.kind === "flow" && executable && state !== "running" && state !== "settling" && (
+            <NodeExplainChip
+              nodeId={node.id}
+              snapshot={snapshot}
+              bridge={bridge}
+              onError={reportError}
+            />
           )}
           {breakpoint && !compact && (
             <Breakpoint

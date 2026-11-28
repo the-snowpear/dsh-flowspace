@@ -13,7 +13,7 @@ import {
   formatTime,
 } from "./formatters.ts";
 import { summarizeRunSteps } from "./RunWidgets.tsx";
-import { PendingItemsView } from "./PendingItemsView.tsx";
+import { findTokenPendingItem, pendingActionLabel, PendingItemsView } from "./PendingItemsView.tsx";
 
 export function ActivitySurface({
   tab,
@@ -303,7 +303,10 @@ export function ActivitySurface({
                     </div>
 
                     <div className="run-foot">
-                      {blocker ? (
+                      {blocker ? (() => {
+                        const pending = blocker.gate ? findTokenPendingItem(snapshot, run.id, blocker.gate.id) : undefined;
+                        const primaryAction = pending?.actions.find((a) => a.primary) ?? pending?.actions[0];
+                        return (
                         <div className="run-blocker">
                           <Icon
                             name={
@@ -318,7 +321,18 @@ export function ActivitySurface({
                               reason: t(blocker.reason || "waiting"),
                             })}
                           </span>
-                          {blocker.gate ? (
+                          {pending && primaryAction && bridge ? (
+                            <button
+                              type="button"
+                              className="button button-amber"
+                              onClick={() =>
+                                void bridge.resolvePending({ itemId: pending.id, actionId: primaryAction.id })
+                              }
+                            >
+                              {primaryAction.icon && <Icon name={primaryAction.icon} />}
+                              <span>{pendingActionLabel(primaryAction.label)}</span>
+                            </button>
+                          ) : blocker.gate ? (
                             blocker.gate.loopCapReached && blocker.gateEdge ? (
                               <button
                                 type="button"
@@ -357,13 +371,16 @@ export function ActivitySurface({
                             </button>
                           )}
                         </div>
-                      ) : (
+                        );
+                      })() : (
                         <div className="run-next">
-                          {run.state === "completed"
-                            ? t("runAllDone")
-                            : active
-                              ? t("runNextStep", { name: active.title })
-                              : run.notes.at(-1) || t(run.state)}
+                          {run.notes.at(-1)
+                            ? run.notes.at(-1)
+                            : run.state === "completed"
+                              ? t("runAllDone")
+                              : active
+                                ? t("runNextStep", { name: active.title })
+                                : t(run.state)}
                         </div>
                       )}
                     </div>

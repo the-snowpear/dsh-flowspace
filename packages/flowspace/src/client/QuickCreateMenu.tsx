@@ -3,9 +3,9 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { FlowspaceDocument } from "../types.ts";
 import { getLanguage, t } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
-import { compatibleCreateEntries, matchesCreateQuery, nodeCreateCatalog, nodeCreateCategories,
+import { compatibleCreateEntries, filterCreateCatalog, nodeCreateCatalog, nodeCreateCategories,
   nodeCreateCategoryKeys, wireCreateEntries, type QuickCreateCategory, type QuickCreateSelection, type WireDropContext } from "./nodeCreateCatalog.ts";
-export { eventQuickCreateEntries, type QuickCreateCategory, type QuickCreateEntry, type QuickCreateSelection, type WireDropContext } from "./nodeCreateCatalog.ts";
+export { eventQuickCreateEntries, filterCreateCatalog, type QuickCreateCategory, type QuickCreateEntry, type QuickCreateSelection, type WireDropContext } from "./nodeCreateCatalog.ts";
 
 const useClientLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -49,8 +49,7 @@ export function QuickCreateMenu({
   }, [doc, wireContext, allowExistingSession, catalogVersion, locale]);
   const compatibleEntries = useMemo(() => compatibleCreateEntries(doc, entries, wireContext, locale),
     [doc, entries, wireContext, locale]);
-  const filtered = useMemo(() => compatibleEntries.filter(item =>
-    (category === "all" || item.category === category) && matchesCreateQuery(item, query)),
+  const filtered = useMemo(() => filterCreateCatalog(compatibleEntries, query, category),
   [compatibleEntries, category, query]);
 
   useEffect(() => {

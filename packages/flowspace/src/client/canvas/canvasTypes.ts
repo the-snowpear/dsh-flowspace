@@ -1,11 +1,14 @@
 import type { PointerEvent } from "react";
-import type { MessageLink } from "../../sdk/index.ts";
+import type { AgentReferenceSlot, MessageLink } from "../../sdk/index.ts";
 import type { BoardEdit } from "../../core/board.ts";
 import type {
   CanvasPrefs,
+  ContinuationEdge,
+  EventEdge,
   FlowEdge,
   FlowNode,
   FlowspaceDocument,
+  ReferenceEdge,
   StartRequest,
 } from "../../types.ts";
 import type { Box } from "../geometry.ts";
@@ -21,7 +24,7 @@ export interface SelectionState {
 
 export interface ConnectingSnapTarget {
   nodeIds: string[];
-  slot?: FlowEdge["slot"];
+  slot?: AgentReferenceSlot;
   portId?: string;
   point: { x: number; y: number; box?: Box };
   label: string;
@@ -91,9 +94,11 @@ export type EditNodeFn = (
   options?: EditOptions,
 ) => void;
 
+export type EdgePatch = Partial<ContinuationEdge> | Partial<ReferenceEdge> | Partial<EventEdge>;
+
 export type EditEdgeFn = (
   id: string,
-  changes: Partial<FlowEdge>,
+  changes: EdgePatch,
   options?: EditOptions,
 ) => void;
 

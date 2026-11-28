@@ -6,7 +6,7 @@ import type {
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
 import type { CatalogResponse, ConnectionAccountRecord } from 'dsh-flowspace/sdk'
-import type { AgentPromptPreview, ArchiveTeamAssetRequest, BeginConnectionOAuthRequest, BindRequest, CompleteConnectionOAuthRequest, ConnectionOAuthPending, ContextSnapshot, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, DraftResult, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, JsonObject, JsonValue, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveConnectionAccountRequest, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
+import type { AgentPromptPreview, ArchiveTeamAssetRequest, BeginConnectionOAuthRequest, BindRequest, CompleteConnectionOAuthRequest, ConnectionOAuthPending, ContextSnapshot, DataPreview, DataPreviewRequest, DebugStepRequest, DirectorFocus, DraftRequest, DraftResult, EdgePayloadPreview, ExtendLoopRequest, FilePreviewRequest, FlowNode, FlowspaceDocument, FlowspaceRun, FlowspaceSnapshot, GenerateReportRequest, GitActionRequest, GitDiffRequest, GitDiffResult, GitInspectRequest, GitRepoStatus, HumanAnswerRequest, InspectEdgeRequest, JsonObject, JsonValue, LaunchPlan, LaunchTriggerRequest, MessageActionRequest, MessageGrantRequest, MessageHistoryRequest, MessageHistoryResponse, NodeExplanation, ReleaseRequest, RemindEmissionRequest, RerunFailedRequest, ResolvePendingRequest, ResolvePendingResult, RestoreSnapshotRequest, RoleDefinition, RunCommand, RunReport, SaveConnectionAccountRequest, SaveRoleRequest, SaveTeamRequest, SessionBrief, SessionChangeDiffRequest, SessionChangesRequest, SessionChangeTurn, SessionFileDiffView, SessionTerminalBrief, SessionTerminalsRequest, SourceRequest, StartRequest, TeamBlueprint, TeamModelRoute, TerminalScreenReadRequest, TerminalScreenSnapshot, WorkflowImportRequest, WorkflowImportResult, WorkspaceBrief, WorkspaceFilePreview, WorkspaceFilesRequest, WorkspaceStructureBrief, WriteVariableRequest } from 'dsh-flowspace/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$666c6f777370616365 {
@@ -26,6 +26,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     display: (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     draft: (request: DraftRequest) => Promise<RemoteResult<DraftResult>>
     drainTrigger: (request: { nodeId: string; }) => Promise<RemoteResult<void>>
+    explainNode: (request: { nodeId: string; }) => Promise<RemoteResult<NodeExplanation>>
     extendLoop: (request: ExtendLoopRequest) => Promise<RemoteResult<void>>
     follow: (signal?: AbortSignal) => RemoteStreamHandle<FlowspaceSnapshot, never>
     generateReport: (request: GenerateReportRequest) => Promise<RemoteResult<RunReport>>
@@ -56,6 +57,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     remindEmission: (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     rerunFailed: (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
     resetPack: (request: { packId: string; }) => Promise<RemoteResult<void>>
+    resolvePending: (request: ResolvePendingRequest) => Promise<RemoteResult<ResolvePendingResult>>
     restoreSnapshot: (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
     resumeWatchedStep: (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     revertContainerChange: (id: string) => Promise<RemoteResult<void>>
@@ -103,6 +105,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/display': (request: SourceRequest) => Promise<RemoteResult<FlowNode>>
     'flowspace/draft': (request: DraftRequest) => Promise<RemoteResult<DraftResult>>
     'flowspace/drainTrigger': (request: { nodeId: string; }) => Promise<RemoteResult<void>>
+    'flowspace/explainNode': (request: { nodeId: string; }) => Promise<RemoteResult<NodeExplanation>>
     'flowspace/extendLoop': (request: ExtendLoopRequest) => Promise<RemoteResult<void>>
     'flowspace/follow': (signal?: AbortSignal) => RemoteStreamHandle<FlowspaceSnapshot, never>
     'flowspace/generateReport': (request: GenerateReportRequest) => Promise<RemoteResult<RunReport>>
@@ -133,6 +136,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'flowspace/remindEmission': (request: RemindEmissionRequest) => Promise<RemoteResult<void>>
     'flowspace/rerunFailed': (request: RerunFailedRequest) => Promise<RemoteResult<FlowspaceRun>>
     'flowspace/resetPack': (request: { packId: string; }) => Promise<RemoteResult<void>>
+    'flowspace/resolvePending': (request: ResolvePendingRequest) => Promise<RemoteResult<ResolvePendingResult>>
     'flowspace/restoreSnapshot': (request: RestoreSnapshotRequest) => Promise<RemoteResult<FlowspaceDocument>>
     'flowspace/resumeWatchedStep': (request: { runId: string; stepId: string; }) => Promise<RemoteResult<void>>
     'flowspace/revertContainerChange': (id: string) => Promise<RemoteResult<void>>
@@ -185,6 +189,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/display': TypertRemoteMethod<{ readonly 'request': SourceRequest }, FlowNode>
   readonly 'flowspace/draft': TypertRemoteMethod<{ readonly 'request': DraftRequest }, DraftResult>
   readonly 'flowspace/drainTrigger': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, void>
+  readonly 'flowspace/explainNode': TypertRemoteMethod<{ readonly 'request': { nodeId: string; } }, NodeExplanation>
   readonly 'flowspace/extendLoop': TypertRemoteMethod<{ readonly 'request': ExtendLoopRequest }, void>
   readonly 'flowspace/follow': TypertRemoteMethod<{  }, FlowspaceSnapshot, 'stream'>
   readonly 'flowspace/generateReport': TypertRemoteMethod<{ readonly 'request': GenerateReportRequest }, RunReport>
@@ -215,6 +220,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'flowspace/remindEmission': TypertRemoteMethod<{ readonly 'request': RemindEmissionRequest }, void>
   readonly 'flowspace/rerunFailed': TypertRemoteMethod<{ readonly 'request': RerunFailedRequest }, FlowspaceRun>
   readonly 'flowspace/resetPack': TypertRemoteMethod<{ readonly 'request': { packId: string; } }, void>
+  readonly 'flowspace/resolvePending': TypertRemoteMethod<{ readonly 'request': ResolvePendingRequest }, ResolvePendingResult>
   readonly 'flowspace/restoreSnapshot': TypertRemoteMethod<{ readonly 'request': RestoreSnapshotRequest }, FlowspaceDocument>
   readonly 'flowspace/resumeWatchedStep': TypertRemoteMethod<{ readonly 'request': { runId: string; stepId: string; } }, void>
   readonly 'flowspace/revertContainerChange': TypertRemoteMethod<{ readonly 'id': string }, void>

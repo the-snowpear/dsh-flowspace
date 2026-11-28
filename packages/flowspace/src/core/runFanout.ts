@@ -1,5 +1,5 @@
 import type {
-  ContextSnapshot, FlowContent, FlowEdge, FlowItem, FlowNode, FlowspaceRun, FlowToken,
+  ContextSnapshot, ContinuationEdge, FlowContent, FlowItem, FlowNode, FlowspaceRun, FlowToken,
   JsonValue, RunFanout, RunFanoutLane, RunStep,
 } from "../types.ts";
 import { contentList, contentOf, DEFAULT_LIST_LIMIT } from "./content.ts";
@@ -49,7 +49,7 @@ export function laneSessionTitle(run: FlowspaceRun, node: FlowNode): string | un
   return laneTitle(pair?.group, node);
 }
 
-type DeliverLane = (edge: FlowEdge, step: RunStep, input: ContextSnapshot, batch: RunFanout) => void;
+type DeliverLane = (edge: ContinuationEdge, step: RunStep, input: ContextSnapshot, batch: RunFanout) => void;
 type Merge = (node: FlowNode, batch: RunFanout, result: ContextSnapshot, error?: string) => Promise<void>;
 type CancelLane = (batch: RunFanout, lane: RunFanoutLane) => Promise<void>;
 const unsettled = (lane: RunFanoutLane) => lane.state === "queued" || lane.state === "running";
@@ -153,8 +153,8 @@ export class FanoutExecution {
   }
 
   private async collect(run: FlowspaceRun, batch: RunFanout, lane: RunFanoutLane) {
-    const terminal = run.graph.edges.filter(edge => edge.generatedBy === batch.fanId && edge.itemKey === lane.item.key &&
-      edge.target === batch.mergeId && edge.kind === "continuation" && edge.trigger !== "off");
+    const terminal = run.graph.edges.filter((edge): edge is ContinuationEdge => edge.generatedBy === batch.fanId && edge.itemKey === lane.item.key &&
+      edge.target === batch.mergeId && edge.kind === "continuation");
     const tokens = terminal.map(edge => run.tokens.find(token => token.fanoutBatchId === batch.id && token.edgeId === edge.id &&
       (pending(token) || token.dismissed)));
     const steps = run.steps.filter(step => step.fanoutBatchId === batch.id && step.itemKey === lane.item.key);
@@ -306,8 +306,8 @@ export class FanoutExecution {
           }
         }
         const step = run.steps.find(entry => entry.id === lane.fanStepId)!;
-        const entries = run.graph.edges.filter(edge => edge.generatedBy === batch.fanId && edge.itemKey === lane.item.key &&
-          edge.source === batch.fanId && edge.kind === "continuation" && edge.trigger !== "off");
+        const entries = run.graph.edges.filter((edge): edge is ContinuationEdge => edge.generatedBy === batch.fanId && edge.itemKey === lane.item.key &&
+          edge.source === batch.fanId && edge.kind === "continuation");
         if (!entries.length) {
           lane.state = "error";
           lane.endedAt = Date.now();

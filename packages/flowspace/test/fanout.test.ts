@@ -69,18 +69,18 @@ test("mother edits sync slots and distinct named wires, preserve references and 
   assert.ok(firstWires.some(edge => edge.source === note.id && edge.kind === "reference"));
   const prior = structuredClone(doc);
   const first = doc.nodes.find(node => node.masterNodeId === master.id && node.itemKey === items[0].key)!;
-  first.task = "personal override";
+  first.instruction = "personal override";
   markFanoutOverrides(prior, doc);
-  master.task = "new mother";
+  master.instruction = "new mother";
   syncExistingFanout(doc, fan.id);
   const copies = doc.nodes.filter(node => node.masterNodeId === master.id);
-  assert.deepEqual(copies.map(node => node.task), ["personal override", "new mother"]);
+  assert.deepEqual(copies.map(node => node.instruction), ["personal override", "new mother"]);
   assert.ok(doc.nodes.filter(node => node.itemKey === items[0].key).every(node => node.overridden));
   const second = copies[1];
   second.sessionId = "bound"; fan.config!.followMaster = false;
-  master.task = "another amendment";
+  master.instruction = "another amendment";
   syncExistingFanout(doc, fan.id);
-  assert.equal(doc.nodes.find(node => node.id === second.id)?.task, "new mother");
+  assert.equal(doc.nodes.find(node => node.id === second.id)?.instruction, "new mother");
   assert.equal(doc.nodes.find(node => node.id === second.id)?.sessionId, "bound");
   assert.ok(fanoutPair(doc, fan.id));
   checkDocument(documentSchema.parse(doc));
@@ -108,9 +108,9 @@ function fixture(dynamic = false) {
   const doc = emptyDocument();
   const source = newNode(dynamic ? "agent" : "note", 0, 0, "Source");
   source.text = "apple\npear";
-  source.task = source.draft = "Emit items";
+  source.instruction = source.draft = "Emit items";
   const sink = newNode("agent", 1800, 0, "Summary");
-  sink.task = sink.draft = "Deliver";
+  sink.instruction = sink.draft = "Deliver";
   doc.nodes.push(source, sink);
   const pair = createFanoutPair(doc, 320, 0, { title: "Review", sourceId: source.id });
   doc.edges.push(newEdge(pair.merge.id, sink.id, "continuation"));
@@ -144,7 +144,7 @@ function fixture(dynamic = false) {
 test("static fanout freezes two levels of work, binds separate Sessions, and merges out-of-order completions once", async () => {
   const f = fixture();
   const { master, fan, group, merge } = f.pair;
-  const secondMaster = { ...newNode("agent", master.x + 350, master.y), masterOf: fan.id, parentId: group.id, task: "Check each review" };
+  const secondMaster = { ...newNode("agent", master.x + 350, master.y), masterOf: fan.id, parentId: group.id, instruction: "Check each review" };
   const terminal = f.doc.edges.find(edge => edge.source === master.id && edge.target === merge.id)!;
   terminal.source = secondMaster.id;
   f.doc.edges.push(newEdge(master.id, secondMaster.id, "continuation"));
@@ -158,14 +158,14 @@ test("static fanout freezes two levels of work, binds separate Sessions, and mer
   assert.deepEqual(f.scheduler.plan({ kind: "single", nodeIds: [master.id, f.sent[0].nodeId] }).roots, []);
   f.source.text = "third";
   const generated = f.doc.nodes.filter(node => node.generatedBy);
-  for (const node of generated) node.continuationPrompt = "Changed after launch";
+  for (const node of generated) node.instruction = "Changed after launch";
   // Undo all generated cards while the native requests are active.
   f.doc.nodes = f.doc.nodes.filter(node => !node.generatedBy);
   f.doc.edges = f.doc.edges.filter(edge => !edge.generatedBy);
   await f.finish(f.sent[1], "first-pear");
   await f.finish(f.sent[2], "checked-pear");
   assert.equal(f.sent.length, 3);
-  assert.equal(f.sent[2].task, secondMaster.task);
+  assert.equal(f.sent[2].task, secondMaster.instruction);
   await f.finish(f.sent[0], "first-apple");
   await f.finish(f.sent[3], "checked-apple");
   assert.equal(f.sent[4].nodeId, f.sink.id);

@@ -134,7 +134,7 @@ function indexRuns(runs: FlowspaceRun[]) {
       if (token.consumed) {
         consumed.add(token.edgeId);
         if (run.state === "running") runningConsumed.add(token.edgeId);
-      } else if (active && !token.ready && !token.dismissed && (!token.delayUntil || token.needsRelease)) {
+      } else if (active && !token.ready && !token.dismissed && !token.boundary && (!token.delayUntil || token.needsRelease)) {
         const gate = { run, token };
         if (!waitingByEdge.has(token.edgeId)) waitingByEdge.set(token.edgeId, gate);
         const target = edges?.get(token.edgeId)?.target;
@@ -172,7 +172,7 @@ function indexSnapshot(snapshot: FlowspaceSnapshot | null) {
     const item = live.get(node.id);
     const hasHistory = (item?.seq ?? -1) >= 0 || Boolean(item?.output?.trim());
     const status = history.waiting.has(node.id) ? "waiting" : item?.pendingInput.length ? "input"
-      : item?.running ? "running" : node.participation === "bypassed" ? "bypassed"
+      : item?.running ? "running" : node.runMode === "bypass" ? "bypassed"
       : history.steps.get(node.id)?.at(-1)?.state ?? (node.sessionId && hasHistory ? "completed" : "draft");
     statuses.set(node.id, status);
   }

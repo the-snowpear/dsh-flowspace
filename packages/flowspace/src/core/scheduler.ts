@@ -10,6 +10,7 @@ import type {
   FlowToken,
   JsonObject,
   JsonValue,
+  ReferenceEdge,
   RunFanout,
   RunFanoutLane,
   RunStep,
@@ -17,6 +18,7 @@ import type {
   TeamReference,
   InvocationContext,
 } from "../types.ts";
+import { migrateRun } from "./migrate.ts";
 import { budgetHit } from "./budget.ts";
 import { DEFAULT_LIST_LIMIT } from "./content.ts";
 import { connectionPort } from "./connect.ts";
@@ -128,7 +130,7 @@ export class Scheduler {
   private rejectAgentGateBypass(plan: { roots: string[]; hardBoundaryScope?: string[] }, invocation: InvocationContext | undefined): void {
     if (!invocation || invocation.kind !== "agent") return;
     const doc = this.store.document();
-    const links = doc.edges.filter((edge) => edge.kind === "continuation" && edge.trigger !== "off");
+    const links = doc.edges.filter((edge) => edge.kind === "continuation");
     const access = this.agentAccess(invocation);
     const hardBoundary = plan.hardBoundaryScope
       ? new Set(plan.hardBoundaryScope)
@@ -149,7 +151,7 @@ export class Scheduler {
       }
       for (const token of run.tokens) {
         if (token.consumed || token.dismissed) continue;
-        if (!(token.needsRelease || token.boundary || token.planGate || token.loopCapReached)) continue;
+        if (!(token.needsRelease || token.planGate || token.loopCapReached)) continue;
         const edge = run.graph.edges.find((candidate) => candidate.id === token.edgeId);
         if (edge) {
           pendingNodes.add(edge.target);
@@ -164,7 +166,7 @@ export class Scheduler {
       for (const gateId of ancestors) {
         if (roots.has(gateId)) continue;
         const gate = doc.nodes.find((candidate) => candidate.id === gateId);
-        if (gate?.participation === "manual" || gate?.flowType?.startsWith("flowspace/human-")) {
+        if (gate?.runMode === "confirm" || gate?.flowType?.startsWith("flowspace/human-")) {
           throw new Error("上游存在人工门禁，不能绕过启动下游节点");
         }
       }
@@ -356,10 +358,11 @@ export class Scheduler {
     return this.transact(async () => {
       const doc = this.store.document();
       syncUntitledAgentTitles(doc);
+      const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
       const access = this.agentAccess(invocation);
       this.validateAgentRequest(request, invocation);
-      const requested = request.kind === "global"
-        ? doc.nodes.filter(node => node.participation === "global" && !node.generatedBy && !node.masterOf).map(node => node.id)
+      const requested = effectiveKind === "global"
+        ? doc.nodes.filter(node => node.runMode === "auto" && !node.generatedBy && !node.masterOf).map(node => node.id)
         : this.expandedIds(doc, request.nodeIds);
       this.store.validateRun?.(doc, requested.filter(id => !access || access.visible.has(id)));
       const planningDoc = access
@@ -369,11 +372,12 @@ export class Scheduler {
             edges: doc.edges.filter((edge) => access.visible.has(edge.source) && access.visible.has(edge.target)),
           }
         : doc;
+      const manualDirect = effectiveKind === "single" || effectiveKind === "only";
       const plan = launchPlan(
         planningDoc,
         request,
-        access ? new Set([...this.busy()].filter((id) => access.visible.has(id))) : request.kind === "single" ? new Set() : this.busy(),
-        access ? new Set([...this.waiting()].filter((id) => access.visible.has(id))) : request.kind === "single" ? new Set() : this.waiting(),
+        access ? new Set([...this.busy()].filter((id) => access.visible.has(id))) : manualDirect ? new Set() : this.busy(),
+        access ? new Set([...this.waiting()].filter((id) => access.visible.has(id))) : manualDirect ? new Set() : this.waiting(),
       );
       plan.roots = plan.roots.filter(
         (id) => !request.excludeRootIds?.includes(id),
@@ -404,16 +408,14 @@ export class Scheduler {
         );
 
       let scope =
-        request.kind === "global" || request.kind === "single"
+        effectiveKind === "global" || effectiveKind === "single"
           ? null
-          : request.kind === "from-node"
-            ? reachable(expandIds(request.nodeIds), doc.edges, doc.nodes)
-            : request.kind === "to-node"
-              ? ancestorsOf(expandIds(request.nodeIds), doc.edges, doc.nodes)
-              : expandIds(request.nodeIds);
+          : effectiveKind === "to-node"
+            ? ancestorsOf(expandIds(request.nodeIds), doc.edges, doc.nodes)
+            : expandIds(request.nodeIds);
 
       const groupTitles =
-        request.kind === "group"
+        effectiveKind === "group"
           ? request.nodeIds
               .map(
                 (id) =>
@@ -431,34 +433,34 @@ export class Scheduler {
         const permitted = new Set(access.visible);
         scope = scope ? [...new Set(scope.filter((id) => permitted.has(id)))] : [...permitted];
       }
-      const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope);
+      const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope, undefined, effectiveKind === "only");
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
       await this.store.changed();
 
       for (const id of run.roots) {
         const node = run.graph.nodes.find((n) => n.id === id)!;
-        const incomingFork = run.graph.edges.find(
-          (e) => e.target === id && e.mode === "fork",
-        );
         let sources: ContextSnapshot[] = [];
         const sourcePorts: string[] = [];
         let treatAsContinuation = false;
-        if (incomingFork && !node.sessionId) {
+        if (node.kind === "agent" && node.sessionOrigin?.fork && !node.sessionId) {
+          const forkSource = run.graph.nodes.find((n) => n.id === node.sessionOrigin!.fork);
+          if (!forkSource) {
+            run.state = "error";
+            run.notes.push(`${node.title}：分叉来源节点不存在`);
+            continue;
+          }
           try {
-            sources = [
-              await this.runtime.capture(
-                run.graph.nodes.find((n) => n.id === incomingFork.source)!,
-                "fork",
-              ),
-            ];
+            sources = [await this.runtime.capture(forkSource, "fork")];
           } catch (error) {
             run.state = "error";
             run.notes.push(String(error));
             continue;
           }
-        } else if (
-          request.kind === "from-node" ||
-          request.kind === "to-node"
+        }
+        if (
+          effectiveKind === "single" ||
+          effectiveKind === "only" ||
+          effectiveKind === "to-node"
         ) {
           const seeded = await collectCompletedUpstreamSources(
             this.runtime,
@@ -468,8 +470,15 @@ export class Scheduler {
             sourcePorts,
           );
           if (seeded.length) {
-            sources = seeded;
-            treatAsContinuation = true;
+            // Avoid duplicating context from the fork origin on first fork turn.
+            const forkOriginId = sources.find((s) => s.kind === "fork")?.sourceNodeId;
+            const filtered = forkOriginId
+              ? seeded.filter((s) => s.sourceNodeId !== forkOriginId)
+              : seeded;
+            sources = [...sources, ...filtered];
+            if (effectiveKind === "to-node" && filtered.length) {
+              treatAsContinuation = true;
+            }
           }
         }
         await this.enqueue(run, id, sources, treatAsContinuation, undefined,
@@ -506,7 +515,7 @@ export class Scheduler {
       this.validateSelfReachability([nodeId], invocation, access?.visible);
       const node = doc.nodes.find((candidate) => candidate.id === nodeId && nodeFaces(candidate).includes("manual"));
       if (!node || node.kind !== "flow") throw new Error("手动触发器已移除或不支持 manual 面");
-      if (node.participation === "paused" || node.participation === "bypassed") throw new Error("手动触发器已暂停或旁路");
+      if (node.runMode === "off" || node.runMode === "bypass") throw new Error("手动触发器已停用或旁路");
       const run = this.create([nodeId], access ? [...access.visible] : null, "trigger", node.title, invocation,
         access ? [...access.visible] : undefined, options?.runId);
       if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
@@ -720,8 +729,8 @@ export class Scheduler {
           if (target?.kind !== "agent") return [{ source, index }];
           const oldEdges = [...prev.graph.edges, ...expandAgentReferences(prev.graph, id).map(reference => reference.edge)]
             .filter(edge => edge.source === source.sourceNodeId && edge.target === id);
-          const hadContinuation = oldEdges.some(edge => edge.kind === "continuation" && edge.trigger !== "off");
-          const wasReference = oldEdges.some(edge => edge.kind === "reference" || edge.kind === "continuation" && edge.trigger === "off");
+          const hadContinuation = oldEdges.some(edge => edge.kind === "continuation");
+          const wasReference = oldEdges.some(edge => edge.kind === "reference");
           if (!wasReference || hadContinuation) return [{ source, index }];
           const currentSource = run.graph.nodes.find(node => node.id === source.sourceNodeId);
           const currentReferences = [...run.graph.edges, ...expandAgentReferences(run.graph, id).map(reference => reference.edge)];
@@ -755,10 +764,13 @@ export class Scheduler {
     invocation?: InvocationContext,
     hardBoundaryScope?: string[] | null,
     allocatedRunId?: string,
+    singleNodeOnly = false,
   ): FlowspaceRun {
     const doc = this.store.document();
-    const participants = reachableWithEvents(roots, doc.edges, doc.nodes)
-      .filter(id => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
+    const participants = singleNodeOnly
+      ? [...roots]
+      : reachableWithEvents(roots, doc.edges, doc.nodes)
+          .filter(id => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
     this.store.validateRun?.(doc, participants);
     const runId = allocatedRunId ?? uid();
     const run: FlowspaceRun = {
@@ -774,6 +786,7 @@ export class Scheduler {
       state: "running",
       createdAt: Date.now(),
       scope,
+      ...(singleNodeOnly ? { singleNodeOnly: true } : {}),
       ...(invocation ? { invocation: structuredClone(invocation) } : {}),
       ...(invocation?.kind === "agent" ? {
         spawnedBy: {
@@ -788,8 +801,12 @@ export class Scheduler {
       } : {}),
       ...(hardBoundaryScope !== undefined && hardBoundaryScope !== null ? { hardBoundaryScope: [...hardBoundaryScope] } : {}),
       roots,
-      participants: reachable(roots, doc.edges, doc.nodes),
-      graph: structuredClone({ nodes: doc.nodes, edges: doc.edges }),
+      participants: singleNodeOnly ? [...roots] : reachable(roots, doc.edges, doc.nodes),
+      graph: structuredClone({
+        nodes: doc.nodes,
+        edges: doc.edges,
+        ...(doc.loopLimits ? { loopLimits: doc.loopLimits } : {}),
+      }),
       listLimit: doc.settings.listLimit ?? DEFAULT_LIST_LIMIT,
       stateSeq: 0,
       steps: [],
@@ -800,7 +817,7 @@ export class Scheduler {
     for (const node of run.graph.nodes) {
       if (node.flowType !== "flowspace/fanout") continue;
       const inputs = run.graph.edges.filter(
-        (edge) => edge.target === node.id && edge.kind === "reference",
+        (edge): edge is ReferenceEdge => edge.target === node.id && edge.kind === "reference",
       );
       for (const edge of inputs) {
         const frozen = staticFanoutContent(
@@ -843,8 +860,8 @@ export class Scheduler {
         !node ||
         node.generatedBy ||
         isFanoutMaster(doc, node) ||
-        node.participation === "paused" ||
-        node.participation === "bypassed" ||
+        node.runMode === "off" ||
+        node.runMode === "bypass" ||
         !(
           canvas ||
           (node.nativeTrigger === "inherit"
@@ -1969,8 +1986,8 @@ export class Scheduler {
     const liveDoc = this.store.document();
     const liveNode = liveDoc.nodes.find((n) => n.id === nodeId);
     const node = run.graph.nodes.find((n) => n.id === nodeId)!;
-    if (!node.generatedBy && liveNode?.continuationPrompt !== undefined) {
-      node.continuationPrompt = liveNode.continuationPrompt;
+    if (!node.generatedBy && liveNode?.instruction !== undefined) {
+      node.instruction = liveNode.instruction;
     }
     if (!node.generatedBy && liveNode?.planMode !== undefined) {
       node.planMode = liveNode.planMode;
@@ -1981,15 +1998,10 @@ export class Scheduler {
     const task = overrideTask?.trim() || (reminder
       ? `请调用 flow_emit 补交上一轮任务要求的结构化内容。\n\n${reminder.task}`
       : isContinuation
-        ? (node.continuationPrompt ?? "").trim() ||
-          (node.sessionId
-            ? node.task.trim() || node.draft.trim()
-            : node.draft.trim() || node.task.trim())
-        : node.draft.trim() ||
-          node.task.trim() ||
-          (node.continuationPrompt ?? "").trim());
+        ? node.instruction.trim() || node.draft.trim()
+        : node.draft.trim() || node.instruction.trim());
     if (!task && node.kind !== "flow") {
-      run.notes.push(`${node.title}：尚未填写任务`);
+      run.notes.push(`${node.title}：尚未填写指令或消息`);
       run.state = "error";
       return;
     }
@@ -2023,12 +2035,12 @@ export class Scheduler {
     run.steps.push(step);
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
-      const pendingSentUpdates: { edge: FlowEdge; version: string }[] = [];
+      const pendingSentUpdates: { edge: ReferenceEdge; version: string }[] = [];
       const references = reminder ? [] : node.kind === "agent"
-        ? [...expandAgentReferences(liveDoc, nodeId), ...liveDoc.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation" && edge.trigger === "off")
-          .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }))]
-        : liveDoc.edges.filter(edge => edge.target === nodeId && (edge.kind === "reference" || edge.kind === "continuation" && edge.trigger === "off"))
-          .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }));
+        ? expandAgentReferences(liveDoc, nodeId).map(entry => ({ edge: entry.edge, source: entry.source }))
+        : liveDoc.edges
+            .filter((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.target === nodeId)
+            .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }));
       for (const { edge, source } of references) {
         if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
         const referencePort = edge.targetPort ?? connectionPort(liveNode ?? node, "reference", "in")?.id ?? "ref";
@@ -2055,7 +2067,7 @@ export class Scheduler {
         const captured =
           variable ||
           (source.kind === "agent"
-            ? await this.runtime.capture(source, edge.mode)
+            ? await this.runtime.capture(source, edge.mode ?? "conclusion")
             : await this.runtime.reference(source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge, liveNode ?? node, run.listLimit));
         if (captured.referenceKind === "board-card" && captured.missing)
           continue;
@@ -2073,7 +2085,6 @@ export class Scheduler {
           );
         }
         if (
-          edge.kind === "reference" &&
           node.kind !== "flow" &&
           !edge.always &&
           edge.sentVersion === version
@@ -2136,12 +2147,12 @@ export class Scheduler {
     const { originalTask, continuation, references } = prepared;
     const liveDoc = this.store.document();
     const pendingSentUpdates = references.flatMap(({ edgeId, version }) => {
-      const edge = liveDoc.edges.find((e) => e.id === edgeId) ??
+      const edge = liveDoc.edges.find((e): e is ReferenceEdge => e.kind === "reference" && e.id === edgeId) ??
         (node.kind === "agent" ? expandAgentReferences(liveDoc, node.id).find(reference => reference.edge.id === edgeId)?.edge : undefined);
       return edge ? [{ edge, version }] : [];
     });
     const nodeId = node.id;
-    const fork = step.sources.find((s) => s.kind === "fork");
+    let fork = step.sources.find((s) => s.kind === "fork");
     step.startedAt = Date.now();
     this.armBudget(run, step);
     if (node.kind === "flow") {
@@ -2159,6 +2170,18 @@ export class Scheduler {
     }
     const current = liveDoc.nodes.find((n) => n.id === nodeId);
     if (current?.sessionId) node.sessionId = current.sessionId;
+    if (!fork && !node.sessionId && !node.generatedBy && node.sessionOrigin?.fork) {
+      const forkSource =
+        run.graph.nodes.find((n) => n.id === node.sessionOrigin!.fork) ??
+        liveDoc.nodes.find((n) => n.id === node.sessionOrigin!.fork);
+      if (!forkSource) throw new Error(`${node.title}：分叉来源节点不存在`);
+      const liveSource = liveDoc.nodes.find((n) => n.id === forkSource.id);
+      const sourceWithSession = liveSource?.sessionId ? { ...forkSource, sessionId: liveSource.sessionId } : forkSource;
+      const upstreamSeq = step.sources.find((s) => s.sourceNodeId === forkSource.id)?.seq;
+      fork = await this.runtime.capture(sourceWithSession, "fork", upstreamSeq);
+      // Fork inherits conversation history directly; omit redundant conclusion from the fork origin on first turn.
+      step.sources = [fork, ...step.sources.filter((s) => s.sourceNodeId !== forkSource.id)];
+    }
     step.sessionId = await this.runtime.ensure(
       node,
       node.sessionId || node.generatedBy ? undefined : fork,
@@ -2173,14 +2196,6 @@ export class Scheduler {
         { teamId };
     }
     await this.store.bound(nodeId, step.sessionId, fork);
-    if (fork) {
-      for (const e of run.graph.edges.filter(
-        (e) => e.target === nodeId && e.mode === "fork",
-      )) {
-        e.originMode = "fork";
-        e.mode = "conclusion";
-      }
-    }
     await this.store.changed();
     await this.runtime.send(step);
     const currentDoc = this.store.document();
@@ -2262,11 +2277,6 @@ export class Scheduler {
         delete token.needsRelease;
         token.ready = token.delayUntil === undefined;
         if (token.ready) markTokenReady(run, token);
-        if (token.boundary && run.scope) {
-          run.scope.push(
-            run.graph.edges.find((e) => e.id === token.edgeId)!.target,
-          );
-        }
         token.boundary = false;
       }
       this.controlHooks?.onTokenHandled?.(run, token);
@@ -2395,6 +2405,7 @@ export class Scheduler {
     return this.transact(async () => {
       const resume: FlowspaceRun[] = [];
       for (const run of this.runs) {
+        migrateRun(run);
         if (!["running", "waiting", "paused"].includes(run.state)) continue;
         const hadActiveSteps = run.steps.some(activeStep);
         const resumable =

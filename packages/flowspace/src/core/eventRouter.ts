@@ -1,6 +1,6 @@
 import type {
   ContextSnapshot,
-  FlowEdge,
+  EventEdge,
   FlowEvent,
   FlowEventKind,
   FlowNode,
@@ -47,7 +47,7 @@ export class EventRouter {
     seq?: number,
   ): Promise<void> {
     const edges = run.graph.edges.filter(
-      (edge) => edge.kind === "event" && edge.source === step.nodeId,
+      (edge): edge is EventEdge => edge.kind === "event" && edge.source === step.nodeId,
     );
     if (!edges.length && ["tool", "output", "usage"].includes(kind)) return;
     const event: FlowEvent = inheritTaint({
@@ -68,7 +68,6 @@ export class EventRouter {
       const policy = edge.event;
       const streaming = isStreamingEvent(kind);
       if (
-        edge.trigger === "off" ||
         !(policy?.kinds ?? ["done", "error"]).includes(kind) ||
         (policy?.reasons?.length && (!reason || !policy.reasons.includes(reason)))
       ) {
@@ -105,7 +104,7 @@ export class EventRouter {
 
   async sendEvent(
     run: FlowspaceRun,
-    edge: FlowEdge,
+    edge: EventEdge,
     event: FlowEvent,
     content?: string,
   ): Promise<void> {
@@ -116,8 +115,8 @@ export class EventRouter {
       !origin ||
       !step ||
       !target ||
-      target.participation === "paused" ||
-      target.participation === "bypassed" ||
+      target.runMode === "off" ||
+      target.runMode === "bypass" ||
       !isWithinHardBoundary(run, edge.target) ||
       !isWithinHardBoundary(run, edge.source)
     ) {
@@ -178,7 +177,7 @@ export class EventRouter {
       ) {
         return;
       }
-      const edge = run.graph.edges.find((e) => e.id === batch.edgeId);
+      const edge = run.graph.edges.find((e): e is EventEdge => e.kind === "event" && e.id === batch.edgeId);
       const prior = run.tokens.filter(
         (token) => token.edgeId === batch.edgeId && !token.skip,
       );
@@ -202,7 +201,7 @@ export class EventRouter {
   async deliverEvents(run: FlowspaceRun, budgetOnly = false): Promise<void> {
     const edges = new Map(
       run.graph.edges
-        .filter((edge) => edge.kind === "event")
+        .filter((edge): edge is EventEdge => edge.kind === "event")
         .map((edge) => [edge.id, edge]),
     );
     for (const token of run.tokens) {
@@ -210,8 +209,8 @@ export class EventRouter {
       if (!edge || token.consumed || !token.ready || token.dismissed) continue;
       const target = run.graph.nodes.find((node) => node.id === edge.target);
       if (!isWithinHardBoundary(run, edge.target) ||
-          target?.participation === "paused" ||
-          target?.participation === "bypassed") {
+          target?.runMode === "off" ||
+          target?.runMode === "bypass") {
         token.dismissed = true;
         consumeToken(token);
         continue;
@@ -242,7 +241,6 @@ export function isStreamingOutputObserved(
     (edge) =>
       edge.kind === "event" &&
       edge.source === owner.step.nodeId &&
-      edge.trigger !== "off" &&
       edge.event?.kinds.includes("output"),
   );
 }
@@ -255,7 +253,6 @@ export function isNativeEventSubscribed(
     (edge) =>
       edge.kind === "event" &&
       edge.source === owner.step.nodeId &&
-      edge.trigger !== "off" &&
       edge.event?.kinds.includes(kind),
   );
 }

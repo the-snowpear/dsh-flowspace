@@ -56,7 +56,7 @@ test("observe operator sees only its visible nodes and records denied writes", a
   const group = newNode("group", 0, 0, "scope");
   inside.parentId = group.id;
   actor.canvasPolicy = { scope: { kind: "groups", ids: [group.id] } };
-  inside.task = "run";
+  inside.instruction = "run";
   state.doc = { ...emptyDocument(), nodes: [actor, group, inside, outside], edges: [] };
   state.runs.push(runOf([inside, outside]));
   const service = new OperatorService({ state, ctx: context(), scheduler: {} as never, triggers: {} as never, publish: () => {} });
@@ -83,7 +83,7 @@ test("operator quotas stop starts in one assistant turn and preserve audit", asy
   actor.trustTier = "autonomous";
   actor.canvasPolicy = { limits: { maxStartsPerTurn: 1 } };
   const target = newNode("agent", 100, 0, "target");
-  target.task = "run";
+  target.instruction = "run";
   state.doc = { ...emptyDocument(), nodes: [actor, target], edges: [] };
   let sequence = 0;
   const scheduler = {
@@ -103,7 +103,7 @@ test("concurrent idempotent starts reserve one run and one quota slot", async ()
   actor.sessionId = "operator-session";
   actor.trustTier = "autonomous";
   const target = newNode("agent", 120, 0, "target");
-  target.task = "run";
+  target.instruction = "run";
   state.doc = { ...emptyDocument(), nodes: [actor, target], edges: [] };
   let serial = Promise.resolve();
   const transact = <T>(task: () => Promise<T>) => {

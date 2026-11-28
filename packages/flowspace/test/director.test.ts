@@ -25,8 +25,8 @@ test("strict director patches resolve client IDs and board columns without losin
   doc.nodes.push(board);
   assert.throws(() => parseDocumentPatchOps([{ op: "add_node", clientId: "$x", kind: "note", title: "x", unknown: true }]));
   const result = applyDocumentPatch(doc, [
-    { op: "add_node", clientId: "$a", kind: "agent", title: "研究", task: "收集资料" },
-    { op: "add_node", clientId: "$b", kind: "agent", title: "撰写", task: "整理报告" },
+    { op: "add_node", clientId: "$a", kind: "agent", title: "研究", instruction: "收集资料" },
+    { op: "add_node", clientId: "$b", kind: "agent", title: "撰写", instruction: "整理报告" },
     { op: "add_edge", clientId: "$wire", source: "$a", target: "$b", kind: "continuation" },
     { op: "add_board_column", nodeId: board.id, columnId: "review", name: "审核", role: "doing" },
     { op: "rename_board_column", nodeId: board.id, columnId: "review", name: "人工审核" },
@@ -60,7 +60,7 @@ test("director diff detects gate bypass from a confirm edge target and rejects w
   director.trustTier = "autonomous";
   director.canvasPolicy = { limits: { maxStartsPerTurn: 10 } };
   const manual = newNode("agent", 320, 0, "Manual");
-  manual.participation = "manual";
+  manual.runMode = "confirm";
   const gated = newNode("agent", 640, 0, "Gated");
   const source = newNode("agent", 320, 260, "Source");
   const gate = newEdge(manual.id, gated.id, "continuation");
@@ -95,7 +95,7 @@ test("group-scoped director allows in-group edge edits but rejects nodes created
   before.edges = [edge];
 
   const afterEdgeEdit = structuredClone(before);
-  afterEdgeEdit.edges[0].maxRounds = 5;
+  if (afterEdgeEdit.edges[0].kind === "continuation") afterEdgeEdit.edges[0].trigger = "confirm";
   assert.equal(classifyDocumentDiff(before, afterEdgeEdit, director, new Set(), "full").ok, true);
 
   const afterLooseCreate = applyDocumentPatch(before, [{ op: "add_node", clientId: "$loose", kind: "note", title: "Outside" }], { actorNodeId: director.id, directorRevision: 1 }).document;
@@ -130,7 +130,7 @@ test("three-way director merge keeps user fields while adopting unseen additions
   base.nodes.push(baseNode);
   const local = structuredClone(base);
   const localNode = local.nodes[0];
-  localNode.task = "用户正在编辑";
+  localNode.instruction = "用户正在编辑";
   localNode.title = "用户标题";
   const host = structuredClone(base);
   host.directorRevision = 1;
@@ -165,7 +165,7 @@ test("three-way director merge keeps user fields while adopting unseen additions
   };
   const merged = mergePendingDirectorBatches(local, host, [batch], [batch]);
   assert.equal(merged.nodes.some((node) => node.id === added.id), true);
-  assert.equal(merged.nodes.find((node) => node.id === localNode.id)!.task, "用户正在编辑");
+  assert.equal(merged.nodes.find((node) => node.id === localNode.id)!.instruction, "用户正在编辑");
   assert.equal(batch.elementStatuses[localNode.id], "superseded");
 });
 

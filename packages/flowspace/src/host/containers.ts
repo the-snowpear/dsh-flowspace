@@ -15,7 +15,7 @@ import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
 import { inheritTaint } from "../core/untrusted.ts";
 import { canonicalJson, extractFileNodePaths } from "../core/utils.ts";
 import type { Scheduler } from "../core/scheduler.ts";
-import type { ContainerChange, ContainerEntry, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceRun, FlowToken } from "../types.ts";
+import type { ContainerChange, ContainerEntry, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceRun, FlowToken, ReferenceEdge } from "../types.ts";
 import { approveWrite, jsonToolOutput, zodToolSchema } from "./toolPrimitives.ts";
 
 export { approveWrite, jsonToolOutput };
@@ -30,7 +30,7 @@ const boardUpdate = lookup.extend({
 type BoardUpdate = z.infer<typeof boardUpdate>;
 type Kind = "board" | "note" | "file";
 type ChangeOwner = Pick<ContainerChange, "by" | "sessionId" | "edgeId" | "runId" | "stepId">;
-export type Mount = { node: FlowNode; edge: FlowEdge; permission: "advance" | "edit" };
+export type Mount = { node: FlowNode; edge: ReferenceEdge; permission: "advance" | "edit" };
 type FileEntry = { target: FsTarget; version: FsVersion | undefined; entry: Extract<ContainerEntry, { kind: "file" }> | null };
 
 export const versionOf = (entry: ContainerEntry | null) => {
@@ -302,12 +302,12 @@ export class ContainerStore {
     signal: AbortSignal,
     permission: "advance" | "edit",
     allowedCardIds?: ReadonlySet<string>,
-    edge?: FlowEdge,
+    edge?: ReferenceEdge,
   ): Promise<ContainerChange> {
     if (node.kind !== "board") throw new Error("目标节点不是看板");
     const mount: Mount = {
       node,
-      edge: edge ?? { id: "board-action", source: node.id, target: owner.sessionId ?? node.id, kind: "reference", mode: "conclusion", trigger: "off", maxRounds: 1, always: true },
+      edge: edge ?? { id: "board-action", source: node.id, target: owner.sessionId ?? node.id, kind: "reference", always: true },
       permission,
     };
     return this.writeBoard(mount, { ...args, edgeId: mount.edge.id }, owner, id, allowedCardIds);
@@ -322,11 +322,12 @@ export class ContainerStore {
     };
     const id = JSON.stringify([run.id, token.stepId, edge.id, token.id]);
     const text = source.content ? textOfContent(source.content) : source.text;
+    const delivery = edge.kind === "continuation" ? edge.delivery : undefined;
     if (node.kind === "board") {
       const columns = normalizeBoardColumns(node.columns);
-      const dest = edge.delivery?.columnId ? columns.find(column => column.id === edge.delivery?.columnId) : columns[0];
+      const dest = delivery?.columnId ? columns.find(column => column.id === delivery.columnId) : columns[0];
       if (!dest) throw new Error("投递目标列已移除");
-      const mode = edge.delivery?.mode ?? "lines";
+      const mode = delivery?.mode ?? "lines";
       const values = mode === "paragraph" ? [text] : mode === "list"
         ? source.content?.items?.map(item => item.value) ?? parseEmission(text)
         : text.split(/\r?\n/);

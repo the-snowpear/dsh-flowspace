@@ -7,7 +7,8 @@ import { type PortTemplate, type PackManifest, type ManifestNodeDecl } from "../
 import { connectionPort, canConnect, connectionOutput, canStreamTo } from "../src/core/connect.ts";
 import { hasStatusPort, nodeCapabilities } from "../src/core/nodes/policy.ts";
 import { z } from "zod";
-import { checkDocument, checkGraph } from "../src/host/storage.ts";
+import { checkDocument, checkGraph, documentSchema, legacyWorkflowTemplateSchema } from "../src/host/storage.ts";
+import { BUILTIN_NODE_SPECS } from "../src/core/builtinSpecs.ts";
 import { captureTemplate, instantiateTemplate, synchronizeTemplate } from "../src/client/templates.ts";
 import { type NodeExecutor, type ExecResult } from "../src/core/nodes/types.ts";
 import { type FlowspaceRun, type RunStep, type FlowEdge } from "../src/types.ts";
@@ -145,11 +146,15 @@ test("legacy continuation, reference, staffing, fork and board-card rules", () =
   assert.ok(canConnect({ source: board, target: b, kind: "reference", sourceItemKey }).ok);
   assert.equal(canConnect({ source: board, target: b, kind: "reference", sourceItemKey: "missing" }).ok, false);
   assert.equal(canConnect({ source: a, target: b, kind: "reference", sourceItemKey }).ok, false);
-  const fork = { ...newEdge(a.id, b.id, "continuation"), mode: "fork" as const };
-  const link = { source: a, target: b, kind: fork.kind, mode: fork.mode, edges: [fork] };
-  assert.equal(canConnect(link).ok, false);
-  assert.ok(canConnect({ ...link, edgeId: fork.id }).ok);
-  assert.equal(canConnect({ ...link, edges: [], target: { ...b, sessionId: "bound" } }).ok, false);
+  const forkTarget = { ...b, sessionOrigin: { fork: a.id } };
+  const forkDoc = { ...emptyDocument(), nodes: [a, forkTarget], edges: [newEdge(a.id, forkTarget.id, "continuation")] };
+  assert.doesNotThrow(() => checkDocument(forkDoc));
+  const boundDoc = { ...emptyDocument(), nodes: [a, { ...forkTarget, sessionId: "bound" }], edges: [] };
+  assert.doesNotThrow(() => checkDocument(boundDoc, { mode: "edit", previous: boundDoc }));
+  const mutatedBound = { ...emptyDocument(), nodes: [a, { ...b, sessionId: "bound", sessionOrigin: undefined }], edges: [] };
+  assert.throws(() => checkDocument(mutatedBound, { mode: "edit", previous: boundDoc }), /会话已创建/);
+  assert.throws(() => checkDocument({ ...emptyDocument(), nodes: [{ ...a, sessionOrigin: { fork: a.id } }], edges: [] }));
+  assert.throws(() => checkDocument({ ...emptyDocument(), nodes: [board, { ...b, sessionOrigin: { fork: board.id } }], edges: [] }));
 });
 
 test("registry port identity, direction, role and data type apply in both directions", (t) => {
@@ -199,7 +204,7 @@ test("synchronizeTemplate preserves flow config, budget, breakpoint, and board s
   const group = newNode("group", 0, 0, "Flow Group");
   const agent = newNode("agent", 40, 80, "Worker");
   agent.parentId = group.id;
-  agent.task = "Initial task";
+  agent.instruction = "Initial task";
   agent.draft = "Initial task";
   const flow = newFlowNode("flowspace/condition", 400, 80);
   flow.parentId = group.id;
@@ -250,8 +255,8 @@ function install(t: TestContext) {
 function fixture(execute: NodeExecutor, runs: FlowspaceRun[] = []) {
   const doc = emptyDocument();
   const source = newFlowNode("multi-spec/source", 0, 0);
-  const left = { ...newNode("agent", 400, 0), task: "left" };
-  const right = { ...newNode("agent", 400, 300), task: "right" };
+  const left = { ...newNode("agent", 400, 0), instruction: "left" };
+  const right = { ...newNode("agent", 400, 300), instruction: "right" };
   doc.nodes = [source, left, right];
   const sent: RunStep[] = [];
   const executions: RunStep[] = [];
@@ -360,5 +365,99 @@ test("tool references only offer Agent targets while legacy connections still lo
     addWire(doc, source, target, "reference");
     addWire(doc, source, agent, "reference");
     assert.deepEqual(doc.edges.map((edge) => edge.target), [agent.id]);
+  }
+});
+
+test("same-direction continuation and event wires reject on edit, allow reverse, and tolerate on load", () => {
+  const a = newNode("agent", 0, 0, "A");
+  const b = newNode("agent", 400, 0, "B");
+  const cont = newEdge(a.id, b.id, "continuation");
+  const evForward = newEdge(a.id, b.id, "event");
+  const evReverse = newEdge(b.id, a.id, "event");
+
+  assert.deepEqual(canConnect({ source: a, target: b, kind: "event", edges: [cont] }), {
+    ok: false,
+    reason: "flow_continuation_event_conflict",
+  });
+  assert.deepEqual(canConnect({ source: a, target: b, kind: "continuation", edges: [evForward] }), {
+    ok: false,
+    reason: "flow_continuation_event_conflict",
+  });
+  assert.equal(canConnect({ source: b, target: a, kind: "event", edges: [cont] }).ok, true);
+
+  const legacy = { nodes: [a, b], edges: [cont, evForward] };
+  const loadDiags = checkGraph(legacy, { mode: "load" });
+  assert.equal(legacy.edges.length, 2, "load tolerates both conflicting edges without deleting either");
+  assert.ok(loadDiags.some((d) => d.code === "flow_continuation_event_conflict"));
+
+  assert.throws(() => checkGraph(structuredClone(legacy), { mode: "edit" }));
+  assert.doesNotThrow(() => checkGraph({ nodes: [a, b], edges: [cont, evReverse] }, { mode: "edit" }));
+  // Unrelated edits on a document that already contained a legacy conflict stay allowed.
+  const unrelatedEdit = structuredClone(legacy);
+  unrelatedEdit.nodes.push(newNode("note", 0, 300, "Note"));
+  const editDiags = checkGraph(unrelatedEdit, { mode: "edit", previous: legacy });
+  assert.ok(editDiags.some((d) => d.code === "flow_continuation_event_conflict"));
+});
+
+test("strict edit schema rejects cross-kind edge fields while legacy load schema strips and migrates them", () => {
+  const a = newNode("agent", 0, 0, "A");
+  const b = newNode("agent", 400, 0, "B");
+  const docWithBadRef = {
+    ...emptyDocument(),
+    nodes: [a, b],
+    edges: [{ ...newEdge(a.id, b.id, "reference"), trigger: "auto" }],
+  };
+  assert.throws(() => documentSchema.parse(docWithBadRef));
+
+  const docWithBadContSlot = {
+    ...emptyDocument(),
+    nodes: [a, b],
+    edges: [{ ...newEdge(a.id, b.id, "continuation"), slot: "context" }],
+  };
+  assert.throws(() => documentSchema.parse(docWithBadContSlot));
+
+  const docWithLegacyOff = {
+    ...emptyDocument(),
+    nodes: [a, b],
+    edges: [{ ...newEdge(a.id, b.id, "continuation"), trigger: "off" }],
+  };
+  assert.throws(() => documentSchema.parse(docWithLegacyOff));
+
+  const docWithEdgeMaxRounds = {
+    ...emptyDocument(),
+    nodes: [a, b],
+    edges: [{ ...newEdge(a.id, b.id, "continuation"), maxRounds: 3 }],
+  };
+  assert.throws(() => documentSchema.parse(docWithEdgeMaxRounds));
+
+  const parsedLegacy = legacyWorkflowTemplateSchema.parse({
+    id: "tpl-legacy",
+    title: "Legacy",
+    description: "",
+    revision: 1,
+    w: 800,
+    h: 400,
+    ports: [],
+    nodes: [a, b],
+    edges: [
+      { ...newEdge(a.id, b.id, "continuation"), trigger: "off", maxRounds: 4 },
+      { ...newEdge(a.id, b.id, "reference"), trigger: "confirm", mode: "session" },
+    ],
+  });
+  assert.equal(parsedLegacy.edges[0].kind, "reference");
+  assert.equal("trigger" in parsedLegacy.edges[0], false);
+  assert.equal("maxRounds" in parsedLegacy.edges[0], false);
+  assert.equal("trigger" in parsedLegacy.edges[1], false);
+  assert.equal("mode" in parsedLegacy.edges[1], false);
+});
+
+test("declarative BUILTIN_NODE_SPECS drives ports and capabilities for every non-flow node kind", () => {
+  const expectedKinds = ["agent", "note", "board", "file", "display", "git", "changes", "terminal", "group", "detail", "role"] as const;
+  assert.deepEqual([...Object.keys(BUILTIN_NODE_SPECS)].sort(), [...expectedKinds].sort());
+  for (const kind of expectedKinds) {
+    const node = newNode(kind, 0, 0);
+    const spec = BUILTIN_NODE_SPECS[kind];
+    assert.deepEqual(nodeCapabilities(node), spec.capabilities(node), kind);
+    assert.equal(hasStatusPort(node), spec.ports(node).some((p) => p.role === "event" && p.direction === "out"), kind);
   }
 });

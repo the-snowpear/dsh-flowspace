@@ -3,7 +3,7 @@ import * as React from "react";
 import { type PointerSession, PointerTracker } from "../src/client/canvas/pointerTracker.ts";
 import assert from "node:assert/strict";
 import { emptyDocument, newNode } from "../src/core/document.ts";
-import { nodeCreateCatalog } from "../src/client/nodeCreateCatalog.ts";
+import { nodeCreateCatalog, filterCreateCatalog } from "../src/client/nodeCreateCatalog.ts";
 import { listDescriptors } from "../src/core/nodes/registry.ts";
 
 class Pointer extends Event {
@@ -137,8 +137,15 @@ test("one catalog contains every canvas descriptor, role, controls, plan, sessio
 
   const doc = emptyDocument(), catalog = nodeCreateCatalog(doc);
   assert.equal(new Set(catalog.map(entry => entry.id)).size, catalog.length);
-  assert.deepEqual(catalog.filter(entry => entry.id.includes("/") && !entry.id.startsWith("tpl-")).map(entry => entry.id),
-    listDescriptors().filter(descriptor => descriptor.quickCreate.canvas).map(descriptor => descriptor.flowType));
+  const flatFlowIds = catalog
+    .flatMap(entry => entry.subtypes ?? [entry])
+    .filter(entry => entry.id.includes("/") && !entry.id.startsWith("tpl-"))
+    .map(entry => entry.id);
+  const expectedFlowIds = listDescriptors().filter(descriptor => descriptor.quickCreate.canvas).map(descriptor => descriptor.flowType);
+  assert.equal(new Set(flatFlowIds).size, flatFlowIds.length);
+  assert.deepEqual([...flatFlowIds].sort(), [...expectedFlowIds].sort());
+  for (const groupId of ["group-judge", "group-human", "group-list-source", "group-list-transform"])
+    assert.ok(catalog.find(entry => entry.id === groupId && (entry.subtypes?.length ?? 0) > 1), groupId);
   for (const id of ["node-agent", "node-director", "node-operator", "node-team", "node-role", "node-plan-agent", "node-existing", "node-note", "node-board", "node-file", "node-display", "tool-git", "tool-changes", "tool-terminal", "flowspace/fanout"])
     assert.ok(catalog.find(entry => entry.id === id), id);
   assert.ok(catalog.some(entry => entry.selection.action === "instantiate-template"));
@@ -158,5 +165,22 @@ test("control and plan catalog selections create agents with their authored poli
     assert.deepEqual([node.kind, node.x, node.y], ["agent", 333, 444]);
     if (role === "plan-agent") assert.equal(node.planMode, true);
     else { assert.equal(node.canvasRole, role); assert.equal(node.nativeTrigger, role === "director" ? "disabled" : "inherit"); }
+  }
+});
+
+test("filterCreateCatalog keeps 4 grouped families on empty query and directly matches subtypes on search", () => {
+  const catalog = nodeCreateCatalog(emptyDocument(), "zh");
+  const browse = filterCreateCatalog(catalog, "");
+  for (const id of ["group-judge", "group-human", "group-list-source", "group-list-transform"]) {
+    assert.ok(browse.some((entry) => entry.id === id), `browse mode shows ${id}`);
+  }
+  for (const [query, expectedId] of [
+    ["ai-judge", "flowspace/ai-judge"],
+    ["human-score", "flowspace/human-score"],
+    ["dedupe", "flowspace/dedupe"],
+    ["parse", "flowspace/parse"],
+  ] as const) {
+    const matches = filterCreateCatalog(catalog, query);
+    assert.ok(matches.some((entry) => entry.id === expectedId), `search "${query}" directly surfaces ${expectedId}`);
   }
 });

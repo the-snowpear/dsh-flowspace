@@ -67,16 +67,20 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
       <div className="fs-agent-slot-list">
       {!!assembly.mounts.length && <section className="fs-loadout-mounts" aria-label={t("loadout_mounted")}>
         <div className="fs-agent-slot-heading"><Icon name="box" /><strong>{t("loadout_mounted")}</strong><small>{assembly.mounts.length}</small></div>
-        {assembly.mounts.map(edge => <div className="fs-loadout-mount" data-loadout-mount={edge.id} key={edge.id}>
+        {assembly.mounts.map(edge => {
+          if (edge.kind !== "reference") return null;
+          return <div className="fs-loadout-mount" data-loadout-mount={edge.id} key={edge.id}>
           <button type="button" className="fs-slot-source-title" onClick={() => inspect(edge.id)}>{nodes.get(edge.source)?.title}</button>
           <label className="fs-loadout-readonly" title={t("loadout_read_only_hint")}>
             <input type="checkbox" checked={!!edge.readOnlyOverride} onChange={event => edit(document => {
-              document.edges.find(item => item.id === edge.id)!.readOnlyOverride = event.target.checked;
+              const target = document.edges.find(item => item.id === edge.id);
+              if (target?.kind === "reference") target.readOnlyOverride = event.target.checked;
             })} /><span>{t("loadout_read_only")}</span>
           </label>
           <button type="button" className="icon-button" aria-label={t("agent_slot_disconnect")} title={t("agent_slot_disconnect")}
             onClick={() => edit(document => { document.edges = document.edges.filter(item => item.id !== edge.id); })}><Icon name="x" /></button>
-        </div>)}
+        </div>;
+        })}
       </section>}
       {(loadout ? editableAgentSlots : agentSlots).map(slot => {
         const edges = slotEdges(doc, node.id, slot);
@@ -85,7 +89,7 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
           const source = nodes.get(id); return source && slotAccepts(source, slot, connecting?.anchor.sourcePort);
         }));
         const tokens = edges.reduce((sum, edge) => sum + (preview?.sections.find(section => section.edgeId === edge.id)?.tokens
-          ?? Math.ceil((edge.snapshotText ?? nodes.get(edge.source)?.text ?? "").length / 4)), 0);
+          ?? Math.ceil(((edge.kind === "reference" ? edge.snapshotText : undefined) ?? nodes.get(edge.source)?.text ?? "").length / 4)), 0);
         return <section key={slot} className={["fs-agent-slot", !editable && "is-readonly", sourceIds.length && (accepting ? "is-available" : "is-unavailable"),
           connecting?.snappedTarget?.slot === slot && "is-drop-target"].filter(Boolean).join(" ")}
           data-node-id={node.id} data-agent-slot={editable ? slot : undefined}
@@ -97,9 +101,10 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
           {edges.map((edge) => {
             const source = nodes.get(edge.source);
             if (!source) return null;
+            const refEdge = edge.kind === "reference" ? edge : undefined;
             const reference = assembly.references.find(reference => reference.edge.id === edge.id);
             const inherited = !!reference?.via.length;
-            const editableEdge = editable && !inherited;
+            const editableEdge = editable && !inherited && !!refEdge;
             const directEdges = edges.filter(edge => doc.edges.includes(edge));
             const directIndex = directEdges.findIndex(item => item.id === edge.id);
             const warning = slot === "identity" && source.kind === "agent";
@@ -112,16 +117,16 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
               onDragEnd={() => setDragged(undefined)} onDragOver={event => { if (dragged) event.preventDefault(); }}
               onDrop={event => { event.preventDefault(); event.stopPropagation(); if (dragged) reorder(slot, dragged, edge.id); setDragged(undefined); }}>
               <button type="button" className="fs-slot-source-title" title={warning ? t("agent_slot_agent_identity") : source.title}
-                onClick={() => inspect(reference?.originEdgeId ?? edge.id)}>{edge.slotLabel || source.title}</button>
+                onClick={() => inspect(reference?.originEdgeId ?? edge.id)}>{refEdge?.slotLabel || source.title}</button>
               {inherited && <span className="fs-slot-origin" title={reference!.via.map(id => nodes.get(id)?.title).join(" → ")}>
                 {t("agent_slot_from", { title: nodes.get(reference!.via[0])?.title ?? "" })}</span>}
               {slot !== "task" && <span className="fs-slot-source-state" title={diagnostic?.message || (restricted ? t("loadout_read_only_hint") : undefined)}>
                 {t(diagnostic ? "flow_graph_repair" : restricted ? "loadout_read_only" : ready ? "agent_slot_ready" : "agent_slot_pending")}</span>}
-              {editableEdge && slot === "context" && <button type="button" className="icon-button" title={t(edge.slotPin === "turn" ? "agent_slot_turn" : "agent_slot_live")}
-                aria-label={t(edge.slotPin === "turn" ? "agent_slot_turn" : "agent_slot_live")} aria-pressed={edge.slotPin === "turn"}
-                onClick={() => edit(document => { document.edges.find(item => item.id === edge.id)!.slotPin = edge.slotPin === "turn" ? "live" : "turn"; })}><Icon name="pin" /></button>}
+              {editableEdge && refEdge && slot === "context" && <button type="button" className="icon-button" title={t(refEdge.slotPin === "turn" ? "agent_slot_turn" : "agent_slot_live")}
+                aria-label={t(refEdge.slotPin === "turn" ? "agent_slot_turn" : "agent_slot_live")} aria-pressed={refEdge.slotPin === "turn"}
+                onClick={() => edit(document => { const w = document.edges.find(item => item.id === edge.id); if (w?.kind === "reference") w.slotPin = refEdge.slotPin === "turn" ? "live" : "turn"; })}><Icon name="pin" /></button>}
               {editableEdge && <select className="fs-slot-select" aria-label={t("agent_slot_move")} value={slot}
-                onChange={event => edit(document => { const wire = document.edges.find(item => item.id === edge.id)!; wire.slot = event.target.value as AgentReferenceSlot; wire.slotOrder = 0; })}>
+                onChange={event => edit(document => { const wire = document.edges.find(item => item.id === edge.id); if (wire?.kind === "reference") { wire.slot = event.target.value as AgentReferenceSlot; wire.slotOrder = 0; } })}>
                 {editableAgentSlots.filter(next => slotAccepts(source, next, edge.sourcePort)).map(next => <option key={next} value={next}>{t("agent_slot_" + next)}</option>)}
               </select>}
               {editableEdge && directEdges.length > 1 && <div className="fs-slot-sort">

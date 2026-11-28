@@ -661,10 +661,11 @@ export function CanvasApp({
     openTeam,
     launchScope: actions.launchScope,
     runFromHere: actions.runFromHere,
+    runOnly: actions.runOnly,
     runToHere: actions.runToHere,
     forkHypothesis: actions.forkHypothesis,
     stopNode: actions.stopNode,
-    toggleParticipation: actions.toggleParticipation,
+    toggleRunMode: actions.toggleRunMode,
     openDetailCard: actions.openDetailCard,
     selectPasteResult: actions.selectPasteResult,
     toggleNodeForm: actions.toggleNodeForm,
@@ -778,7 +779,7 @@ export function CanvasApp({
     duplicateSelection: actions.duplicateSelection,
     selectAllVisible: actions.selectAllVisible,
     ungroup: actions.ungroup,
-    toggleParticipation: actions.toggleParticipation,
+    toggleRunMode: actions.toggleRunMode,
     runSelection: actions.runSelection,
     performUndo: actions.performUndo,
     openWindow: actions.openWindow,
@@ -1332,14 +1333,17 @@ export function CanvasApp({
               onDistribute={actions.distributeSelection}
               onGroupSelected={actions.groupSelected}
               onDuplicateSelected={() => void actions.duplicateSelection()}
-              onBatchParticipation={actions.setBatchParticipation}
+              onBatchRunMode={actions.setBatchRunMode}
               onRunSelection={actions.runSelection}
               onRunFromHere={actions.runFromHere}
+              onRunOnly={actions.runOnly}
               onRunToHere={actions.runToHere}
               onForkHypothesis={actions.forkHypothesis}
               onStopNode={actions.stopNode}
+              onShowToast={(msg) => showToast(msg)}
               onEditNode={actions.editNode}
               onEditEdge={actions.editEdge}
+              onSetCycleMaxRounds={actions.setCycleMaxRounds}
               onDisconnectEdge={id => edit(document => { document.edges = document.edges.filter(edge => edge.id !== id); })}
               onApplyConfig={applyConfig}
               onDeleteSelection={actions.deleteSelection}

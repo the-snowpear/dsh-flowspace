@@ -9,7 +9,7 @@ import { resolveEffectivePolicy } from "../core/controlPolicy.ts";
 import { variableNode } from "../core/nodes/variables.ts";
 import { isOperation } from "../core/nodes/operations.ts";
 import type { Scheduler } from "../core/scheduler.ts";
-import type { DirectorFocus, FlowNode, FlowspaceDocument } from "../types.ts";
+import type { DirectorFocus, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
 import { shortHash } from "./dshServices.ts";
 import type { OperationService } from "./nodes/operations.ts";
 import { computeFileNodeFingerprint, DshRuntime, plainText } from "./runtime.ts";
@@ -157,7 +157,7 @@ export class ReferenceService {
   }
 
   referenceVersion(
-    edge: FlowspaceDocument["edges"][number],
+    edge: ReferenceEdge,
     source: FlowNode | undefined,
     sourceVersions: Record<string, string>,
   ): string | undefined {
@@ -196,9 +196,7 @@ export class ReferenceService {
     const node = state.doc.nodes.find((n) => n.sessionId === sessionId);
     if (!node) return [];
     const entries: PreparedReferenceEntry[] = [];
-    const references = [...expandAgentReferences(state.doc, node.id), ...state.doc.edges
-      .filter(edge => edge.target === node.id && edge.kind === "continuation" && edge.trigger === "off")
-      .map(edge => ({ edge, source: state.doc.nodes.find(source => source.id === edge.source) }))];
+    const references = expandAgentReferences(state.doc, node.id);
     for (const { edge, source } of references) {
       if (!source || !isInjectReference(source, edge)) continue;
       const captured =
@@ -207,14 +205,13 @@ export class ReferenceService {
           : isVariableNode(source)
           ? variables.reference(source)
           : source.kind === "agent"
-            ? await runtime.capture(source, edge.mode)
+            ? await runtime.capture(source, "conclusion")
             : source.kind === "flow" ? await readStaticSlot(state.doc, source, edge, node, runtime)
               : await runtime.reference(source, edge, node);
       if (captured.referenceKind === "board-card" && captured.missing) continue;
       const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
       edge.currentVersion = version;
       if (
-        edge.kind === "reference" &&
         !edge.always &&
         edge.sentVersion === version
       ) {

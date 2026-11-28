@@ -27,7 +27,7 @@ export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode,
     }
   }
   const flags: string[] = [];
-  const logic = edge.logic;
+  const logic = edge.kind === "continuation" ? edge.logic : undefined;
   if (edge.kind === "continuation" && logic) {
     if (logic.negate) flags.push(t("flow_edge_not"));
     if (logic.fromRound !== undefined) flags.push(t("flow_edge_round", { n: logic.fromRound }));

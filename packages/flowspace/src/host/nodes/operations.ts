@@ -362,7 +362,7 @@ export class OperationService {
         .filter(name => configOf(node).parameters.some(parameter => parameter.name === name && parameter.source === "upstream")) }] : [];
     }
     return run.graph.edges.flatMap(edge => {
-      if (edge.kind !== "continuation" || edge.trigger === "off" || edge.source !== step.nodeId) return [];
+      if (edge.kind !== "continuation" || edge.source !== step.nodeId) return [];
       const node = run.graph.nodes.find(node => node.id === edge.target);
       if (!node || !isOperation(node.flowType)) return [];
       const fields = configOf(node).parameters.filter(parameter => parameter.source === "upstream").map(parameter => parameter.name);

@@ -1,5 +1,6 @@
 import type { FlowEdge, FlowNode, JsonObject } from "../../types.ts";
 import type { NodeCapabilities, NodeFace, PackManifest } from "../../sdk/index.ts";
+import { builtinSpecOf } from "../builtinSpecs.ts";
 import { listPackManifests, manifestNodeOf } from "./catalog.ts";
 import { dataMode } from "./data/descriptors.ts";
 import { triggerNode } from "./interactions.ts";
@@ -11,11 +12,8 @@ export const isCustomFlowNode = (node: Pick<FlowNode, "kind" | "flowType"> | und
   node?.kind === "flow" && !!node.flowType && !node.flowType.startsWith("flowspace/");
 
 export function nodeCapabilities(node: FlowNode): NodeCapabilities {
-  if (node.kind === "agent") return { callsModel: true, acceptsEvents: true, emitsStatusEvents: true };
-  if (node.kind === "terminal" || node.kind === "git") return { emitsStatusEvents: true };
-  if (node.kind === "group") return { emitsStatusEvents: !!node.fanout };
-  if (["note", "board", "file"].includes(node.kind)) return { writableContainer: true, acceptsEvents: true, emitsStatusEvents: true };
-  if (node.kind !== "flow") return {};
+  const builtin = builtinSpecOf(node.kind);
+  if (builtin) return builtin.capabilities(node);
   const capabilities = descriptorOf(node.flowType)?.capabilities ?? {};
   return { ...capabilities, ...(dataMode(node) === "ai" ? { callsModel: true } : {}) };
 }
@@ -58,7 +56,7 @@ export const isVariableNode = (node: FlowNode | undefined): boolean => node?.flo
 export const isBuiltinTrigger = (node: FlowNode): boolean => node.flowType === triggerNode.flowType;
 export const hasStatusPort = (node: FlowNode): boolean => !!nodeCapabilities(node).emitsStatusEvents;
 export const isAgentToolNode = (node: FlowNode): boolean => !!nodeCapabilities(node).exposesAgentTool || nodeFaces(node).includes("tool");
-export function isAgentToolReference(node: FlowNode, edge: Pick<FlowEdge, "kind" | "sourcePort" | "slot">): boolean {
+export function isAgentToolReference(node: FlowNode, edge: { kind: FlowEdge["kind"]; sourcePort?: string; slot?: string }): boolean {
   return edge.kind === "reference" && (edge.slot === "tool" ||
     portsOf(node).some(port => port.role === "reference" && port.direction === "out" && port.id === (edge.sourcePort ?? "out") && port.purpose === "tool"));
 }

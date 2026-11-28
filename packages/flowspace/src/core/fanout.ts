@@ -58,8 +58,8 @@ export function createFanoutPair(doc: Graph, x: number, y: number, options: Pair
   const merge = newFlowNode("flowspace/merge-sort", x + 792, y + 56, locale);
   for (const node of [fan, master, merge]) node.parentId = group.id;
   master.masterOf = fan.id;
-  master.task = options.task ?? tFor(locale, "flow_lane_task");
-  master.draft = master.continuationPrompt = master.task;
+  master.instruction = options.task ?? tFor(locale, "flow_lane_task");
+  master.draft = "";
   master.cwd = options.cwd;
   master.workspaceId = options.workspaceId;
   group.fanout = { fanId: fan.id, mergeId: merge.id };
@@ -78,15 +78,17 @@ export function createFanoutPair(doc: Graph, x: number, y: number, options: Pair
     if (kind === "continuation") {
       for (const edge of doc.edges) {
         if (previousWire ? edge.id !== previousWire.id : !options.rerouteOutgoing) continue;
-        if (edge.source !== source.id || edge.kind !== kind || (edge.sourcePort ?? "out") !== (sourcePort ?? "out")) continue;
+        if (edge.source !== source.id || edge.kind !== "continuation" || (edge.sourcePort ?? "out") !== (sourcePort ?? "out")) continue;
         const target = doc.nodes.find(node => node.id === edge.target);
         if (!canConnect({ ...edge, source: merge, sourcePort: "out", target }).ok) continue;
-        if (edge.emitMode === "stream") Object.assign(input, { emitMode: "stream" });
+        if (edge.emitMode === "stream" && input.kind === "continuation") input.emitMode = "stream";
         edge.source = merge.id;
         edge.sourcePort = "out";
         delete edge.emitMode;
       }
-    } else input.always = true;
+    } else if (input.kind === "reference") {
+      input.always = true;
+    }
     doc.edges.push(input);
   }
   doc.nodes.push(group, fan, master, merge);
@@ -96,7 +98,7 @@ export function createFanoutPair(doc: Graph, x: number, y: number, options: Pair
 }
 
 export function canInsertFanout(graph: Graph, edge: FlowEdge): boolean {
-  if (edge.kind !== "continuation" || edge.mode === "fork" || edge.generatedBy) return false;
+  if (edge.kind !== "continuation" || edge.generatedBy) return false;
   const source = graph.nodes.find(node => node.id === edge.source);
   const target = graph.nodes.find(node => node.id === edge.target);
   if (!source || !target || source.masterOf || target.masterOf) return false;
@@ -116,7 +118,8 @@ export function appendMasterStep(graph: Graph, fanId: string, locale: Locale = "
   const node = newNode("agent", merge.x, prior?.y ?? fan.y, tFor(locale, "flow_lane_master"), locale);
   node.masterOf = fanId; node.parentId = group.id;
   node.workspaceId = prior?.workspaceId; node.cwd = prior?.cwd;
-  node.task = node.draft = node.continuationPrompt = tFor(locale, "flow_lane_task");
+  node.instruction = tFor(locale, "flow_lane_task");
+  node.draft = "";
   if (tails.length) {
     for (const tail of tails) { tail.target = node.id; delete tail.targetPort; }
   } else graph.edges.push({ ...newEdge(fan.id, node.id, "continuation"), sourcePort: "out" });
@@ -151,7 +154,7 @@ function lines(text: string): string[] {
 export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?: PreviewOverrides): FlowContent | undefined {
   const limit = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   const connected = doc.edges.filter(edge => edge.target === fanId && !edge.generatedBy &&
-    (edge.kind === "reference" || edge.trigger !== "off"));
+    (edge.kind === "reference" || edge.kind === "continuation"));
   const references = connected.filter(edge => edge.kind === "reference");
   const incoming = [...connected.filter(edge => edge.kind === "continuation"), ...references];
   if (!incoming.length) return undefined;
@@ -161,13 +164,14 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
     const source = doc.nodes.find(node => node.id === edge.source);
     if (!source) return undefined;
     const resolved = overrides?.edges?.get(edge.id);
-    let content = resolved ? contentOf(resolved) : edge.snapshotContent;
+    const refEdge = edge.kind === "reference" ? edge : undefined;
+    let content = resolved ? contentOf(resolved) : refEdge?.snapshotContent;
     if (!content) {
-      if (source.kind === "board") content = boardContent(source, edge.sourceItemKey, limit);
+      if (source.kind === "board") content = boardContent(source, refEdge?.sourceItemKey, limit);
       else if (source.kind === "file") {
         content = selectedFileContent(source, limit);
       } else if (source.kind === "note" || (source.kind === "display" && source.fixed)) {
-        content = inheritTaint(contentList(lines(edge.snapshotText ?? source.text), limit), source);
+        content = inheritTaint(contentList(lines(refEdge?.snapshotText ?? source.text), limit), source);
       } else if (source.kind === "flow") {
         resolver ??= createStaticResolver(doc, overrides);
         const result = resolver.edge(edge.id);
@@ -180,7 +184,7 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
       if (content.value === undefined) return undefined;
       const values = content.dataType === "text" ? lines(String(content.value)) :
         content.dataType === "file" && Array.isArray(content.value) ? content.value : [content.value];
-      content = inheritTaint(contentList(values, limit, edge.sourceItemKey ? [edge.sourceItemKey] : undefined), content);
+      content = inheritTaint(contentList(values, limit, refEdge?.sourceItemKey ? [refEdge.sourceItemKey] : undefined), content);
     }
     lists.push(inheritTaint(content, source));
   }
@@ -254,10 +258,8 @@ function cloneMaster(master: FlowNode, fanId: string, key: string, title: string
   copy.y += dy;
   if (copy.sourceNodeId) copy.sourceNodeId = ids.get(copy.sourceNodeId) ?? copy.sourceNodeId;
   if (copy.staffOf) copy.staffOf = ids.get(copy.staffOf) ?? copy.staffOf;
-  if (copy.kind === "agent") {
-    copy.draft = master.draft || master.task;
-    if (copy.tab === "conversation") copy.tab = "task";
-  }
+  if (copy.sessionOrigin?.fork) copy.sessionOrigin = { fork: ids.get(copy.sessionOrigin.fork) ?? copy.sessionOrigin.fork };
+  if (copy.kind === "agent" && copy.tab === "conversation") copy.tab = "task";
   if (prior?.generatedRevision !== undefined) copy.generatedRevision = prior.generatedRevision;
   if (prior?.sessionId) {
     copyBoundNodeFields(copy, prior);
@@ -277,12 +279,14 @@ function cloneMasterEdge(master: FlowEdge, fanId: string, key: string, dy: numbe
   edge.itemKey = key;
   edge.masterEdgeId = master.id;
   edge.waypoints = master.waypoints?.map(point => ({ x: point.x, y: point.y + dy }));
-  delete edge.sentVersion;
-  delete edge.loadoutSentVersions;
-  delete edge.currentVersion;
-  delete edge.placedCapsules;
-  if (prior?.sentVersion) edge.sentVersion = prior.sentVersion;
-  if (prior?.currentVersion) edge.currentVersion = prior.currentVersion;
+  if (edge.kind === "reference") {
+    delete edge.sentVersion;
+    delete edge.loadoutSentVersions;
+    delete edge.currentVersion;
+    delete edge.placedCapsules;
+    if (prior?.kind === "reference" && prior.sentVersion) edge.sentVersion = prior.sentVersion;
+    if (prior?.kind === "reference" && prior.currentVersion) edge.currentVersion = prior.currentVersion;
+  }
   if (prior?.generatedRevision !== undefined) edge.generatedRevision = prior.generatedRevision;
   return edge;
 }
@@ -408,7 +412,7 @@ export function markFanoutOverrides(previous: Graph, next: Graph): void {
   }
   const edges = new Map(next.edges.map(edge => [edge.id, edge]));
   const previousEdges = new Map(previous.edges.map(edge => [edge.id, edge]));
-  const edgeFields = (edge: FlowEdge) => FANOUT_OVERRIDE_EDGE_FIELDS.map(field => edge[field]);
+  const edgeFields = (edge: FlowEdge) => FANOUT_OVERRIDE_EDGE_FIELDS.map(field => (edge as unknown as Record<string, unknown>)[field]);
   for (const edge of previous.edges) {
     if (!edge.generatedBy) continue;
     const updated = edges.get(edge.id);

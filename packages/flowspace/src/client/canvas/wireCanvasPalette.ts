@@ -78,7 +78,7 @@ export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">)
       animation: evState === "pending" || evState === "updated" ? 2 : undefined };
   }
   const ink: WireInk = { color: "flow", width: 1.8, alpha: 1,
-    dash: edge.trigger === "confirm" ? [8, 5] : edge.trigger === "off" ? [0.01, 6] : [] };
+    dash: edge.trigger === "confirm" ? [8, 5] : [] };
   if (edge.sourcePort === "error") {
     const active = evState === "error-active" || evState === "active";
     return { ...ink, color: active ? "errorActive" : "errorIdle", dash: [], alpha: active ? 0.75 : 1,
@@ -86,10 +86,10 @@ export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">)
   }
   if (evState === "active") return { ...ink, color: "running", alpha: 0.45, dash: [], animation: 0 };
   if (evState === "queued" || evState === "ready") return { ...ink, color: "accent", alpha: 0.7, animation: 1 };
-  if (evState === "waiting" || evState === "boundary") return { ...ink, color: "amber", alpha: 0.75, animation: 3 };
+  if (evState === "waiting") return { ...ink, color: "amber", alpha: 0.75, animation: 3 };
   if (evState === "done") return { ...ink, color: "green", alpha: 0.62 };
   if (evState === "skipped") return { ...ink, color: "structure", alpha: 0.35, dash: [4, 5] };
-  return edge.trigger === "off" ? { ...ink, alpha: 0.7 } : ink;
+  return ink;
 }
 
 /** Both renderers use this projection so active error/team wires retain their own hue. */

@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { normalizeBoardColumns } from "../../core/board.ts";
 import { containerPermission } from "../../core/containers.ts";
-import type { ContainerEntry, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
+import type { ContainerEntry, ContinuationEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, ReferenceEdge } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
 import { TeamAvatar } from "../TeamControls.tsx";
+import type { EdgePatch } from "../canvas/canvasTypes.ts";
 
-type Edit = (id: string, patch: Partial<FlowEdge>) => void;
+type Edit = (id: string, patch: EdgePatch) => void;
 
-export function PermissionSettings({ edge, source, edit }: { edge: FlowEdge; source: FlowNode; edit: Edit }) {
+export function PermissionSettings({ edge, source, edit }: { edge: ReferenceEdge; source: FlowNode; edit: Edit }) {
   const permission = containerPermission(source, edge);
   if (edge.snapshotText !== undefined || edge.snapshotContent) return null;
   const permissions = source.kind === "board" ? ["read", "advance", "edit"] as const : ["read", "edit"] as const;
@@ -30,7 +31,7 @@ export function PermissionSettings({ edge, source, edit }: { edge: FlowEdge; sou
 }
 
 
-export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: FlowEdge; edit: Edit; tainted?: boolean }) {
+export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: ReferenceEdge; edit: Edit; tainted?: boolean }) {
   const mode = edge.ask === undefined ? "default" : edge.ask ? "ask" : "allow";
   return <div className="fs-tool-permission">
     <label className="fs-field"><span className="field-label">{t("flow_tool_approval")}</span>
@@ -48,7 +49,7 @@ export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: 
   </div>;
 }
 
-export function DeliverySettings({ edge, target, edit }: { edge: FlowEdge; target: FlowNode; edit: Edit }) {
+export function DeliverySettings({ edge, target, edit }: { edge: ContinuationEdge; target: FlowNode; edit: Edit }) {
   if (target.kind !== "board") return <p className="inspector-description">{t("flow_delivery_replace")}</p>;
   const delivery = edge.delivery ?? { mode: "lines" as const };
   return <>

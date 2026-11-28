@@ -143,9 +143,9 @@ export class TriggerRuntime {
   tick():Promise<void>{if(this.disposed)return Promise.resolve();if(this.ticking)return this.ticking;
     this.ticking=this.runTick().finally(()=>{this.ticking=undefined});return this.ticking;}
   private async runTick(){await this.sync();await Promise.all(this.deps.document().nodes.filter(managed).map(node=>this.queued(node.id,async()=>{
-    let record=await this.ensure(node);if(nodeFaces(node).includes("poll")&&node.trigger?.enabled&&node.participation!=="paused"&&node.participation!=="bypassed"&&
+    let record=await this.ensure(node);if(nodeFaces(node).includes("poll")&&node.trigger?.enabled&&node.runMode!=="off"&&node.runMode!=="bypass"&&
       record.inbox.length<SOFT_LIMIT&&(record.nextAt??0)<=this.now())record=await this.pollLocked(node,record);
-    if(isBuiltinTrigger(node)&&node.trigger?.enabled&&node.participation!=="paused"&&node.participation!=="bypassed")await this.observeLocked(node,record);
+    if(isBuiltinTrigger(node)&&node.trigger?.enabled&&node.runMode!=="off"&&node.runMode!=="bypass")await this.observeLocked(node,record);
     await this.dispatchLocked(node,record,false);
   })));}
   private async prepare(node:FlowNode,event:NodeTriggerEvent):Promise<TriggerInboxItem>{
@@ -210,7 +210,7 @@ export class TriggerRuntime {
     for(const node of this.deps.document().nodes.filter(node=>isBuiltinTrigger(node)&&(node.config?.mode==="variable" || node.config?.mode==="container"&&node.config.sourceNodeId===nodeId)&&
       (!node.config.sourceNodeId||node.config.sourceNodeId===nodeId))){
       try{await this.queued(node.id,async()=>{
-        if(!node.trigger?.enabled||node.participation==="paused"||node.participation==="bypassed")return;
+        if(!node.trigger?.enabled||node.runMode==="off"||node.runMode==="bypass")return;
         const record=await this.ensure(node);
         await this.builtinItem(node,record,source,`variable:${nodeId}:${writeId}`);await this.save(record);
         await this.dispatchLocked(node,record,false);
@@ -221,7 +221,7 @@ export class TriggerRuntime {
   async launch(nodeId:string,values:JsonObject={},invocation?:InvocationContext):Promise<FlowspaceRun>{
     return this.queued(nodeId,async()=>{
       const node=this.node(nodeId);if(!node||!nodeFaces(node).includes("manual"))throw new Error("此触发器不提供手动启动");
-      if(node.participation==="paused"||node.participation==="bypassed")throw new Error("手动触发器已暂停或旁路");
+      if(node.runMode==="off"||node.runMode==="bypass")throw new Error("手动触发器已停用或透传跳过");
       const record=await this.ensure(node),config=isBuiltinTrigger(node)?triggerConfig.parse(node.config):undefined;
       const answer=config?checkAnswers(config.fields,values):values;
       const source=snapshotWithContent(node,config&&!config.fields.length?{dataType:"text",value:node.title}:{dataType:"record",value:answer});
@@ -273,7 +273,7 @@ export class TriggerRuntime {
         let reason:string|undefined;
         if(!force){
           if(!node.trigger?.enabled||this.deps.document().settings.automaticTriggers!==true)reason="自动触发总闸或节点已关闭，事件保留在收件箱";
-          else if(node.participation==="paused"||node.participation==="bypassed")reason="节点已暂停或旁路";
+          else if(node.runMode==="off"||node.runMode==="bypass")reason="节点已停用或透传跳过";
         }
         const active=this.active(node.id),busy=this.busyPolicy(node);
         if(!reason&&active&&busy==="skip"){

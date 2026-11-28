@@ -10,6 +10,7 @@
     "src/core/board.ts",
     "src/core/boxes.ts",
     "src/core/budget.ts",
+    "src/core/builtinSpecs.ts",
     "src/core/connect.ts",
     "src/core/containers.ts",
     "src/core/content.ts",

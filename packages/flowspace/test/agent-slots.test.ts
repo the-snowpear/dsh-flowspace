@@ -45,7 +45,7 @@ test("new reference wires choose natural slots while old wires retain injection"
     const source = newFlowNode(`flowspace/${type}`, 0, 0);
     assert.equal(defaultSlotForSource(source), "tool");
     assert.equal(effectiveReferenceSlot(source, newEdge(source.id, agent.id, "reference")), "tool");
-    assert.equal(effectiveReferenceSlot(source, { ...newEdge(source.id, agent.id, "continuation"), trigger: "off" }), "inject");
+    assert.equal(effectiveReferenceSlot(source, { ...newEdge(source.id, agent.id, "reference"), slot: "inject" }), "inject");
   }
 });
 
@@ -196,11 +196,11 @@ test("checks steer failures and errors into the same turn and stop at the config
 });
 
 function referenceFixture() {
-  const state = createHostState(), agent = { ...newNode("agent", 400, 0), sessionId: "session", task: "Task", draft: "Task" };
-  const sources = ["legacy", "context", "identity", "inject", "off"].map(text => ({ ...newNode("note", 0, 0), text }));
+  const state = createHostState(), agent = { ...newNode("agent", 400, 0), sessionId: "session", instruction: "Task", draft: "Task" };
+  const sources = ["legacy", "context", "identity", "inject"].map(text => ({ ...newNode("note", 0, 0), text }));
   state.doc.nodes = [...sources, agent];
-  state.doc.edges = sources.map((source, index) => ({ ...newEdge(source.id, agent.id, index === 4 ? "continuation" : "reference"),
-    ...(index === 4 ? { trigger: "off" as const } : index > 0 ? { slot: sources[index].text as "context" | "identity" | "inject" } : {}) }));
+  state.doc.edges = sources.map((source, index) => ({ ...newEdge(source.id, agent.id, "reference"),
+    ...(index > 0 ? { slot: sources[index].text as "context" | "identity" | "inject" } : {}) }));
   return { state, agent, sources };
 }
 
@@ -333,7 +333,7 @@ test("a timed-out check aborts its work, records failure and steers the current 
 function wireFixture(count = 3) {
   const doc = emptyDocument();
   doc.nodes = Array.from({ length: count }, (_, i) => ({
-    ...newNode("agent", i * 400, 0, `Agent ${i}`), task: `task ${i}`, draft: `task ${i}`,
+    ...newNode("agent", i * 400, 0, `Agent ${i}`), instruction: `task ${i}`, draft: `task ${i}`,
   }));
   const sent: RunStep[] = [], retries: RunStep[] = [];
   const runtime: RuntimeAdapter = {
@@ -383,7 +383,7 @@ test("later Agents use hot-added and edited references, while run topology and e
   await f.scheduler.start({ kind: "single", nodeIds: [f.doc.nodes[0].id] });
   const run = f.scheduler.runs[0], frozen = structuredClone(run.graph);
   const hot = { ...newNode("note", 0, 600, "hot material"), text: "new first version" };
-  const extra = { ...newNode("agent", 1200, 0, "new successor"), task: "must not run" };
+  const extra = { ...newNode("agent", 1200, 0, "new successor"), instruction: "must not run" };
   f.doc.nodes.push(hot, extra);
   f.doc.edges = f.doc.edges.filter(edge => edge.id !== oldRef.id && edge.id !== ab.id);
   f.doc.edges.push({ ...newEdge(hot.id, f.doc.nodes[1].id, "reference"), slot: "inject" });
@@ -832,11 +832,11 @@ test("operation references mount tools without adding an empty context capsule",
   const terminal = newFlowNode("flowspace/exec-terminal", 0, 0);
   const git = newFlowNode("flowspace/exec-git", 0, 400);
   const note = { ...newNode("note", 0, 800), text: "Context to keep" };
-  const continuation = { ...newEdge(terminal.id, target.id, "continuation"), trigger: "off" as const };
+  const explicitInject = { ...newEdge(terminal.id, target.id, "reference"), slot: "inject" as const };
   state.doc.nodes = [terminal, git, note, target];
   state.doc.edges = [
     newEdge(terminal.id, target.id, "reference"), newEdge(git.id, target.id, "reference"),
-    newEdge(note.id, target.id, "reference"), continuation,
+    newEdge(note.id, target.id, "reference"), explicitInject,
   ];
   const called: string[] = [];
   const service = new ReferenceService({
@@ -852,9 +852,9 @@ test("operation references mount tools without adding an empty context capsule",
   try {
     const entries = await service.prepareReferences(target.sessionId);
     assert.deepEqual(called, [note.id, terminal.id]);
-    assert.deepEqual(entries.map((entry) => entry.edgeId), [state.doc.edges[2].id, continuation.id]);
-    assert.equal(state.doc.edges[0].currentVersion, undefined);
-    assert.equal(state.doc.edges[1].currentVersion, undefined);
+    assert.deepEqual(entries.map((entry) => entry.edgeId), [state.doc.edges[2].id, explicitInject.id]);
+    assert.equal(state.doc.edges[0].kind === "reference" ? state.doc.edges[0].currentVersion : undefined, undefined);
+    assert.equal(state.doc.edges[1].kind === "reference" ? state.doc.edges[1].currentVersion : undefined, undefined);
   } finally {
     service.dispose();
   }

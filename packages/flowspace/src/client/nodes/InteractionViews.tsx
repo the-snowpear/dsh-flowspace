@@ -159,7 +159,7 @@ export function TriggerPolicyFields({ node, defaults, change }: {
   </section>;
 }
 
-export function EventSettings({ edge, edit }: { edge: FlowEdge; edit: (id: string, changes: Partial<FlowEdge>) => void }) {
+export function EventSettings({ edge, edit }: { edge: import("../../types.ts").EventEdge; edit: (id: string, changes: import("../canvas/canvasTypes.ts").EdgePatch) => void }) {
   const config: EventPolicy = edge.event ?? { kinds: ["done"] };
   const change = (patch: Partial<EventPolicy>) => {
     const { mode: _legacyMode, ...current } = config;

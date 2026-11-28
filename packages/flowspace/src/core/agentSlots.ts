@@ -1,5 +1,6 @@
-import type { FlowEdge, FlowNode, FlowspaceDocument } from "../types.ts";
+import type { FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
 import type { AgentReferenceSlot, AgentSlotConnection, ManifestNodeDecl, NodeCapabilities, PortSpec } from "../sdk/index.ts";
+import { builtinSpecOf } from "./builtinSpecs.ts";
 import { manifestNodeOf } from "./nodes/catalog.ts";
 import { dataMode } from "./nodes/data/descriptors.ts";
 import { isOperation } from "./nodes/operations.ts";
@@ -16,7 +17,6 @@ export interface SlotOptions {
 }
 export type SlotResult = { ok: true } | { ok: false; reason: string };
 
-const ordinaryTextSources = new Set(["note", "file", "board", "display", "git", "changes", "terminal", "agent"]);
 const staticDataSources = new Set(["flowspace/variable", "flowspace/constant", "flowspace/split", "flowspace/join", "flowspace/extract",
   "flowspace/map", "flowspace/filter", "flowspace/sort", "flowspace/dedupe", "flowspace/template", "flowspace/parse"]);
 
@@ -26,7 +26,8 @@ function sourceDescriptor(source: FlowNode, options: SlotOptions): SlotDescripto
 
 export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options: SlotOptions = {}): SlotResult {
   if (slot === "task") return { ok: false, reason: "flow_slot_task_continuation" };
-  if (["role", "group", "detail"].includes(source.kind)) return { ok: false, reason: "flow_slot_requires_text" };
+  const builtin = builtinSpecOf(source.kind);
+  if (builtin && !builtin.ordinaryTextSource) return { ok: false, reason: "flow_slot_requires_text" };
   if ((slot === "identity" || slot === "skill") && options.taint === "untrusted")
     return { ok: false, reason: "flow_slot_untrusted" };
   const descriptor = sourceDescriptor(source, options);
@@ -48,7 +49,7 @@ export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options:
     }
     return { ok: false, reason: "flow_slot_requires_skill" };
   }
-  if (ordinaryTextSources.has(source.kind)) return { ok: true };
+  if (builtin?.ordinaryTextSource) return { ok: true };
   if (source.kind === "flow" && !isOperation(source.flowType)) {
     if (faces.includes("read")) return { ok: true };
     if (staticDataSources.has(source.flowType ?? "") && dataMode(source) === "rule") return { ok: true };
@@ -62,18 +63,19 @@ export function canPlugSlot(source: FlowNode, slot: AgentReferenceSlot, options:
 /** New wires use their source's natural slot; an explicit drop target takes precedence in the caller. */
 export function defaultSlotForSource(source: FlowNode, options: SlotOptions = {}): Exclude<AgentReferenceSlot, "task"> {
   if (options.port?.purpose) return options.port.purpose;
+  const builtin = builtinSpecOf(source.kind);
+  if (builtin?.defaultReferenceSlot) return builtin.defaultReferenceSlot;
   const descriptor = sourceDescriptor(source, options);
   if (isOperation(source.flowType) || descriptor?.faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool)
     return "tool";
-  if (["note", "board", "git"].includes(source.kind) ||
-      source.kind === "flow" && (source.flowType === "flowspace/variable" || source.flowType === "flowspace/constant"))
+  if (source.kind === "flow" && (source.flowType === "flowspace/variable" || source.flowType === "flowspace/constant"))
     return "context";
   return "inject";
 }
 
 /** Missing slot on an old wire keeps legacy injection, except the existing operation-tool references. */
 export function effectiveReferenceSlot(
-  source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "trigger" | "sourcePort">> & AgentSlotConnection, options: SlotOptions = {},
+  source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "sourcePort">> & AgentSlotConnection, options: SlotOptions = {},
 ): AgentReferenceSlot {
   if (edge.kind !== "reference") return "inject";
   if (edge.slot) return edge.slot;
@@ -83,15 +85,15 @@ export function effectiveReferenceSlot(
   return "inject";
 }
 
-/** Disabled continuation wires retain legacy injection; other Agent slots assemble independently. */
-export function isInjectReference(source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "trigger" | "sourcePort">> & AgentSlotConnection): boolean {
-  if (edge.kind !== "reference") return edge.kind === "continuation" && edge.trigger === "off";
+/** Only reference edges targeting the inject slot participate in per-message reference injection. */
+export function isInjectReference(source: FlowNode, edge: Pick<FlowEdge, "kind"> & Partial<Pick<FlowEdge, "sourcePort">> & AgentSlotConnection): boolean {
+  if (edge.kind !== "reference") return false;
   return effectiveReferenceSlot(source, edge) === "inject";
 }
 
 export interface ExpandedAgentReference {
   source: FlowNode;
-  edge: FlowEdge;
+  edge: ReferenceEdge;
   slot: Exclude<AgentReferenceSlot, "task">;
   originEdgeId: string;
   via: string[];
@@ -102,20 +104,20 @@ export interface ExpandedAgentReference {
 export function expandAgentReferences(graph: Pick<FlowspaceDocument, "nodes" | "edges">, targetId: string): ExpandedAgentReference[] {
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const sortedInputs = (id: string) => graph.edges.map((edge, order) => ({ edge, order }))
-    .filter(({ edge }) => edge.kind === "reference" && edge.target === id)
+    .filter((entry): entry is { edge: ReferenceEdge; order: number } => entry.edge.kind === "reference" && entry.edge.target === id)
     .sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
   const direct: ExpandedAgentReference[] = [], equipment: ExpandedAgentReference[] = [], seen = new Set<string>();
-  const append = (entries: ExpandedAgentReference[], edge: FlowEdge, source: FlowNode, via: string[], path: string[], readOnly: boolean) => {
+  const append = (entries: ExpandedAgentReference[], edge: ReferenceEdge, source: FlowNode, via: string[], path: string[], readOnly: boolean) => {
     const slot = effectiveReferenceSlot(source, edge);
     if (slot === "task") throw new Error("装备包不能包含任务插槽");
     const key = JSON.stringify([source.id, slot]); if (seen.has(key)) return;
     seen.add(key);
     const virtualId = "loadout:" + JSON.stringify([...path, edge.id]);
-    const mount = via.length ? graph.edges.find(candidate => candidate.id === path[0]) : undefined;
+    const mount = via.length ? graph.edges.find((candidate): candidate is ReferenceEdge => candidate.kind === "reference" && candidate.id === path[0]) : undefined;
     entries.push({ source: inheritTaint(source, ...via.map(id => nodes.get(id))), slot,
       originEdgeId: edge.id, via: [...via], order: 0,
       edge: via.length ? { ...edge, id: virtualId, target: targetId, sentVersion: mount?.loadoutSentVersions?.[virtualId],
-        ...(readOnly ? { readOnlyOverride: true, permission: "read", ask: false } : {}) } : edge });
+        ...(readOnly ? { readOnlyOverride: true, permission: "read" as const, ask: false } : {}) } : edge });
   };
   const visit = (loadout: FlowNode, via: string[], path: string[], readOnly: boolean) => {
     if (via.includes(loadout.id)) throw new Error("装备包引用形成循环");
@@ -145,11 +147,11 @@ export function expandAgentReferences(graph: Pick<FlowspaceDocument, "nodes" | "
 }
 
 export function markAgentReferenceSent(graph: Pick<FlowspaceDocument, "nodes" | "edges">, targetId: string, edgeId: string, version: string): void {
-  const direct = graph.edges.find(edge => edge.id === edgeId);
+  const direct = graph.edges.find((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.id === edgeId);
   if (direct) { direct.sentVersion = version; direct.currentVersion = version; return; }
   const reference = expandAgentReferences(graph, targetId).find(reference => reference.edge.id === edgeId);
   if (!reference?.via.length) return;
-  const mount = graph.edges.find(edge => edge.source === reference.via[0] && edge.target === targetId && edge.kind === "reference" &&
+  const mount = graph.edges.find((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.source === reference.via[0] && edge.target === targetId &&
     edgeId.startsWith("loadout:" + JSON.stringify([edge.id]).slice(0, -1)));
   if (mount) (mount.loadoutSentVersions ??= {})[edgeId] = version;
 }
@@ -158,8 +160,7 @@ export function markAgentReferenceSent(graph: Pick<FlowspaceDocument, "nodes" | 
 export function validateLoadouts(graph: Pick<FlowspaceDocument, "nodes" | "edges">): void {
   for (const node of graph.nodes) if (isLoadoutNode(node)) {
     const virtual = { ...node, id: "loadout-validation:" + node.id, kind: "agent" as const, flowType: undefined };
-    const edge = { id: virtual.id, source: node.id, target: virtual.id, kind: "reference" as const,
-      mode: "conclusion" as const, trigger: "off" as const, maxRounds: 1, always: true };
+    const edge: ReferenceEdge = { id: virtual.id, source: node.id, target: virtual.id, kind: "reference", always: true };
     expandAgentReferences({ nodes: [...graph.nodes, virtual], edges: [...graph.edges, edge] }, virtual.id);
   }
 }

@@ -231,7 +231,7 @@ export function ConfigForm({ descriptor, value, bridge, connectedPorts, resolved
   </div>;
 }
 
-export function EdgeLogicForm({ edge, apply }: { edge: FlowEdge; apply: (logic: FlowEdge["logic"]) => void }) {
+export function EdgeLogicForm({ edge, apply }: { edge: import("../../types.ts").ContinuationEdge; apply: (logic: import("../../types.ts").ContinuationEdge["logic"]) => void }) {
   const logic = edge.logic ?? {};
   return <fieldset className="fs-config-item"><legend>{label("edge_logic")}</legend>
     <div className="switch-row fs-config-body"><span className="field-label">{label("negate")}</span>
