@@ -359,7 +359,7 @@ export class Scheduler {
     return this.transact(async () => {
       const doc = this.store.document();
       syncUntitledAgentTitles(doc);
-      const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
+      const effectiveKind = request.kind;
       const access = this.agentAccess(invocation);
       this.validateAgentRequest(request, invocation);
       const requested = effectiveKind === "global"

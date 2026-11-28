@@ -346,7 +346,7 @@ export function launchPlan(
   busy: Set<string>,
   waiting: Set<string>,
 ): LaunchPlan {
-  const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
+  const effectiveKind = request.kind;
   const expandIds = (rawIds: string[]): string[] =>
     rawIds.flatMap((id) =>
       doc.nodes.find((n) => n.id === id)?.kind === "group"

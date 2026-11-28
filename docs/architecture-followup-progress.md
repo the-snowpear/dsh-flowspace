@@ -166,4 +166,12 @@ done
 | `pnpm dev:mock` 与 Playwright | 走查 0，停止命令 0，服务进程 1 | 真实指针拖线、命令反馈、模板撤销重做、冷恢复表单与警告均经界面实测。服务进程退出码来自 Windows 启动器主动结束服务后 `pnpm` 的返回值；已核实端口关闭。 |
 | `git diff --check`、暂存区检查 | 0 | 空白错误 0，所有提交文本均为 LF，锁文件无差异。 |
 
-本地日志为 `.local/d-{full,build,check,example,walk,smoke-final,heavy-final}.log`。测试入口见 [包与目录回归](../packages/flowspace/test/packs-catalog.test.ts)、[调度回归](../packages/flowspace/test/scheduler.test.ts)、[Node 进程](../packages/flowspace/test/heavy/node-runner.heavy.test.ts) 和 [Python 进程](../packages/flowspace/test/heavy/python-runner.heavy.test.ts)。
+本地日志为 `.local/d-{full,build,check,example,walk,smoke-final,heavy-final}.log`。
+
+## 收尾清理（2026-11-28）
+
+- 删除 `StartRequest.kind` 的 `from-node` 别名（调度器、`launchPlan`、Operator `canvas_start` 参数同步移除），启动只剩 `single / only / selection / group / global / to-node`。
+- 删除已弃用的 `toggleNodesParticipation`、未再引用的参与类文案键和 `participation-*` / `[data-participation]` 样式选择器，徽标类名改为 `node-run-mode-badge`；运行方式文案统一为「自动 / 需确认 / 旁路 / 停用」。
+- `host/storage.ts` 的 `legacyNode` 与 `core/migrate.ts` 中的 `task`、`continuationPrompt`、`participation` 是旧存档加载边界，保留。
+- `scripts/director-eval.ts`（真实模型评测脚本，不在门禁中）仍使用接线重构前的字段，未在本次处理。
+- 门禁：`pnpm check` 398/398，`pnpm test:smoke` initial / restored 通过。测试入口见 [包与目录回归](../packages/flowspace/test/packs-catalog.test.ts)、[调度回归](../packages/flowspace/test/scheduler.test.ts)、[Node 进程](../packages/flowspace/test/heavy/node-runner.heavy.test.ts) 和 [Python 进程](../packages/flowspace/test/heavy/python-runner.heavy.test.ts)。

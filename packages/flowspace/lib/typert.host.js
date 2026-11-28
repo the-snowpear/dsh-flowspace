@@ -9265,7 +9265,7 @@ const dsh_flowspace_flowspace_openSessionTerminal_result$schema = () => (dsh_flo
 let dsh_flowspace_flowspace_plan_parameter_0$schema$value
 const dsh_flowspace_flowspace_plan_parameter_0$schema = () => (dsh_flowspace_flowspace_plan_parameter_0$schema$value ??= z.object({
   'nodeIds': z.array(z.string()),
-  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("from-node"), z.literal("to-node")]),
+  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("to-node")]),
   'excludeRootIds': z.union([z.undefined(), z.array(z.string())]).optional(),
   'inputText': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -18459,7 +18459,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
 let dsh_flowspace_flowspace_start_parameter_0$schema$value
 const dsh_flowspace_flowspace_start_parameter_0$schema = () => (dsh_flowspace_flowspace_start_parameter_0$schema$value ??= z.object({
   'nodeIds': z.array(z.string()),
-  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("from-node"), z.literal("to-node")]),
+  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("to-node")]),
   'excludeRootIds': z.union([z.undefined(), z.array(z.string())]).optional(),
   'inputText': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -21740,7 +21740,7 @@ const dsh_flowspace_flowspace_openSessionTerminal_parameter_0_strict$schema = ()
 let dsh_flowspace_flowspace_plan_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_plan_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_plan_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeIds': z.array(z.string()),
-  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("from-node"), z.literal("to-node")]),
+  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("to-node")]),
   'excludeRootIds': z.union([z.undefined(), z.array(z.string())]).optional(),
   'inputText': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -23331,7 +23331,7 @@ const dsh_flowspace_flowspace_skipTriggerInbox_parameter_0_strict$schema = () =>
 let dsh_flowspace_flowspace_start_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_start_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_start_parameter_0_strict$schema$value ??= z.strictObject({
   'nodeIds': z.array(z.string()),
-  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("from-node"), z.literal("to-node")]),
+  'kind': z.union([z.literal("group"), z.literal("single"), z.literal("only"), z.literal("selection"), z.literal("global"), z.literal("to-node")]),
   'excludeRootIds': z.union([z.undefined(), z.array(z.string())]).optional(),
   'inputText': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -24411,13 +24411,13 @@ const $remote = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: 'dsh-flowspace/types#StartRequest',
             create: dsh_flowspace_flowspace_plan_parameter_0$schema,
-            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","from-node","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: 'dsh-flowspace/types#StartRequest',
             create: dsh_flowspace_flowspace_plan_parameter_0_strict$schema,
-            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","from-node","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":false},
           },
         },
       ],
@@ -25392,13 +25392,13 @@ const $remote = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: 'dsh-flowspace/types#StartRequest',
             create: dsh_flowspace_flowspace_start_parameter_0$schema,
-            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","from-node","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: 'dsh-flowspace/types#StartRequest',
             create: dsh_flowspace_flowspace_start_parameter_0_strict$schema,
-            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","from-node","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","enum":["group","single","only","selection","global","to-node"]},"excludeRootIds":{"type":"array","items":{"type":"string"}},"inputText":{"type":"string"}},"required":["nodeIds","kind"],"additionalProperties":false},
           },
         },
       ],
@@ -26828,7 +26828,7 @@ export const TYPERT = {
           },
           {
             "name": "StartRequest",
-            "declaration": "export interface StartRequest {\n    nodeIds: string[];\n    kind: \"single\" | \"only\" | \"selection\" | \"group\" | \"global\" | \"from-node\" | \"to-node\";\n    excludeRootIds?: string[];\n    inputText?: string;\n}"
+            "declaration": "export interface StartRequest {\n    nodeIds: string[];\n    kind: \"single\" | \"only\" | \"selection\" | \"group\" | \"global\" | \"to-node\";\n    excludeRootIds?: string[];\n    inputText?: string;\n}"
           },
           {
             "name": "StepEmission",

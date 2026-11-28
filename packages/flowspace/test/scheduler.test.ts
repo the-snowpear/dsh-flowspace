@@ -1114,7 +1114,7 @@ test("manual start prefers one-shot draft and falls back to instruction; continu
   assert.equal(a.instruction, "Persistent instruction A");
 });
 
-test("start verbs: single, from-node alias, only (no downstream), and to-node with clean scope boundary", async () => {
+test("start verbs: single with upstream capture, only (no downstream), and to-node with clean scope boundary", async () => {
   const f = fixture(3);
   const [a, b, c] = f.doc.nodes;
   f.edge(0, 1);
@@ -1143,8 +1143,8 @@ test("start verbs: single, from-node alias, only (no downstream), and to-node wi
   assert.equal(f.sent.length, 3, "only must not trigger downstream C");
   assert.equal(onlyRun.state, "completed");
 
-  // 3. from-node alias behaves identically to single (collects completed upstream A and advances B -> C).
-  const fromStarted = await f.scheduler.start({ kind: "from-node", nodeIds: [b.id] });
+  // 3. single collects the completed upstream A and advances B -> C.
+  const fromStarted = await f.scheduler.start({ kind: "single", nodeIds: [b.id] });
   const fromRun = f.scheduler.runs.find((r) => r.id === fromStarted.id)!;
   assert.equal(f.sent.length, 4);
   assert.equal(f.sent[3].nodeId, b.id);

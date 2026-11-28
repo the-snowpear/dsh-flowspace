@@ -566,16 +566,3 @@ export function toggleNodesRunMode(
   }
   return nextMode;
 }
-
-/** @deprecated Alias for toggleNodesRunMode supporting legacy callers. */
-export function toggleNodesParticipation(
-  nodes: FlowNode[],
-  targetIds: string[],
-  mode: "paused" | "bypassed" | "off" | "bypass",
-): RunMode {
-  return toggleNodesRunMode(
-    nodes,
-    targetIds,
-    mode === "bypassed" || mode === "bypass" ? "bypass" : "off",
-  );
-}

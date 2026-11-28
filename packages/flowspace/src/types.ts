@@ -1513,7 +1513,6 @@ export interface StartRequest {
     | "selection"
     | "group"
     | "global"
-    | "from-node"
     | "to-node";
   excludeRootIds?: string[];
   inputText?: string;

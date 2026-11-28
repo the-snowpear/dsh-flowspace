@@ -2015,17 +2015,10 @@ var dict = {
   pin: ["\u56FA\u5B9A\u4F4D\u7F6E\u4E0E\u5C55\u5F00\u6001", "Pin position & size"],
   unpin: ["\u53D6\u6D88\u56FA\u5B9A", "Unpin"],
   inspect: ["\u6253\u5F00\u68C0\u67E5\u5668", "Inspect"],
-  participation: ["\u53C2\u4E0E\u65B9\u5F0F", "Participation"],
   global: ["\u53C2\u4E0E\u5168\u5C40\u4E0E\u5206\u7EC4\u5DE5\u4F5C\u6D41", "Include in workflow"],
   manual: ["\u4EC5\u624B\u52A8\u542F\u52A8\u6216\u653E\u884C", "Manual start only"],
-  pausedParticipation: ["\u6682\u505C\u53C2\u4E0E\uFF08\u9759\u97F3\u963B\u65AD Ctrl+M\uFF09", "Muted / Paused (halt branch Ctrl+M)"],
-  bypassParticipation: [
-    "\u65C1\u8DEF\u900F\u4F20\uFF08\u8DF3\u8FC7\u672C\u5361\u5E76\u76F4\u4F20\u4E0A\u6E38\u5FEB\u7167 Ctrl+B\uFF09",
-    "Bypass (pass upstream snapshot through Ctrl+B)"
-  ],
   toggleBypass: ["\u5207\u6362\u65C1\u8DEF\u900F\u4F20 (Ctrl+B)", "Toggle bypass (Ctrl+B)"],
   toggleMute: ["\u5207\u6362\u9759\u97F3\u6682\u505C (Ctrl+M)", "Toggle mute/pause (Ctrl+M)"],
-  runFromHere: ["\u4ECE\u6B64\u8282\u70B9\u5411\u4E0B\u6E38\u8FD0\u884C", "Run from here downstream"],
   runToHere: ["\u8FD0\u884C\u4E0A\u6E38\u81F3\u6B64\u8282\u70B9", "Run ancestors to here"],
   forkHypothesis: ["\u5206\u53C9\u5E76\u884C\u5B9E\u9A8C\u5206\u652F", "Fork hypothesis branch"],
   forkHypothesisTip: [
@@ -2254,8 +2247,8 @@ var dict = {
   ],
   selectObject: ["\u9009\u62E9\u8282\u70B9\u3001\u5206\u7EC4\u6216\u8FDE\u7EBF", "Select a node, group or wire"],
   selectObjectDescription: [
-    "\u5728\u8FD9\u91CC\u67E5\u770B\u8F7D\u8377\u900F\u89C6\uFF08X-Ray\uFF09\u3001\u914D\u7F6E\u53C2\u4E0E\u7B56\u7565\u4E0E\u65C1\u8DEF\u900F\u4F20\u3001\u8C03\u6574\u5FAA\u73AF\u4E0A\u9650\u6216\u6279\u91CF\u5BF9\u9F50\u591A\u4E2A\u8282\u70B9\u3002",
-    "Inspect live wire payloads (X-Ray), configure participation & bypass, tune loop bounds or batch-align nodes."
+    "\u5728\u8FD9\u91CC\u67E5\u770B\u8F7D\u8377\u900F\u89C6\uFF08X-Ray\uFF09\u3001\u8BBE\u7F6E\u8FD0\u884C\u65B9\u5F0F\u3001\u8C03\u6574\u5FAA\u73AF\u4E0A\u9650\u6216\u6279\u91CF\u5BF9\u9F50\u591A\u4E2A\u8282\u70B9\u3002",
+    "Inspect live wire payloads (X-Ray), set run modes, tune loop bounds or batch-align nodes."
   ],
   /* ---------- Multi-Select, Subgraph Clipboard & Structure Inspector ---------- */
   multiSelectionTitle: ["\u5DF2\u9009 {count} \u4E2A\u753B\u5E03\u5BF9\u8C61", "{count} canvas items selected"],
@@ -2272,7 +2265,6 @@ var dict = {
   duplicateSelection: ["\u590D\u5236\u4E3A\u72EC\u7ACB\u8349\u7A3F (Ctrl+D)", "Duplicate as clean drafts (Ctrl+D)"],
   copySelection: ["\u590D\u5236\u5B50\u56FE (Ctrl+C)", "Copy subgraph (Ctrl+C)"],
   pasteSelection: ["\u7C98\u8D34\u5B50\u56FE (Ctrl+V)", "Paste subgraph (Ctrl+V)"],
-  batchParticipation: ["\u6279\u91CF\u8BBE\u7F6E\u53C2\u4E0E\u7B56\u7565", "Batch participation"],
   structureInspectorEyebrow: ["\u9879\u76EE\u62D3\u6251\u7ED3\u6784\uFF08\u53EA\u8BFB\u6D3E\u751F\uFF09", "Derived project topology"],
   structureInspectorDesc: [
     "\u7ED3\u6784\u5361\u5B9E\u65F6\u6295\u5F71\u5DE5\u4F5C\u533A\u3001Git \u5206\u652F\u3001\u9694\u79BB Worktree \u4E0E\u539F\u751F\u5B50 Agent \u5C42\u7EA7\u5173\u7CFB\u3002",
@@ -2684,7 +2676,7 @@ var dict = {
   /* ---------- Wave 2B: ComfyUI shortcut help & native dock X-Ray ---------- */
   shortcutSectionCreate: ["\u521B\u5EFA\u4E0E\u8FDE\u63A5", "Create & connect"],
   shortcutSectionEdit: ["\u7F16\u8F91\u4E0E\u5B50\u56FE", "Edit & subgraphs"],
-  shortcutSectionRun: ["\u8FD0\u884C\u4E0E\u53C2\u4E0E", "Run & participation"],
+  shortcutSectionRun: ["\u8FD0\u884C\u4E0E\u8FD0\u884C\u65B9\u5F0F", "Run & run modes"],
   shortcutSectionView: ["\u89C6\u56FE", "View"],
   quickCreateShortcut: ["\u5149\u6807\u5904\u6A21\u7CCA\u641C\u7D22\u65B0\u5EFA", "Fuzzy quick-create at cursor"],
   wireDropShortcut: ["\u62D6\u7EBF\u5230\u7A7A\u767D\u5904\u5FEB\u9009\u63A5\u7EED", "Drop a wire on empty canvas"],
@@ -2902,11 +2894,11 @@ var dict = {
   teamFromLibrary: ["\u7F16\u5236\u5E93", "Library"],
   teamFromCanvas: ["\u753B\u5E03", "Canvas"],
   /* ---------- Stage A: Run model, prompts, explain, cycle, subtype ---------- */
-  runMode: ["\u53C2\u4E0E\u6A21\u5F0F", "Run mode"],
+  runMode: ["\u8FD0\u884C\u65B9\u5F0F", "Run mode"],
   runMode_auto: ["\u81EA\u52A8", "Auto"],
-  runMode_confirm: ["\u6267\u884C\u524D\u786E\u8BA4", "Confirm first"],
-  runMode_bypass: ["\u900F\u4F20\u8DF3\u8FC7", "Bypass"],
-  runMode_off: ["\u4E0D\u53C2\u4E0E", "Off"],
+  runMode_confirm: ["\u9700\u786E\u8BA4", "Confirm first"],
+  runMode_bypass: ["\u65C1\u8DEF", "Bypass"],
+  runMode_off: ["\u505C\u7528", "Off"],
   runMode_auto_hint: ["\u4E0A\u6E38\u5B8C\u6210\u65F6\u81EA\u52A8\u89E6\u53D1\u6267\u884C", "Runs automatically when upstream finishes"],
   runMode_confirm_hint: ["\u4E0A\u6E38\u5230\u8FBE\u65F6\u5148\u6682\u505C\u7B49\u5F85\u4EBA\u5DE5\u653E\u884C", "Pauses for manual confirmation when reached"],
   runMode_bypass_hint: ["\u8DF3\u8FC7\u672C\u8282\u70B9\u5E76\u5C06\u4E0A\u6E38\u8F93\u5165\u900F\u4F20\u7ED9\u4E0B\u6E38", "Skips this node and forwards upstream output downstream"],
@@ -5160,7 +5152,7 @@ function canStartNode(doc, node2) {
   return canStartFlowNode(node2, doc.edges.some((edge2) => edge2.kind === "reference" && edge2.target === node2.id));
 }
 function launchPlan(doc, request, busy, waiting) {
-  const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
+  const effectiveKind = request.kind;
   const expandIds = (rawIds) => rawIds.flatMap(
     (id) => doc.nodes.find((n) => n.id === id)?.kind === "group" ? members(doc, id) : [id]
   );
@@ -10855,7 +10847,7 @@ var Scheduler = class {
     return this.transact(async () => {
       const doc = this.store.document();
       syncUntitledAgentTitles(doc);
-      const effectiveKind = request.kind === "from-node" ? "single" : request.kind;
+      const effectiveKind = request.kind;
       const access = this.agentAccess(invocation);
       this.validateAgentRequest(request, invocation);
       const requested = effectiveKind === "global" ? doc.nodes.filter((node2) => node2.runMode === "auto" && !node2.generatedBy && !node2.masterOf).map((node2) => node2.id) : this.expandedIds(doc, request.nodeIds);
@@ -18950,7 +18942,7 @@ var pendingArgs = z30.object({
   kind: z30.enum(["all", "human", "release", "security"]).optional()
 });
 var startArgs = z30.object({
-  kind: z30.enum(["single", "only", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  kind: z30.enum(["single", "only", "selection", "group", "global", "to-node"]).optional(),
   nodeIds: z30.array(z30.string()).optional(),
   excludeRootIds: z30.array(z30.string()).optional(),
   triggerNodeId: z30.string().optional(),

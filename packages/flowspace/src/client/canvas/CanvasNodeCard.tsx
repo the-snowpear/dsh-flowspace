@@ -970,7 +970,7 @@ export function useNodeCardRenderer({
             {executable &&
               (node.runMode === "bypass" || node.runMode === "off") && (
                 <span
-                  className={`node-participation-badge ${node.runMode === "bypass" ? "is-bypassed" : "is-off"}`}
+                  className={`node-run-mode-badge ${node.runMode === "bypass" ? "is-bypassed" : "is-off"}`}
                   title={t(`runMode_${node.runMode}_hint`)}
                 >
                   {t(`runMode_${node.runMode}`)}

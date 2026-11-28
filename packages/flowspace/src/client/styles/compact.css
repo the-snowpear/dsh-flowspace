@@ -158,7 +158,7 @@
   font-size: calc(9px * min(var(--fs-type-scale, 1), 2));
   line-height: 1.4;
 }
-.fs-root .node.compact[data-fs-semantic] .node-participation-badge {
+.fs-root .node.compact[data-fs-semantic] .node-run-mode-badge {
   position: absolute;
   top: -8px;
   right: 10px;

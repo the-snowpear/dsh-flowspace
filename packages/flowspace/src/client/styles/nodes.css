@@ -129,13 +129,13 @@
 }
 
 /* Off (off) & Bypass (bypass) RunMode Treatments */
-.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"], .participation-paused, [data-participation="paused"]) {
+.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"]) {
   opacity: 0.68;
   border-style: dashed;
   border-color: color-mix(in oklab, var(--amber) 45%, var(--border-strong));
   filter: saturate(0.75);
 }
-.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) {
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"]) {
   --kc: var(--violet);
   opacity: 0.66;
   border-style: dashed;
@@ -146,7 +146,7 @@
     color-mix(in oklab, var(--violet) 7%, transparent) 10px 20px
   );
 }
-.fs-root .node-participation-badge,
+.fs-root .node-run-mode-badge,
 .fs-root .node-bypass-badge {
   display: inline-flex;
   align-items: center;
@@ -163,8 +163,8 @@
   flex: none;
 }
 .fs-root .node-bypass-badge,
-.fs-root .node-participation-badge.is-bypassed,
-.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) .node-participation-badge {
+.fs-root .node-run-mode-badge.is-bypassed,
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"]) .node-run-mode-badge {
   color: var(--violet);
   background: var(--violet-soft);
   border-color: var(--violet-border);
@@ -2267,12 +2267,12 @@
 .fs-root .node:is(.status-error, .status-aborted, .status-interrupted) {
   border-color: color-mix(in oklab, var(--red) 40%, var(--card-border));
 }
-.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"], .participation-paused, [data-participation="paused"]) {
+.fs-root .node:is(.is-muted, .run-mode-off, [data-run-mode="off"]) {
   filter: none;
   opacity: 0.62;
   border-style: solid;
 }
-.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"], .participation-bypassed, [data-participation="bypassed"]) {
+.fs-root .node:is(.is-bypassed, .run-mode-bypass, [data-run-mode="bypass"]) {
   border-style: solid;
 }
 

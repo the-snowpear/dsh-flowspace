@@ -1016,17 +1016,10 @@ export const dict: Record<string, [string, string]> = {
   pin: ["固定位置与展开态", "Pin position & size"],
   unpin: ["取消固定", "Unpin"],
   inspect: ["打开检查器", "Inspect"],
-  participation: ["参与方式", "Participation"],
   global: ["参与全局与分组工作流", "Include in workflow"],
   manual: ["仅手动启动或放行", "Manual start only"],
-  pausedParticipation: ["暂停参与（静音阻断 Ctrl+M）", "Muted / Paused (halt branch Ctrl+M)"],
-  bypassParticipation: [
-    "旁路透传（跳过本卡并直传上游快照 Ctrl+B）",
-    "Bypass (pass upstream snapshot through Ctrl+B)",
-  ],
   toggleBypass: ["切换旁路透传 (Ctrl+B)", "Toggle bypass (Ctrl+B)"],
   toggleMute: ["切换静音暂停 (Ctrl+M)", "Toggle mute/pause (Ctrl+M)"],
-  runFromHere: ["从此节点向下游运行", "Run from here downstream"],
   runToHere: ["运行上游至此节点", "Run ancestors to here"],
   forkHypothesis: ["分叉并行实验分支", "Fork hypothesis branch"],
   forkHypothesisTip: [
@@ -1258,8 +1251,8 @@ export const dict: Record<string, [string, string]> = {
   ],
   selectObject: ["选择节点、分组或连线", "Select a node, group or wire"],
   selectObjectDescription: [
-    "在这里查看载荷透视（X-Ray）、配置参与策略与旁路透传、调整循环上限或批量对齐多个节点。",
-    "Inspect live wire payloads (X-Ray), configure participation & bypass, tune loop bounds or batch-align nodes.",
+    "在这里查看载荷透视（X-Ray）、设置运行方式、调整循环上限或批量对齐多个节点。",
+    "Inspect live wire payloads (X-Ray), set run modes, tune loop bounds or batch-align nodes.",
   ],
 
   /* ---------- Multi-Select, Subgraph Clipboard & Structure Inspector ---------- */
@@ -1277,7 +1270,6 @@ export const dict: Record<string, [string, string]> = {
   duplicateSelection: ["复制为独立草稿 (Ctrl+D)", "Duplicate as clean drafts (Ctrl+D)"],
   copySelection: ["复制子图 (Ctrl+C)", "Copy subgraph (Ctrl+C)"],
   pasteSelection: ["粘贴子图 (Ctrl+V)", "Paste subgraph (Ctrl+V)"],
-  batchParticipation: ["批量设置参与策略", "Batch participation"],
   structureInspectorEyebrow: ["项目拓扑结构（只读派生）", "Derived project topology"],
   structureInspectorDesc: [
     "结构卡实时投影工作区、Git 分支、隔离 Worktree 与原生子 Agent 层级关系。",
@@ -1693,7 +1685,7 @@ export const dict: Record<string, [string, string]> = {
   /* ---------- Wave 2B: ComfyUI shortcut help & native dock X-Ray ---------- */
   shortcutSectionCreate: ["创建与连接", "Create & connect"],
   shortcutSectionEdit: ["编辑与子图", "Edit & subgraphs"],
-  shortcutSectionRun: ["运行与参与", "Run & participation"],
+  shortcutSectionRun: ["运行与运行方式", "Run & run modes"],
   shortcutSectionView: ["视图", "View"],
   quickCreateShortcut: ["光标处模糊搜索新建", "Fuzzy quick-create at cursor"],
   wireDropShortcut: ["拖线到空白处快选接续", "Drop a wire on empty canvas"],
@@ -1912,11 +1904,11 @@ export const dict: Record<string, [string, string]> = {
   teamFromCanvas: ["画布", "Canvas"],
 
   /* ---------- Stage A: Run model, prompts, explain, cycle, subtype ---------- */
-  runMode: ["参与模式", "Run mode"],
+  runMode: ["运行方式", "Run mode"],
   runMode_auto: ["自动", "Auto"],
-  runMode_confirm: ["执行前确认", "Confirm first"],
-  runMode_bypass: ["透传跳过", "Bypass"],
-  runMode_off: ["不参与", "Off"],
+  runMode_confirm: ["需确认", "Confirm first"],
+  runMode_bypass: ["旁路", "Bypass"],
+  runMode_off: ["停用", "Off"],
   runMode_auto_hint: ["上游完成时自动触发执行", "Runs automatically when upstream finishes"],
   runMode_confirm_hint: ["上游到达时先暂停等待人工放行", "Pauses for manual confirmation when reached"],
   runMode_bypass_hint: ["跳过本节点并将上游输入透传给下游", "Skips this node and forwards upstream output downstream"],
@@ -1984,9 +1976,7 @@ const legacyEn: Record<string, string> = {
   正在运行: "Already running",
   等待确认: "Waiting for confirmation",
   尚未填写任务: "No task yet",
-  暂停参与: "Participation paused",
   旁路透传: "Bypassed",
-  仅手动启动: "Manual start only",
   没有新输入: "No new input",
   待确认计划: "Plan awaiting confirmation",
   上游仍在运行或等待确认: "Upstream still running or awaiting confirmation",

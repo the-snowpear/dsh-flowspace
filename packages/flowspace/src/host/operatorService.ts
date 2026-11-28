@@ -47,7 +47,7 @@ const pendingArgs = z.object({
 });
 
 const startArgs = z.object({
-  kind: z.enum(["single", "only", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  kind: z.enum(["single", "only", "selection", "group", "global", "to-node"]).optional(),
   nodeIds: z.array(z.string()).optional(),
   excludeRootIds: z.array(z.string()).optional(),
   triggerNodeId: z.string().optional(),
