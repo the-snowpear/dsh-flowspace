@@ -81,14 +81,17 @@ export function agentSlotLayout(doc: FlowspaceDocument, nodeId: string, progress
   const node = doc.nodes.find(node => node.id === nodeId);
   if (lod || !node || !hasSlotPanel(node) || !isVisible(node)) return null;
   const point = endpoint(doc, nodeId, "reference", "in", false, expanded);
-  const width = 324, height = 504;
+  // The gap leaves room for the visible cable that runs from the panel's bus into the port.
+  const width = 204, height = 420, gap = 16;
   const viewLeft = -doc.viewport.x / doc.viewport.zoom, viewTop = -doc.viewport.y / doc.viewport.zoom;
-  const left = point.x - width - 24;
-  const x = left < viewLeft + 12 ? point.x + point.box.w + 24 : left;
-  const y = Math.max(viewTop + 12, point.y - 50);
+  const left = point.x - width - gap;
+  const x = left < viewLeft + 12 ? point.x + point.box.w + gap : left;
+  const y = Math.max(viewTop + 12, point.y - 22);
   const panelBox = { x, y, w: width, h: height };
   const gapLeft = Math.min(point.x, x + (x < point.x ? width : 0));
   const gapRight = Math.max(point.x, x + (x < point.x ? width : 0));
+  // The corridor only bridges the gap near the port, so it never blocks canvas space beside a short panel.
+  const corridorTop = Math.min(y, point.y - 16);
   return { nodeId, progress, portPoint: { x: point.x, y: point.y }, panelBox,
-    corridorBox: { x: gapLeft - 6, y, w: gapRight - gapLeft + 12, h: height } };
+    corridorBox: { x: gapLeft - 6, y: corridorTop, w: gapRight - gapLeft + 12, h: Math.max(point.y + 72 - corridorTop, 96) } };
 }

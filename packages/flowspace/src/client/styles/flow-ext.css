@@ -69,61 +69,75 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+/* Outlet row, right-aligned against its socket on the card edge: hit count → label → short stub into the socket.
+   The socket is the row's marker; the row's tone (--bt) drives the stub and the count. */
 .fs-root .fs-branch-row {
+  --bt: var(--text-faint);
   position: relative;
   height: 32px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
-  border-radius: var(--r-4);
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 0 0 8px;
   color: var(--text-2);
   font-size: 12.5px;
+  line-height: 16px;
 }
+.fs-root .fs-branch-row.is-error { --bt: var(--red); }
+.fs-root .fs-branch-row.is-hit { --bt: var(--accent); color: var(--text); }
+.fs-root .fs-branch-row.is-error.is-hit { --bt: var(--red); }
+/* Reference outlets carry data rather than control: tinted like their socket. */
+.fs-root .fs-branch-row.is-reference { --bt: var(--cap-pending); color: color-mix(in oklab, var(--cap-pending) 70%, var(--text-2)); }
 .fs-root .fs-branch-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fs-root .fs-branch-count {
-  margin-left: auto;
-  color: var(--text-faint);
-  font: 400 11px var(--font-mono);
-}
-.fs-root .fs-branch-row.is-hit { color: var(--text); background: var(--accent-softer); }
-.fs-root .fs-branch-row.is-hit .fs-branch-count { color: var(--accent); }
-/* The latest route gets a short bar next to its outlet socket. */
-.fs-root .fs-branch-row.is-latest::after {
-  content: "";
-  position: absolute;
-  top: 9px;
-  right: 0;
-  bottom: 9px;
-  width: 2px;
-  border-radius: var(--r-full);
-  background: var(--accent);
-}
 .fs-root .fs-branch-row.is-error .fs-branch-label::before {
   content: "";
+  display: inline-block;
   width: 6px;
   height: 6px;
-  flex: none;
+  margin-right: 6px;
+  vertical-align: 1px;
   border-radius: var(--r-full);
   background: var(--red);
 }
-.fs-root .fs-branch-row.is-error.is-hit { background: var(--red-soft); }
-.fs-root .fs-branch-row.is-error.is-hit .fs-branch-count { color: var(--red); }
-.fs-root .fs-branch-row.is-error.is-latest::after { background: var(--red); }
+.fs-root .fs-branch-row.is-error.is-hit .fs-branch-label { color: color-mix(in oklab, var(--red) 82%, var(--text)); }
+.fs-root .fs-branch-lead {
+  flex: 0 0 14px;
+  height: 1px;
+  background: color-mix(in oklab, var(--bt) 40%, transparent);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.fs-root .fs-branch-row.is-hit .fs-branch-lead { background: color-mix(in oklab, var(--bt) 60%, transparent); }
+.fs-root .fs-branch-row.is-latest .fs-branch-lead { height: 2px; background: var(--bt); }
+/* How many times the route was taken; absent until it was. */
+.fs-root .fs-branch-count {
+  flex: none;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: var(--r-full);
+  background: color-mix(in oklab, var(--bt) 12%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bt) 30%, transparent);
+  color: var(--bt);
+  font: 500 10.5px/16px var(--font-mono);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 /* Human choice: each answerable outlet is a 28px button on the same 32px pitch. */
 .fs-root button.fs-branch-row {
   width: 100%;
   height: 28px;
   margin: 2px 0;
+  padding: 0 8px;
   border: 0;
+  border-radius: var(--r-4);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text);

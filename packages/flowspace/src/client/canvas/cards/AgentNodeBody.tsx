@@ -155,12 +155,21 @@ export function AgentNodeBody({
     ),
   );
   const quickDirectorPrompts = [
-    t("ctrl_prompt_health"),
-    t("ctrl_prompt_tour"),
-    t("ctrl_prompt_explain"),
-    t("ctrl_prompt_blocker"),
-    t("ctrl_prompt_build"),
+    { icon: "gauge", text: t("ctrl_prompt_health") },
+    { icon: "eye", text: t("ctrl_prompt_tour") },
+    { icon: "help", text: t("ctrl_prompt_explain") },
+    { icon: "pause", text: t("ctrl_prompt_blocker") },
   ];
+  const directorBuildPrompt = t("ctrl_prompt_build");
+  const sendDirectorPrompt = (prompt: string) => {
+    if (!node.sessionId) {
+      editNode(node.id, { draft: prompt, tab: "conversation" });
+      bindAgentSession(node);
+      return;
+    }
+    bridge.fillConversationDraft(node.sessionId, prompt);
+    bridge.openChat(node.sessionId);
+  };
 
   const renderCapsuleTray = () => (
     <>
@@ -306,18 +315,20 @@ export function AgentNodeBody({
     </>
   );
 
+  /* What the director is looking at (pinned nodes) and how far it may act (trust tier). */
   const renderDirectorContext = () => {
     if (node.canvasRole !== "director") return null;
+    const focusIds = (directorFocus?.nodeIds ?? []).filter((id) => nodesById.has(id));
+    const tier = node.trustTier ?? "collaborate";
     return (
       <div className="fs-director-context" aria-label={t("ctrl_focus")}>
-        <div className="fs-director-context-heading">
-          <span className="fs-director-badge">{t("control_director")}</span>
+        <span className="fs-director-context-label" title={t("ctrl_focus_hint")}>
+          <Icon name="fit" />
           <span>{t("ctrl_focus")}</span>
-        </div>
+        </span>
         <div className="fs-director-focus-capsules">
-          {directorFocus?.nodeIds.map((id) => {
-            const target = nodesById.get(id);
-            if (!target) return null;
+          {focusIds.map((id) => {
+            const target = nodesById.get(id)!;
             return (
               <button
                 key={id}
@@ -325,9 +336,9 @@ export function AgentNodeBody({
                 className="fs-director-focus-capsule"
                 title={target.title}
                 onClick={() => {
-                  const nextIds = directorFocus.nodeIds.filter((item) => item !== id);
+                  const nextIds = directorFocus!.nodeIds.filter((item) => item !== id);
                   void bridge.setDirectorFocus(node.id, {
-                    ...directorFocus,
+                    ...directorFocus!,
                     token: crypto.randomUUID(),
                     nodeIds: nextIds,
                   }).catch(reportError);
@@ -339,37 +350,65 @@ export function AgentNodeBody({
               </button>
             );
           })}
-          {!directorFocus?.nodeIds.length && <span className="fs-director-focus-empty">{t("ctrl_focus")}</span>}
+          {!focusIds.length && (
+            <span className="fs-director-focus-empty" title={t("ctrl_focus_hint")}>
+              {t("ctrl_focus_empty")}
+            </span>
+          )}
         </div>
+        <button
+          type="button"
+          className={`fs-director-tier fs-director-tier-${tier}`}
+          title={t("ctrl_trust_tier")}
+          aria-label={`${t("ctrl_trust_tier")} · ${t(`ctrl_${tier}`)}`}
+          onClick={(ev) =>
+            openAnchoredMenu(ev.currentTarget, [
+              { heading: t("ctrl_trust_tier") },
+              ...(["observe", "collaborate", "autonomous"] as const).map((next) => ({
+                label: t(`ctrl_${next}`),
+                icon: "shield",
+                checked: tier === next,
+                fn: () => editNode(node.id, { trustTier: next }),
+              })),
+            ])
+          }
+        >
+          <Icon name="shield" />
+          <span>{t(`ctrl_${tier}`)}</span>
+          <Icon name="chevronDown" />
+        </button>
       </div>
     );
   };
 
+  /* Conversation starters: the director's empty state, shown until the first native message. */
   const renderDirectorQuickPrompts = () => {
     if (node.canvasRole !== "director" || hasNativeConversation) return null;
     return (
-      <div className="fs-director-quick-prompts">
-        <span>{t("ctrl_health")}</span>
-        <div>
-          {quickDirectorPrompts.map((prompt) => (
-            <button
-              type="button"
-              key={prompt}
-              onClick={() => {
-                if (!node.sessionId) {
-                  editNode(node.id, { draft: prompt, tab: "conversation" });
-                  bindAgentSession(node);
-                  return;
-                }
-                bridge.fillConversationDraft(node.sessionId, prompt);
-                bridge.openChat(node.sessionId);
-              }}
-            >
-              {prompt}
+      <section className="fs-director-quick-prompts" aria-label={t("ctrl_starters")}>
+        <span className="fs-director-quick-title">{t("ctrl_starters")}</span>
+        <div className="fs-director-quick-grid">
+          {quickDirectorPrompts.map(({ icon, text }) => (
+            <button type="button" key={text} title={text} onClick={() => sendDirectorPrompt(text)}>
+              <Icon name={icon} />
+              <span>{text}</span>
             </button>
           ))}
         </div>
-      </div>
+        <button
+          type="button"
+          className="fs-director-build-prompt"
+          title={directorBuildPrompt}
+          onClick={() => sendDirectorPrompt(directorBuildPrompt)}
+        >
+          <i className="fs-director-build-mark"><Icon name="bolt" /></i>
+          <span>
+            <small>{t("ctrl_starter_build")}</small>
+            <span>{directorBuildPrompt}</span>
+          </span>
+          <Icon name="chev" />
+        </button>
+      </section>
     );
   };
 
@@ -492,8 +531,6 @@ export function AgentNodeBody({
         />
       )}
 
-      {renderDirectorQuickPrompts()}
-
       {placement !== "conversation" && (
         <div className="node-tabs" role="tablist" aria-label={node.title}>
           {tabs.map((tb) => (
@@ -529,6 +566,8 @@ export function AgentNodeBody({
           ))}
         </div>
       )}
+
+      {(effectiveTab === "task" || effectiveTab === "conversation") && renderDirectorQuickPrompts()}
 
       {waitingGates.map(({ run, token }) => {
         const pending = findTokenPendingItem(snapshot, run.id, token.id);

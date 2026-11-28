@@ -73,12 +73,18 @@ export function FlowShell(props: FlowShellProps) {
         const pickable = !!choose && !port.fixed && choose.options.includes(port.id);
         // Routes name continuation outlets; a reference outlet with the same id is never "taken".
         const routed = port.role === "continuation";
-        const className = ["fs-branch-row", routed && hits.has(port.id) && "is-hit", routed && latest.has(port.id) && "is-latest",
-          port.fixed === "error" && "is-error", pickable && "is-pickable"].filter(Boolean).join(" ");
-        const body = <>
+        const count = routed ? hits.get(port.id) ?? 0 : 0;
+        const className = ["fs-branch-row", routed ? "is-route" : "is-reference", count > 0 && "is-hit",
+          routed && latest.has(port.id) && "is-latest", port.fixed === "error" && "is-error", pickable && "is-pickable"]
+          .filter(Boolean).join(" ");
+        // Right-aligned against the outlet socket: hit count (only once the route was taken) → label → stub into the socket.
+        const body = pickable ? <>
           <span className="fs-branch-label">{labelOf(port)}</span>
-          {pickable ? <span className="fs-branch-pick"><Icon name="chev" /></span>
-            : routed && <span className="fs-branch-count">{hits.get(port.id) ?? 0}</span>}
+          <span className="fs-branch-pick"><Icon name="chev" /></span>
+        </> : <>
+          {count > 0 && <span className="fs-branch-count" title={String(count)}>{count > 99 ? "99+" : count}</span>}
+          <span className="fs-branch-label">{labelOf(port)}</span>
+          <span className="fs-branch-lead" aria-hidden="true" />
         </>;
         return pickable
           ? <button key={port.role + ":" + port.id} type="button" data-branch-id={port.id} className={className}

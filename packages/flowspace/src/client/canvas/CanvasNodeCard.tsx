@@ -396,7 +396,8 @@ export function useNodeCardRenderer({
               linked && "is-linked",
               lastEdge && !connectSession && "is-draggable-in",
               multi && "is-multi",
-              multi && ui?.hubKind === kind && "is-hub-open",
+              (multi || slotPanel) && ui?.hubKind === kind && "is-hub-open",
+              slotPanel && "is-slot-port",
               fromHere &&
                 connectSession?.kind === kind &&
                 direction === (connectSession.anchor.direction ?? "out") &&
@@ -868,7 +869,7 @@ export function useNodeCardRenderer({
               <span
                 className={`node-avatar ${node.kind === "agent" ? "agent-avatar" : ""}`}
               >
-                <Icon name={kindIconName(node.kind, node.flowType)} />
+                <Icon name={node.canvasRole === "director" ? "lead" : kindIconName(node.kind, node.flowType)} />
               </span>
             )}
             <div className="node-heading">
@@ -933,7 +934,8 @@ export function useNodeCardRenderer({
               ) : (
                 !compact && roleText && <small>{roleText}</small>
               )}
-              {node.canvasRole && !compact && (
+              {node.canvasRole && !compact &&
+                heading !== t(node.canvasRole === "operator" ? "control_operator" : "control_director") && (
                 <small className={`fs-control-role-badge fs-control-role-${node.canvasRole}`}>
                   {t(node.canvasRole === "operator" ? "control_operator" : "control_director")}
                 </small>

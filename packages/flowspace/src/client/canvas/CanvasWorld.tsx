@@ -351,6 +351,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
                   derivedStructure={derivedStructure}
                   childTree={childTree}
                   activeHubLayout={activeHubLayout}
+                  slotPanelNodeId={activeAgentSlotLayout?.nodeId}
                   staffTarget={staffTarget}
                   renderNodeCard={renderNodeCard}
                   createCanvasNode={createCanvasNode}

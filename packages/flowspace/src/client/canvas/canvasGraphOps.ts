@@ -16,6 +16,7 @@ export type RouteId =
   | "workflows"
   | "activity"
   | "settings"
+  | "packs"
   | "team";
 
 export interface PaletteEntry {

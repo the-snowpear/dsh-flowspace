@@ -19,6 +19,7 @@ import type {
   TeamModelRoute,
   WorkflowImportRequest,
   WorkflowTemplate,
+  WorkspaceBrief,
 } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { CanvasDialog } from "../CanvasDialog.tsx";
@@ -40,6 +41,7 @@ import {
 } from "../SurfaceViews.tsx";
 import { AvatarStack, ModelChip, TeamAvatar } from "../TeamControls.tsx";
 import { TeamView } from "../TeamView.tsx";
+import { PacksSurface } from "../surfaces/PacksSurface.tsx";
 import { ContextMenu, type MenuItem, type MenuState } from "../ui/ContextMenu.tsx";
 import { WorkflowImportDialog } from "../WorkflowImportDialog.tsx";
 import type {
@@ -247,6 +249,9 @@ export interface CanvasRouteSurfacesProps {
   setArenaOpen: Dispatch<SetStateAction<boolean>>;
   setBatchHumanId: Dispatch<SetStateAction<string | undefined>>;
   setSessionModal: Dispatch<SetStateAction<SessionBrief[] | null>>;
+  addPackNode: (flowType: string) => void;
+  workspaces: WorkspaceBrief[];
+  activeWorkspacePath?: string;
 }
 
 export function CanvasRouteSurfaces({
@@ -298,6 +303,9 @@ export function CanvasRouteSurfaces({
   setArenaOpen,
   setBatchHumanId,
   setSessionModal,
+  addPackNode,
+  workspaces,
+  activeWorkspacePath,
 }: CanvasRouteSurfacesProps) {
   return (
     <>
@@ -415,6 +423,17 @@ export function CanvasRouteSurfaces({
             void bridge.sessions().then(setSessionModal).catch(reportError)
           }
           onLoadStarter={loadStarter}
+        />
+      )}
+
+      {routeName === "packs" && (
+        <PacksSurface
+          bridge={bridge}
+          catalogRevision={snapshot?.catalogRevision}
+          workspaces={workspaces}
+          activePath={activeWorkspacePath}
+          onReturnCanvas={() => setRouteName("canvas")}
+          onAddNode={addPackNode}
         />
       )}
 

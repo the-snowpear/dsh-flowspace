@@ -43,7 +43,7 @@ type NodesLayerProps = Pick<CanvasWorldProps,
   | "createCanvasNode"
   | "returnWindow"
   | "openTeam"
->;
+> & { slotPanelNodeId?: string };
 
 export const NodesLayer = memo(function NodesLayer(props: NodesLayerProps) {
   const {
@@ -75,6 +75,7 @@ export const NodesLayer = memo(function NodesLayer(props: NodesLayerProps) {
     derivedStructure,
     childTree,
     activeHubLayout,
+    slotPanelNodeId,
     staffTarget,
     renderNodeCard,
     createCanvasNode,
@@ -257,7 +258,7 @@ export const NodesLayer = memo(function NodesLayer(props: NodesLayerProps) {
               hubKind={
                 activeHubLayout?.nodeId === n.id
                   ? activeHubLayout.kind
-                  : undefined
+                  : slotPanelNodeId === n.id ? "reference" : undefined
               }
               staffSnapped={staffTarget === n.id}
               quoteText={

@@ -478,6 +478,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
         {activeAgentSlotLayout && activeAgentSlotLayout.progress > 0.01 && <AgentSlotPanel
           layout={activeAgentSlotLayout} doc={doc} snapshot={snapshot} bridge={bridge} connecting={connecting} edit={edit}
           open={() => openInputHub(activeAgentSlotLayout.nodeId, "reference")} close={scheduleCloseInputHub}
+          pull={(event, edge) => startInputEdgeDrag(event, edge, { keepHub: true })}
           inspect={(edgeId) => { setSelection({ nodes: [], groups: [], edge: edgeId }); setInspectorOpen(true); }} />}
 
         {/* Multi-Input Hover Fan-Out Satellites ("一输入一节点" ComfyUI Deck) */}

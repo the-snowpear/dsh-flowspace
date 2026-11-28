@@ -110,6 +110,7 @@ export const ICONS: Record<string, string> = {
   refresh: "M13 8a5 5 0 1 1-1.4-3.5 M13 2.8v3.2H9.8",
   unplug: "M5 11L11 5 M4 8L2.5 9.5a2.8 2.8 0 0 0 4 4L8 12 M12 8l1.5-1.5a2.8 2.8 0 0 0-4-4L8 4",
   grip: "M6 4.5h.01 M10 4.5h.01 M6 8h.01 M10 8h.01 M6 11.5h.01 M10 11.5h.01",
+  puzzle: "M2.5 4.5h3a1.5 1.5 0 1 1 3 0h3v3a1.5 1.5 0 1 1 0 3v3h-3a1.5 1.5 0 1 0-3 0h-3v-3a1.5 1.5 0 1 0 0-3z",
 };
 
 export function Icon({

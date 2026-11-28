@@ -1,6 +1,6 @@
 import type { MessageLink } from "../../sdk/index.ts";
 import type { MessageWireLayout } from "./messageLinkScene.ts";
-import type { MessageDragState } from "./canvasTypes.ts";
+import type { InputEdgeDragOptions, MessageDragState } from "./canvasTypes.ts";
 import type { TrackPointer } from "./pointerTracker.ts";
 import type { AgentSlotLayout } from "./agentSlotLayout.ts";
 import type { Dispatch, MutableRefObject, PointerEvent, RefObject, SetStateAction } from "react";
@@ -154,7 +154,7 @@ export interface CanvasWorldProps {
     portId?: string,
     direction?: "in" | "out",
   ) => void;
-  startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge) => void;
+  startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge, options?: InputEdgeDragOptions) => void;
   startWaypointDrag: (ev: PointerEvent, edgeId: string, index: number) => void;
   trackPointer: TrackPointer;
   openQuickCreate: (anchor: { x: number; y: number }, wire?: WireDropContext | null) => void;

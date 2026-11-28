@@ -1,65 +1,94 @@
-/* Local pack management remains beside the canvas as a focused review surface. */
-.fs-root dialog.fs-modal-dialog.fs-packs-drawer { position: fixed; inset: 12px 12px 12px auto; margin: 0; width: min(620px, calc(100vw - 24px)); max-width: none; height: calc(100svh - 24px); max-height: none; border-radius: var(--r-12); box-shadow: 0 16px 60px var(--shadow); }
-.fs-root .fs-packs-drawer .dialog-header { padding: 24px 24px 18px; border-bottom: 1px solid var(--border); }
-.fs-root .fs-packs-drawer .dialog-header p { max-width: 46ch; }
-.fs-root .fs-packs-drawer .dialog-body { min-height: 0; flex: 1; overflow-y: auto; padding: 0 24px 24px; }
-.fs-root .fs-packs-surface { display: grid; gap: 20px; }
-.fs-root .fs-packs-toolbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 18px 0 12px; background: var(--surface); }
-.fs-root .fs-pack-search { position: relative; flex: 1; min-width: 0; }
+/* Node pack management: a full FlowSpace page with the pack list beside the selected pack. */
+.fs-root .surface-page.fs-packs-page { max-width: 1180px; }
+.fs-root .fs-packs-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.fs-root .fs-packs-header-actions { display: flex; flex-shrink: 0; gap: 8px; }
+.fs-root .fs-packs-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.fs-root .fs-packs-toolbar .surface-tabs { margin-bottom: 0; }
+.fs-root .fs-pack-search { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
 .fs-root .fs-pack-search > .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
 .fs-root .fs-pack-search input { width: 100%; padding-left: 34px; }
-.fs-root .fs-packs-toolbar > button { flex-shrink: 0; }
-.fs-root .fs-packs-list { display: grid; }
-.fs-root .fs-pack-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 8px; text-align: left; border-bottom: 1px solid var(--border); border-radius: 0; transition: background var(--dur-fast); }
-.fs-root .fs-pack-row:hover, .fs-root .fs-pack-row.is-selected { background: var(--surface-2); }
-.fs-root .fs-pack-symbol { flex: 0 0 28px; display: grid; place-items: center; color: var(--text-3); }
-.fs-root .fs-pack-symbol .ic { width: 20px; height: 20px; }
-.fs-root .fs-pack-row-copy { display: grid; gap: 5px; min-width: 0; flex: 1; }
+.fs-root .fs-packs-summary { margin-left: auto; color: var(--text-3); font: 400 11px var(--font-mono); }
+
+.fs-root .fs-packs-layout { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.fs-root .fs-packs-list { position: sticky; top: 16px; display: grid; align-content: start; max-height: calc(100svh - 120px); overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-12); background: var(--surface); }
+.fs-root .fs-pack-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 10px; text-align: left; border-radius: 8px; transition: background var(--dur-fast); }
+.fs-root .fs-pack-row:hover { background: var(--surface-2); }
+.fs-root .fs-pack-row.is-selected { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
+.fs-root .fs-pack-symbol { flex: 0 0 24px; display: grid; place-items: center; color: var(--text-3); }
+.fs-root .fs-pack-symbol .ic { width: 18px; height: 18px; }
+.fs-root .fs-pack-row-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .fs-root .fs-pack-row-copy strong { font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fs-root .fs-pack-row-copy small { font: 400 10px var(--font-mono); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
+.fs-root .fs-pack-row-copy small { font: 400 10px var(--font-mono); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-root .fs-pack-state { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--text-3); font-size: 10px; }
 .fs-root .fs-pack-state i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .fs-root .fs-pack-state.is-trusted { color: var(--green); }
 .fs-root .fs-pack-state.is-untrusted, .fs-root .fs-pack-state.is-modified { color: var(--amber); }
 .fs-root .fs-pack-state.is-error, .fs-root .fs-pack-state.is-circuit_open { color: var(--red); }
-.fs-root .fs-pack-row > .ic { width: 12px; color: var(--text-3); }
-.fs-root .fs-pack-detail { padding-top: 2px; animation: fsx-pack-reveal var(--dur) var(--ease-out); }
-.fs-root .fs-pack-detail > header { display: flex; align-items: center; gap: 20px; justify-content: space-between; }
-.fs-root .fs-pack-detail h2 { margin: 6px 0 0; font-size: 20px; letter-spacing: -.02em; }
-.fs-root .fs-pack-detail > header > code { color: var(--text-3); font-size: 11px; }
-.fs-root .fs-pack-description { margin: 14px 0; color: var(--text-2); font-size: 12px; line-height: 1.7; }
-.fs-root .fs-pack-directory { display: flex; align-items: flex-start; gap: 7px; margin: 14px 0; color: var(--text-3); font-size: 10px; line-height: 1.6; }
+
+.fs-root .fs-pack-detail { min-width: 0; padding: 24px 28px 28px; border: 1px solid var(--border); border-radius: var(--r-12); background: var(--surface); animation: fsx-pack-reveal var(--dur) var(--ease-out); }
+.fs-root .fs-pack-detail > header { display: flex; align-items: flex-start; gap: 20px; justify-content: space-between; }
+.fs-root .fs-pack-detail h2 { margin: 6px 0 0; font-size: 22px; letter-spacing: -.02em; }
+.fs-root .fs-pack-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; color: var(--text-3); font-size: 11px; }
+.fs-root .fs-pack-meta code { font-size: 10.5px; }
+.fs-root .fs-pack-description { margin: 16px 0 0; color: var(--text-2); font-size: 12.5px; line-height: 1.7; max-width: 72ch; }
+.fs-root .fs-pack-directory { display: flex; align-items: flex-start; gap: 7px; margin: 12px 0 0; color: var(--text-3); font-size: 10px; line-height: 1.6; }
 .fs-root .fs-pack-directory .ic { flex-shrink: 0; width: 12px; }
 .fs-root .fs-pack-directory code { overflow-wrap: anywhere; }
-.fs-root .fs-pack-permissions, .fs-root .fs-pack-nodes { margin-top: 24px; }
-.fs-root .fs-pack-permissions h3, .fs-root .fs-pack-nodes h3 { font-size: 11px; color: var(--text-3); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 10px; }
-.fs-root .fs-pack-permissions dl { margin: 0; }
-.fs-root .fs-pack-permissions dl > div { display: grid; grid-template-columns: 100px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+.fs-root .fs-pack-detail > .fs-pack-error, .fs-root .fs-pack-detail > .fs-pack-review-note { margin-top: 14px; }
+
+.fs-root .fs-pack-nodes, .fs-root .fs-pack-types, .fs-root .fs-pack-permissions { margin-top: 28px; }
+.fs-root .fs-pack-nodes h3, .fs-root .fs-pack-types h3, .fs-root .fs-pack-permissions h3 { font-size: 11px; color: var(--text-3); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 10px; }
+.fs-root .fs-pack-nodes > ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.fs-root .fs-pack-node { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.fs-root .fs-pack-node > header { display: flex; align-items: center; gap: 10px; }
+.fs-root .fs-pack-node > header > div { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.fs-root .fs-pack-node > header strong { font-size: 13px; font-weight: 550; }
+.fs-root .fs-pack-node > header code { color: var(--text-3); font-size: 10px; overflow-wrap: anywhere; }
+.fs-root .fs-pack-node-icon { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 8px; color: var(--text-2); background: var(--surface-3); }
+.fs-root .fs-pack-node-icon .ic { width: 15px; height: 15px; }
+.fs-root .fs-pack-node-family { flex-shrink: 0; padding: 2px 8px; border-radius: var(--r-full); color: var(--text-3); font-size: 10px; background: var(--surface-3); }
+.fs-root .fs-pack-node > header > button { flex-shrink: 0; }
+.fs-root .fs-pack-node > p { margin: 0; color: var(--text-2); font-size: 12px; line-height: 1.65; }
+.fs-root .fs-pack-node-ports { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fs-root .fs-pack-node-ports > div { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.fs-root .fs-pack-node-ports > div > span { color: var(--text-3); font-size: 10px; }
+.fs-root .fs-pack-node-ports em { color: var(--text-faint); font-size: 11px; font-style: normal; }
+.fs-root .fs-pack-node-ports ul { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.fs-root .fs-pack-port { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px; border-radius: 6px; border-left: 2px solid var(--text-3); color: var(--text-2); font-size: 11px; background: var(--surface); }
+.fs-root .fs-pack-port.is-continuation { border-left-color: var(--accent); }
+.fs-root .fs-pack-port.is-reference { border-left-color: var(--green); }
+.fs-root .fs-pack-port.is-event { border-left-color: var(--amber); }
+.fs-root .fs-pack-port > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-root .fs-pack-port code, .fs-root .fs-pack-port small { color: var(--text-3); font-size: 10px; white-space: nowrap; }
+.fs-root .fs-pack-node-meta { color: var(--text-3); font-size: 10.5px; }
+.fs-root .fs-pack-muted { color: var(--text-3); font-size: 12px; margin: 0; }
+
+.fs-root .fs-pack-types dl, .fs-root .fs-pack-permissions dl { margin: 0; }
+.fs-root .fs-pack-types dl > div, .fs-root .fs-pack-permissions dl > div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+.fs-root .fs-pack-types dt { display: flex; align-items: center; gap: 8px; color: var(--text-2); min-width: 0; }
+.fs-root .fs-pack-types dt i { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.fs-root .fs-pack-types dd { margin: 0; color: var(--text-3); overflow-wrap: anywhere; }
+.fs-root .fs-pack-converters { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; list-style: none; }
+.fs-root .fs-pack-converters li { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 11px; }
+.fs-root .fs-pack-converters .ic { width: 10px; color: var(--text-3); }
+.fs-root .fs-pack-converters small { color: var(--amber); font-size: 10px; }
 .fs-root .fs-pack-permissions dt { color: var(--text-3); }
 .fs-root .fs-pack-permissions dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; white-space: pre-wrap; }
 .fs-root .fs-pack-runtime-note, .fs-root .fs-pack-review-note { padding-left: 12px; border-left: 2px solid var(--amber); color: var(--text-2); font-size: 12px; line-height: 1.7; }
-.fs-root .fs-pack-nodes ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
-.fs-root .fs-pack-nodes li { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12px; }
-.fs-root .fs-pack-nodes .ic { color: var(--text-3); width: 13px; }
+.fs-root .fs-pack-connections { margin-top: 16px; }
 .fs-root .fs-pack-dev { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
 .fs-root .fs-pack-dev p { margin: 8px 0 0; color: var(--text-3); font-size: 11px; line-height: 1.65; max-width: 60ch; }
-.fs-root .fs-pack-actions { display: flex; align-items: center; gap: 16px; margin-top: 24px; padding-block: 8px; }
-.fs-root .fs-pack-actions > span { color: var(--text-3); font-size: 11px; }
-.fs-root .fs-pack-error { margin: 0; color: var(--red); font: 400 12px/1.6 var(--font-ui); overflow-wrap: anywhere; }
+.fs-root .fs-pack-actions { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
+.fs-root .fs-pack-error { margin: 0 0 12px; color: var(--red); font: 400 12px/1.6 var(--font-ui); overflow-wrap: anywhere; }
+.fs-root .fs-pack-notice { margin: 0 0 12px; color: var(--text-3); font-size: 11px; }
 .fs-root .fs-packs-empty { padding: 40px 20px; text-align: center; color: var(--text-3); }
 .fs-root .fs-packs-empty > .ic { width: 28px; height: 28px; margin-bottom: 10px; }
 .fs-root .fs-packs-empty h3 { color: var(--text-2); font-size: 15px; font-weight: 500; }
-.fs-root .fs-packs-empty p { max-width: 37ch; margin-inline: auto; font-size: 12px; line-height: 1.7; }
+.fs-root .fs-packs-empty p { max-width: 42ch; margin-inline: auto; font-size: 12px; line-height: 1.7; }
+.fs-root .fs-packs-list .fs-packs-empty { padding: 20px 10px; font-size: 12px; }
 .fs-root .fs-pack-select-hint { color: var(--text-3); font-size: 12px; margin-block: 8px; }
 @keyframes fsx-pack-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: no-preference) {
-  .fs-root dialog.fs-modal-dialog.fs-packs-drawer { transform: translateX(18px); }
-  .fs-root dialog.fs-modal-dialog.fs-packs-drawer[open]:not([data-closing]) { transform: translateX(0); @starting-style { transform: translateX(18px); } }
-}
 @media (prefers-reduced-motion: reduce) { .fs-root .fs-pack-detail { animation: none; } .fs-root .fs-pack-row { transition: none; } }
-@media (max-width: 600px) { .fs-root .fs-packs-drawer .dialog-header { padding: 20px 16px 14px; } .fs-root .fs-packs-drawer .dialog-body { padding-inline: 16px; } .fs-root .fs-pack-permissions dl > div { grid-template-columns: 84px 1fr; gap: 10px; } }
-
-.fs-root .fs-pack-notice { margin: 0; color: var(--text-3); font-size: 11px; }
 .fs-root .fs-pack-form { display: grid; gap: 14px; }
 .fs-root .fs-pack-form fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
 .fs-root .fs-pack-form legend { margin-bottom: 6px; }
@@ -72,9 +101,18 @@
 .fs-root .fs-pack-form footer { border-top: 1px solid var(--border); padding-top: 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .fs-root .fs-pack-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .fs-root .fs-pack-warnings { border-inline-start: 2px solid var(--amber); padding-inline-start: 22px; color: var(--text-2); font-size: 12px; line-height: 1.7; }
-@media (max-width: 500px) { .fs-root .fs-packs-toolbar { flex-wrap: wrap; } .fs-root .fs-pack-search { flex-basis: 100%; } .fs-root .fs-pack-names { grid-template-columns: 1fr; } }
+@media (max-width: 500px) { .fs-root .fs-pack-names { grid-template-columns: 1fr; } }
 .fs-root[data-perf-tier="L1"] .fs-pack-detail { animation: none; }
 .fs-root[data-perf-tier="L1"] .fs-pack-row { transition: none; }
+@media (max-width: 860px) {
+  .fs-root .fs-packs-header { flex-direction: column; align-items: flex-start; }
+  .fs-root .fs-packs-layout { grid-template-columns: 1fr; }
+  .fs-root .fs-packs-list { position: static; max-height: 280px; }
+  .fs-root .fs-pack-detail { padding: 20px 16px; }
+  .fs-root .fs-pack-detail > header { flex-direction: column; }
+  .fs-root .fs-pack-node-ports { grid-template-columns: 1fr; }
+  .fs-root .fs-pack-types dl > div, .fs-root .fs-pack-permissions dl > div { grid-template-columns: 96px 1fr; gap: 10px; }
+}
 
 
 .fs-root .fs-connections-surface { display: grid; gap: 22px; }

@@ -7,7 +7,7 @@ import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
 import { currentPointerHover, useWirePointer, type WireHoverPoint } from "./useWirePointer.ts";
 
-const DOM_TARGETS = ".node, .fs-struct-card, .floating-window, .edge-tag, .exchange-tag, .group-header, .composite, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
+const DOM_TARGETS = ".node, .fs-struct-card, .floating-window, .edge-tag, .exchange-tag, .group-header, .composite, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-agent-slots, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
 type Point = { x: number; y: number };
 export type OverviewHit = { card: OverviewCard; port?: OverviewPort };
 

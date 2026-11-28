@@ -13,6 +13,9 @@ import type {
 } from "../../types.ts";
 import type { Box } from "../geometry.ts";
 import type { MenuItem } from "../ui/ContextMenu.tsx";
+
+/** keepHub: the drag starts inside an open slot panel, which stays open so the wire can land on a sibling slot. */
+export interface InputEdgeDragOptions { keepHub?: boolean }
 import type { WireAnchor } from "./canvasGraphOps.ts";
 
 export interface SelectionState {
@@ -122,7 +125,7 @@ export interface CardActionHandlers {
     portId?: string,
     direction?: "in" | "out",
   ) => void;
-  startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge) => void;
+  startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge, options?: InputEdgeDragOptions) => void;
   revealNode: (id: string) => void;
   inspectEdge: (edgeId: string) => void;
   openDetailCard: (sourceNodeId: string) => void;

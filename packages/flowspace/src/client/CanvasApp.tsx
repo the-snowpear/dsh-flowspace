@@ -1,6 +1,5 @@
 import type { JsonObject } from "../types.ts";
 import { CanvasWidgetContext } from "./nodes/widgetContext.ts";
-import { PacksSurface } from "./surfaces/PacksSurface.tsx";
 import {
   useCallback,
   useEffect,
@@ -155,7 +154,6 @@ export function CanvasApp({
   }>({ text: "", visible: false });
   const [routeName, setRouteName] = useState<RouteId>("canvas");
   const [variablePanel, setVariablePanel] = useState(false);
-  const [packsOpen, setPacksOpen] = useState(false);
   const [compositeSelection,setCompositeSelection] = useState<string[]>();
   const [replayRun, setReplayRun] = useState<FlowspaceRun>();
   const replayLocked = useRef(false);
@@ -756,7 +754,6 @@ export function CanvasApp({
         mergePortsModal ||
         exchangeModal ||
         helpModal ||
-        packsOpen ||
         variablePanel ||
         arenaOpen ||
         !!batchHumanId ||
@@ -1037,7 +1034,6 @@ export function CanvasApp({
           setPaletteDialog={setPaletteDialog}
           setHelpModal={setHelpModal}
           setVariablePanel={setVariablePanel}
-          onOpenPacks={() => setPacksOpen(true)}
           revealNode={cardActions.revealNode}
           focusGroup={actions.focusGroup}
           fitBoxes={viewport.fitBoxes}
@@ -1314,6 +1310,12 @@ export function CanvasApp({
                   setArenaOpen={setArenaOpen}
                   setBatchHumanId={setBatchHumanId}
                   setSessionModal={setSessionModal}
+                  addPackNode={(flowType) => {
+                    setRouteName("canvas");
+                    menus.executeCreateSelection({ action: "create-node", nodeKind: "flow", flowType });
+                  }}
+                  workspaces={workspaces}
+                  activeWorkspacePath={activeWorkspaceCwd}
                 />
               </div>
             </div>
@@ -1400,8 +1402,6 @@ export function CanvasApp({
         </div>
 
         {compositeSelection && <AuthorNodeDialog ids={compositeSelection} doc={doc} workspaces={workspaces} bridge={bridge} close={() => setCompositeSelection(undefined)} done={showToast}/>}
-        {packsOpen && <PacksSurface bridge={bridge} catalogRevision={snapshot?.catalogRevision} workspaces={workspaces}
-          activePath={activeWorkspaceCwd} onClose={() => setPacksOpen(false)} />}
 
         <CanvasOverlays
           doc={doc}

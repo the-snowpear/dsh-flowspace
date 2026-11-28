@@ -67,6 +67,7 @@ import type {
   ResolvedCanvasPrefs,
   SelectionState,
   StaffDragState,
+  InputEdgeDragOptions,
 } from "./canvasTypes.ts";
 import type { WireLayout } from "./ViewportCard.tsx";
 import { PAN_INERTIA_TAU_MS } from "./viewportMath.ts";
@@ -225,12 +226,22 @@ export function useCanvasGestures({
   const hubCloseTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const hubProgressRef = useRef(0);
   const pointerTracker = useRef<PointerTracker>();
+  /** Set for a wire pulled out of an open slot panel: that drag keeps the panel so the wire can land on a sibling slot. */
+  const keepHubForSessionRef = useRef(false);
   if (!pointerTracker.current) pointerTracker.current = new PointerTracker(session => {
     interactionStore.setPointerSession(session);
     setIsDragging(!!session);
     setHoveredEdgeId(null);
     if (viewportRef.current) viewportRef.current.style.cursor = "";
     clearTimeout(hubCloseTimerRef.current);
+    if (keepHubForSessionRef.current) {
+      if (session) return;
+      keepHubForSessionRef.current = false;
+      hubCloseTimerRef.current = setTimeout(() => {
+        if (!document.querySelector("[data-agent-slot-panel]:hover")) setHubTarget(null);
+      }, 175);
+      return;
+    }
     hubProgressRef.current = 0;
     setHubTarget(null);
     setHubState(null);
@@ -1509,12 +1520,13 @@ export function useCanvasGestures({
   ]);
 
   const startInputEdgeDrag = useCallback(
-    (ev: ReactPointerEvent, edge: FlowEdge) => {
+    (ev: ReactPointerEvent, edge: FlowEdge, options?: InputEdgeDragOptions) => {
       if (ev.button !== 0) return;
       ev.stopPropagation();
       const vpRect = viewportRef.current?.getBoundingClientRect();
       if (!vpRect) return;
       cancelPointer();
+      keepHubForSessionRef.current = !!options?.keepHub;
       const startX = ev.clientX;
       const startY = ev.clientY;
       let unplugged = false;
@@ -1546,7 +1558,7 @@ export function useCanvasGestures({
           );
           if (!unplugged) {
             unplugged = true;
-            closeInputHubImmediate();
+            if (!options?.keepHub) closeInputHubImmediate();
             setIsDragging(true);
           }
           const snap = resolveSnapTarget(

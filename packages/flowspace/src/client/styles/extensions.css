@@ -997,7 +997,8 @@
 .fs-root .fs-wire-hud {
   position: absolute;
   translate: -50% -100%;
-  z-index: 20;
+  /* Above the agent slot panel (24), whose slots the wire is often being dragged across. */
+  z-index: 30;
   pointer-events: none;
   display: inline-flex;
   align-items: center;

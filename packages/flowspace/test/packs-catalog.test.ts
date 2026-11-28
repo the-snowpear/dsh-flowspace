@@ -16,6 +16,7 @@ import { HostCatalog, portablePackTemplates } from "../src/host/catalog.ts";
 import { readFileSync } from "node:fs";
 import { readFile, mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { catalogVersion, ClientCatalog, hydrateCanvasPorts } from "../src/client/catalog.ts";
+import { configFieldCount, filterPacks, nodePortLines, packContributions, packFilterCounts, selectedPackId } from "../src/client/surfaces/packsModel.ts";
 import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
 import { type ScannedPack, permissionsHash, scanPackDirectory, PackScanner } from "../src/host/packs/packScanner.ts";
 import { type TrustedPackRecord, PackTrustStore, trustedPackSchema, permissionsExpanded } from "../src/host/packs/trustStore.ts";
@@ -931,4 +932,50 @@ test("pack writes retain provenance across cold reads without reinterpreting leg
   assert.deepEqual(state().get(key), legacy); assert.equal(marked, false);
   await state().put(key, "archived"); assert.equal(state().get(key), "archived"); assert.equal(marked, true);
   await state().delete(key); assert.equal(state().get(key), undefined);
+});
+
+test("pack management page groups contributions by pack and filters by status and node text", () => {
+  const summary = (id: string, trustState: CatalogResponse["packs"][number]["trustState"]): CatalogResponse["packs"][number] => ({
+    id, version: "1.0.0", title: { zh: id + " 中文", en: id }, runtime: "sandbox", location: "user", trustState, devMode: false, permissions: {},
+  });
+  const packs = [summary("csv", "trusted"), summary("csv-extra", "modified"), summary("mail", "disabled"), summary("broken", "error")];
+  const relay = manifest().contributes!.nodes![0];
+  const catalog = {
+    nodes: [{ ...relay, flowType: "csv/read" as const, title: { zh: "读取表格", en: "Read sheet" } }, { ...relay, flowType: "csv-extra/join" as const }],
+    types: [{ id: "csv/table" as const, title: "Table", representation: "json" as const }, { id: "csv-extra/row" as const, title: "Row", representation: "json" as const }],
+    converters: [{ from: "csv/table" as const, to: "list" as const, nodeFlowType: "csv/to-list" as const }],
+  };
+
+  const csv = packContributions(catalog, "csv");
+  assert.deepEqual(csv.nodes.map(node => node.flowType), ["csv/read"], "a shared id prefix does not leak csv-extra nodes into csv");
+  assert.deepEqual(csv.types.map(type => type.id), ["csv/table"]);
+  assert.equal(csv.converters.length, 1);
+  assert.deepEqual(packContributions(undefined, "csv"), { nodes: [], types: [], converters: [] });
+
+  assert.deepEqual(packFilterCounts(packs), { all: 4, enabled: 1, attention: 2, disabled: 1 });
+  assert.deepEqual(filterPacks(packs, catalog, "", "attention", "en").map(pack => pack.id), ["csv-extra", "broken"]);
+  assert.deepEqual(filterPacks(packs, catalog, "read sheet", "all", "en").map(pack => pack.id), ["csv"], "node titles are searchable");
+  assert.deepEqual(filterPacks(packs, catalog, "读取", "all", "zh").map(pack => pack.id), ["csv"]);
+  assert.deepEqual(filterPacks(packs, catalog, "read sheet", "disabled", "en"), []);
+
+  const visible = filterPacks(packs, catalog, "", "enabled", "en");
+  assert.equal(selectedPackId(visible, "mail"), "csv", "a hidden selection falls back to the first visible pack");
+  assert.equal(selectedPackId(visible, "csv"), "csv");
+  assert.equal(selectedPackId([], "csv"), undefined);
+});
+
+test("pack management page summarizes fixed, repeated and conditional ports", () => {
+  const node = manifest().contributes!.nodes![0];
+  const { inputs, outputs } = nodePortLines({ ports: [
+    ...node.ports,
+    { kind: "each", field: "routes", role: "continuation", direction: "out", dataType: "signal" },
+    { kind: "fixed", id: "audit", role: "event", direction: "out", label: { zh: "审计", en: "Audit" }, when: { field: "audit", eq: true } },
+  ] }, "en");
+  assert.deepEqual(inputs.map(line => [line.id, line.role, line.dataType, line.repeat]), [["item_*", "reference", "any", { kind: "grow", min: 1, max: 3 }]]);
+  assert.deepEqual(outputs.map(line => [line.id, line.label, line.conditional, line.repeat?.kind]), [
+    ["out", "out", false, undefined], ["routes:*", "routes", false, "each"], ["audit", "Audit", true, undefined],
+  ]);
+  assert.equal(outputs.find(line => line.id === "audit")?.dataType, "any");
+  assert.equal(configFieldCount(node), 1);
+  assert.equal(configFieldCount({ configSchema: { type: "object" } }), 0);
 });

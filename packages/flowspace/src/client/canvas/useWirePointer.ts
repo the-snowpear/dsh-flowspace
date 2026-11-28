@@ -9,7 +9,7 @@ import { insertWireWaypoint } from "../wireRouting.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore, type CanvasInteractionStore } from "./interactionStore.ts";
 
-const DOM_TARGETS = ".node, .fs-struct-card, .workflow-group, .floating-window, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
+const DOM_TARGETS = ".node, .fs-struct-card, .workflow-group, .floating-window, .edge-tag, .exchange-tag, .waypoint, .fs-input-satellite, .fs-hub-corridor, .fs-agent-slots, .fs-canvas-controls, .fs-minimap, .offscreen-indicator, .fs-welcome-card, .fs-overview-actions, .fs-overview-port, button, input, textarea, [contenteditable]";
 
 export interface WireHoverPoint {
   x: number;

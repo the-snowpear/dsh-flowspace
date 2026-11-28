@@ -103,7 +103,7 @@ export function CanvasTopBar({
         >
           {routeName === "canvas"
             ? doc.title
-            : t(routeName === "team" ? "teamLibrary" : routeName)}
+            : t(routeName === "team" ? "teamLibrary" : routeName === "packs" ? "packs_title" : routeName)}
         </button>
       </div>
 

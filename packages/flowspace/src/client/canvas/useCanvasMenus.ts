@@ -1013,6 +1013,7 @@ export function useCanvasMenus({
         ["workflowLibrary", "box", () => setRouteName("workflows")],
         ["activity", "bolt", () => setRouteName("activity")],
         ["settings", "gear", () => setRouteName("settings")],
+        ["packs_title", "puzzle", () => setRouteName("packs")],
       ];
       for (const [key, glyph, fn] of cmds) {
         list.push({
