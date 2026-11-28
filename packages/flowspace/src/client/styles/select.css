@@ -1,0 +1,321 @@
+/* Shared dropdown (ui/Select.tsx).
+   Imported unlayered so each block can pick its own cascade layer:
+   - tokens:    default chrome at low specificity, so field classes such as
+                .text-field, .board-field or .fs-compact-select keep sizing it;
+   - overrides: the few structural and open-state rules that must survive
+                those field classes. */
+
+@layer tokens {
+  /* ---------- Trigger ---------- */
+  :where(.fs-root) .fs-select:where(:not([data-bare])) {
+    min-height: 30px;
+    padding: 4px 8px 4px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.35;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+  :where(.fs-root) .fs-select:where(:not([data-bare])):hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--text) 24%, transparent);
+  }
+  :where(.fs-root) .fs-select:where(:not([data-bare])):focus-visible {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  :where(.fs-root) .fs-select[data-bare] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  :where(.fs-root) .fs-select-chev {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    color: var(--text-3);
+  }
+
+  .fs-select-proxy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    clip-path: inset(50%);
+  }
+
+  /* ---------- Listbox ---------- */
+  .fs-root .fs-select-list {
+    --fs-select-from: -4px;
+    position: fixed;
+    inset: auto;
+    z-index: 1000;
+    margin: 0;
+    flex-direction: column;
+    min-width: 168px;
+    max-height: 340px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--surface) 90%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    color: var(--text);
+    font: 12.5px/1.4 var(--font-ui);
+    box-shadow: var(--float-shadow);
+    outline: 0;
+    transform-origin: top left;
+  }
+  .fs-root .fs-select-list:popover-open,
+  .fs-root .fs-select-list[data-fallback] {
+    display: flex;
+    animation: fs-select-in var(--dur) var(--ease-out);
+  }
+  .fs-root .fs-select-list[data-side="top"] {
+    --fs-select-from: 4px;
+    transform-origin: bottom left;
+  }
+  @keyframes fs-select-in {
+    from {
+      opacity: 0;
+      scale: 0.97;
+      translate: 0 var(--fs-select-from);
+    }
+  }
+
+  .fs-root .fs-select-search {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    margin: 5px 5px 0;
+    padding: 0 9px;
+    border-radius: 8px;
+    background: var(--hover);
+    color: var(--text-3);
+    transition:
+      box-shadow var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+  .fs-root .fs-select-search:focus-within {
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+  }
+  .fs-root .fs-select-search .ic {
+    flex: none;
+    width: 13px;
+    height: 13px;
+  }
+  .fs-root .fs-select-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12.5px;
+  }
+  .fs-root .fs-select-search input::placeholder {
+    color: var(--text-3);
+  }
+
+  .fs-root .fs-select-options {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .fs-root .fs-select-group {
+    padding: 9px 10px 4px;
+    color: var(--text-3);
+    font: 650 10.5px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .fs-root .fs-select-group:first-child {
+    padding-top: 5px;
+  }
+  .fs-root .fs-select-empty {
+    margin: 0;
+    padding: 14px 10px;
+    color: var(--text-3);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .fs-root .fs-select-option {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 5px 8px 5px 11px;
+    border-radius: 8px;
+    color: var(--text-2);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 90ms var(--ease),
+      color 90ms var(--ease);
+  }
+  .fs-root .fs-select-option[data-active] {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .fs-root .fs-select-option[aria-disabled="true"] {
+    opacity: 0.42;
+    cursor: default;
+  }
+  .fs-root .fs-select-option[data-empty] .fs-select-label {
+    color: var(--text-3);
+  }
+  .fs-root .fs-select-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Single choice: accent rail + tick on the chosen row. */
+  .fs-root .fs-select-list:not([aria-multiselectable]) .fs-select-option[aria-selected="true"] {
+    background: var(--accent-softer);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .fs-root .fs-select-list:not([aria-multiselectable]) .fs-select-option[aria-selected="true"][data-active] {
+    background: var(--accent-soft);
+  }
+  .fs-root .fs-select-list:not([aria-multiselectable]) .fs-select-option[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 8px;
+    bottom: 8px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+  .fs-root .fs-select-tick {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      scale var(--dur) var(--ease-spring);
+  }
+  .fs-root .fs-select-option[aria-selected="true"] .fs-select-tick {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* Multiple choice: checkbox squares. */
+  .fs-root .fs-select-box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1.5px var(--border-float);
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+  .fs-root .fs-select-box .ic {
+    width: 11px;
+    height: 11px;
+    color: var(--on-accent);
+    opacity: 0;
+    scale: 0.5;
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      scale var(--dur) var(--ease-spring);
+  }
+  .fs-root .fs-select-option[aria-selected="true"] .fs-select-box {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-softer);
+  }
+  .fs-root .fs-select-option[aria-selected="true"] .fs-select-box .ic {
+    opacity: 1;
+    scale: 1;
+  }
+  .fs-root .fs-select-list[aria-multiselectable] .fs-select-option[aria-selected="true"] {
+    color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fs-root .fs-select-list:popover-open,
+    .fs-root .fs-select-list[data-fallback] {
+      animation: none;
+    }
+  }
+}
+
+@layer overrides {
+  .fs-root .fs-select:not([data-bare]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
+    text-align: start;
+    cursor: pointer;
+    user-select: none;
+  }
+  .fs-root .fs-select:disabled {
+    cursor: default;
+  }
+  .fs-root .fs-select-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fs-root .fs-select:not([data-bare])[data-empty] .fs-select-value {
+    color: var(--text-3);
+  }
+  .fs-root .fs-select > .fs-select-chev,
+  .fs-root .fs-select > * > .fs-select-chev {
+    rotate: 0deg;
+    transition:
+      rotate var(--dur) var(--ease-out),
+      color var(--dur-fast) var(--ease);
+  }
+  .fs-root .fs-select[aria-expanded="true"] > .fs-select-chev,
+  .fs-root .fs-select[aria-expanded="true"] > * > .fs-select-chev {
+    rotate: 180deg;
+  }
+  .fs-root .fs-select:not([data-bare])[aria-expanded="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .fs-root .fs-select:not([data-bare])[aria-expanded="true"] > .fs-select-chev {
+    color: var(--accent);
+  }
+  .fs-root :is(.fs-team-editor, .fs-workflow-import) .fs-select:not([data-bare])[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
+  }
+}

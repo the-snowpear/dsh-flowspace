@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useState } from "react";
 import { scaffoldIdValid, scaffoldTemplates } from "../../core/nodes/catalog.ts";
 import type { CreatePackRequest } from "../../sdk/index.ts";
@@ -25,10 +26,10 @@ export function CreatePackDialog({ workspaces, activePath, create, onClose }: {
       finally { setBusy(false); }
     }}>
       <label className="fs-field"><span className="field-label">{t("workspace")}</span>
-        <select className="text-field" required value={workspace} onChange={event => setWorkspace(event.target.value)}>
+        <Select className="text-field" required value={workspace} onChange={event => setWorkspace(event.target.value)}>
           {!workspace && <option value="">{t("packs_choose_workspace")}</option>}
           {workspaces.map(item => <option key={item.id} value={item.path}>{item.name} · {item.path}</option>)}
-        </select></label>
+        </Select></label>
       {!workspaces.length && <p role="status">{t("packs_workspace_needed")}</p>}
       <fieldset><legend className="field-label">{t("packs_template")}</legend>
         {scaffoldTemplates.map(value => <label key={value} className={template === value ? "is-selected" : ""}>

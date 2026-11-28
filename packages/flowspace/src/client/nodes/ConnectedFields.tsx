@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useEffect, useState } from "react";
 import type { ConnectionAccountRecord, ConnectionDeclaration } from "../../sdk/index.ts";
 import type { JsonObject } from "../../types.ts";
@@ -20,12 +21,12 @@ export function ConnectionField({ id, packId, connectionKey, value, bridge, chan
     }, cause => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); });
     return () => { active = false; };
   }, [bridge, packId, connectionKey, open]);
-  return <div className="fs-connected-field"><select className="text-field select-field" id={id} value={value ?? ""} onChange={event => change(event.target.value)}>
+  return <div className="fs-connected-field"><Select className="text-field select-field" id={id} value={value ?? ""} onChange={event => change(event.target.value)}>
     <option value="">{t("connection_select")}</option>
     {value && !accounts.some(account => account.id === value) && <option value={value}>{t("connection_missing")}</option>}
     {accounts.map(account => <option key={account.id} value={account.id} disabled={account.status !== "active"}>{account.label}
       {account.status !== "active" ? " · " + t("connection_status_" + account.status) : ""}</option>)}
-  </select><button className="button-quiet" type="button" onClick={() => setOpen(true)} disabled={!declarations[connectionKey]}>{t("connection_manage")}</button>
+  </Select><button className="button-quiet" type="button" onClick={() => setOpen(true)} disabled={!declarations[connectionKey]}>{t("connection_manage")}</button>
     {error && <p className="fs-slot-error" role="status">{error}</p>}
     {open && <ConnectionsSurface bridge={bridge} packId={packId} declarations={declarations} connectionKey={connectionKey}
       onClose={() => setOpen(false)} onChanged={account => { if (account.connectionKey === connectionKey) { change(account.id); setOpen(false); } }} />}
@@ -48,12 +49,12 @@ export function DynamicOptionsField({ id, nodeId, field, config, value, bridge, 
     }, cause => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); }).finally(() => { if (active) setLoading(false); }); }, 150);
     return () => { active = false; clearTimeout(timer); };
   }, [bridge, nodeId, field, configKey, revision]);
-  return <div className="fs-connected-field"><select className="text-field select-field" id={id} value={value ?? ""} disabled={loading}
+  return <div className="fs-connected-field"><Select className="text-field select-field" id={id} value={value ?? ""} disabled={loading}
     onChange={event => change(event.target.value)}>
     <option value="">{t(loading ? "connection_options_loading" : "connection_option_select")}</option>
     {value && !options.some(option => option.value === value) && <option value={value}>{value}</option>}
     {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-  </select><button type="button" className="icon-button" disabled={loading} aria-label={t("refresh")} onClick={() => refresh(value => value + 1)}><Icon name="refresh" /></button>
+  </Select><button type="button" className="icon-button" disabled={loading} aria-label={t("refresh")} onClick={() => refresh(value => value + 1)}><Icon name="refresh" /></button>
     {error && <p className="fs-slot-error" role="status">{error}</p>}
   </div>;
 }

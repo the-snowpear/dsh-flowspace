@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useState } from "react";
 import {
   compositeCandidates,
@@ -201,7 +202,7 @@ export function AuthorNodeDialog({
             </label>
             <label className="fs-field">
               {localized("保存位置", "Save location")}
-              <select className="text-field" required value={dest} onChange={(e) => setDest(e.target.value)}>
+              <Select className="text-field" required value={dest} onChange={(e) => setDest(e.target.value)}>
                 <option value="">{t("packs_choose_workspace")}</option>
                 {!script && <option value="@user">{localized("用户目录", "User directory")}</option>}
                 {workspaces.map((w) => (
@@ -209,7 +210,7 @@ export function AuthorNodeDialog({
                     {w.name} · {w.path}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {dest && <code className="fs-author-path">{destDir}</code>}
             {!!ports.length && (

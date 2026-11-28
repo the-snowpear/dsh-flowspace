@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { terminalExec, gitExec } from "../../core/nodes/operations.ts";
 import { agentAssembly, hasSlotPanel } from "./agentSlotLayout.ts";
 import { MessagePortButton } from "./MessagePortButton.tsx";
@@ -1068,7 +1069,7 @@ export function useNodeCardRenderer({
           )}
           {!compact && subtypeGroup && (
             <div className="fs-card-subtype-bar" onPointerDown={(ev) => ev.stopPropagation()}>
-              <select
+              <Select
                 className="fs-card-subtype-select"
                 aria-label={t("subtypeSwitchLabel")}
                 value={node.flowType ?? subtypeGroup.defaultFlowType}
@@ -1087,7 +1088,7 @@ export function useNodeCardRenderer({
                     {flowTitle(sub)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           {!compact && node.kind === "flow" && executable && state !== "running" && state !== "settling" && (

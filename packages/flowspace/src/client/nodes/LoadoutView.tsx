@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import type { FlowspaceDocument, ReferenceEdge } from "../../types.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import type { EdgePatch } from "../canvas/canvasTypes.ts";
@@ -36,10 +37,10 @@ export function LoadoutFields({ nodeId, doc, editEdge, disconnect }: {
       const source = nodes.get(edge.source); if (!source) return null;
       return <div className="fs-loadout-field" key={edge.id}><strong>{edge.slotLabel || source.title}</strong>
         <button type="button" className="text-button" onClick={() => disconnect(edge.id)}>{t("agent_slot_disconnect")}</button>
-        <label><span className="field-label">{t("agent_slots_title")}</span><select className="text-field select-field" value={slot}
+        <label><span className="field-label">{t("agent_slots_title")}</span><Select className="text-field select-field" value={slot}
           onChange={event => editEdge(edge.id, { slot: event.target.value as AgentReferenceSlot })}>
           {editableAgentSlots.filter(candidate => slotAccepts(source, candidate, edge.sourcePort)).map(candidate => <option key={candidate} value={candidate}>{t("agent_slot_" + candidate)}</option>)}
-        </select></label>
+        </Select></label>
         <label><span className="field-label">{t("agent_slot_order")}</span><input className="text-field" type="number" step={1} value={edge.slotOrder ?? 0}
           onChange={event => { if (event.target.value && event.target.validity.valid) editEdge(edge.id, { slotOrder: event.target.valueAsNumber }); }} /></label>
       </div>;

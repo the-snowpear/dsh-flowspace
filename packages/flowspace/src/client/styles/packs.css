@@ -127,7 +127,7 @@
 .fs-root .fs-connection-hosts { margin: 0; color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
 .fs-root .fs-connection-oauth > p { color: var(--text-3); font-size: 12px; line-height: 1.6; }
 .fs-root .fs-connected-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fs-root .fs-connected-field > select { flex: 1; min-width: 140px; }
+.fs-root .fs-connected-field > .fs-select { flex: 1; min-width: 140px; }
 .fs-root .fs-connected-field > p { flex-basis: 100%; }
 
 

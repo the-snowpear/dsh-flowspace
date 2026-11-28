@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useEffect, useState } from "react";
 import { canLinkMessage } from "../../core/messages.ts";
 import type { MessageEnvelope, MessageLink } from "../../sdk/index.ts";
@@ -45,24 +46,24 @@ export function InspectorMessageLinkSection({ doc, snapshot, bridge, link, edit,
       aria-label={t("message_enabled")} onClick={() => edit(link.id, { enabled: !link.enabled })} /></label>
     <label className="switch-row"><span>{t("message_pause_all")}</span><button type="button" role="switch" className="switch" aria-checked={!!doc.settings.messagesPaused}
       aria-label={t("message_pause_all")} onClick={() => setPaused(!doc.settings.messagesPaused)} /></label>
-    <label className="fs-field"><span className="field-label">{t("message_direction")}</span><select className="text-field select-field" value={link.direction}
+    <label className="fs-field"><span className="field-label">{t("message_direction")}</span><Select className="text-field select-field" value={link.direction}
       onChange={event => edit(link.id, { direction: event.target.value as MessageLink["direction"] })}>
       {(["both", "a-to-b", "b-to-a"] as const).map(direction => <option key={direction} value={direction}
         disabled={!canLinkMessage(doc, link.a, link.b, { direction, excludeLinkId: link.id }).ok}>{direction === "both" ? t("message_both")
           : direction === "a-to-b" ? title(link.a.nodeId) + " → " + title(link.b.nodeId) : title(link.b.nodeId) + " → " + title(link.a.nodeId)}</option>)}
-    </select></label>
+    </Select></label>
     {(["a", "b"] as const).map(side => {
       const endpoint = link[side], delivery = link.delivery[side], node = doc.nodes.find(node => node.id === endpoint.nodeId);
       const grant = summary?.grants?.find(grant => grant.nodeId === endpoint.nodeId);
       return <section className="fs-message-endpoint" key={side}><h3>{t("message_receive_at", { name: title(endpoint.nodeId) })}</h3>
-        <label className="fs-field"><span className="field-label">{t("message_when_busy")}</span><select className="text-field select-field" value={delivery.whenBusy}
+        <label className="fs-field"><span className="field-label">{t("message_when_busy")}</span><Select className="text-field select-field" value={delivery.whenBusy}
           onChange={event => edit(link.id, { delivery: { ...link.delivery, [side]: { ...delivery, whenBusy: event.target.value } } })}>
           {(["next-step", "next-turn", "hold"] as const).map(value => <option key={value} value={value}>{t("message_busy_" + value)}</option>)}
-        </select></label>
-        <label className="fs-field"><span className="field-label">{t("message_when_idle")}</span><select className="text-field select-field" value={delivery.whenIdle}
+        </Select></label>
+        <label className="fs-field"><span className="field-label">{t("message_when_idle")}</span><Select className="text-field select-field" value={delivery.whenIdle}
           onChange={event => edit(link.id, { delivery: { ...link.delivery, [side]: { ...delivery, whenIdle: event.target.value } } })}>
           <option value="hold">{t("message_idle_hold")}</option><option value="wake">{t("message_idle_wake")}</option>
-        </select></label>
+        </Select></label>
         {bridge && <>
           <label className="switch-row"><span>{t("message_allow_wake")}</span><button type="button" role="switch" className="switch" disabled={busy}
             aria-checked={!!grant?.allowWake} aria-label={t("message_allow_wake")}

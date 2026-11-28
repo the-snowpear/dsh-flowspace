@@ -580,16 +580,16 @@
 .fs-root .fs-field { display: grid; gap: 6px; min-width: 0; }
 .fs-root .fs-field-label { color: var(--text-2); font: 600 12px/1.35 var(--font-ui); }
 .fs-root .fs-field-hint { color: var(--text-3); font-size: 11.5px; line-height: 1.45; }
-.fs-root :is(.fs-team-editor, .fs-workflow-import) :is(.fs-field, label:not(.fs-team-effort)) > :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select),
+.fs-root :is(.fs-team-editor, .fs-workflow-import) :is(.fs-field, label:not(.fs-team-effort)) > :is(input:not([type="checkbox"]):not([type="radio"]), textarea, .fs-select),
 .fs-root .fs-team-effort {
   width: 100%; min-width: 0; min-height: 38px; padding: 8px 11px; border: 0; border-radius: 10px;
   color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong);
   font: 13px/1.55 var(--font-ui);
   transition: box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast);
 }
-.fs-root .fs-team-editor :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, select):hover,
-.fs-root .fs-workflow-import :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, select):hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 26%, transparent); }
-.fs-root :is(.fs-team-editor, .fs-workflow-import) :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, select):focus-visible,
+.fs-root .fs-team-editor :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, .fs-select):hover,
+.fs-root .fs-workflow-import :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, .fs-select):hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 26%, transparent); }
+.fs-root :is(.fs-team-editor, .fs-workflow-import) :is(.fs-field, label:not(.fs-team-effort)) > :is(input, textarea, .fs-select):focus-visible,
 .fs-root .fs-team-effort:focus-within { outline: 0; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
 .fs-root .fs-team-editor textarea { resize: vertical; field-sizing: content; min-height: 76px; max-height: 300px; }
 .fs-root .fs-mono { font-family: var(--font-mono) !important; font-size: 12.5px !important; }
@@ -648,14 +648,15 @@
 .fs-root .fs-slot-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 11.5px; }
 .fs-root .fs-slot-meta > .fs-model-chip { min-width: 0; }
 .fs-root .fs-slot-role { position: relative; display: inline-flex; align-items: center; flex: none; max-width: 52%; }
-.fs-root .fs-slot-role select {
-  appearance: none; max-width: 100%; height: 22px; padding: 0 18px 0 7px; border: 0; border-radius: 6px;
+.fs-root .fs-slot-role .fs-select {
+  max-width: 100%; min-width: 0; height: 22px; padding: 0 6px 0 7px; border-radius: 6px;
   background: var(--surface-2); color: var(--text-2); font: 550 11.5px/1 var(--font-ui); cursor: pointer;
-  text-overflow: ellipsis; transition: background-color var(--dur-fast), color var(--dur-fast);
+  transition: background-color var(--dur-fast), color var(--dur-fast);
 }
-.fs-root .fs-slot-role select:hover { color: var(--text); background: color-mix(in oklab, var(--text) 10%, var(--surface-2)); }
-.fs-root .fs-slot-role select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.fs-root .fs-slot-role .ic { position: absolute; right: 5px; width: 9px; height: 9px; rotate: 90deg; color: var(--text-3); pointer-events: none; }
+.fs-root .fs-slot-role .fs-select:is(:hover, [aria-expanded="true"]) { color: var(--text); background: color-mix(in oklab, var(--text) 10%, var(--surface-2)); }
+.fs-root .fs-slot-role .fs-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fs-root .fs-slot-role .fs-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-root .fs-slot-role .fs-select-chev { width: 9px; height: 9px; }
 .fs-root .fs-slot-icon {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--text-3);
   transition: color var(--dur-fast), background-color var(--dur-fast), scale var(--dur-tactile);

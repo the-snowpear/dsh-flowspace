@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { terminalExec } from "../../core/nodes/operations.ts";
 import { scriptType } from "../../core/nodes/script.ts";
 import { SandboxWidgetView } from "../nodes/SandboxWidgetView.tsx";
@@ -135,10 +136,10 @@ export function InspectorNodeSection({
           </p>}
           {selectedNode.kind === "agent" && <section className="fs-agent-identity-settings">
             <label className="fs-field"><span className="field-label">{t("agent_identity_mode")}</span>
-              <select className="text-field select-field" value={selectedNode.identityMode ?? "append"}
+              <Select className="text-field select-field" value={selectedNode.identityMode ?? "append"}
                 onChange={event => onEditNode(selectedNode.id, { identityMode: event.target.value as FlowNode["identityMode"] })}>
                 {(["append", "persona", "exclusive"] as const).map(mode => <option key={mode} value={mode}>{t("agent_identity_" + mode)}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="fs-field"><span className="field-label">{t("agent_checks_max_rounds")}</span>
               <input className="text-field" type="number" min={1} max={5} step={1} value={selectedNode.maxCheckRounds ?? 2}
@@ -172,7 +173,7 @@ export function InspectorNodeSection({
               <details className="fs-control-advanced">
                 <summary>{t("ctrl_advanced")}</summary>
                 <label className="field-label">{t("ctrl_scope")}
-                  <select
+                  <Select
                     className="select-field"
                     value={selectedNode.canvasPolicy?.scope?.kind ?? "canvas"}
                     onChange={(event) => onEditNode(selectedNode.id, {
@@ -188,25 +189,25 @@ export function InspectorNodeSection({
                     <option value="canvas">canvas</option>
                     <option value="groups">groups</option>
                     <option value="nodes">nodes</option>
-                  </select>
+                  </Select>
                 </label>
                 {controlPolicy.scope?.kind !== "canvas" && <label className="field-label">{t("ctrl_scope_targets")}
-                  <select multiple className="select-field" value={controlPolicy.scope?.ids ?? []}
+                  <Select multiple className="select-field" value={controlPolicy.scope?.ids ?? []}
                     onChange={event => updateControlPolicy({ scope: { kind: controlPolicy.scope?.kind ?? "nodes", ids: Array.from(event.target.selectedOptions, option => option.value) } })}>
                     {doc.nodes.map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
-                  </select>
+                  </Select>
                 </label>}
                 <label className="field-label">{t("ctrl_human_handling")}
-                  <select className="select-field" value={controlPolicy.humanHandling ?? "allow"}
+                  <Select className="select-field" value={controlPolicy.humanHandling ?? "allow"}
                     onChange={event => updateControlPolicy({ humanHandling: event.target.value as AgentHumanPolicy })}>
                     {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="field-label">{t("ctrl_release_handling")}
-                  <select className="select-field" value={controlPolicy.releaseHandling ?? "confirm"}
+                  <Select className="select-field" value={controlPolicy.releaseHandling ?? "confirm"}
                     onChange={event => updateControlPolicy({ releaseHandling: event.target.value as AgentHumanPolicy })}>
                     {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div className="fs-control-action-grid">
                   {controlActions.map(action => <label className="switch-row" key={action}><span>{action}</span>
@@ -253,7 +254,7 @@ export function InspectorNodeSection({
             <section className="fs-subtype-switcher">
               <label className="fs-field">
                 <span className="field-label">{t("subtypeSwitchLabel")}</span>
-                <select
+                <Select
                   className="text-field select-field"
                   value={selectedNode.flowType ?? subtypeGroup.defaultFlowType}
                   onChange={(event) => {
@@ -275,7 +276,7 @@ export function InspectorNodeSection({
                       {flowTitle(sub)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {droppedNotice && <p className="fs-slot-warning" role="status">{droppedNotice}</p>}
             </section>
@@ -320,16 +321,16 @@ export function InspectorNodeSection({
           {nodeCapabilities(selectedNode).needsHuman && <details className="fs-control-advanced">
             <summary>{t("ctrl_agent_policy")}</summary>
             <label className="field-label">{t("ctrl_policy_mode")}
-              <select className="select-field" value={String((selectedNode.config?.agentPolicy as { mode?: string } | undefined)?.mode ?? "allow")}
+              <Select className="select-field" value={String((selectedNode.config?.agentPolicy as { mode?: string } | undefined)?.mode ?? "allow")}
                 onChange={event => onApplyConfig(selectedNode.id, {
                   ...(selectedNode.config ?? {}),
                   agentPolicy: { ...((selectedNode.config?.agentPolicy as object | undefined) ?? {}), mode: event.target.value },
                 }, descriptor?.version ?? selectedNode.configVersion ?? 1)}>
                 {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="field-label">{t("ctrl_policy_allowed_nodes")}
-              <select multiple className="select-field"
+              <Select multiple className="select-field"
                 value={((selectedNode.config?.agentPolicy as { allowedNodeIds?: string[] } | undefined)?.allowedNodeIds ?? [])}
                 onChange={event => onApplyConfig(selectedNode.id, {
                   ...(selectedNode.config ?? {}),
@@ -340,17 +341,17 @@ export function InspectorNodeSection({
                   },
                 }, descriptor?.version ?? selectedNode.configVersion ?? 1)}>
                 {doc.nodes.filter(node => node.kind === "agent").map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
-              </select>
+              </Select>
             </label>
           </details>}
           {selectedNode.flowType === terminalExec.flowType && selectedNode.config?.mode === "interactive" &&
             <label className="field-label">{t("flow_exec_terminal_owner")}
-              <select className="select-field" value={selectedNode.terminalSessionId ?? ""}
+              <Select className="select-field" value={selectedNode.terminalSessionId ?? ""}
                 onChange={event => onEditNode(selectedNode.id, { terminalSessionId: event.target.value || undefined })}>
                 <option value="">{t("flow_exec_terminal_upstream")}</option>
                 {doc.nodes.filter(node => node.kind === "agent" && node.sessionId).map(node =>
                   <option key={node.id} value={node.sessionId}>{node.title}</option>)}
-              </select>
+              </Select>
             </label>}
           {descriptor?.family === "data" &&
             <DataCallDetails key={selectedNode.id} steps={runtimeIndex(snapshot).steps.get(selectedNode.id)} />}
@@ -380,7 +381,7 @@ export function InspectorNodeSection({
                 </label>)}
               </details>}
               <label className="field-label">{t("workspace")}</label>
-              <select
+              <Select
                 className="text-field"
                 disabled={!!selectedNode.sessionId}
                 value={selectedNode.workspaceId ?? ""}
@@ -398,7 +399,7 @@ export function InspectorNodeSection({
                     {w.name}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               {(selectedNode.branch || selectedNode.worktreePath) && (
                 <p className="muted user-content">
@@ -435,7 +436,7 @@ export function InspectorNodeSection({
                 </button>
               </div>
               {selectedNode.sessionOrigin?.fork && (
-                <select
+                <Select
                   className="text-field select-field"
                   disabled={!!selectedNode.sessionId}
                   value={selectedNode.sessionOrigin.fork}
@@ -451,7 +452,7 @@ export function InspectorNodeSection({
                       {candidate.title}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               {selectedNode.sessionId && (
                 <p className="inspector-description">{t("sessionOriginLocked")}</p>
@@ -537,7 +538,7 @@ export function InspectorNodeSection({
                 <p className="inspector-description">{t("nativeTriggerHint")}</p>
 
                 <label className="field-label">{t("rerunRule")}</label>
-                <select
+                <Select
                   className="text-field"
                   value={selectedNode.rerun ?? "change"}
                   onChange={(e) =>
@@ -549,7 +550,7 @@ export function InspectorNodeSection({
                   <option value="change">{t("onInput")}</option>
                   <option value="update">{t("onUpdate")}</option>
                   <option value="always">{t("everyRun")}</option>
-                </select>
+                </Select>
                 <p className="inspector-description">{t("rerunHint")}</p>
               </details>
 

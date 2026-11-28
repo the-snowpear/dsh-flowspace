@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BudgetLimits, FlowspaceRun, FlowspaceSnapshot, RunStep, TeamModel, TeamModelRoute } from "../../types.ts";
 import { budgetUsage } from "../../core/budget.ts";
@@ -151,9 +152,9 @@ export function ArenaDialog({ snapshot, close }: { snapshot: FlowspaceSnapshot |
     models.set(key, score);
   }
   return <CanvasDialog title={t("flow_arena_table")} closeLabel={t("close")} variant="wide" onClose={close}>
-    <label className="field-label">{t("flow_form_taskTag")}<select className="select-field" value={tag} onChange={event => setTag(event.target.value)}>
+    <label className="field-label">{t("flow_form_taskTag")}<Select className="select-field" value={tag} onChange={event => setTag(event.target.value)}>
       <option value="">{t("all")}</option>{tags.map(tag => <option key={tag}>{tag}</option>)}
-    </select></label>
+    </Select></label>
     <table className="fs-replay-table">
       <thead><tr>{["model", "wins", "losses", "rate"].map(key => <th key={key}>{t(`flow_arena_${key}`)}</th>)}</tr></thead>
       <tbody>{[...models.values()].toSorted((a, b) => b.wins - a.wins).map(({ model, wins, losses }) => <tr key={model.provider + model.model}>

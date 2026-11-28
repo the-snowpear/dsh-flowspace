@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { AgentPromptPreview, FlowEdge, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
@@ -178,13 +179,11 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
                     <button type="button" className="fs-slots-btn" aria-label={t("flow_form_down")} title={t("flow_form_down")} disabled={directIndex === directEdges.length - 1}
                       onClick={() => reorder(slot, edge.id, directEdges[directIndex + 2]?.id)}><Icon name="arrowDown" /></button>
                   </>}
-                  {editableEdge && <span className="fs-slots-btn fs-slot-move" title={t("agent_slot_move")}>
-                    <Icon name="sort" />
-                    <select aria-label={t("agent_slot_move")} value={slot}
-                      onChange={event => edit(document => { const wire = document.edges.find(item => item.id === edge.id); if (wire?.kind === "reference") { wire.slot = event.target.value as AgentReferenceSlot; wire.slotOrder = 0; } })}>
-                      {editableAgentSlots.filter(next => slotAccepts(source, next, edge.sourcePort)).map(next => <option key={next} value={next}>{t("agent_slot_" + next)}</option>)}
-                    </select>
-                  </span>}
+                  {editableEdge && <Select bare className="fs-slots-btn fs-slot-move" title={t("agent_slot_move")} aria-label={t("agent_slot_move")}
+                    value={slot} trigger={<Icon name="sort" />}
+                    onChange={event => edit(document => { const wire = document.edges.find(item => item.id === edge.id); if (wire?.kind === "reference") { wire.slot = event.target.value as AgentReferenceSlot; wire.slotOrder = 0; } })}>
+                    {editableAgentSlots.filter(next => slotAccepts(source, next, edge.sourcePort)).map(next => <option key={next} value={next}>{t("agent_slot_" + next)}</option>)}
+                  </Select>}
                   <button type="button" className="fs-slots-btn is-danger" aria-label={t("agent_slot_disconnect")} title={t("agent_slot_disconnect")}
                     onClick={() => disconnect(edge.id)}><Icon name="x" /></button>
                 </span>}
@@ -193,14 +192,13 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
             {slot === "identity" && !loadout && <>
               <label className="fs-slot-mode" title={t("agent_identity_mode")}>
                 <span>{t("agent_identity_mode_short")}</span>
-                <span className={"fs-slot-mode-chip is-" + identityMode}>
-                  {t("agent_identity_short_" + identityMode)}<Icon name="chevronDown" />
-                  <select aria-label={t("agent_identity_mode")} value={identityMode} onChange={event => edit(document => {
+                <Select bare className={"fs-slot-mode-chip is-" + identityMode} aria-label={t("agent_identity_mode")} value={identityMode}
+                  trigger={<>{t("agent_identity_short_" + identityMode)}<Icon name="chevronDown" className="ic fs-select-chev" /></>}
+                  onChange={event => edit(document => {
                     document.nodes.find(item => item.id === node.id)!.identityMode = event.target.value as typeof identityMode;
                   })}>
-                    {(["append", "persona", "exclusive"] as const).map(mode => <option key={mode} value={mode}>{t("agent_identity_" + mode)}</option>)}
-                  </select>
-                </span>
+                  {(["append", "persona", "exclusive"] as const).map(mode => <option key={mode} value={mode}>{t("agent_identity_" + mode)}</option>)}
+                </Select>
               </label>
               {identityMode === "exclusive" && <p className="fs-slot-mode-warning" role="status">{t("agent_identity_exclusive_warning")}</p>}
             </>}

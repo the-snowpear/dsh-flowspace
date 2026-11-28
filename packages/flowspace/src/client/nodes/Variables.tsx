@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useState } from "react";
 import type { FlowNode, FlowspaceSnapshot, JsonValue, VariableRecord } from "../../types.ts";
 import { variableValue } from "../../core/nodes/variables.ts";
@@ -94,12 +95,12 @@ export function VariablePanel({ snapshot, bridge }: { snapshot: FlowspaceSnapsho
         <span className="fs-var-change-copy">
           <span className="fs-var-name">{value.name}</span>
           <small>{t(`flow_scope_${value.scope}`)} · v{value.version} · {textOf(value.value)}</small>
-          {values.length > 1 && <select className="select-field" aria-label={t("flow_scope_run")} value={value.key}
+          {values.length > 1 && <Select className="select-field" aria-label={t("flow_scope_run")} value={value.key}
             onChange={event => setSelected(event.target.value)}>
             {records.map(record => <option key={record.key} value={record.key}>
               {snapshot?.runs.find(run => run.id === record.runId)?.title ?? record.runId}{record.lane ? ` · ${record.lane}` : ""}
             </option>)}
-          </select>}
+          </Select>}
         </span>
         {(value.scope === "canvas" || value.runId) && <WriteControls key={value.key} variable={value} bridge={bridge} />}
       </div>;

@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select.tsx";
 import { useId, useState, type FormEvent } from "react";
 import { BOARD_LIMITS, BOARD_PRIORITIES, isBoardCardDone, moveChecklistItem } from "../core/board.ts";
 import type { BoardCard, BoardCardPriority, BoardChecklistItem, BoardColumn } from "../types.ts";
@@ -59,18 +60,18 @@ export function BoardCardDetail({
       <div className="board-detail-properties">
         <label>
           <span>{t("boardCardColumn")}</span>
-          <select className="board-field" value={column.id} onChange={(event) => onMove(event.target.value)}>
+          <Select className="board-field" value={column.id} onChange={(event) => onMove(event.target.value)}>
             {columns.map((lane) => <option key={lane.id} value={lane.id}>{boardColumnName(lane)}</option>)}
-          </select>
+          </Select>
         </label>
         <label>
           <span>{t("boardPriority")}</span>
-          <select className="board-field" value={card.priority ?? "none"} onChange={(event) => {
+          <Select className="board-field" value={card.priority ?? "none"} onChange={(event) => {
             const priority = event.target.value as BoardCardPriority;
             onUpdate((current) => ({ ...current, priority: priority === "none" ? undefined : priority }));
           }}>
             {BOARD_PRIORITIES.map((priority) => <option value={priority} key={priority}>{t(`boardPriority_${priority}`)}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="board-detail-section">

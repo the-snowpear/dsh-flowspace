@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { lifecycleEventKinds, streamingEventKinds } from "../../core/eventPolicy.ts";
 import type { NodeTriggerPolicy } from "../../sdk/index.ts";
 import { nodeFaces, triggerKind } from "../../core/nodes/policy.ts";
@@ -146,7 +147,7 @@ export function TriggerPolicyFields({ node, defaults, change }: {
         }} />
     </label>)}
     <label className="fs-field"><span className="field-label">{t("flow_form_busy")}</span>
-      <select className="text-field select-field" value={policy.busy ?? ""} onChange={(event) => {
+      <Select className="text-field select-field" value={policy.busy ?? ""} onChange={(event) => {
         if (event.target.value) patch({ busy: event.target.value as NodeTriggerPolicy["busy"] });
         else { const next = { ...policy }; delete next.busy; change(next); }
       }}>
@@ -154,7 +155,7 @@ export function TriggerPolicyFields({ node, defaults, change }: {
         {(["skip", "queue", "interrupt"] as const).map((mode) => <option key={mode} value={mode}>
           {t(mode === "skip" ? "flow_exec_skip" : "flow_form_" + mode)}
         </option>)}
-      </select>
+      </Select>
     </label>
   </section>;
 }
@@ -231,10 +232,10 @@ export function BatchHuman({ run, bridge, onClose }: { run: FlowspaceRun; bridge
       </tr>;
     })}</tbody></table>
     {fields.length > 0 && first && <div className="button-row">
-      <select className="select-field" value={column} aria-label={t("flow_human_batch_answer")}
+      <Select className="select-field" value={column} aria-label={t("flow_human_batch_answer")}
         onChange={event => setColumn(event.target.value)}>
         {fields.map(field => <option key={field.name} value={field.name}>{t(field.label)}</option>)}
-      </select>
+      </Select>
       <button type="button" className="text-button" disabled={answers[first.id]?.[column] === undefined} onClick={() => {
         const value = answers[first.id][column];
         setAnswers(current => ({ ...current, ...Object.fromEntries(rows

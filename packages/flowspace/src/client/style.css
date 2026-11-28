@@ -2,6 +2,7 @@
 @layer tokens, base, components, surfaces, compact, extensions, overrides;
 
 @import "./styles/tokens.css";
+@import "./styles/select.css";
 @import "./styles/shell.css" layer(base);
 @import "./styles/nodes.css" layer(components);
 @import "./styles/board.css" layer(components);

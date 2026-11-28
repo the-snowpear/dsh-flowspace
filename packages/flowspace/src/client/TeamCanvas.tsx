@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { CanvasTeamConfig, FlowNode, FlowspaceSnapshot, TeamLayout, TeamMemberView, TeamModelRoute } from "../types.ts";
 import type { CanvasBridge } from "./bridge.ts";
@@ -85,7 +86,7 @@ export function RoleNodeBody({ node, team, snapshot, routes, running, members = 
       <RoleMembers members={members} onOpen={onOpenMember} />
       <label className="fs-role-field">
         <span>{t("teamRoleSource")}</span>
-        <select value={node.roleRef ?? ""} onChange={(event) => {
+        <Select value={node.roleRef ?? ""} onChange={(event) => {
           const picked = roles.find((item) => item.id === event.target.value);
           onEdit(picked
             ? { roleRef: picked.id, ...(!node.customTitle || !node.title.trim() ? { title: picked.title } : {}) }
@@ -93,7 +94,7 @@ export function RoleNodeBody({ node, team, snapshot, routes, running, members = 
         }}>
           <option value="">{t("teamRoleInline")}</option>
           {roles.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select>
+        </Select>
       </label>
       {role ? (
         <p className="fs-role-preview user-content">{role.description || role.persona || role.title}</p>

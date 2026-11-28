@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import type { CanvasPrefs, FlowspaceDocument } from "../../types.ts";
 import { DEFAULT_LIST_LIMIT } from "../../core/content.ts";
 import { getLanguage, t } from "../i18n.ts";
@@ -47,11 +48,11 @@ export function SettingsSurface({
                 [key]: event.target.value ? event.target.valueAsNumber : undefined } })} />
           </label>)}
           <label className="setting-row">{t("flow_form_busy")}
-            <select className="select-field" value={doc.settings.triggerGuards?.busy ?? "skip"}
+            <Select className="select-field" value={doc.settings.triggerGuards?.busy ?? "skip"}
               onChange={event => onUpdateSettings({ triggerGuards: { ...doc.settings.triggerGuards,
                 busy: event.target.value as "skip" | "queue" | "interrupt" } })}>
               {(["skip", "queue", "interrupt"] as const).map(key => <option key={key} value={key}>{t(key === "skip" ? "flow_exec_skip" : `flow_form_${key}`)}</option>)}
-            </select>
+            </Select>
           </label>
           {typeof Notification !== "undefined" && <button type="button" className="button-quiet"
             onClick={() => { void Notification.requestPermission(); }}>{t("flow_notice_permission")}</button>}

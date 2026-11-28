@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import type { HumanField, JsonObject, JsonValue } from "../../types.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
@@ -33,10 +34,10 @@ export function AnswerFields({ fields, values, change }: {
     </div>;
     return <label key={field.name} className="fs-human-field">
       {caption}
-      {field.type === "select" ? <select className="text-field select-field" value={textValue(value)}
+      {field.type === "select" ? <Select className="text-field select-field" value={textValue(value)}
         onChange={event => change(field.name, event.target.value)}>
         <option value="">—</option>{field.choices?.map(option => <option key={option}>{option}</option>)}
-      </select>
+      </Select>
         : field.type === "review" ? <textarea className="text-field fs-human-review" rows={4} value={textValue(value)}
           onChange={event => change(field.name, event.target.value)} />
         : <input className={field.type === "number" ? "text-field fs-exec-value" : "text-field"}

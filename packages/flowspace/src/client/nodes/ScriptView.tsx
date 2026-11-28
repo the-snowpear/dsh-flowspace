@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useContext, useEffect, useState } from "react";
 import { scriptDataTypes, scriptSchema, type ScriptConfig } from "../../core/nodes/script.ts";
 import { CanvasWidgetContext } from "./widgetContext.ts";
@@ -68,7 +69,7 @@ export function ScriptEditor({
                       value={p.label ?? ""}
                       onChange={(e) => patch({ label: e.target.value })}
                     />
-                    <select
+                    <Select
                       className="text-field"
                       aria-label={`${key} type ${i + 1}`}
                       value={p.dataType}
@@ -77,7 +78,7 @@ export function ScriptEditor({
                       {scriptDataTypes.map((v) => (
                         <option key={v}>{v}</option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       className="text-button"
                       aria-label={localized("移除", "Remove") + " " + p.id}
@@ -125,7 +126,7 @@ export function ScriptEditor({
             {(["vars", "files"] as const).map((key) => (
               <label className="fs-field" key={key}>
                 {key}
-                <select
+                <Select
                   className="text-field"
                   value={config.permissions[key] ?? "none"}
                   onChange={(e) => permit(key, e.target.value)}
@@ -136,7 +137,7 @@ export function ScriptEditor({
                   ).map((v) => (
                     <option key={v}>{v}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             ))}
             <label className="fs-field">

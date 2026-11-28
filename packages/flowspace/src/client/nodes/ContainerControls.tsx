@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useState } from "react";
 import { normalizeBoardColumns } from "../../core/board.ts";
 import { containerPermission } from "../../core/containers.ts";
@@ -35,13 +36,13 @@ export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: 
   const mode = edge.ask === undefined ? "default" : edge.ask ? "ask" : "allow";
   return <div className="fs-tool-permission">
     <label className="fs-field"><span className="field-label">{t("flow_tool_approval")}</span>
-      <select className="text-field select-field" value={mode} onChange={event => edit(edge.id, {
+      <Select className="text-field select-field" value={mode} onChange={event => edit(edge.id, {
         ask: event.target.value === "default" ? undefined : event.target.value === "ask",
       })}>
         <option value="default">{t("flow_tool_approval_default")}</option>
         <option value="ask">{t("flow_permission_ask")}</option>
         <option value="allow">{t("flow_tool_approval_allow")}</option>
-      </select>
+      </Select>
     </label>
     <p className={tainted ? "fs-slot-warning" : "inspector-description"} role={tainted ? "status" : undefined}>
       {t(tainted ? "flow_tool_taint_override" : "flow_tool_approval_hint")}
@@ -55,21 +56,21 @@ export function DeliverySettings({ edge, target, edit }: { edge: ContinuationEdg
   return <>
     <label className="field-label">
       {t("flow_delivery")}
-      <select className="select-field" value={delivery.mode} onChange={event => edit(edge.id, {
+      <Select className="select-field" value={delivery.mode} onChange={event => edit(edge.id, {
         delivery: { ...delivery, mode: event.target.value as typeof delivery.mode },
       })}>
         {(["lines", "paragraph", "list"] as const).map(mode =>
           <option key={mode} value={mode}>{t(`flow_delivery_${mode}`)}</option>)}
-      </select>
+      </Select>
     </label>
     <label className="field-label">
       {t("boardCardColumn")}
-      <select className="select-field" value={delivery.columnId ?? ""} onChange={event => edit(edge.id, {
+      <Select className="select-field" value={delivery.columnId ?? ""} onChange={event => edit(edge.id, {
         delivery: { ...delivery, columnId: event.target.value || undefined },
       })}>
         <option value="">{t("flow_delivery_first_column")}</option>
         {normalizeBoardColumns(target.columns).map(column => <option key={column.id} value={column.id}>{column.name}</option>)}
-      </select>
+      </Select>
     </label>
   </>;
 }

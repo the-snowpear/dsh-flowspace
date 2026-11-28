@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { mergeFieldUi } from "../../core/nodes/catalog.ts";
 import { ConnectionField, DynamicOptionsField } from "./ConnectedFields.tsx";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -112,12 +113,12 @@ function Field({ name, schema, value, optional, mono, dataType, multiline, ui, c
       {schema.type === "object"
         ? <Fields schema={schema} data={value && typeof value === "object" && !Array.isArray(value) ? value : {}} change={change} dataType={dataType} />
         : <ArrayField name={name} schema={schema} items={Array.isArray(value) ? value : []} change={change} dataType={dataType} />}
-    </div> : schema.enum ? <select className="text-field select-field" id={id} value={String(value ?? "")}
+    </div> : schema.enum ? <Select className="text-field select-field" id={id} value={String(value ?? "")}
       onChange={e => scalar(e.target.value)}>
       {optional && <option value="">—</option>}
       {schema.enum.map(option =>
         <option key={option} value={option}>{name === "wait" ? t("flow_choice_wait_" + option) :
-          dataType && ["mode", "order", "kind"].includes(name) ? t("flow_data_choice_" + option) : label(option)}</option>)}</select>
+          dataType && ["mode", "order", "kind"].includes(name) ? t("flow_data_choice_" + option) : label(option)}</option>)}</Select>
       : ui?.widget === "slider" ? <div className="fs-config-slider"><input className="range" type="range" id={id}
         min={schema.minimum ?? 0} max={schema.maximum ?? 1} step={schema.multipleOf ?? "any"} value={Number(value ?? schema.default ?? 0)}
         onChange={e => change(e.target.valueAsNumber)} /><output htmlFor={id}>{String(value ?? schema.default ?? 0)}</output></div>

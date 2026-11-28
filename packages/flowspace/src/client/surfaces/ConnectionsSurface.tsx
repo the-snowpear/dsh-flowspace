@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { useEffect, useState } from "react";
 import type { ConnectionAccountRecord, ConnectionDeclaration } from "../../sdk/index.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
@@ -93,10 +94,10 @@ export function ConnectionsSurface({ bridge, packId, declarations, connectionKey
       </section>
       <form className="fs-connection-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <h3>{t("connection_add")}</h3>
-        <label className="fs-field"><span className="field-label">{t("connection_service")}</span><select className="text-field select-field" value={key}
+        <label className="fs-field"><span className="field-label">{t("connection_service")}</span><Select className="text-field select-field" value={key}
           onChange={event => { setKey(event.target.value); setPending(undefined); setBoundOrigin(""); setLabel(""); setCredentials({ clientId: "", clientSecret: "", apiKey: "", username: "", password: "" }); }}>
           {Object.entries(declarations).map(([id, declaration]) => <option key={id} value={id}>{localizedText(declaration.title, getLanguage())}</option>)}
-        </select></label>
+        </Select></label>
         {declaration && <>
           <label className="fs-field"><span className="field-label">{t("connection_label")}</span><input className="text-field" value={label}
             placeholder={localizedText(declaration.title, getLanguage())} onChange={event => setLabel(event.target.value)} /></label>

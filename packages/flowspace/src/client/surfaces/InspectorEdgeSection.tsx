@@ -1,3 +1,4 @@
+import { Select } from "../ui/Select.tsx";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import { isAgentToolReference } from "../../core/nodes/policy.ts";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
@@ -110,13 +111,13 @@ export function InspectorEdgeSection({
           {!!diagnostics?.length && <div className="fs-reconnect-fields">{(["out", "in"] as const).map((direction) => {
             const options = reconnect(direction);
             return <label className="fs-field" key={direction}><span className="field-label">{t(direction === "out" ? "flow_graph_reconnect_source" : "flow_graph_reconnect_target")}</span>
-              <select className="text-field select-field" value="" disabled={!options.length} onChange={(event) => {
+              <Select className="text-field select-field" value="" disabled={!options.length} onChange={(event) => {
                 const [id, port] = JSON.parse(event.target.value) as [string, string];
                 onEditEdge(selectedEdge.id, direction === "out" ? { source: id, sourcePort: port } : { target: id, targetPort: port });
               }}>
                 <option value="">{t(options.length ? "flow_graph_choose_port" : "flow_graph_no_port")}</option>
                 {options.map((option) => <option key={option.value} value={option.value}>{option.title}</option>)}
-              </select>
+              </Select>
             </label>;
           })}</div>}
           {loadoutMount && refEdge && <section className="fs-edge-slot-settings fs-loadout-preview">
@@ -134,10 +135,10 @@ export function InspectorEdgeSection({
           </section>}
           {referenceSlot && refEdge && sourceNode && <section className="fs-edge-slot-settings">
             <label className="fs-field"><span className="field-label">{t("agent_slots_title")}</span>
-              <select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(refEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
+              <Select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(refEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
                 {!editableAgentSlots.includes(referenceSlot) && <option value={referenceSlot}>{t("agent_slot_" + referenceSlot)}</option>}
                 {editableAgentSlots.filter(slot => slotAccepts(sourceNode, slot, refEdge.sourcePort)).map(slot => <option key={slot} value={slot}>{t("agent_slot_" + slot)}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="fs-field"><span className="field-label">{t("agent_slot_label")}</span>
               <input className="text-field" value={refEdge.slotLabel ?? ""} placeholder={sourceNode.title}
@@ -148,10 +149,10 @@ export function InspectorEdgeSection({
                 onChange={event => { if (event.target.value && event.target.validity.valid) onEditEdge(refEdge.id, { slotOrder: event.target.valueAsNumber }); }} />
             </label>
             {referenceSlot === "context" && <label className="fs-field"><span className="field-label">{t("agent_slot_refresh")}</span>
-              <select className="text-field select-field" value={refEdge.slotPin ?? "live"}
+              <Select className="text-field select-field" value={refEdge.slotPin ?? "live"}
                 onChange={event => onEditEdge(refEdge.id, { slotPin: event.target.value as "live" | "turn" })}>
                 <option value="live">{t("agent_slot_live")}</option><option value="turn">{t("agent_slot_turn")}</option>
-              </select>
+              </Select>
             </label>}
             {referenceSlot === "check" && descriptorOf(sourceNode.flowType)?.checkStyle &&
               <p className="inspector-description">{t("agent_checks_branch_hint")}</p>}
@@ -216,22 +217,22 @@ export function InspectorEdgeSection({
               {selectedEdge.trigger === "confirm" && <details className="fs-control-advanced">
                 <summary>{t("ctrl_release_policy")}</summary>
                 <label className="field-label">{t("ctrl_policy_mode")}
-                  <select className="select-field" value={selectedEdge.agentReleasePolicy?.mode ?? "confirm"}
+                  <Select className="select-field" value={selectedEdge.agentReleasePolicy?.mode ?? "confirm"}
                     onChange={event => onEditEdge(selectedEdge.id, { agentReleasePolicy: {
                       ...selectedEdge.agentReleasePolicy,
                       mode: event.target.value as "allow" | "confirm" | "human-only",
                     } })}>
                     {(["allow", "confirm", "human-only"] as const).map(value => <option key={value} value={value}>{value}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="field-label">{t("ctrl_policy_allowed_nodes")}
-                  <select multiple className="select-field" value={selectedEdge.agentReleasePolicy?.allowedNodeIds ?? []}
+                  <Select multiple className="select-field" value={selectedEdge.agentReleasePolicy?.allowedNodeIds ?? []}
                     onChange={event => onEditEdge(selectedEdge.id, { agentReleasePolicy: {
                       mode: selectedEdge.agentReleasePolicy?.mode ?? "confirm",
                       allowedNodeIds: Array.from(event.target.selectedOptions, option => option.value),
                     } })}>
                     {doc.nodes.filter(node => node.kind === "agent").map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </details>}
 

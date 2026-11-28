@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select.tsx";
 import {
   useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -600,13 +601,13 @@ function BoardColumnDrawer({ panel, columns, onClose, onColumns }: {
               title={t(`boardColor_${color}`)} onClick={() => updateColumn({ color })}><i className="board-dot" /></button>)}
           </div>
         </div>
-        <label><span>{t("boardColumnRole")}</span><select className="board-field" value={column.role}
+        <label><span>{t("boardColumnRole")}</span><Select className="board-field" value={column.role}
           onChange={(event) => {
             const role = event.target.value as BoardColumnRole;
             onColumns((current) => setBoardColumnRole(current, column.id, role));
           }}>
           {BOARD_ROLES.map((role) => <option key={role} value={role}>{t(`boardRole_${role}`)}</option>)}
-        </select></label>
+        </Select></label>
         <label><span>{t("boardWip")}</span><input key={column.wipLimit ?? ""} className="board-field" type="number"
           min={1} max={BOARD_LIMITS.wip} step={1} placeholder={t("boardNoLimit")} defaultValue={column.wipLimit ?? ""}
           onBlur={(event) => {
@@ -623,9 +624,9 @@ function BoardColumnDrawer({ panel, columns, onClose, onColumns }: {
       {panel.kind === "remove" && column && <>
         {column.cards.length > 0 && (
           options.length ? <label><span>{t("boardMigrateTasks", { count: column.cards.length })}</span>
-            <select className="board-field" value={destinationId} onChange={(event) => setDestinationId(event.target.value)}>
+            <Select className="board-field" value={destinationId} onChange={(event) => setDestinationId(event.target.value)}>
               {options.map((option) => <option key={option.id} value={option.id}>{boardColumnName(option)}</option>)}
-            </select></label>
+            </Select></label>
             : <p>{t("boardMigrateFirst")}</p>
         )}
         <button type="submit" className="board-action board-action-danger"

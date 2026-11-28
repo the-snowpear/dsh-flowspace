@@ -468,8 +468,6 @@
 .fs-root .fs-config-field.fs-config-bool { display: flex; align-items: center; justify-content: space-between; min-height: 32px; gap: 8px; }
 .fs-root .fs-config-label { color: var(--text-2); font-size: 12.5px; }
 .fs-root .fs-config-field > .switch-row > .field-label { margin: 0; }
-.fs-root select.text-field { color-scheme: dark; cursor: pointer; }
-.fs-root[data-theme="light"] select.text-field { color-scheme: light; }
 .fs-root .fs-config-field > .switch-row { min-height: 0; padding: 0; }
 .fs-root .fs-config-form :is(.text-field, .select-field),
 .fs-root .fs-config-item .text-field { width: 100%; min-width: 0; }

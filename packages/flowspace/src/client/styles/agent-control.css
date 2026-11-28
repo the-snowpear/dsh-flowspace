@@ -888,13 +888,13 @@
 }
 .fs-root .fs-slots-btn .ic { width: 11px; height: 11px; }
 .fs-root .fs-slots-btn:hover { background: var(--hover); color: var(--text); }
-.fs-root .fs-slots-btn:focus-visible, .fs-root .fs-slot-move:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.fs-root .fs-slots-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .fs-root .fs-slots-btn.is-danger:hover { background: color-mix(in oklab, var(--red) 12%, transparent); color: var(--red); }
 .fs-root .fs-slots-btn[aria-pressed="true"] { color: var(--slot-color); }
 .fs-root .fs-slots-btn:disabled { opacity: .3; cursor: default; background: transparent; }
 .fs-root .fs-slots-head .fs-slots-btn { width: 22px; height: 22px; border-radius: 6px; }
 .fs-root .fs-slots-head .fs-slots-btn .ic { width: 12px; height: 12px; }
-.fs-root .fs-slot-move select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 11px; }
+.fs-root .fs-slot-move[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 
 /* Identity → system prompt mode, a quiet chip under the identity sources. */
 .fs-root .fs-slot-mode { display: flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 6px 3px 32px; color: var(--text-3); font-size: 10px; }
@@ -904,11 +904,10 @@
   border-radius: var(--r-full); background: color-mix(in oklab, var(--slot-color) 12%, transparent); color: var(--slot-color);
   font-size: 10px; font-weight: 550; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease);
 }
-.fs-root .fs-slot-mode-chip:hover { background: color-mix(in oklab, var(--slot-color) 20%, transparent); }
-.fs-root .fs-slot-mode-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fs-root .fs-slot-mode-chip:is(:hover, [aria-expanded="true"]) { background: color-mix(in oklab, var(--slot-color) 20%, transparent); }
+.fs-root .fs-slot-mode-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .fs-root .fs-slot-mode-chip .ic { width: 9px; height: 9px; }
 .fs-root .fs-slot-mode-chip.is-exclusive { background: color-mix(in oklab, var(--amber) 15%, transparent); color: var(--amber); }
-.fs-root .fs-slot-mode-chip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 11px; }
 .fs-root .fs-slot-mode-warning { margin: 0; padding: 0 8px 5px 32px; color: var(--amber); font-size: 9.5px; line-height: 1.45; }
 
 .fs-root .fs-slots-foot { padding: 6px 10px 7px 12px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 10px; line-height: 1.5; }

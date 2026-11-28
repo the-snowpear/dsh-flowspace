@@ -78,12 +78,12 @@
 .fs-root .fs-role-model > * { max-width: 100%; }
 .fs-root .fs-role-field { display: grid; gap: 4px; min-width: 0; }
 .fs-root .fs-role-field > span { color: var(--text-3); font-size: 11px; letter-spacing: .02em; }
-.fs-root .fs-role-field :is(input, select, textarea) {
+.fs-root .fs-role-field :is(input, .fs-select, textarea) {
   box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text); font: 12.5px/1.45 inherit; resize: vertical;
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.fs-root .fs-role-field :is(input, select, textarea):focus { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-softer); }
+.fs-root .fs-role-field :is(input, .fs-select, textarea):focus { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-softer); }
 .fs-root .fs-role-preview {
   margin: 0; padding: 7px 9px; border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--role-accent) 7%, var(--surface-2));

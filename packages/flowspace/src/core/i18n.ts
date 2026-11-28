@@ -657,6 +657,9 @@ export const dict: Record<string, [string, string]> = {
   showWorkspace: ["在画布显示", "Show on canvas"],
   hideWorkspace: ["从画布隐藏", "Hide from canvas"],
   searchNodes: ["搜索节点", "Search nodes"],
+  selectFilter: ["筛选选项…", "Filter options…"],
+  selectNoMatch: ["没有匹配的选项", "No matching options"],
+  selectNone: ["未选择", "None selected"],
   commandSearch: [
     "搜索节点、文件、操作或工作流…",
     "Search nodes, files, actions or workflows…",

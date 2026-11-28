@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select.tsx";
 import { useCallback, useEffect, useId, useState } from "react";
 import type {
   DiffHunkView,
@@ -662,7 +663,7 @@ export function ChangesNodeBody({
   return (
     <div className="fs-tool-body">
       <div className="fs-git-bar">
-        <select
+        <Select
           className="fs-compact-select"
           value={activeSessionId}
           onChange={(e) =>
@@ -678,10 +679,10 @@ export function ChangesNodeBody({
               {ag.title}
             </option>
           ))}
-        </select>
+        </Select>
 
         {turns.length > 0 && (
-          <select
+          <Select
             className="fs-compact-select"
             value={activeTurn?.seq ?? ""}
             onChange={(e) => {
@@ -700,7 +701,7 @@ export function ChangesNodeBody({
                 {trItem.deleted})
               </option>
             ))}
-          </select>
+          </Select>
         )}
 
         {activeSessionId && (
@@ -870,7 +871,7 @@ export function TerminalNodeBody({
   return (
     <div className="fs-tool-body">
       <div className="fs-git-bar">
-        <select
+        <Select
           className="fs-compact-select"
           value={activeSessionId}
           onChange={(e) => {
@@ -888,10 +889,10 @@ export function TerminalNodeBody({
               {ag.title}
             </option>
           ))}
-        </select>
+        </Select>
 
         {terminals.length > 0 && (
-          <select
+          <Select
             className="fs-compact-select"
             value={node.terminalId ?? terminals[0]?.id ?? ""}
             onChange={(e) => {
@@ -905,7 +906,7 @@ export function TerminalNodeBody({
                 {tm.title} ({tm.state})
               </option>
             ))}
-          </select>
+          </Select>
         )}
 
         <div className="fs-git-sync-btns">

@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select.tsx";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { uid } from "../core/document.ts";
 import type { RoleDefinition, TeamBlueprint, TeamModel, TeamModelRoute, TeamSlot } from "../types.ts";
@@ -301,15 +302,14 @@ function BlueprintFields({ team, roles, activeRoles, routes, onChange }: {
                     placeholder={t("teamSlotLabel")} onChange={(event) => update({ label: event.target.value })} />
                   <div className="fs-slot-meta">
                     <span className="fs-slot-role">
-                      <select required aria-label={t("teamRole")} value={slot.roleId} onChange={(event) => {
+                      <Select bare required aria-label={t("teamRole")} value={slot.roleId} onChange={(event) => {
                         const next = roleById.get(event.target.value);
                         update({ roleId: event.target.value, ...(next && slot.label === role?.title ? { label: next.title } : {}) });
                       }}>
                         {roles.filter((item) => !item.archived || item.id === slot.roleId).map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
-                      </select>
-                      <Icon name="chev" />
+                      </Select>
                     </span>
                     <ModelChip model={model} quiet />
                     {(slot.maxInstances ?? 1) > 1 && <span className="fs-team-tag">×{slot.maxInstances}</span>}
