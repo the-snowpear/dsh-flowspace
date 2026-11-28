@@ -1197,6 +1197,38 @@ var dict = {
   "packs_state_disabled": ["\u5DF2\u505C\u7528", "Disabled"],
   "packs_state_error": ["\u52A0\u8F7D\u5931\u8D25", "Load failed"],
   "packs_state_circuit_open": ["\u5DF2\u7194\u65AD", "Circuit open"],
+  "packs_back_canvas": ["\u8FD4\u56DE\u753B\u5E03", "Back to canvas"],
+  "packs_filter": ["\u6309\u72B6\u6001\u7B5B\u9009", "Filter by status"],
+  "packs_filter_all": ["\u5168\u90E8", "All"],
+  "packs_filter_enabled": ["\u5DF2\u542F\u7528", "Enabled"],
+  "packs_filter_attention": ["\u5F85\u5904\u7406", "Needs attention"],
+  "packs_filter_disabled": ["\u5DF2\u505C\u7528", "Disabled"],
+  "packs_summary": ["{packs} \u4E2A\u5305 \xB7 {nodes} \u4E2A\u8282\u70B9", "{packs} packs \xB7 {nodes} nodes"],
+  "packs_no_match": ["\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u8282\u70B9\u5305", "No packs match"],
+  "packs_no_nodes": ["\u6B64\u5305\u6CA1\u6709\u63D0\u4F9B\u8282\u70B9\u3002", "This pack contributes no nodes."],
+  "packs_add_to_canvas": ["\u6DFB\u52A0\u5230\u753B\u5E03", "Add to canvas"],
+  "packs_add_needs_trust": ["\u542F\u7528\u6B64\u5305\u540E\u624D\u80FD\u6DFB\u52A0", "Enable this pack to add its nodes"],
+  "packs_node_inputs": ["\u8F93\u5165", "Inputs"],
+  "packs_node_outputs": ["\u8F93\u51FA", "Outputs"],
+  "packs_node_no_ports": ["\u65E0", "None"],
+  "packs_port_each": ["\u6309 {field} \u91CD\u590D", "Repeats per {field}"],
+  "packs_port_grow": ["{min}\u2013{max} \u4E2A", "{min}\u2013{max} ports"],
+  "packs_port_conditional": ["\u6309\u914D\u7F6E\u663E\u793A", "Shown by config"],
+  "packs_role_continuation": ["\u63A5\u7EED", "Continuation"],
+  "packs_role_reference": ["\u5F15\u7528", "Reference"],
+  "packs_role_event": ["\u4E8B\u4EF6", "Event"],
+  "packs_family_logic": ["\u903B\u8F91", "Logic"],
+  "packs_family_data": ["\u6570\u636E", "Data"],
+  "packs_family_trigger": ["\u89E6\u53D1\u5668", "Trigger"],
+  "packs_family_human": ["\u4EBA\u5DE5", "Human"],
+  "packs_family_exec": ["\u6267\u884C", "Execution"],
+  "packs_family_container": ["\u5BB9\u5668", "Container"],
+  "packs_config_fields": ["{count} \u9879\u914D\u7F6E", "{count} config fields"],
+  "packs_types": ["\u81EA\u5B9A\u4E49\u7C7B\u578B\uFF08{count}\uFF09", "Custom types ({count})"],
+  "packs_repr_json": ["JSON \u503C", "JSON value"],
+  "packs_repr_spill": ["\u843D\u76D8\u5185\u5BB9", "Spilled content"],
+  "packs_repr_handle": ["\u8FDB\u7A0B\u53E5\u67C4", "Process handle"],
+  "packs_converter_lossy": ["\u6709\u635F", "Lossy"],
   agent_slot_ready: ["\u5DF2\u5C31\u7EEA", "Ready"],
   agent_slot_pending: ["\u5F85\u5C31\u7EEA", "Pending"],
   agent_slots_title: ["Agent \u63D2\u69FD", "Agent slots"],
@@ -1229,6 +1261,10 @@ var dict = {
   agent_identity_append: ["\u8FFD\u52A0\u8EAB\u4EFD", "Append identity"],
   agent_identity_persona: ["\u66FF\u6362\u90E8\u7F72\u4EBA\u8BBE", "Replace deployment persona"],
   agent_identity_exclusive: ["\u72EC\u5360\u7CFB\u7EDF\u63D0\u793A\u8BCD", "Exclusive system prompt"],
+  agent_identity_mode_short: ["\u7CFB\u7EDF\u63D0\u793A\u8BCD", "System prompt"],
+  agent_identity_short_append: ["\u8FFD\u52A0", "Append"],
+  agent_identity_short_persona: ["\u66FF\u6362\u4EBA\u8BBE", "Persona"],
+  agent_identity_short_exclusive: ["\u72EC\u5360", "Exclusive"],
   agent_identity_exclusive_warning: ["\u5C06\u66FF\u6362\u539F\u751F\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF0C\u5DE5\u5177\u8BF4\u660E\u548C\u8BA1\u5212\u89C4\u5219\u4E0D\u4F1A\u5305\u542B\u5728\u5185\u3002", "This replaces the native system prompt. Tool descriptions and plan rules will be omitted."],
   agent_prompt_preview: ["\u6700\u7EC8\u63D0\u793A\u8BCD\u9884\u89C8", "Prompt preview"],
   agent_prompt_loading: ["\u6B63\u5728\u8BFB\u53D6\u63D0\u793A\u8BCD\u2026", "Loading prompt\u2026"],
@@ -1268,6 +1304,11 @@ var dict = {
   ctrl_collaborate: ["\u534F\u4F5C", "Collaborate"],
   ctrl_autonomous: ["\u653E\u624B", "Autonomous"],
   ctrl_focus: ["\u5F53\u524D\u4E0A\u4E0B\u6587", "Current context"],
+  ctrl_focus_empty: ["\u672A\u5708\u5B9A\u8282\u70B9", "No nodes pinned"],
+  ctrl_focus_hint: ["\u53F3\u952E\u8282\u70B9\u9009\u300C\u4EA4\u7ED9\u5BFC\u6F14\u300D\uFF0C\u5373\u53EF\u628A\u5B83\u5708\u8FDB\u5BFC\u6F14\u7684\u4E0A\u4E0B\u6587", "Right-click a node and choose \u201CHand to director\u201D to pin it here"],
+  ctrl_trust_tier: ["\u6743\u9650\u6863\u4F4D", "Trust tier"],
+  ctrl_starters: ["\u8BD5\u8BD5\u8FD9\u6837\u95EE", "Try asking"],
+  ctrl_starter_build: ["\u4E00\u53E5\u8BDD\u642D\u6D41\u7A0B", "Build from one sentence"],
   ctrl_present_close: ["\u5173\u95ED\u5BFC\u89C8", "Close presentation"],
   ctrl_try_run: ["\u8BD5\u8DD1", "Try run"],
   ctrl_continue_edit: ["\u7EE7\u7EED\u4FEE\u6539", "Continue editing"],
@@ -24959,7 +25000,7 @@ function resolveDshHome() {
 // packages/flowspace/src/host/packs/packScanner.ts
 import { createHash as createHash12 } from "node:crypto";
 import { watch } from "node:fs";
-import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, lstat, mkdir as mkdir2, readFile as readFile2, readdir, readlink, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { dirname as dirname2, extname, isAbsolute as isAbsolute3, join as join4, relative as relative3, resolve as resolve6, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 var ignoredDirectories = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache"]);
@@ -25049,6 +25090,18 @@ async function directoryExists(path) {
     throw error;
   }
 }
+async function sdkLinkCurrent(destination, packageRoot2) {
+  const wanted = await realpath(packageRoot2);
+  try {
+    return await realpath(destination) === wanted;
+  } catch {
+    try {
+      return resolve6(dirname2(destination), await readlink(destination)) === wanted;
+    } catch {
+      return false;
+    }
+  }
+}
 async function ensureSdkLink(parent, packageRoot2) {
   const modules = resolve6(parent, "node_modules"), destination = resolve6(modules, "dsh-flowspace");
   await mkdir2(modules, { recursive: true });
@@ -25060,11 +25113,7 @@ async function ensureSdkLink(parent, packageRoot2) {
   }
   if (info) {
     if (!info.isSymbolicLink()) throw new Error("SDK \u8DEF\u5F84\u5DF2\u88AB\u666E\u901A\u6587\u4EF6\u6216\u76EE\u5F55\u5360\u7528\uFF1A" + destination);
-    try {
-      if (await realpath(destination) === await realpath(packageRoot2)) return;
-    } catch (error) {
-      if (!absent(error)) throw error;
-    }
+    if (await sdkLinkCurrent(destination, packageRoot2)) return;
     if (!inside(modules, destination)) throw new Error("SDK \u94FE\u63A5\u8DEF\u5F84\u8D8A\u754C");
     try {
       await unlink(destination);

@@ -25,8 +25,12 @@ export class ClientCatalog {
   private pending?: Promise<void>;
   private release?: () => void;
   private disposed = false;
+  private readonly read: () => Promise<CatalogResponse>;
 
-  constructor(private readonly read: () => Promise<CatalogResponse>) {}
+  // Plain field assignment: scripts/museum.ts loads this module through Node's strip-only TypeScript loader.
+  constructor(read: () => Promise<CatalogResponse>) {
+    this.read = read;
+  }
 
   async synchronize(revision: number): Promise<void> {
     if (this.disposed || this.revision >= revision) return;

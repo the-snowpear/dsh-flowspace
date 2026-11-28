@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
-import { appendFile, copyFile, lstat, mkdir, readFile, readdir, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, lstat, mkdir, readFile, readdir, readlink, realpath, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parsePackManifest, unsupportedContributions } from "../../core/nodes/catalog.ts";
@@ -124,6 +124,19 @@ async function directoryExists(path: string): Promise<boolean> {
   catch (error) { if (absent(error)) return false; throw error; }
 }
 
+/**
+ * Some Windows volumes fail `realpath` on a valid junction with UNKNOWN. An unresolvable link
+ * falls back to its stored target, read without following it; any other mismatch means stale.
+ */
+async function sdkLinkCurrent(destination: string, packageRoot: string): Promise<boolean> {
+  const wanted = await realpath(packageRoot);
+  try { return await realpath(destination) === wanted; }
+  catch {
+    try { return resolve(dirname(destination), await readlink(destination)) === wanted; }
+    catch { return false; }
+  }
+}
+
 /** Replace only our SDK link, never an existing real package directory or file. */
 export async function ensureSdkLink(parent: string, packageRoot: string): Promise<void> {
   const modules = resolve(parent, "node_modules"), destination = resolve(modules, "dsh-flowspace");
@@ -132,8 +145,7 @@ export async function ensureSdkLink(parent: string, packageRoot: string): Promis
   try { info = await lstat(destination); } catch (error) { if (!absent(error)) throw error; }
   if (info) {
     if (!info.isSymbolicLink()) throw new Error("SDK 路径已被普通文件或目录占用：" + destination);
-    try { if (await realpath(destination) === await realpath(packageRoot)) return; }
-    catch (error) { if (!absent(error)) throw error; }
+    if (await sdkLinkCurrent(destination, packageRoot)) return;
     if (!inside(modules, destination)) throw new Error("SDK 链接路径越界");
     // Windows junctions are removed as links; neither operation traverses the target.
     try { await unlink(destination); }
