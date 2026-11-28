@@ -162,6 +162,7 @@ export interface UseCanvasMenusOptions {
   openWindow: (nodeId: string) => void;
   arrangeTopology: (targetIds?: string[]) => void;
   groupSelected: () => void;
+  saveComposite: () => void;
   fitView: (all?: boolean, instant?: boolean) => void;
   handleCaptureSnapshot: () => void;
   handleSaveTemplateDialog: (groupId: string) => void;
@@ -224,6 +225,7 @@ export function useCanvasMenus({
   openWindow,
   arrangeTopology,
   groupSelected,
+  saveComposite,
   fitView,
   handleCaptureSnapshot,
   handleSaveTemplateDialog,
@@ -985,6 +987,7 @@ export function useCanvasMenus({
           ["runToHere", "runTo", () => runToHere(singleSelected.id)] as [string, string, () => void],
         ] : []),
         ["groupSelection", "group", groupSelected],
+        ...((selection.nodes.length || selection.groups.length) ? [["composite_save", "box", saveComposite] as [string,string,() => void]] : []),
         [tidyLabel, "tidy", () => arrangeTopology()],
         ["fitView", "fit", () => fitView(false)],
         ["saveSnapshot", "clock", handleCaptureSnapshot],
@@ -1072,6 +1075,7 @@ export function useCanvasMenus({
     reportError,
     launchScope,
     groupSelected,
+    saveComposite,
     arrangeTopology,
     tidyLabel,
     fitView,

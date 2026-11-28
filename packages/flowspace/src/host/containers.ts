@@ -53,7 +53,13 @@ export class ContainerStore {
     private readonly workspacePath: (request: { path: string; cwd?: string }) => { base: string; full: string; rel: string },
     readonly isTaintedSession: (sessionId: string) => boolean = () => false,
     private readonly onChanged: (change: ContainerChange) => void = () => {},
+    private readonly findRun?: (id: string) => FlowspaceRun | undefined,
   ) {}
+
+  private graphFor(nodeId: string, runId?: string) {
+    const graph = runId && this.findRun?.(runId)?.graph;
+    return graph && graph.compositeOwners?.[nodeId] ? graph : this.document();
+  }
 
   changes(): ContainerChange[] {
     return [...this.table.entries()].map(([, value]) => value)
@@ -151,7 +157,7 @@ export class ContainerStore {
       after = inheritTaint(after, before, owner.sessionId && this.isTaintedSession(owner.sessionId) ? { taint: "untrusted" } : undefined);
       if (after.kind === "board") after.card = inheritTaint({ ...after.card, ...(owner.sessionId ? { author: owner.sessionId } : {}) }, after);
     }
-    const document = this.document();
+    const document = this.graphFor(node.id,owner.runId);
     const revision = (document.containerRevision ?? 0) + 1;
     const change: ContainerChange = {
       id, nodeId: node.id, itemId, before, after, ...owner, revision, at: Date.now(),
@@ -194,7 +200,7 @@ export class ContainerStore {
     for (const [, stored] of this.table.entries()) {
       if (!stored.pending) continue;
       const change = structuredClone(stored);
-      const doc = this.document();
+      const doc = this.graphFor(change.nodeId,change.runId);
       const node = doc.nodes.find(entry => entry.id === change.nodeId);
       const file = change.after?.kind === "file" ? change.after : change.before?.kind === "file" ? change.before : undefined;
       if (file) {
@@ -314,7 +320,8 @@ export class ContainerStore {
   }
 
   async deliver(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, source: ContextSnapshot) {
-    const node = this.document().nodes.find(node => node.id === edge.target);
+    const targetGraph = this.graphFor(edge.target,run.id);
+    const node = targetGraph.nodes.find(node => node.id === edge.target);
     if (!node) throw new Error("投递目标已移除");
     const step = run.steps.find(step => step.id === token.stepId);
     const owner: ChangeOwner = {
@@ -335,7 +342,7 @@ export class ContainerStore {
         const title = typeof value === "string" ? value.trim() : JSON.stringify(value);
         if (!title) continue;
         const itemId = `${id}:${index}`;
-        const current = this.document().nodes.find(node => node.id === edge.target)!;
+        const current = targetGraph.nodes.find(node => node.id === edge.target)!;
         const card = inheritTaint({ ...newBoardCard(title), id: itemId }, source, source.content?.items?.[index]);
         await this.record(current, itemId, itemId, null, { kind: "board", columnId: dest.id, card }, owner);
       }
@@ -356,7 +363,7 @@ export class ContainerStore {
   async revert(id: string) {
     const change = this.latest(id);
     if (!change || change.pending || change.revertedBy) throw new Error("此改动已撤回或不可用");
-    const node = this.document().nodes.find(node => node.id === change.nodeId);
+    const node = this.graphFor(change.nodeId,change.runId).nodes.find(node => node.id === change.nodeId);
     if (!node) throw new Error("容器已移除");
     const file = change.after?.kind === "file" ? await this.file(change.after.path, change.after.cwd) : undefined;
     const current = file ? file.entry : canvasEntry(node, change.itemId);

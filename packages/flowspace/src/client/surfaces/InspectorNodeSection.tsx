@@ -28,6 +28,9 @@ import { InspectorExplainSection } from "../components/NodeExplainChip.tsx";
 import { getLanguage, t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { ConfigForm } from "../nodes/ConfigForm.tsx";
+import { ScriptEditor } from "../nodes/ScriptView.tsx";
+import { AuthorNodeButton, localized } from "./AuthorNodeDialog.tsx";
+import { compositeId, latestComposite } from "../../core/composites.ts";
 import { ContainerHistory } from "../nodes/ContainerControls.tsx";
 import { DataCallDetails } from "../nodes/DataCallDetails.tsx";
 import { BudgetFields } from "../nodes/PlayViews.tsx";
@@ -35,6 +38,7 @@ import { runtimeIndex } from "../sceneModel.ts";
 import { nodeStatusOf } from "./formatters.ts";
 
 export interface InspectorNodeSectionProps {
+  onUpgradeComposite?(id: string): void;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
   workspaces: WorkspaceBrief[];
@@ -76,6 +80,7 @@ export function InspectorNodeSection({
   onForkHypothesis,
   onStopNode,
   onShowToast,
+  onUpgradeComposite,
 }: InspectorNodeSectionProps) {
       const [previewOpen, setPreviewOpen] = useState(false);
       const [droppedNotice, setDroppedNotice] = useState("");
@@ -90,6 +95,8 @@ export function InspectorNodeSection({
       const webFetched = !!selectedNode.sessionId && runtimeIndex(snapshot).webFetchedSessions.has(selectedNode.sessionId);
       const descriptor = selectedNode.kind === "flow" ? descriptorOf(selectedNode.flowType) : undefined;
       const executable = isExecutable(selectedNode);
+      const composite = compositeId(selectedNode.flowType);
+      const newer = composite && latestComposite(composite);
       const subtypeGroup = selectedNode.kind === "flow" ? subtypeGroupOf(selectedNode.flowType) : undefined;
       const forkCandidates = selectedNode.kind === "agent"
         ? doc.nodes.filter((n) => n.kind === "agent" && n.id !== selectedNode.id)
@@ -297,7 +304,9 @@ export function InspectorNodeSection({
             bridge={bridge} surface="inspector" run={runtimeIndex(snapshot).latestRun.get(selectedNode.id)}
             applyConfig={async patch => { const config = { ...selectedNode.config, ...patch }; await onApplyConfig(selectedNode.id, config, descriptor?.version ?? selectedNode.configVersion ?? 1); return config; }} />}
           {isLoadoutNode(selectedNode) && <LoadoutFields nodeId={selectedNode.id} doc={doc} editEdge={onEditEdge} disconnect={onDisconnectEdge} />}
-          {descriptor && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
+          {composite && <section className="fs-author-version"><b>{localized("组合定义", "Composite")} · v{selectedNode.configVersion}</b>{newer && newer.version > (selectedNode.configVersion ?? 1) && <button className="button-primary" onClick={() => onUpgradeComposite?.(selectedNode.id)}>{localized("升级到新版本", "Upgrade to latest")} · v{newer.version}</button>}</section>}
+          {selectedNode.flowType === "flowspace/script" && bridge && <><ScriptEditor key={selectedNode.id} node={selectedNode} bridge={bridge} inspector/><AuthorNodeButton doc={doc} ids={[selectedNode.id]} workspaces={workspaces} bridge={bridge} script /></>}
+          {descriptor && selectedNode.flowType !== "flowspace/script" && !isLoadoutNode(selectedNode) && <ConfigForm key={JSON.stringify([selectedNode.id, selectedNode.flowType, selectedNode.config, catalogVersion])}
             nodeId={selectedNode.id} descriptor={descriptor} value={selectedNode.config ?? descriptor.defaultConfig} bridge={bridge} resolvedPorts={selectedNode.resolvedPorts}
             connectedPorts={doc.edges.flatMap(edge => [
               ...(edge.source === selectedNode.id ? [{ id: edge.sourcePort ?? "out", direction: "out" as const }] : []),

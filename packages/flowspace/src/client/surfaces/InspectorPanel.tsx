@@ -21,8 +21,10 @@ import { allTemplates } from "../templates.ts";
 import type { AlignMode, DistributeAxis, StructureInspectorItem } from "./formatters.ts";
 import { InspectorEdgeSection } from "./InspectorEdgeSection.tsx";
 import { InspectorNodeSection } from "./InspectorNodeSection.tsx";
+import { AuthorNodeButton } from "./AuthorNodeDialog.tsx";
 
 export interface InspectorProps {
+  onUpgradeComposite?(id: string): void;
   open: boolean;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
@@ -77,6 +79,7 @@ export function InspectorPanel({
   bridge,
   selectedNode,
   selectedNodes,
+  onUpgradeComposite,
   selectedEdge,
   selectedMessageLink,
   onEditMessageLink,
@@ -166,6 +169,7 @@ export function InspectorPanel({
             ))}
           </div>
 
+          {bridge && <AuthorNodeButton doc={doc} ids={selectedNodes.map(n => n.id)} workspaces={workspaces} bridge={bridge} />}
           {onAlign && (
             <>
               <label className="field-label">{t("alignNodesLabel")}</label>
@@ -312,6 +316,7 @@ export function InspectorPanel({
         <div className="inspector-content">
           <span className="eyebrow">{t("groupSettings")}</span>
           <h2 className="user-content">{selectedNode.title}</h2>
+          {bridge && <AuthorNodeButton doc={doc} ids={[selectedNode.id]} workspaces={workspaces} bridge={bridge} />}
 
           <label className="field-label">{t("name")}</label>
           <input
@@ -455,6 +460,7 @@ export function InspectorPanel({
     if (selectedNode) {
       return (
         <InspectorNodeSection
+          onUpgradeComposite={onUpgradeComposite}
           doc={doc}
           snapshot={snapshot}
           workspaces={workspaces}

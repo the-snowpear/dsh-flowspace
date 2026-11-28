@@ -9,7 +9,7 @@ import { descriptorOf, portsOf } from "./registry.ts";
 import { variableNode } from "./variables.ts";
 
 export const isCustomFlowNode = (node: Pick<FlowNode, "kind" | "flowType"> | undefined): boolean =>
-  node?.kind === "flow" && !!node.flowType && !node.flowType.startsWith("flowspace/");
+  node?.kind === "flow" && !!node.flowType && (!node.flowType.startsWith("flowspace/") || node.flowType.startsWith("flowspace/composite."));
 
 export function nodeCapabilities(node: FlowNode): NodeCapabilities {
   const builtin = builtinSpecOf(node.kind);
@@ -32,6 +32,10 @@ export function packOfNode(node: FlowNode): PackManifest | undefined {
 
 /** Permission-bearing runtimes and requests are side effects even when an author omits the flag. */
 export function hasSideEffects(node: FlowNode): boolean {
+  if (node.flowType === "flowspace/script") {
+    const p = node.config?.permissions as PackManifest["permissions"] | undefined;
+    return !!(p?.hosts?.length || p?.llm || p?.files === "workspace-write" || p?.vars === "write");
+  }
   if (nodeCapabilities(node).sideEffects) return true;
   const pack = packOfNode(node);
   return !!pack && (pack.runtime === "node" || pack.runtime === "python" ||
@@ -68,12 +72,14 @@ export function hasStaticReference(node: FlowNode): boolean {
 
 /** Built-in root semantics stay local to node definitions; custom roots are driven by their run face and ports. */
 export function canStartFlowNode(node: FlowNode, hasReferences: boolean): boolean {
+  if (node.flowType === "flowspace/script" || node.flowType?.startsWith("flowspace/composite.")) return !nodeCapabilities(node).resourceOnly;
   if (node.flowType === "flowspace/constant" || node.flowType === "flowspace/random" ||
       node.flowType === "flowspace/assign" && node.config?.inputValue === false) return true;
   if (isCustomFlowNode(node)) return nodeFaces(node).includes("run") &&
     (hasReferences || !portsOf(node).some(port => port.direction === "in" && port.role === "continuation"));
   return hasReferences && (node.flowType === "flowspace/fanout" || descriptorOf(node.flowType)?.family === "data");
 }
+
 
 /** Old trigger documents are accepted at load boundaries, never left with two editable enable switches. */
 export function migrateLegacyTriggerPolicy(node: FlowNode): void {

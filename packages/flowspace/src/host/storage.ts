@@ -559,6 +559,11 @@ const legacyEdge = z.object({
 }).passthrough();
 
 const loopLimitsSchema = z.record(z.string(), z.number().int().positive()).optional();
+export const compositeGraphSchema = z.object({ nodes: z.array(legacyNode), edges: z.array(legacyEdge), loopLimits: loopLimitsSchema }).transform(raw => {
+  const graph = raw as unknown as import("../core/composites.ts").CompositeGraph;
+  migrateGraph(graph);
+  return graph;
+});
 
 const messageEndpoint = z.object({ nodeId: z.string().min(1), portId: z.literal("message") });
 const messageDelivery = z.object({ whenBusy: z.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z.enum(["hold", "wake"]).default("hold") });
@@ -848,6 +853,8 @@ export const flowspaceDomain = defineDomain({
     family_message_owners: domainTable(familyMessageOwnersSchema),
     trusted_packs: domainTable(trustedPackSchema),
     pack_states: domainTable(z.json()),
+    script_grants: domainTable(z.string()),
+    composite_versions: domainTable(z.string()),
     documents: domainTable(legacyDocumentSchema),
     runs: domainTable(
       z.custom<FlowspaceRun>(

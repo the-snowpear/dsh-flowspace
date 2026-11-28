@@ -106,6 +106,7 @@ export class DshRuntime implements RuntimeAdapter {
     private getListLimit: () => number | undefined = () => undefined,
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
     private gateOptions?: { codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
+      scriptGrants?: import("./packs/scriptService.ts").ScriptGrants;
       prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
       attachAgent?(node: FlowNode, sessionId: string): Promise<void>;
       isTainted?(sessionId: string): boolean; beforeInput?(sessionId: string, sources: readonly ContextSnapshot[], taint?: boolean): Promise<void>;
@@ -141,7 +142,16 @@ export class DshRuntime implements RuntimeAdapter {
     return this.spills.saveInlineContext(body, source, sessionId);
   }
 
+  approveScript = async (node: FlowNode, hash: string) => {
+    if (!this.gateOptions?.scriptGrants) throw new Error("脚本审批服务不可用");
+    await this.gateOptions.scriptGrants.approve(this.findNode(node.id) ?? node, hash);
+  };
+
   execute: NodeExecutor = async (node, step, signal, options) => {
+    if (node.flowType === "flowspace/script") {
+      const grant = this.gateOptions?.scriptGrants?.gate(node, step);
+      if (grant) return grant;
+    }
     const live = this.findNode(node.id) ?? node;
     const codeSha256 = this.gateOptions?.codeSha256?.(node);
     const gateStep = { ...step };
@@ -666,8 +676,8 @@ export class DshRuntime implements RuntimeAdapter {
     }
   }
 
-  async reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT): Promise<ContextSnapshot> {
-    const result = await this.readReference(node, edge, limit, target);
+  async reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit = this.getListLimit() ?? DEFAULT_LIST_LIMIT, document?: import("../types.ts").FlowspaceDocument): Promise<ContextSnapshot> {
+    const result = await this.readReference(node, edge, limit, target, true, undefined, document);
     return this.freezeContent(result, limit);
   }
 
@@ -678,8 +688,8 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   private async readReference(node: FlowNode, edge: FlowEdge | undefined, limit: number, targetNode?: FlowNode,
-    liveLookup = true, displayPath = new Set<string>()): Promise<ContextSnapshot> {
-    const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
+    liveLookup = true, displayPath = new Set<string>(), graph?: import("../types.ts").FlowspaceDocument): Promise<ContextSnapshot> {
+    const doc = graph ?? (liveLookup ? this.gateOptions?.document?.() : undefined);
     const current = liveLookup ? this.findNode(node.id) ?? doc?.nodes.find(candidate => candidate.id === node.id) : undefined;
     const ref = edge?.kind === "reference" ? edge : undefined;
     if (!current && doc && ref?.snapshotContent === undefined && ref?.snapshotText === undefined)
@@ -687,12 +697,12 @@ export class DshRuntime implements RuntimeAdapter {
     node = current ?? node;
     const target = liveLookup && targetNode
       ? this.findNode(targetNode.id) ?? doc?.nodes.find(candidate => candidate.id === targetNode.id) ?? targetNode : targetNode;
-    const result = await this.readReferenceSource(node, edge, limit, target, displayPath, liveLookup);
+    const result = await this.readReferenceSource(node, edge, limit, target, displayPath, liveLookup,doc);
     return inheritTaint(result, node);
   }
 
   private async readReferenceSource(node: FlowNode, edge: FlowEdge | undefined, limit: number, target: FlowNode | undefined,
-    displayPath: Set<string>, liveLookup: boolean): Promise<ContextSnapshot> {
+    displayPath: Set<string>, liveLookup: boolean, doc?: import("../types.ts").FlowspaceDocument): Promise<ContextSnapshot> {
     const refKind = this.inferReferenceKind(node);
     const ref = edge?.kind === "reference" ? edge : undefined;
     if (ref?.snapshotContent) {
@@ -710,7 +720,6 @@ export class DshRuntime implements RuntimeAdapter {
         text: ref.snapshotText, version: shortHash(ref.snapshotText), capturedAt: Date.now(),
       };
     }
-    const doc = liveLookup ? this.gateOptions?.document?.() : undefined;
     if (doc && edge && target && dataDescriptors.some(descriptor => descriptor.flowType === node.flowType) && dataMode(node) === "rule")
       return readStaticSlot(doc, node, edge, target, this);
     if (node.flowType === "flowspace/constant" && ref?.snapshotText === undefined) {
@@ -739,7 +748,7 @@ export class DshRuntime implements RuntimeAdapter {
         if (!source && input.snapshotContent === undefined && input.snapshotText === undefined)
           throw new Error("引用来源节点已删除：" + input.source);
         if (displayPath.has(node.id)) throw new Error("展示引用不能构成循环");
-        const captured = await this.readReference(source ?? node, input, limit, node, liveLookup, new Set([...displayPath, node.id]));
+        const captured = await this.readReference(source ?? node, input, limit, node, liveLookup, new Set([...displayPath, node.id]), doc);
         return { ...captured, kind: "text", referenceKind: "display", sourceNodeId: node.id, title: node.title };
       }
     }

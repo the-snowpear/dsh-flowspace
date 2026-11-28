@@ -29,6 +29,267 @@ import { resolveDshHome } from "../src/host/dshHome.ts";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { scaffoldPack, isStockScaffold } from "../src/host/packs/scaffold.ts";
 import { setTimeout as delay } from "node:timers/promises";
+import { CompositeService } from "../src/host/compositeService.ts";
+import { compositeCandidates, latestComposite, upgradeComposite } from "../src/core/composites.ts";
+import { nodeCreateCatalog, wireCreateEntries, compatibleCreateEntries } from "../src/client/nodeCreateCatalog.ts";
+import { memoryTable } from "./trigger-fixture.ts";
+import { ScriptGrants } from "../src/host/packs/scriptService.ts";
+import { executionGate } from "../src/host/executionGate.ts";
+
+test("composite definitions keep portable versions, catalog visibility and reversible parameter and wire edits", async (t) => {
+  const workspace = await temporary(t);
+  home(t, workspace);
+  const archive = memoryTable<string>(),
+    errors: unknown[] = [];
+  const store = new CompositeService(
+    () => [workspace],
+    archive,
+    (e) => errors.push(e),
+  );
+  t.after(() => store.dispose());
+  const doc = emptyDocument(),
+    group = newNode("group", 0, 0),
+    text = newFlowNode("flowspace/constant", 0, 0),
+    note = newNode("note", 10, 10);
+  text.parentId = note.parentId = group.id;
+  text.config!.value = "first";
+  note.cwd = workspace;
+  doc.nodes = [group, text, note];
+  doc.edges = [];
+  for (const [bad, reason] of [
+    [newNode("agent", 0, 0), /Agent/],
+    [newNode("role", 0, 0), /Team/],
+    [newFlowNode("flowspace/trigger", 0, 0), /Trigger/],
+    [newNode("git", 0, 0), /Session-bound/],
+  ] as const) {
+    bad.parentId = group.id;
+    doc.nodes.push(bad);
+    assert.throws(() => compositeCandidates(doc, [group.id]), reason);
+    doc.nodes.pop();
+  }
+  const candidates = compositeCandidates(doc, [group.id]);
+  const request = {
+    id: "test-composite",
+    title: "Frozen greeting",
+    description: "",
+    expectedVersion: 0,
+    nodeIds: [group.id],
+    ports: [
+      {
+        ...candidates.ports.find((p) => p.nodeId === text.id && p.role === "continuation" && p.portId === "out")!,
+        name: "answer",
+      },
+    ],
+    params: [{ nodeId: text.id, field: "value", name: "greeting" }],
+  };
+  const before = structuredClone(doc);
+  const v1 = await store.save(doc, { ...request, workspace });
+  assert.deepEqual(doc, before);
+  assert.equal(latestComposite(request.id)?.flowType, v1);
+  assert.equal(
+    nodeCreateCatalog(doc).some((item) => item.id === v1),
+    true,
+  );
+  assert.equal(store.definitions.get(v1)?.graph.nodes.find((n) => n.id === note.id)?.cwd, undefined);
+  const user = await store.save(doc, { ...request, id: "test-user-composite" });
+  assert.ok(await readFile(join(workspace, "flowspace", "composites", "test-user-composite", "1.json")));
+  assert.ok(store.definitions.has(user));
+  await assert.rejects(store.save(doc, { ...request, workspace: join(workspace, "unknown") }), /Unknown workspace/);
+  const instance = newFlowNode(v1, 0, 0);
+  doc.nodes.push(instance);
+  const created = structuredClone(doc);
+  assert.equal(created.nodes.length, before.nodes.length + 1);
+  instance.config!.greeting = "custom";
+  const target = newNode("agent", 0, 300);
+  doc.nodes.push(target);
+  doc.edges.push({ ...newEdge(instance.id, target.id, "continuation"), sourcePort: "answer" });
+  const old = structuredClone(doc);
+  const dropline = { portKind: "continuation" as const, direction: "in" as const, targetNode: target, portId: "in" };
+  const entries = compatibleCreateEntries(doc, wireCreateEntries(nodeCreateCatalog(doc), dropline), dropline);
+  assert.ok(
+    entries.some(
+      (e) =>
+        e.selection.action === "create-node" &&
+        e.selection.flowType === v1 &&
+        e.selection.edgePatch?.sourcePort === "answer",
+    ),
+  );
+  const v2 = await store.save(doc, { ...request, workspace, expectedVersion: 1, ports: [], params: [] });
+  checkDocument(doc, { mode: "load" });
+  assert.equal(instance.flowType, v1);
+  assert.equal(instance.config!.greeting, "custom");
+  assert.ok(portsOf(instance).some((p) => p.id === "answer"));
+  assert.equal(
+    nodeCreateCatalog(doc).some((item) => item.id === v1),
+    false,
+  );
+  assert.equal(
+    nodeCreateCatalog(doc).some((item) => item.id === v2),
+    true,
+  );
+  assert.ok(upgradeComposite(doc, instance.id).includes("greeting"));
+  assert.equal(instance.flowType, v2);
+  assert.equal(doc.edges.length, 0);
+  const upgraded = structuredClone(doc);
+  for (const revision of [before, created, old, upgraded, old, created, before, created, old, upgraded]) {
+    const restored = documentSchema.parse(revision);
+    checkDocument(restored, { mode: "load" });
+    assert.deepEqual(
+      restored.edges.map((e) => e.id),
+      revision.edges.map((e) => e.id),
+    );
+    assert.deepEqual(
+      restored.nodes.find((n) => n.id === instance.id)?.config,
+      revision.nodes.find((n) => n.id === instance.id)?.config,
+    );
+  }
+  await assert.rejects(
+    store.save(doc, { ...request, workspace, expectedVersion: 2, nodeIds: [instance.id], ports: [], params: [] }),
+    /Recursive composite/,
+  );
+  assert.deepEqual(errors, []);
+  const frozenPath = join(workspace, ".flowspace", "composites", request.id, "1.json");
+  const disk = JSON.parse(await readFile(frozenPath, "utf8"));
+  disk.graph.nodes.find((n: { id: string }) => n.id === text.id).config.value = "replaced";
+  await writeFile(frozenPath, JSON.stringify(disk));
+  await store.reload();
+  assert.match(String(errors.at(-1)), /Immutable composite/);
+  assert.equal(store.definitions.get(v1)!.graph.nodes.find((n) => n.id === text.id)!.config!.value, "first");
+});
+
+test("inline QuickJS scripts enforce reviewed bytes, share sandbox capabilities and export equivalent fresh packs", async (t) => {
+  const workspace = await temporary(t);
+  home(t, workspace);
+  const grants = new ScriptGrants(memoryTable<string>()),
+    state = memoryTable<import("../src/sdk/index.ts").JsonValue>();
+  const logs: string[] = [],
+    tainted = new Set<string>(),
+    executors = new Map<string, NodeExecutor>();
+  const catalog = new HostCatalog(() => {});
+  const service = new PackService({
+    trust: packTrustFixture().store,
+    catalog,
+    workspaceRoots: () => [workspace],
+    values: boundary,
+    register: (type, exec) => {
+      executors.set(type, exec);
+      return () => {
+        executors.delete(type);
+      };
+    },
+    subprocess: () => undefined,
+    log: assert.fail,
+    tainted: (id) => tainted.delete(id),
+    capability: ({ manifest }, nodeId, runId, callId) =>
+      createCapabilityBridge(
+        { pack: manifest, nodeId, canvasId: "main", runId, callId },
+        {
+          state,
+          log: (_, s) => {
+            logs.push(s);
+          },
+          progress: (_, s) => {
+            logs.push(s!);
+          },
+          complete: async () => ({ text: "model" }),
+          readVariable: async () => "variable",
+          fetchHttp: async () => {
+            tainted.add(callId);
+            return "network";
+          },
+          readFile: async () => "file",
+        },
+      ),
+  });
+  t.after(async () => {
+    await service.dispose();
+    catalog.dispose();
+  });
+  const node = newFlowNode("flowspace/script", 0, 0);
+  const step: RunStep = {
+    id: "inline-call",
+    nodeId: node.id,
+    requestId: "test",
+    iteration: 1,
+    state: "running",
+    createdAt: 1,
+    task: "",
+    sources: [],
+  };
+  const run = (n = node) =>
+    (n === node ? service.scriptExecutor(grants) : executors.get(n.flowType!)!)(n, step, signal, { runId: "run" });
+  assert.deepEqual(node.config?.permissions, {});
+  for (const [call, reason] of [
+    ["ctx.llm.complete({userText:'x'})", /模型权限/],
+    ["ctx.vars.get('name')", /变量权限/],
+    ["ctx.http.fetch('https://example.com')", /网络权限/],
+    ["ctx.files.read('a')", /文件访问权限/],
+  ] as const) {
+    node.config!.code = `export default { async run(req,ctx){ await ${call}; return {outputs:{out:'bad'}} } }`;
+    await assert.rejects(run(), reason);
+  }
+  node.config!.code = "export default async function run(req,ctx){while(true){} }";
+  node.config!.timeoutMs = 25;
+  await assert.rejects(run(), /timeout|timed out|interrupt/i);
+  delete node.config!.timeoutMs;
+  node.config!.inputs = [
+    { id: "a", dataType: "text" },
+    { id: "b", dataType: "text" },
+  ];
+  node.config!.outputs = [
+    { id: "result", dataType: "text" },
+    { id: "count", dataType: "text" },
+  ];
+  node.config!.permissions = { llm: true, hosts: ["example.com"], vars: "read", files: "workspace-read" };
+  node.config!.code = `export async function run({inputs},ctx){
+    const n=(await ctx.state.get('node','count')??0)+1; await ctx.state.put('node','count',n);
+    await ctx.log('info','called'); await ctx.progress(1,'complete');
+    const text=[inputs.a,inputs.b,(await ctx.llm.complete({userText:'x'})).text,await ctx.vars.get('x'),await ctx.files.read('a'),await ctx.http.fetch('https://example.com')].join('/');
+    return {outputs:{result:text,count:String(n)},summary:text,routes:['result','count']}; }`;
+  step.sources = ["one", "two"].map((value) => snapshotWithContent(node, { dataType: "text", value }));
+  step.sourcePorts = ["a", "b"];
+  assert.ok(grants.gate(node, step)?.awaiting.humanOnly);
+  await assert.rejects(run(), /授权/);
+  await grants.approve(node, grants.review(node).hash);
+  const output = await run();
+  assert.ok("output" in output);
+  assert.equal(output.output, "one/two/model/variable/file/network");
+  assert.deepEqual(output.routes, ["result", "count"]);
+  assert.equal(output.portOutputs!.count!.text, "1");
+  assert.equal(output.portOutputs!.result!.taint, "untrusted");
+  assert.deepEqual(logs, ["called", "complete"]);
+  assert.ok(executionGate(node, step, node, { tainted: true })?.awaiting);
+  const later = await run();
+  assert.ok("output" in later);
+  assert.equal(later.portOutputs!.count!.text, "2");
+  await service.exportScript(node, { nodeId: node.id, workspace, id: "exported-script", title: "Exported" });
+  const scanned = await scanPackDirectory(
+    join(workspace, ".flowspace", "packs", "exported-script"),
+    "workspace",
+    workspace,
+  );
+  await import(pathToFileURL(join(scanned.packDir, "self.test.mjs")).href);
+  assert.deepEqual(scanned.manifest.permissions, node.config!.permissions);
+  assert.equal(catalog.snapshot().packs.find((p) => p.id === "exported-script")?.trustState, "untrusted");
+  await service.trust("exported-script");
+  const packed = await run(newFlowNode("exported-script/script", 0, 0));
+  assert.ok("output" in packed);
+  assert.equal(packed.output, output.output);
+  assert.equal(packed.portOutputs!.count!.text, "1");
+  const hash = grants.review(node).hash;
+  node.config!.code += "\n";
+  await assert.rejects(grants.approve(node, hash), /changed/);
+  await assert.rejects(run(), /授权/);
+  await grants.approve(node, grants.review(node).hash);
+  node.config!.permissions = { vars: "read" };
+  await assert.rejects(run(), /授权/);
+  node.config!.permissions = {};
+  node.config!.code = "export default {run(){return {outputs:{result:'pure'}}}}";
+  step.sources[0]!.taint = "untrusted";
+  const inherited = await run();
+  assert.ok("output" in inherited);
+  assert.equal(inherited.source.taint, "untrusted");
+});
 
 function manifest(): PackManifest {
   return {
@@ -104,7 +365,7 @@ test("Host catalog coalesces multi-node registration and exports isolated serial
   assert.equal(changes, 1);
   assert.ok(catalog.revision > initial);
   const snapshot = catalog.snapshot();
-  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith("flowspace/")).length, 28);
+  assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith("flowspace/")).length, 29);
   assert.equal(snapshot.nodes.filter(node => node.flowType.startsWith(manifest.id + "/")).length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), snapshot);
   snapshot.nodes.find(node => node.flowType === manifest.contributes.nodes![0].flowType)!.ports.length = 0;

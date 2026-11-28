@@ -2,6 +2,7 @@ import { manifestNodeOf } from "../../core/nodes/catalog.ts";
 import { ExternalTriggerCompact, ExternalTriggerFull } from "./ExternalTriggerView.tsx";
 import { LoadoutCompact, LoadoutFull } from "./LoadoutView.tsx";
 import { GenericFlowCompact, GenericFlowFull } from "./GenericFlowView.tsx";
+import { ScriptFull } from "./ScriptView.tsx";
 import { judges } from "../../core/nodes/judge/index.ts";
 import { fanout, mergeSort } from "../../core/nodes/fanout.ts";
 import { dataDescriptors } from "../../core/nodes/data/descriptors.ts";
@@ -29,10 +30,11 @@ views.set("flowspace/human-choice", { Compact: HumanCompact, Full: HumanChoiceFu
 views.set(triggerNode.flowType, { Compact: TriggerCompact, Full: TriggerFull });
 views.set(noticeNode.flowType, { Compact: JudgeCompact, Full: NoticeFull });
 views.set(randomNode.flowType, { Compact: JudgeCompact, Full: JudgeFull });
+views.set("flowspace/script", { Compact: GenericFlowCompact, Full: ScriptFull });
 views.set("flowspace/loadout", { Compact: LoadoutCompact, Full: LoadoutFull });
 const missing: NodeView = { Compact: MissingView, Full: MissingView };
 const generic: NodeView = { Compact: GenericFlowCompact, Full: GenericFlowFull };
 const externalTrigger: NodeView = { Compact: ExternalTriggerCompact, Full: ExternalTriggerFull };
 export const viewOf = (flowType?: string): NodeView => views.get(flowType ?? "")
   ?? (manifestNodeOf(flowType)?.faces.some(face => ["poll", "webhook", "manual"].includes(face)) ? externalTrigger
-    : flowType && !flowType.startsWith("flowspace/") ? generic : missing);
+    : flowType && (!flowType.startsWith("flowspace/") || flowType.startsWith("flowspace/composite.")) ? generic : missing);

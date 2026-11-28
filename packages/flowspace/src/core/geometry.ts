@@ -469,10 +469,11 @@ export function endpoint(
     };
   }
   const box = nodeBox(node, lod, Boolean(node.window) || keepExpandedIds?.has(node.id), index?.previewHeights?.get(node.id));
-  if (kind === "event" && direction === "out") return { x: box.x + box.w / 2, y: box.y, box };
+  const namedEvent = kind === "event" && node.flowType?.startsWith("flowspace/composite.");
+  if (kind === "event" && direction === "out" && !namedEvent) return { x: box.x + box.w / 2, y: box.y, box };
   return {
     x: box.x + (direction === "out" ? box.w : 0),
-    y: box.y + portY(node, kind === "event" ? "continuation" : kind, !!box.compact, portId ?? direction, index?.branchScroll?.get(nodeId), box.h, direction),
+    y: box.y + portY(node, kind === "event" && !namedEvent ? "continuation" : kind, !!box.compact, portId ?? direction, index?.branchScroll?.get(nodeId), box.h, direction),
     box,
   };
 }

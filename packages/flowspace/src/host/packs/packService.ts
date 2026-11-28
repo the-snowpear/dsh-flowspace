@@ -15,7 +15,9 @@ import { createPackExecutor } from "./executor.ts";
 import { packNodeOutputs, type PackValueBoundary } from "./values.ts";
 import { PackScanner, scanPackDirectory, type PackScanResult, type ScannedPack } from "./packScanner.ts";
 import { PackTrustStore } from "./trustStore.ts";
-import { scaffoldPack, isStockScaffold } from "./scaffold.ts";
+import { scaffoldPack, isStockScaffold, writeWorkspacePack } from "./scaffold.ts";
+import { exportRequest, readScript, scriptManifest, scriptSources, scriptPackFiles, type ScriptGrants, type ExportScriptRequest } from "./scriptService.ts";
+import type { NodeRunResult } from "../../sdk/index.ts";
 import type { CreatePackRequest } from "../../sdk/index.ts";
 import { SandboxRunner, type SandboxCapabilityBridge } from "./sandboxRunner.ts";
 import type { HostCatalog } from "../catalog.ts";
@@ -27,7 +29,7 @@ export interface PackServiceDependencies {
   workspaceRoots(): string[];
   values: PackValueBoundary;
   register(flowType: string, executor: NodeExecutor, codeSha256: string): () => void;
-  capability(pack: ScannedPack, nodeId: string, runId: string | undefined, callId: string, options?: ExecutionOptions): SandboxCapabilityBridge;
+  capability(pack: Pick<ScannedPack, "manifest">, nodeId: string, runId: string | undefined, callId: string, options?: ExecutionOptions): SandboxCapabilityBridge;
   subprocess(): PackSubprocess | undefined;
   tainted?(callId: string): boolean;
   log(error: unknown): void;
@@ -95,6 +97,66 @@ export class PackService {
   async create(request: CreatePackRequest): Promise<void> {
     await this.queue.run(() => scaffoldPack(request, this.deps.workspaceRoots()));
     await this.reload();
+  }
+
+  async exportScript(node: FlowNode, input: ExportScriptRequest) {
+    const request = exportRequest.parse(input);
+    const files = await scriptPackFiles(readScript(node), request);
+    await this.queue.run(() => writeWorkspacePack(request, this.deps.workspaceRoots(), files));
+    await this.reload();
+  }
+
+  scriptExecutor(grants: ScriptGrants): NodeExecutor {
+    return async (node, step, signal, options) => {
+      const config = readScript(node);
+      const manifest = scriptManifest(config, "inline-script", node.title || "Script");
+      const check = () => {
+        if (!grants.review(node).approved) throw new Error("脚本需要重新授权 / Review script permissions");
+      };
+      check();
+      const sources = scriptSources(config, node.flowType!);
+      const bridge = this.deps.capability(
+        { manifest: { ...manifest, id: "@inline/" + node.id } },
+        node.id,
+        options?.runId,
+        step.id,
+        options,
+      );
+      try {
+        const execute = createPackExecutor(async (request) => {
+          check();
+          return (await this.runner.run(
+            {
+              packId: manifest.id,
+              packDir: ".",
+              sources,
+              entry: manifest.entry!,
+              isolation: manifest.isolation,
+              face: "run",
+              flowType: node.flowType!,
+              request: JSON.parse(JSON.stringify({ ...request, nodeId: node.id })) as JsonObject,
+            },
+            (method, params, sig) => {
+              check();
+              return bridge(method, params, sig);
+            },
+            signal,
+          )) as unknown as NodeRunResult;
+        }, this.deps.values);
+        const result = await execute(node, step, signal, options);
+        if (
+          !("awaiting" in result) &&
+          (this.deps.tainted?.(step.id) || step.taint || step.sources.some((s) => s.taint))
+        ) {
+          result.source = inheritTaint(result.source, { taint: "untrusted" });
+          for (const [id, value] of Object.entries(result.portOutputs ?? {}))
+            result.portOutputs![id] = inheritTaint(value, { taint: "untrusted" });
+        }
+        return result;
+      } finally {
+        this.deps.tainted?.(step.id);
+      }
+    };
   }
 
   private updateRuntime(id: string, state: RuntimeState): void {

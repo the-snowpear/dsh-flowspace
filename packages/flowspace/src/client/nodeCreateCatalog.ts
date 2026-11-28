@@ -216,6 +216,21 @@ function findEntryOrSubtype(catalog: readonly QuickCreateEntry[], id: string): Q
 
 /** Context variants retain the base entry metadata and creation contract. */
 export function wireCreateEntries(catalog: readonly QuickCreateEntry[], wire: WireDropContext, locale: Locale = getLanguage()): QuickCreateEntry[] {
+  const isComposite = (entry: QuickCreateEntry) => entry.id.startsWith("flowspace/composite.");
+  const ordinary = standardWireEntries(catalog.filter(entry => !isComposite(entry)),wire,locale);
+  const direction = wire.direction === "out" ? "in" : "out";
+  const end = direction === "in" ? "targetPort" : "sourcePort";
+  const composites = catalog.filter(isComposite).flatMap(entry => {
+    if (entry.selection.action !== "create-node") return [];
+    const declaration = descriptorOf(entry.id);
+    const ports = declaration?.ports(declaration.defaultConfig).filter(p => p.direction === direction && p.role === wire.portKind) ?? [];
+    return ports.map(port => ({ ...entry, id: `${entry.id}:${port.role}:${port.id}`, label: `${entry.label} · ${port.id}`,
+      selection: { ...entry.selection, edgePatch: { ...(wire.portKind === "event" ? eventEdgePatch() : {}), [end]:port.id } } as QuickCreateSelection }));
+  });
+  return [...ordinary,...composites];
+}
+
+function standardWireEntries(catalog: readonly QuickCreateEntry[], wire: WireDropContext, locale: Locale): QuickCreateEntry[] {
   const translate = (key: string, values?: Record<string, string | number>) => tFor(locale, key, values);
   const byId = new Map(catalog.map(entry => [entry.id, entry]));
   const nodeVariant = (baseId: string, id: string, edgePatch: QuickCreateEdgePatch, options: Partial<Omit<QuickCreateEntry, "selection">> & { nodePatch?: Partial<FlowNode> } = {}): QuickCreateEntry => {

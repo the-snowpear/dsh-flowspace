@@ -14,6 +14,12 @@ import { isExecutable } from "./nodes/registry.ts";
 
 export const DEFAULT_LOOP_MAX_ROUNDS = 3;
 
+export function canAdvanceOnly(run: FlowspaceRun, edge: FlowEdge) {
+  if (!run.singleNodeOnly) return true;
+  const owner = run.graph.compositeOwners?.[edge.source];
+  return !!owner && owner.instanceId === run.graph.compositeOwners?.[edge.target]?.instanceId;
+}
+
 export function activeEdges(edges: readonly FlowEdge[]): ContinuationEdge[] {
   return edges.filter((e): e is ContinuationEdge => e.kind === "continuation");
 }

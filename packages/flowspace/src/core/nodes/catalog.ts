@@ -1,3 +1,4 @@
+import { concreteHost, packPermissions } from "./permissions.ts";
 import { z } from "zod";
 import type {
   CatalogResponse, CustomTypeDecl, FieldUiMeta, JsonObject, LocalizedText, ManifestNodeDecl, PackManifest,
@@ -27,19 +28,6 @@ const portType = z.union([valueType, z.literal("any")]);
 const relativePath = z.string().min(1).refine((path) =>
   !/^(?:[a-zA-Z]:|[/\\])/.test(path) && !path.split(/[/\\]/).includes("..") && !path.includes("\0"),
 "Entry must be a relative path within the pack");
-const concreteHost = z.string().refine((host) => {
-  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || host.includes("..")) return false;
-  const name = new URL("http://" + host).hostname.toLowerCase();
-  if (name === "localhost" || name.endsWith(".localhost") || name.endsWith(".local")) return false;
-  if (/^\d+(?:\.\d+){3}$/.test(name)) {
-    const [a, b, c, d] = name.split(".").map(Number);
-    return [a, b, c, d].every((n) => n <= 255) &&
-      a !== 0 && a !== 10 && a !== 127 && a < 224 &&
-      !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) &&
-      !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127);
-  }
-  return name.includes(".");
-}, "Hosts must be concrete public domains or public IP addresses");
 const condition: z.ZodType<PortCondition> = z.lazy(() => z.strictObject({
   field: z.string().min(1).optional(), eq: z.json().optional(), neq: z.json().optional(),
   in: z.array(z.json()).optional(), notEmpty: z.boolean().optional(),
@@ -105,8 +93,7 @@ const manifestSchema = z.strictObject({
   runtime: z.enum(["sandbox", "node", "python"]), entry: relativePath.optional(),
   isolation: z.strictObject({ dedicatedProcess: z.boolean().optional(), memoryLimitMb: z.number().positive().optional(), cpuSliceMs: z.number().positive().optional(), timeoutMs: z.number().positive().optional() }).optional(),
   python: z.strictObject({ requires: z.string().optional(), wheelsOnly: z.literal(true).optional(), dependencies: z.array(z.string()).optional() }).optional(),
-  permissions: z.strictObject({ hosts: z.array(concreteHost).optional(), connections: z.array(z.string()).optional(), llm: z.boolean().optional(),
-    vars: z.enum(["none", "read", "write"]).optional(), files: z.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(), webhook: z.boolean().optional() }),
+  permissions: packPermissions,
   connections: z.record(z.string(), connectionDecl).optional(),
   contributes: z.strictObject({ nodes: z.array(nodeDecl).optional(),
     types: z.array(z.strictObject({ id: z.string().regex(namespacedId), title: localized, color: z.string().optional(),
@@ -201,7 +188,7 @@ export function manifestNodeOf(flowType: string | undefined): ManifestNodeDecl |
 export function customTypeOf(id: string): CustomTypeDecl | undefined { return customTypes.get(id); }
 export function listPackManifests(): PackManifest[] { return [...manifests.values()]; }
 
-function installDeclarations(nodes: ManifestNodeDecl[], types: CustomTypeDecl[]): () => void {
+export function installDeclarations(nodes: ManifestNodeDecl[], types: CustomTypeDecl[]): () => void {
   for (const node of nodes) if (descriptorOf(node.flowType)) throw new Error("Node type already registered: " + node.flowType);
   for (const type of types) if (customTypes.has(type.id)) throw new Error("Custom type already registered: " + type.id);
   const descriptors = nodes.map((node): NodeDescriptor => ({
@@ -236,7 +223,7 @@ export function registerPackManifest(input: PackManifest): () => void {
 /** Install Host-validated RPC metadata. Built-in descriptors retain their original Zod validators. */
 export function registerCatalog(response: CatalogResponse): () => void {
   return installDeclarations(
-    response.nodes.filter((node) => !node.flowType.startsWith("flowspace/")),
+    response.nodes.filter((node) => !node.flowType.startsWith("flowspace/") || node.flowType.startsWith("flowspace/composite.")),
     response.types,
   );
 }
@@ -279,6 +266,7 @@ function builtinUi(descriptor: NodeDescriptor, schema: Record<string, unknown>):
 /** Serializable built-in declarations; execution continues to use each descriptor's original Zod schema. */
 export function builtinCatalogNodes(): ManifestNodeDecl[] {
   return listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/")).map((descriptor) => {
+    if (descriptor.manifest) return structuredClone(descriptor.manifest);
     const configSchema = builtinSchema(descriptor);
     const operation = descriptor.portTemplates?.some((port) => port.kind === "fixed" && port.purpose === "tool");
     return {
@@ -287,7 +275,7 @@ export function builtinCatalogNodes(): ManifestNodeDecl[] {
       description: { zh: tFor("zh", descriptor.descKey), en: tFor("en", descriptor.descKey) },
       faces: descriptor.faces ??
         [...(descriptor.capabilities.resourceOnly ? [] : ["run" as const]), ...(operation ? ["tool" as const] : [])],
-      configSchema, ui: builtinUi(descriptor, configSchema), ports: structuredClone(descriptor.portTemplates!),
+      configSchema, ui: builtinUi(descriptor, configSchema), ports: structuredClone(descriptor.portTemplates ?? descriptor.ports(descriptor.defaultConfig).map(port => ({ kind: "fixed" as const, ...port }))),
       capabilities: { ...descriptor.capabilities }, size: descriptor.size, quickCreate: descriptor.quickCreate,
     };
   });

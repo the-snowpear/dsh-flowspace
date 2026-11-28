@@ -15,6 +15,199 @@ import { emissionTargets } from "../src/core/emission.ts";
 import { memoryTable } from "./trigger-fixture.ts";
 import { VariableStore } from "../src/host/variables.ts";
 import { DshRuntime } from "../src/host/runtime.ts";
+import { captureComposite, compositeDeclaration, compositeType, type CompositeDefinition } from "../src/core/composites.ts";
+import { installDeclarations } from "../src/core/nodes/catalog.ts";
+import { expandComposites } from "../src/host/expandComposites.ts";
+import { derivePendingItems, explainNode } from "../src/host/pendingItems.ts";
+import { assertGraphRunnable } from "../src/host/storage.ts";
+import { migrateRun } from "../src/core/migrate.ts";
+
+test("composite runs expand frozen steps across scopes, including confirmed edges, human waits, references and status events", async (t) => {
+  const f = fixture(0);
+  t.after(() => f.scheduler.dispose());
+  const first = newFlowNode("flowspace/constant", 0, 0),
+    human = newFlowNode("flowspace/human-review", 1, 1),
+    eventTarget = newFlowNode("flowspace/script", 2, 2),
+    note = newNode("note", 1, 2);
+  first.id = "first";
+  human.id = "review";
+  eventTarget.id = "on.done";
+  note.text = "private reference";
+  eventTarget.config!.inputs = [{ id: "in", dataType: "record" }];
+  const confirmed = { ...newEdge(first.id, human.id, "continuation"), trigger: "confirm" as const };
+  const event = newEdge(human.id, eventTarget.id, "event");
+  event.event = { kinds: ["done"], cooldownMs: 0, maxTimes: 1 };
+  const graph = {
+    nodes: [first, human, eventTarget, note],
+    edges: [confirmed, event, { ...newEdge(note.id, human.id, "reference"), targetPort: "ref" }],
+  };
+  const base = {
+    id: "review-pipeline",
+    title: "Review pipeline",
+    description: "",
+    expectedVersion: 0,
+    nodeIds: graph.nodes.map((n) => n.id),
+    params: [{ name: "greeting", field: "value", nodeId: first.id }],
+    ports: [
+      { nodeId: human.id, portId: "out", direction: "out" as const, role: "continuation" as const, name: "result" },
+    ],
+  };
+  const d = captureComposite(graph, base),
+    type = compositeType(d.id, 1);
+  const dispose = installDeclarations([compositeDeclaration(d, true)], []);
+  t.after(dispose);
+  const instance = newFlowNode(type, 0, 0),
+    external = newFlowNode("flowspace/script", 1, 1),
+    group = newNode("group", 0, 0);
+  instance.id = "instance";
+  instance.parentId = group.id;
+  instance.config!.greeting = "promoted";
+  f.doc.nodes = [instance, external, group];
+  f.doc.edges = [{ ...newEdge(instance.id, external.id, "continuation"), sourcePort: "result" }];
+  const original = structuredClone(f.doc);
+  f.store.validateRun = assertGraphRunnable;
+  f.store.expandRun = (run, ids) => expandComposites(run, ids, new Map([[type, d]]));
+  f.runtime.execute = async (n, step) => {
+    if (n.flowType === human.flowType) {
+      assert.ok(step.sources.some((s) => s.text === "private reference"));
+      return { awaiting: { question: "Accept?", options: ["out"] } };
+    }
+    const value = n.config?.value ?? "processed";
+    return {
+      output: String(value),
+      source: { ...snapshotWithContent(n, { dataType: "text", value }), taint: "untrusted" },
+    };
+  };
+  for (const kind of ["only", "selection", "group", "to-node", "single"] as const) {
+    const started = await f.scheduler.start({ kind, nodeIds: [kind === "group" ? group.id : instance.id] });
+    await settled(f.scheduler);
+    const run = f.scheduler.runs.find((r) => r.id === started.id)!;
+    assert.deepEqual(run.roots, ["instance::first"]);
+    assert.equal(run.steps[0]!.output, "promoted");
+    assert.equal(run.graph.compositeOwners![run.roots[0]!]!.instanceId, instance.id);
+    assert.deepEqual(run.graph.compositeOwners![run.roots[0]!]!.path, [instance.title]);
+    assert.ok(!run.graph.nodes.some((n) => n.id === instance.id));
+    const sources = { document: f.doc, runs: [run], native: [], triggers: [], triggerStatuses: [], messages: [] };
+    const gate = derivePendingItems(sources).find((p) => p.kind === "token");
+    assert.ok(gate?.kind === "token");
+    assert.equal(run.tokens.find((t) => t.id === gate.tokenId)?.source.taint, "untrusted");
+    assert.ok(explainNode(sources, instance.id).reasons.some((r) => r.pendingItemId === gate.id));
+    await f.scheduler.release(run.id, gate.tokenId, true);
+    await settled(f.scheduler);
+    const pending = derivePendingItems(sources).find((p) => p.kind === "human");
+    assert.ok(pending?.kind === "human");
+    await f.scheduler.answerHuman(run.id, pending.stepId, "out");
+    await settled(f.scheduler);
+    assert.ok(run.steps.some((s) => s.nodeId === "instance::on.done" && s.state === "completed"));
+    assert.equal(
+      run.steps.some((s) => s.nodeId === external.id),
+      kind === "single",
+    );
+    assert.equal(run.state, "completed");
+    const restored = structuredClone(run);
+    migrateRun(restored);
+    const once = structuredClone(restored);
+    migrateRun(restored);
+    assert.deepEqual(restored, once);
+    assert.deepEqual(f.doc, original);
+  }
+});
+
+test("nested composite instances retain disjoint identities, authorization bounds and cycle limits", (t) => {
+  const first = newFlowNode("flowspace/script", 0, 0),
+    next = newFlowNode("flowspace/script", 0, 1);
+  first.id = "same";
+  next.id = "inside";
+  const graph = {
+    nodes: [first, next],
+    edges: [newEdge(first.id, next.id, "continuation"), newEdge(next.id, first.id, "continuation")],
+    loopLimits: { "inside,same": 7 },
+  };
+  const make = (id: string, g: CompositeDefinition["graph"]) =>
+    captureComposite(g, {
+      id,
+      title: id,
+      description: "",
+      expectedVersion: 0,
+      nodeIds: g.nodes.map((n) => n.id),
+      params: [],
+      ports: [],
+    });
+  const leaf = make("cycle-leaf", graph),
+    leafType = compositeType(leaf.id, 1);
+  t.after(installDeclarations([compositeDeclaration(leaf, true)], []));
+  const nested = newFlowNode(leafType, 0, 0);
+  nested.id = "child";
+  const parent = make("outer-cycle", { nodes: [nested], edges: [] }),
+    parentType = compositeType(parent.id, 1);
+  t.after(installDeclarations([compositeDeclaration(parent, true)], []));
+  const one = newFlowNode(parentType, 0, 0),
+    two = newFlowNode(parentType, 1, 1);
+  one.id = "one";
+  two.id = "two";
+  const run = {
+    graph: { nodes: [one, two], edges: [] },
+    roots: [one.id],
+    participants: [one.id, two.id],
+    scope: [one.id],
+    hardBoundaryScope: [one.id],
+  } as unknown as FlowspaceRun;
+  const definitions = new Map([
+    [parentType, parent],
+    [leafType, leaf],
+  ]);
+  expandComposites(run, [one.id, two.id], definitions);
+  assert.deepEqual(run.scope, ["one::child::same", "one::child::inside"]);
+  assert.deepEqual(run.scope, run.hardBoundaryScope);
+  assert.equal(new Set(run.graph.nodes.map((n) => n.id)).size, 4);
+  assert.deepEqual(Object.values(run.graph.loopLimits!), [7, 7]);
+  assert.deepEqual(run.graph.compositeOwners![run.roots[0]!]!.path, [one.title, nested.title]);
+});
+
+test("retrying a failed internal step uses the frozen graph and resumes its breakpoint", async (t) => {
+  const f = fixture(0);
+  t.after(() => f.scheduler.dispose());
+  const inner = newFlowNode("flowspace/script", 0, 0);
+  inner.breakpoint = true;
+  inner.id = "work";
+  const d = captureComposite(
+    { nodes: [inner], edges: [] },
+    {
+      id: "retry-work",
+      title: "Retry work",
+      description: "",
+      expectedVersion: 0,
+      nodeIds: [inner.id],
+      params: [],
+      ports: [],
+    },
+  );
+  const type = compositeType(d.id, 1);
+  t.after(installDeclarations([compositeDeclaration(d, true)], []));
+  const instance = newFlowNode(type, 0, 0);
+  f.doc.nodes = [instance];
+  f.doc.edges = [];
+  f.store.expandRun = (run, ids) => expandComposites(run, ids, new Map([[type, d]]));
+  let calls = 0;
+  f.runtime.execute = async (node) => {
+    if (++calls === 1) throw new Error("retry this step");
+    return { output: "ok", source: snapshotWithContent(node, { dataType: "text", value: "ok" }) };
+  };
+  const start = await f.scheduler.start({ kind: "only", nodeIds: [instance.id] });
+  const first = f.scheduler.runs.find((r) => r.id === start.id)!;
+  assert.equal(first.steps[0]?.debug?.reason, "breakpoint");
+  await f.scheduler.debugStep(first.id, first.steps[0]!.id, "continue");
+  await settled(f.scheduler);
+  assert.equal(first.steps[0]?.state, "error");
+  const restarted = await f.scheduler.rerunFailed(first.id);
+  const retry = f.scheduler.runs.find((r) => r.id === restarted.id)!;
+  assert.deepEqual(retry.roots, first.roots);
+  assert.deepEqual(retry.graph.compositeOwners, first.graph.compositeOwners);
+  await f.scheduler.debugStep(retry.id, retry.steps[0]!.id, "continue");
+  await settled(f.scheduler);
+  assert.equal(retry.steps[0]?.output, "ok");
+  assert.equal(calls, 2);
+});
 
 function fixture(count = 3) {
   const doc = emptyDocument();

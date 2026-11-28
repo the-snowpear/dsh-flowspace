@@ -12,6 +12,7 @@ import type {
 import type { NodeExecutor } from "./nodes/types.ts";
 
 export interface RuntimeAdapter {
+  approveScript?(node: FlowNode, hash: string): Promise<void>;
   execute?: NodeExecutor;
   freezeContent?(source: ContextSnapshot, limit?: number, ownerSessionId?: string): Promise<ContextSnapshot>;
   hydrateContent?(source: ContextSnapshot): Promise<ContextSnapshot>;
@@ -27,7 +28,7 @@ export interface RuntimeAdapter {
     seq?: number,
     output?: string,
   ): Promise<ContextSnapshot>;
-  reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit?: number): Promise<ContextSnapshot>;
+  reference(node: FlowNode, edge?: FlowEdge, target?: FlowNode, limit?: number, document?: FlowspaceDocument): Promise<ContextSnapshot>;
   reconcile?(step: RunStep): Promise<Partial<RunStep>>;
   running?(): string[];
   isPlanModeActive?(sessionId: string): boolean | Promise<boolean>;
@@ -36,6 +37,7 @@ export interface RuntimeAdapter {
 }
 
 export interface SchedulerStore {
+  expandRun?(run: FlowspaceRun, participants: string[]): void;
   document(): FlowspaceDocument;
   validateRun?(graph: Pick<FlowspaceDocument, "nodes" | "edges">, participantIds: readonly string[]): void;
   changed(): Promise<void>;

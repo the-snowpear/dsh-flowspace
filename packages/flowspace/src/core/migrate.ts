@@ -80,6 +80,8 @@ const ALLOWED_EDGE_KEYS: Record<FlowEdge["kind"], ReadonlySet<string>> = {
 
 /** Upgrade a single node in place (idempotent). */
 export function migrateNode(node: FlowNode): void {
+  const compositeVersion = /^flowspace\/composite\.(\d+)\./.exec(node.flowType ?? "");
+  if (compositeVersion && node.configVersion === undefined) node.configVersion = Number(compositeVersion[1]);
   const raw = node as unknown as Record<string, unknown>;
   if (typeof raw.runMode !== "string" || !["auto", "confirm", "bypass", "off"].includes(raw.runMode)) {
     const legacy = typeof raw.participation === "string" ? LEGACY_PARTICIPATION_TO_RUN_MODE[raw.participation] : undefined;

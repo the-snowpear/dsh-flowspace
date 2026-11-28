@@ -175,7 +175,7 @@ export class VariableStore {
       return value;
     };
     const resolvedTask = replace(task);
-    const expanded = node.config ? visit(node.config) as JsonObject : undefined;
+    const expanded = node.flowType === "flowspace/script" ? node.config : node.config ? visit(node.config) as JsonObject : undefined;
     const config = isAgentToolNode(node) ? node.config : expanded;
     if (node.breakpoint || run?.singleStep || run?.budget || node.budget) {
       for (const definition of this.definitions(run?.id)) {

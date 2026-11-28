@@ -297,7 +297,7 @@ function explainNodeWithItems(
   diagnostics: readonly GraphDiagnostic[] = [],
 ): NodeExplanation {
   const doc = sources.document;
-  const node = doc.nodes.find((n) => n.id === nodeId && !n.removed);
+  const node = doc.nodes.find((n) => n.id === nodeId && !n.removed) ?? sources.runs.findLast(run => run.graph.compositeOwners?.[nodeId])?.graph.nodes.find(n => n.id === nodeId);
   if (!node) return { nodeId, state: "idle", reasons: [] };
 
   const reasons: NodeExplanationReason[] = [];
@@ -326,7 +326,7 @@ function explainNodeWithItems(
 
   // 2. Live pending items (shared directly with derivePendingItems)
   for (const item of allPending) {
-    if (item.nodeId === nodeId) push(pendingItemToReason(item));
+    if (item.nodeId === nodeId || ("runId" in item && sources.runs.find(r => r.id === item.runId)?.graph.compositeOwners?.[item.nodeId]?.instanceId === nodeId)) push(pendingItemToReason(item));
   }
 
   // 3. Node runMode

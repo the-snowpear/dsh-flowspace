@@ -1133,7 +1133,7 @@ export function useNodeCardRenderer({
                 {node.kind === "flow" &&
                   portsOf(node).map(
                     (port) =>
-                      port.role !== "event" &&
+                      (port.role !== "event" || node.flowType?.startsWith("flowspace/composite.")) &&
                       renderPort(
                         port.role,
                         port.direction,

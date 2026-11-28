@@ -285,13 +285,13 @@ function evalPortTemplates(templates, config, options = {}) {
   const groupTypes = { ...options.groupTypes };
   for (const [group, allowed] of groups) {
     if (groupTypes[group] !== void 0) continue;
-    const prior = resolved.find((port) => port.typeGroup === group && port.dataType !== "any" && allowed.includes(port.dataType));
+    const prior = resolved.find((port2) => port2.typeGroup === group && port2.dataType !== "any" && allowed.includes(port2.dataType));
     if (prior && prior.dataType !== "any") groupTypes[group] = prior.dataType;
   }
   const ports = [];
   const add = (template3, id, label) => {
     if (!id.trim()) throw new Error("Port ID must not be empty");
-    if (ports.some((port) => port.id === id && port.role === template3.role && port.direction === template3.direction)) {
+    if (ports.some((port2) => port2.id === id && port2.role === template3.role && port2.direction === template3.direction)) {
       throw new Error("Duplicate port: " + template3.role + "/" + template3.direction + "/" + id);
     }
     let dataType = template3.kind === "fixed" ? template3.typeCases?.find((entry) => matchesPortCondition(entry.when, config))?.dataType ?? template3.defaultDataType ?? template3.dataType ?? "text" : template3.dataType;
@@ -348,9 +348,9 @@ function evalPortTemplates(templates, config, options = {}) {
         throw new Error("Invalid grow port range");
       }
       let count = template3.min;
-      for (const port of resolved) {
-        if (port.role !== template3.role || port.direction !== template3.direction || !port.id.startsWith(template3.prefix)) continue;
-        const suffix = port.id.slice(template3.prefix.length);
+      for (const port2 of resolved) {
+        if (port2.role !== template3.role || port2.direction !== template3.direction || !port2.id.startsWith(template3.prefix)) continue;
+        const suffix = port2.id.slice(template3.prefix.length);
         if (/^(0|[1-9][0-9]*)$/.test(suffix)) count = Math.max(count, Number(suffix) + 1);
       }
       for (let index2 = 0; index2 < Math.min(count, template3.max); index2++) add(template3, template3.prefix + index2);
@@ -543,9 +543,9 @@ function formatBoardMarkdown(columns, selectedIds, scope = "selected-or-all", li
   }).join("\n\n");
 }
 function cardRecord(card, column) {
-  const { checklist, comments, taint: _taint, ...fields } = card;
+  const { checklist, comments, taint: _taint, ...fields2 } = card;
   return {
-    ...fields,
+    ...fields2,
     columnId: column.id,
     column: column.name,
     done: isBoardCardDone(card, column),
@@ -600,6 +600,11 @@ function pruneBoardReferences(node2, edges) {
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  script_node: ["\u811A\u672C", "Script"],
+  script_description: ["\u5728 QuickJS \u6C99\u7BB1\u4E2D\u8FD0\u884C JavaScript", "Run JavaScript in QuickJS"],
+  script_export: ["\u5347\u7EA7\u4E3A\u8282\u70B9\u5305", "Export as node pack"],
+  composite_save: ["\u5B58\u4E3A\u8282\u70B9", "Save as node"],
+  composite_upgrade_changes: ["\u5347\u7EA7\u5DF2\u79FB\u9664\u4EE5\u4E0B\u53C2\u6570\u3001\u7AEF\u53E3\u6216\u8FDE\u7EBF\uFF1A{fields}", "Upgrade removed these parameters, ports or wires: {fields}"],
   "packs_python_preparing": ["\u6B63\u5728\u51C6\u5907 Python \u73AF\u5883", "Preparing the Python environment"],
   "packs_runtime_status_idle": ["\u7B49\u5F85\u8C03\u7528", "Ready when called"],
   "packs_runtime_status_preparing": ["\u6B63\u5728\u51C6\u5907\u8FD0\u884C\u73AF\u5883", "Preparing runtime"],
@@ -2678,9 +2683,9 @@ var schema3 = z4.object({
   })).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D")
 });
 function fieldAt(root, path = "") {
-  const fields = path.trim().replace(/^\$(?=\.|\[|$)/, "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+  const fields2 = path.trim().replace(/^\$(?=\.|\[|$)/, "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
   let value = root;
-  for (const field of fields) {
+  for (const field of fields2) {
     if (!value || typeof value !== "object" || !Object.hasOwn(value, field)) return void 0;
     value = value[field];
   }
@@ -3395,9 +3400,9 @@ var form = z10.object({
   agentPolicy: humanAgentPolicy
 });
 var humanConfig = form;
-function checkAnswers(fields, input) {
+function checkAnswers(fields2, input) {
   const out = {};
-  for (const field of fields) {
+  for (const field of fields2) {
     const value = input[field.name] ?? (field.type === "boolean" || field.type === "like" ? false : void 0);
     if (value === void 0) {
       if (!field.required) continue;
@@ -3532,6 +3537,71 @@ var loadout = withPortTemplates({
 });
 var isLoadoutNode = (node2) => node2?.flowType === loadout.flowType;
 
+// packages/flowspace/src/core/nodes/permissions.ts
+import { z as z13 } from "zod";
+var concreteHost = z13.string().refine((host) => {
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || host.includes("..")) return false;
+  const name = new URL("http://" + host).hostname.toLowerCase();
+  if (name === "localhost" || name.endsWith(".localhost") || name.endsWith(".local")) return false;
+  if (/^\d+(?:\.\d+){3}$/.test(name)) {
+    const [a, b, c, d] = name.split(".").map(Number);
+    return [a, b, c, d].every((n) => n <= 255) && a !== 0 && a !== 10 && a !== 127 && a < 224 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127);
+  }
+  return name.includes(".");
+}, "Hosts must be concrete public domains or public IP addresses");
+var packPermissions = z13.strictObject({
+  hosts: z13.array(concreteHost).optional(),
+  connections: z13.array(z13.string()).optional(),
+  llm: z13.boolean().optional(),
+  vars: z13.enum(["none", "read", "write"]).optional(),
+  files: z13.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
+  webhook: z13.boolean().optional()
+});
+
+// packages/flowspace/src/core/nodes/script.ts
+import { z as z14 } from "zod";
+var scriptType = "flowspace/script";
+var scriptDataTypes = ["text", "list", "record", "signal", "file", "any"];
+var port = z14.strictObject({
+  id: z14.string().regex(/^[a-zA-Z][\w.-]*$/),
+  label: z14.string().optional(),
+  dataType: z14.enum(scriptDataTypes)
+});
+var scriptPermissions = packPermissions.pick({ llm: true, hosts: true, vars: true, files: true });
+var defaultCode = 'export async function run({ inputs }, ctx) {\n  return { outputs: { out: inputs.in ?? "Hello" } };\n}\n';
+var scriptSchema = z14.strictObject({
+  code: z14.string().default(defaultCode),
+  inputs: z14.array(port).default([{ id: "in", dataType: "text" }]),
+  outputs: z14.array(port).default([{ id: "out", dataType: "text" }]),
+  permissions: scriptPermissions.default({}),
+  timeoutMs: z14.number().int().min(1).max(3e4).optional()
+});
+function scriptPorts(config) {
+  const ports = ["in", "out"].flatMap(
+    (direction2) => (direction2 === "in" ? config.inputs : config.outputs).map((p) => ({
+      ...p,
+      direction: direction2,
+      role: "continuation"
+    }))
+  );
+  if (new Set(ports.map((p) => p.id)).size !== ports.length)
+    throw new Error("\u811A\u672C\u7AEF\u53E3 ID \u5FC5\u987B\u552F\u4E00 / Script port IDs must be unique");
+  return ports;
+}
+var scriptNode = {
+  ...judgeBase,
+  flowType: scriptType,
+  family: "exec",
+  icon: "code",
+  titleKey: "script_node",
+  descKey: "script_description",
+  configSchema: scriptSchema,
+  defaultConfig: scriptSchema.parse({}),
+  faces: ["run"],
+  capabilities: { runsCode: true, emitsStatusEvents: true, acceptsEvents: true },
+  ports: (config) => scriptPorts(scriptSchema.parse(config))
+};
+
 // packages/flowspace/src/core/nodes/registry.ts
 var DEFAULT_FLOW_SIZE = {
   compact: [256, 96],
@@ -3549,6 +3619,7 @@ var descriptors = new Map([
   noticeNode,
   randomNode,
   loadout,
+  scriptNode,
   ...humanNodes,
   ...dataDescriptors
 ].map((descriptor) => [descriptor.flowType, descriptor]));
@@ -3598,9 +3669,9 @@ function portsOf(node2) {
       ...template3.typeGroup ? { allowedTypes: groups.get(template3.typeGroup) } : {}
     }));
     const ports = evalPortTemplates(fixed, config, { resolvedPorts: node2.resolvedPorts });
-    for (const port of node2.resolvedPorts ?? []) {
-      if (descriptor.portTemplates.some((template3) => template3.kind === "each" && template3.role === port.role && template3.direction === port.direction && port.id.startsWith(template3.idPrefix ?? template3.field + ":")) && !ports.some((current) => current.role === port.role && current.direction === port.direction && current.id === port.id)) {
-        ports.push(port);
+    for (const port2 of node2.resolvedPorts ?? []) {
+      if (descriptor.portTemplates.some((template3) => template3.kind === "each" && template3.role === port2.role && template3.direction === port2.direction && port2.id.startsWith(template3.idPrefix ?? template3.field + ":")) && !ports.some((current) => current.role === port2.role && current.direction === port2.direction && current.id === port2.id)) {
+        ports.push(port2);
       }
     }
     return ports;
@@ -3861,13 +3932,13 @@ function dataItems(inputs, limit2 = DEFAULT_LIST_LIMIT) {
   });
   return inheritTaint(concatenate(parts, limit2), inputs.map((input) => input.source));
 }
-function formatTemplate(template3, fields, item) {
-  const names = [...fields.keys()].sort((a, b) => b.length - a.length);
+function formatTemplate(template3, fields2, item) {
+  const names = [...fields2.keys()].sort((a, b) => b.length - a.length);
   return template3.replace(/\{\{([^{}]+)\}\}/g, (_token, field) => {
     const key = field.trim();
-    if (fields.has(key)) return asText(fields.get(key));
+    if (fields2.has(key)) return asText(fields2.get(key));
     const name = names.find((name2) => key.startsWith(name2 + ".") || key.startsWith(name2 + "["));
-    const root = name === void 0 ? item : fields.get(name);
+    const root = name === void 0 ? item : fields2.get(name);
     if (root === void 0) return "";
     return pathValues(root, name === void 0 ? key : key.slice(name.length)).map(asText).join(", ");
   });
@@ -3888,12 +3959,12 @@ function namedText(config, inputs) {
     if (prior) prior.push(sourceValue(input.source));
     else values.set(input.port, [sourceValue(input.source)]);
   }
-  const fields = /* @__PURE__ */ new Map();
+  const fields2 = /* @__PURE__ */ new Map();
   for (const name of config.inputs) {
     const input = values.get(name) ?? [];
-    fields.set(name, input.length === 1 ? input[0] : input.length ? input : "");
+    fields2.set(name, input.length === 1 ? input[0] : input.length ? input : "");
   }
-  return formatTemplate(String(config.template), fields);
+  return formatTemplate(String(config.template), fields2);
 }
 function ruleMatches(config, item) {
   const selection = config.condition;
@@ -4103,7 +4174,7 @@ function builtinPortsOf(node2) {
 }
 
 // packages/flowspace/src/core/nodes/catalog.ts
-import { z as z13 } from "zod";
+import { z as z15 } from "zod";
 var packId = /^(?!flowspace$)[a-z0-9][a-z0-9._-]{1,62}$/;
 var scaffoldTemplates = ["sandbox-step", "sandbox-poll-trigger", "python-process"];
 var unsupportedContributions = ["templates", "commands", "locales", "agentStrategies"];
@@ -4112,172 +4183,155 @@ function scaffoldIdValid(id) {
 }
 var namespacedId = /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/;
 var semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
-var localized = z13.union([z13.string(), z13.object({ zh: z13.string(), en: z13.string() }).catchall(z13.string())]);
-var jsonObject = z13.record(z13.string(), z13.json());
-var valueType = z13.union([z13.enum(["text", "list", "record", "signal", "file"]), z13.string().regex(namespacedId)]);
-var portType = z13.union([valueType, z13.literal("any")]);
-var relativePath = z13.string().min(1).refine(
+var localized = z15.union([z15.string(), z15.object({ zh: z15.string(), en: z15.string() }).catchall(z15.string())]);
+var jsonObject = z15.record(z15.string(), z15.json());
+var valueType = z15.union([z15.enum(["text", "list", "record", "signal", "file"]), z15.string().regex(namespacedId)]);
+var portType = z15.union([valueType, z15.literal("any")]);
+var relativePath = z15.string().min(1).refine(
   (path) => !/^(?:[a-zA-Z]:|[/\\])/.test(path) && !path.split(/[/\\]/).includes("..") && !path.includes("\0"),
   "Entry must be a relative path within the pack"
 );
-var concreteHost = z13.string().refine((host) => {
-  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || host.includes("..")) return false;
-  const name = new URL("http://" + host).hostname.toLowerCase();
-  if (name === "localhost" || name.endsWith(".localhost") || name.endsWith(".local")) return false;
-  if (/^\d+(?:\.\d+){3}$/.test(name)) {
-    const [a, b, c, d] = name.split(".").map(Number);
-    return [a, b, c, d].every((n) => n <= 255) && a !== 0 && a !== 10 && a !== 127 && a < 224 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) && !(a === 100 && b >= 64 && b <= 127);
-  }
-  return name.includes(".");
-}, "Hosts must be concrete public domains or public IP addresses");
-var condition2 = z13.lazy(() => z13.strictObject({
-  field: z13.string().min(1).optional(),
-  eq: z13.json().optional(),
-  neq: z13.json().optional(),
-  in: z13.array(z13.json()).optional(),
-  notEmpty: z13.boolean().optional(),
-  and: z13.array(condition2).optional(),
-  or: z13.array(condition2).optional(),
+var condition2 = z15.lazy(() => z15.strictObject({
+  field: z15.string().min(1).optional(),
+  eq: z15.json().optional(),
+  neq: z15.json().optional(),
+  in: z15.array(z15.json()).optional(),
+  notEmpty: z15.boolean().optional(),
+  and: z15.array(condition2).optional(),
+  or: z15.array(condition2).optional(),
   not: condition2.optional()
 }).refine((entry) => entry.field !== void 0 || !["eq", "neq", "in", "notEmpty"].some((key) => Object.hasOwn(entry, key)), "Value conditions require a field"));
 var genericFields = {
-  typeGroup: z13.string().regex(/^\$[a-zA-Z][a-zA-Z0-9_]*$/).optional(),
-  allowedTypes: z13.array(valueType).min(1).optional(),
+  typeGroup: z15.string().regex(/^\$[a-zA-Z][a-zA-Z0-9_]*$/).optional(),
+  allowedTypes: z15.array(valueType).min(1).optional(),
   when: condition2.optional()
 };
-var direction = z13.enum(["in", "out"]);
-var template2 = z13.discriminatedUnion("kind", [
-  z13.strictObject({
-    kind: z13.literal("fixed"),
-    id: z13.string().refine((id) => id.trim().length > 0, "Port ID must not be empty"),
-    role: z13.enum(["continuation", "reference", "event"]),
+var direction = z15.enum(["in", "out"]);
+var template2 = z15.discriminatedUnion("kind", [
+  z15.strictObject({
+    kind: z15.literal("fixed"),
+    id: z15.string().refine((id) => id.trim().length > 0, "Port ID must not be empty"),
+    role: z15.enum(["continuation", "reference", "event"]),
     direction,
     dataType: portType.optional(),
-    purpose: z13.enum(["tool", "check"]).optional(),
-    typeCases: z13.array(z13.strictObject({ when: condition2, dataType: portType })).optional(),
+    purpose: z15.enum(["tool", "check"]).optional(),
+    typeCases: z15.array(z15.strictObject({ when: condition2, dataType: portType })).optional(),
     defaultDataType: portType.optional(),
     label: localized.optional(),
-    labelKey: z13.string().optional(),
-    fixed: z13.literal("error").optional(),
+    labelKey: z15.string().optional(),
+    fixed: z15.literal("error").optional(),
     ...genericFields
   }),
-  z13.strictObject({
-    kind: z13.literal("each"),
-    field: z13.string().min(1),
-    idPrefix: z13.string().optional(),
-    itemIdField: z13.string().min(1).optional(),
-    itemLabelField: z13.string().min(1).optional(),
-    role: z13.enum(["continuation", "reference"]),
+  z15.strictObject({
+    kind: z15.literal("each"),
+    field: z15.string().min(1),
+    idPrefix: z15.string().optional(),
+    itemIdField: z15.string().min(1).optional(),
+    itemLabelField: z15.string().min(1).optional(),
+    role: z15.enum(["continuation", "reference"]),
     direction,
     dataType: portType,
     ...genericFields
   }),
-  z13.strictObject({
-    kind: z13.literal("grow"),
-    prefix: z13.string().min(1),
-    min: z13.number().int().nonnegative(),
-    max: z13.number().int().positive(),
-    role: z13.enum(["continuation", "reference"]),
+  z15.strictObject({
+    kind: z15.literal("grow"),
+    prefix: z15.string().min(1),
+    min: z15.number().int().nonnegative(),
+    max: z15.number().int().positive(),
+    role: z15.enum(["continuation", "reference"]),
     direction,
     dataType: portType,
     ...genericFields
   })
 ]);
-var capabilities = z13.strictObject({
-  resourceOnly: z13.boolean().optional(),
-  callsModel: z13.boolean().optional(),
-  runsCode: z13.boolean().optional(),
-  sideEffects: z13.boolean().optional(),
-  needsHuman: z13.boolean().optional(),
-  emitsTriggerTokens: z13.boolean().optional(),
-  exposesAgentTool: z13.boolean().optional(),
-  acceptsEvents: z13.boolean().optional(),
-  emitsStatusEvents: z13.boolean().optional(),
-  acceptsStream: z13.boolean().optional(),
-  writableContainer: z13.boolean().optional()
+var capabilities = z15.strictObject({
+  resourceOnly: z15.boolean().optional(),
+  callsModel: z15.boolean().optional(),
+  runsCode: z15.boolean().optional(),
+  sideEffects: z15.boolean().optional(),
+  needsHuman: z15.boolean().optional(),
+  emitsTriggerTokens: z15.boolean().optional(),
+  exposesAgentTool: z15.boolean().optional(),
+  acceptsEvents: z15.boolean().optional(),
+  emitsStatusEvents: z15.boolean().optional(),
+  acceptsStream: z15.boolean().optional(),
+  writableContainer: z15.boolean().optional()
 });
-var fieldUi = z13.strictObject({
+var fieldUi = z15.strictObject({
   label: localized.optional(),
   placeholder: localized.optional(),
   help: localized.optional(),
-  widget: z13.enum(["text", "textarea", "code", "number", "slider", "select", "dynamic-select", "connection", "model", "file"]).optional(),
-  connectionKey: z13.string().optional(),
-  mono: z13.boolean().optional(),
-  rows: z13.number().int().positive().optional(),
-  order: z13.number().optional(),
+  widget: z15.enum(["text", "textarea", "code", "number", "slider", "select", "dynamic-select", "connection", "model", "file"]).optional(),
+  connectionKey: z15.string().optional(),
+  mono: z15.boolean().optional(),
+  rows: z15.number().int().positive().optional(),
+  order: z15.number().optional(),
   visibleWhen: condition2.optional()
 });
-var nodeDecl = z13.strictObject({
-  flowType: z13.string().regex(namespacedId),
-  version: z13.number().int().positive(),
-  family: z13.enum(["logic", "data", "trigger", "human", "exec", "container"]),
-  icon: z13.string().min(1),
+var nodeDecl = z15.strictObject({
+  flowType: z15.string().regex(namespacedId),
+  version: z15.number().int().positive(),
+  family: z15.enum(["logic", "data", "trigger", "human", "exec", "container"]),
+  icon: z15.string().min(1),
   title: localized,
   description: localized.optional(),
-  faces: z13.array(z13.enum(["run", "tool", "poll", "webhook", "manual", "sample", "options", "actions", "message", "read", "check", "migrate"])),
+  faces: z15.array(z15.enum(["run", "tool", "poll", "webhook", "manual", "sample", "options", "actions", "message", "read", "check", "migrate"])),
   configSchema: jsonObject,
-  ui: z13.record(z13.string(), fieldUi).optional(),
-  toolSchema: z13.strictObject({ name: z13.string().optional(), description: localized, parameters: jsonObject }).optional(),
-  ports: z13.array(template2),
-  messagePort: z13.strictObject({ label: localized.optional(), send: z13.boolean().optional(), receive: z13.boolean().optional(), maxLinks: z13.number().int().positive().optional() }).optional(),
-  widget: z13.strictObject({ id: z13.string().min(1), defaultHeight: z13.number().positive().optional(), minHeight: z13.number().positive().optional(), maxHeight: z13.number().positive().optional() }).optional(),
-  actions: z13.array(z13.strictObject({ id: z13.string().min(1), label: localized, confirm: localized.optional() })).optional(),
-  size: z13.strictObject({ compact: z13.tuple([z13.number().positive(), z13.number().positive()]), full: z13.tuple([z13.number().positive(), z13.number().positive()]) }).optional(),
+  ui: z15.record(z15.string(), fieldUi).optional(),
+  toolSchema: z15.strictObject({ name: z15.string().optional(), description: localized, parameters: jsonObject }).optional(),
+  ports: z15.array(template2),
+  messagePort: z15.strictObject({ label: localized.optional(), send: z15.boolean().optional(), receive: z15.boolean().optional(), maxLinks: z15.number().int().positive().optional() }).optional(),
+  widget: z15.strictObject({ id: z15.string().min(1), defaultHeight: z15.number().positive().optional(), minHeight: z15.number().positive().optional(), maxHeight: z15.number().positive().optional() }).optional(),
+  actions: z15.array(z15.strictObject({ id: z15.string().min(1), label: localized, confirm: localized.optional() })).optional(),
+  size: z15.strictObject({ compact: z15.tuple([z15.number().positive(), z15.number().positive()]), full: z15.tuple([z15.number().positive(), z15.number().positive()]) }).optional(),
   capabilities,
-  quickCreate: z13.strictObject({ canvas: z13.boolean(), afterContinuationOut: z13.boolean().optional(), afterReferenceOut: z13.boolean().optional() }).optional()
+  quickCreate: z15.strictObject({ canvas: z15.boolean(), afterContinuationOut: z15.boolean().optional(), afterReferenceOut: z15.boolean().optional() }).optional()
 });
-var connectionDecl = z13.strictObject({
-  type: z13.enum(["oauth2-pkce", "api-key", "basic"]),
+var connectionDecl = z15.strictObject({
+  type: z15.enum(["oauth2-pkce", "api-key", "basic"]),
   title: localized,
   description: localized.optional(),
-  hosts: z13.array(concreteHost).optional(),
-  allowUserBaseUrl: z13.boolean().optional(),
-  oauth2: z13.strictObject({
-    authorizeUrl: z13.url(),
-    tokenUrl: z13.url(),
-    scopes: z13.array(z13.string()),
-    client: z13.union([z13.literal("user-provided"), z13.strictObject({ clientId: z13.string().min(1) })]),
-    allowClientSecret: z13.boolean().optional(),
-    extraAuthParams: z13.record(z13.string(), z13.string()).optional()
+  hosts: z15.array(concreteHost).optional(),
+  allowUserBaseUrl: z15.boolean().optional(),
+  oauth2: z15.strictObject({
+    authorizeUrl: z15.url(),
+    tokenUrl: z15.url(),
+    scopes: z15.array(z15.string()),
+    client: z15.union([z15.literal("user-provided"), z15.strictObject({ clientId: z15.string().min(1) })]),
+    allowClientSecret: z15.boolean().optional(),
+    extraAuthParams: z15.record(z15.string(), z15.string()).optional()
   }).optional(),
-  apiKey: z13.strictObject({ in: z13.enum(["header", "query"]), name: z13.string().min(1), prefix: z13.string().optional() }).optional()
+  apiKey: z15.strictObject({ in: z15.enum(["header", "query"]), name: z15.string().min(1), prefix: z15.string().optional() }).optional()
 });
-var manifestSchema = z13.strictObject({
-  protocol: z13.literal(1),
-  id: z13.string().regex(packId),
-  version: z13.string().regex(semver),
+var manifestSchema = z15.strictObject({
+  protocol: z15.literal(1),
+  id: z15.string().regex(packId),
+  version: z15.string().regex(semver),
   title: localized,
   description: localized.optional(),
-  author: z13.string().optional(),
-  runtime: z13.enum(["sandbox", "node", "python"]),
+  author: z15.string().optional(),
+  runtime: z15.enum(["sandbox", "node", "python"]),
   entry: relativePath.optional(),
-  isolation: z13.strictObject({ dedicatedProcess: z13.boolean().optional(), memoryLimitMb: z13.number().positive().optional(), cpuSliceMs: z13.number().positive().optional(), timeoutMs: z13.number().positive().optional() }).optional(),
-  python: z13.strictObject({ requires: z13.string().optional(), wheelsOnly: z13.literal(true).optional(), dependencies: z13.array(z13.string()).optional() }).optional(),
-  permissions: z13.strictObject({
-    hosts: z13.array(concreteHost).optional(),
-    connections: z13.array(z13.string()).optional(),
-    llm: z13.boolean().optional(),
-    vars: z13.enum(["none", "read", "write"]).optional(),
-    files: z13.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
-    webhook: z13.boolean().optional()
-  }),
-  connections: z13.record(z13.string(), connectionDecl).optional(),
-  contributes: z13.strictObject({
-    nodes: z13.array(nodeDecl).optional(),
-    types: z13.array(z13.strictObject({
-      id: z13.string().regex(namespacedId),
+  isolation: z15.strictObject({ dedicatedProcess: z15.boolean().optional(), memoryLimitMb: z15.number().positive().optional(), cpuSliceMs: z15.number().positive().optional(), timeoutMs: z15.number().positive().optional() }).optional(),
+  python: z15.strictObject({ requires: z15.string().optional(), wheelsOnly: z15.literal(true).optional(), dependencies: z15.array(z15.string()).optional() }).optional(),
+  permissions: packPermissions,
+  connections: z15.record(z15.string(), connectionDecl).optional(),
+  contributes: z15.strictObject({
+    nodes: z15.array(nodeDecl).optional(),
+    types: z15.array(z15.strictObject({
+      id: z15.string().regex(namespacedId),
       title: localized,
-      color: z13.string().optional(),
-      representation: z13.enum(["json", "spill", "handle"]),
+      color: z15.string().optional(),
+      representation: z15.enum(["json", "spill", "handle"]),
       schema: jsonObject.optional(),
-      serializableToText: z13.boolean().optional()
+      serializableToText: z15.boolean().optional()
     })).optional(),
-    converters: z13.array(z13.strictObject({ from: valueType, to: valueType, nodeFlowType: z13.string().regex(namespacedId), lossy: z13.boolean().optional() })).optional(),
-    widgets: z13.record(z13.string(), z13.strictObject({ entry: relativePath, surface: z13.enum(["card", "inspector", "both"]) })).optional(),
-    templates: z13.array(z13.json()).optional(),
-    commands: z13.array(z13.json()).optional(),
-    locales: z13.record(z13.string(), z13.record(z13.string(), z13.string())).optional(),
-    agentStrategies: z13.array(z13.json()).optional()
+    converters: z15.array(z15.strictObject({ from: valueType, to: valueType, nodeFlowType: z15.string().regex(namespacedId), lossy: z15.boolean().optional() })).optional(),
+    widgets: z15.record(z15.string(), z15.strictObject({ entry: relativePath, surface: z15.enum(["card", "inspector", "both"]) })).optional(),
+    templates: z15.array(z15.json()).optional(),
+    commands: z15.array(z15.json()).optional(),
+    locales: z15.record(z15.string(), z15.record(z15.string(), z15.string())).optional(),
+    agentStrategies: z15.array(z15.json()).optional()
   })
 });
 function unique(ids, label) {
@@ -4327,24 +4381,24 @@ function parsePackManifest(input) {
     if (node2.messagePort && node2.messagePort.receive !== false && !node2.faces.includes("message")) throw new Error("Receiving message ports require the message face");
     if (node2.widget && !manifest.contributes.widgets?.[node2.widget.id]) throw new Error("Unknown widget: " + node2.widget.id);
     const groups = templateGroupTypes(node2.ports);
-    for (const port of node2.ports) {
-      if (port.allowedTypes && !port.typeGroup) throw new Error("allowedTypes requires typeGroup");
-      if (port.typeGroup && !groups.get(port.typeGroup)?.length) throw new Error("Generic type group requires compatible allowedTypes: " + port.typeGroup);
-      if (port.typeGroup) {
-        const types2 = port.kind === "fixed" ? [port.dataType, port.defaultDataType, ...port.typeCases?.map((entry) => entry.dataType) ?? []] : [port.dataType];
-        if (types2.some((type) => type !== void 0 && type !== "any" && !groups.get(port.typeGroup).includes(type))) {
-          throw new Error("Port type is outside generic allowedTypes: " + port.typeGroup);
+    for (const port2 of node2.ports) {
+      if (port2.allowedTypes && !port2.typeGroup) throw new Error("allowedTypes requires typeGroup");
+      if (port2.typeGroup && !groups.get(port2.typeGroup)?.length) throw new Error("Generic type group requires compatible allowedTypes: " + port2.typeGroup);
+      if (port2.typeGroup) {
+        const types2 = port2.kind === "fixed" ? [port2.dataType, port2.defaultDataType, ...port2.typeCases?.map((entry) => entry.dataType) ?? []] : [port2.dataType];
+        if (types2.some((type) => type !== void 0 && type !== "any" && !groups.get(port2.typeGroup).includes(type))) {
+          throw new Error("Port type is outside generic allowedTypes: " + port2.typeGroup);
         }
       }
-      if (port.kind === "fixed") {
-        if (port.dataType === void 0 && port.defaultDataType === void 0) throw new Error("Fixed ports require a dataType or defaultDataType");
-        if (port.purpose && (port.role !== "reference" || port.direction !== "out")) throw new Error("Tool/check purpose requires a reference output");
-        if (port.purpose && !node2.faces.includes(port.purpose)) throw new Error("Port purpose requires its node face: " + port.purpose);
+      if (port2.kind === "fixed") {
+        if (port2.dataType === void 0 && port2.defaultDataType === void 0) throw new Error("Fixed ports require a dataType or defaultDataType");
+        if (port2.purpose && (port2.role !== "reference" || port2.direction !== "out")) throw new Error("Tool/check purpose requires a reference output");
+        if (port2.purpose && !node2.faces.includes(port2.purpose)) throw new Error("Port purpose requires its node face: " + port2.purpose);
       }
-      if (port.kind === "grow" && port.max < port.min) throw new Error("Grow maximum must be at least its minimum");
-      if (port.kind === "each" && port.idPrefix === "") throw new Error("Custom each ports require a nonempty prefix");
+      if (port2.kind === "grow" && port2.max < port2.min) throw new Error("Grow maximum must be at least its minimum");
+      if (port2.kind === "each" && port2.idPrefix === "") throw new Error("Custom each ports require a nonempty prefix");
     }
-    z13.fromJSONSchema(node2.configSchema);
+    z15.fromJSONSchema(node2.configSchema);
     evalPortTemplates(node2.ports, configDefaults(node2.configSchema));
   }
   return manifest;
@@ -4370,7 +4424,7 @@ function installDeclarations(nodes, types) {
     icon: node2.icon,
     titleKey: localizedText(node2.title),
     descKey: node2.description ? localizedText(node2.description) : "",
-    configSchema: z13.fromJSONSchema(node2.configSchema),
+    configSchema: z15.fromJSONSchema(node2.configSchema),
     defaultConfig: configDefaults(node2.configSchema),
     ports: (config) => evalPortTemplates(node2.ports, config),
     portTemplates: node2.ports,
@@ -4408,7 +4462,7 @@ function registerPackManifest(input) {
   };
 }
 function builtinSchema(descriptor) {
-  const schema5 = z13.toJSONSchema(descriptor.configSchema);
+  const schema5 = z15.toJSONSchema(descriptor.configSchema);
   const annotate = (value) => {
     if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) {
@@ -4427,8 +4481,8 @@ function builtinSchema(descriptor) {
   return schema5;
 }
 function builtinUi(descriptor, schema5) {
-  const fields = schema5.properties ?? {};
-  return Object.fromEntries(Object.entries(fields).map(([name, field], order) => {
+  const fields2 = schema5.properties ?? {};
+  return Object.fromEntries(Object.entries(fields2).map(([name, field], order) => {
     const dataKey = "flow_data_field_" + name;
     const formKey = "flow_form_" + name;
     const key = descriptor.family === "data" && tFor("zh", dataKey) !== dataKey ? dataKey : formKey;
@@ -4447,8 +4501,9 @@ function builtinUi(descriptor, schema5) {
 }
 function builtinCatalogNodes() {
   return listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/")).map((descriptor) => {
+    if (descriptor.manifest) return structuredClone(descriptor.manifest);
     const configSchema = builtinSchema(descriptor);
-    const operation = descriptor.portTemplates?.some((port) => port.kind === "fixed" && port.purpose === "tool");
+    const operation = descriptor.portTemplates?.some((port2) => port2.kind === "fixed" && port2.purpose === "tool");
     return {
       flowType: descriptor.flowType,
       version: descriptor.version,
@@ -4459,7 +4514,7 @@ function builtinCatalogNodes() {
       faces: descriptor.faces ?? [...descriptor.capabilities.resourceOnly ? [] : ["run"], ...operation ? ["tool"] : []],
       configSchema,
       ui: builtinUi(descriptor, configSchema),
-      ports: structuredClone(descriptor.portTemplates),
+      ports: structuredClone(descriptor.portTemplates ?? descriptor.ports(descriptor.defaultConfig).map((port2) => ({ kind: "fixed", ...port2 }))),
       capabilities: { ...descriptor.capabilities },
       size: descriptor.size,
       quickCreate: descriptor.quickCreate
@@ -4468,7 +4523,7 @@ function builtinCatalogNodes() {
 }
 function endpointPort(node2, edge2, direction2, resolved) {
   const id = (direction2 === "out" ? edge2.sourcePort : edge2.targetPort) ?? direction2;
-  if (node2.kind === "flow") return (resolved.get(node2.id) ?? portsOf(node2)).find((port) => port.role === edge2.kind && port.direction === direction2 && port.id === id);
+  if (node2.kind === "flow") return (resolved.get(node2.id) ?? portsOf(node2)).find((port2) => port2.role === edge2.kind && port2.direction === direction2 && port2.id === id);
   if (id !== direction2) return void 0;
   return { id, direction: direction2, role: edge2.kind, dataType: edge2.kind === "event" ? "signal" : node2.kind === "file" && direction2 === "out" ? "file" : node2.kind === "board" && direction2 === "out" ? edge2.kind === "reference" && edge2.sourceItemKey ? "record" : "list" : "text" };
 }
@@ -4512,18 +4567,18 @@ function reconcileResolvedPorts(doc) {
       const ports = expanded.get(node2.id);
       if (!ports) continue;
       const bindings = {};
-      for (const port of ports) {
-        if (!port.typeGroup) continue;
-        if (port.dataType !== "any") bindings[port.typeGroup] = port.dataType;
+      for (const port2 of ports) {
+        if (!port2.typeGroup) continue;
+        if (port2.dataType !== "any") bindings[port2.typeGroup] = port2.dataType;
         for (const edge2 of doc.edges) {
-          const isTarget = port.direction === "in";
-          if (edge2.kind !== port.role || (isTarget ? edge2.target : edge2.source) !== node2.id || ((isTarget ? edge2.targetPort : edge2.sourcePort) ?? port.direction) !== port.id) continue;
+          const isTarget = port2.direction === "in";
+          if (edge2.kind !== port2.role || (isTarget ? edge2.target : edge2.source) !== node2.id || ((isTarget ? edge2.targetPort : edge2.sourcePort) ?? port2.direction) !== port2.id) continue;
           const peer = nodes.get(isTarget ? edge2.source : edge2.target);
           if (!peer) continue;
           const peerPort = endpointPort(peer, edge2, isTarget ? "out" : "in", expanded);
           let type = isTarget && edge2.kind === "reference" && edge2.snapshotContent ? edge2.snapshotContent.dataType : peerPort?.dataType;
-          if (isTarget && peer.kind === "agent" && edge2.kind === "continuation" && (port.dataType === "list" || port.dataType === "record")) type = port.dataType;
-          if (type && type !== "any" && port.allowedTypes?.includes(type)) bindings[port.typeGroup] ??= type;
+          if (isTarget && peer.kind === "agent" && edge2.kind === "continuation" && (port2.dataType === "list" || port2.dataType === "record")) type = port2.dataType;
+          if (type && type !== "any" && port2.allowedTypes?.includes(type)) bindings[port2.typeGroup] ??= type;
         }
       }
       const descriptor = descriptorOf(node2.flowType);
@@ -4607,8 +4662,8 @@ function defaultSlotForSource(source, options = {}) {
 function effectiveReferenceSlot(source, edge2, options = {}) {
   if (edge2.kind !== "reference") return "inject";
   if (edge2.slot) return edge2.slot;
-  const port = options.port ?? portsOf(source).find((port2) => port2.role === "reference" && port2.direction === "out" && port2.id === (edge2.sourcePort ?? "out"));
-  if (port?.purpose) return port.purpose;
+  const port2 = options.port ?? portsOf(source).find((port3) => port3.role === "reference" && port3.direction === "out" && port3.id === (edge2.sourcePort ?? "out"));
+  if (port2?.purpose) return port2.purpose;
   if (isOperation(source.flowType)) return "tool";
   return "inject";
 }
@@ -4700,7 +4755,7 @@ function migrateEventPolicy(policy) {
 }
 
 // packages/flowspace/src/core/nodes/policy.ts
-var isCustomFlowNode = (node2) => node2?.kind === "flow" && !!node2.flowType && !node2.flowType.startsWith("flowspace/");
+var isCustomFlowNode = (node2) => node2?.kind === "flow" && !!node2.flowType && (!node2.flowType.startsWith("flowspace/") || node2.flowType.startsWith("flowspace/composite."));
 function nodeCapabilities(node2) {
   const builtin = builtinSpecOf(node2.kind);
   if (builtin) return builtin.capabilities(node2);
@@ -4717,6 +4772,10 @@ function packOfNode(node2) {
   return listPackManifests().find((pack) => pack.contributes.nodes?.some((declaration) => declaration.flowType === node2.flowType));
 }
 function hasSideEffects(node2) {
+  if (node2.flowType === "flowspace/script") {
+    const p = node2.config?.permissions;
+    return !!(p?.hosts?.length || p?.llm || p?.files === "workspace-write" || p?.vars === "write");
+  }
   if (nodeCapabilities(node2).sideEffects) return true;
   const pack = packOfNode(node2);
   return !!pack && (pack.runtime === "node" || pack.runtime === "python" || !!pack.permissions.hosts?.length || !!pack.permissions.connections?.length || pack.permissions.files === "workspace-write");
@@ -4738,14 +4797,15 @@ var isBuiltinTrigger = (node2) => node2.flowType === triggerNode.flowType;
 var hasStatusPort = (node2) => !!nodeCapabilities(node2).emitsStatusEvents;
 var isAgentToolNode = (node2) => !!nodeCapabilities(node2).exposesAgentTool || nodeFaces(node2).includes("tool");
 function isAgentToolReference(node2, edge2) {
-  return edge2.kind === "reference" && (edge2.slot === "tool" || portsOf(node2).some((port) => port.role === "reference" && port.direction === "out" && port.id === (edge2.sourcePort ?? "out") && port.purpose === "tool"));
+  return edge2.kind === "reference" && (edge2.slot === "tool" || portsOf(node2).some((port2) => port2.role === "reference" && port2.direction === "out" && port2.id === (edge2.sourcePort ?? "out") && port2.purpose === "tool"));
 }
 function hasStaticReference(node2) {
-  return isVariableNode(node2) || nodeFaces(node2).includes("read") || node2.kind === "flow" && dataMode(node2) === "rule" && portsOf(node2).some((port) => port.role === "reference" && port.direction === "out" && !port.purpose);
+  return isVariableNode(node2) || nodeFaces(node2).includes("read") || node2.kind === "flow" && dataMode(node2) === "rule" && portsOf(node2).some((port2) => port2.role === "reference" && port2.direction === "out" && !port2.purpose);
 }
 function canStartFlowNode(node2, hasReferences) {
+  if (node2.flowType === "flowspace/script" || node2.flowType?.startsWith("flowspace/composite.")) return !nodeCapabilities(node2).resourceOnly;
   if (node2.flowType === "flowspace/constant" || node2.flowType === "flowspace/random" || node2.flowType === "flowspace/assign" && node2.config?.inputValue === false) return true;
-  if (isCustomFlowNode(node2)) return nodeFaces(node2).includes("run") && (hasReferences || !portsOf(node2).some((port) => port.direction === "in" && port.role === "continuation"));
+  if (isCustomFlowNode(node2)) return nodeFaces(node2).includes("run") && (hasReferences || !portsOf(node2).some((port2) => port2.direction === "in" && port2.role === "continuation"));
   return hasReferences && (node2.flowType === "flowspace/fanout" || descriptorOf(node2.flowType)?.family === "data");
 }
 function migrateLegacyTriggerPolicy(node2) {
@@ -4779,6 +4839,11 @@ function stripConnectionAccounts(node2) {
 
 // packages/flowspace/src/core/graph.ts
 var DEFAULT_LOOP_MAX_ROUNDS = 3;
+function canAdvanceOnly(run, edge2) {
+  if (!run.singleNodeOnly) return true;
+  const owner = run.graph.compositeOwners?.[edge2.source];
+  return !!owner && owner.instanceId === run.graph.compositeOwners?.[edge2.target]?.instanceId;
+}
 function activeEdges(edges) {
   return edges.filter((e) => e.kind === "continuation");
 }
@@ -5108,6 +5173,8 @@ var ALLOWED_EDGE_KEYS = {
   ])
 };
 function migrateNode(node2) {
+  const compositeVersion = /^flowspace\/composite\.(\d+)\./.exec(node2.flowType ?? "");
+  if (compositeVersion && node2.configVersion === void 0) node2.configVersion = Number(compositeVersion[1]);
   const raw = node2;
   if (typeof raw.runMode !== "string" || !["auto", "confirm", "bypass", "off"].includes(raw.runMode)) {
     const legacy = typeof raw.participation === "string" ? LEGACY_PARTICIPATION_TO_RUN_MODE[raw.participation] : void 0;
@@ -5180,7 +5247,7 @@ function migrateGraph(graph, options = {}) {
       }
       delete raw.originMode;
     }
-    if (edge2.kind === "reference" && target?.kind === "flow" && (edge2.targetPort === void 0 || edge2.targetPort === "in") && portsOf(target).some((port) => port.id === "ref" && port.role === "reference" && port.direction === "in")) {
+    if (edge2.kind === "reference" && target?.kind === "flow" && (edge2.targetPort === void 0 || edge2.targetPort === "in") && portsOf(target).some((port2) => port2.id === "ref" && port2.role === "reference" && port2.direction === "in")) {
       edge2.targetPort = "ref";
     }
   }
@@ -5348,14 +5415,14 @@ function mergeEntry(current, change, history) {
   if (current?.kind !== "board" || before?.kind !== "board") return current;
   if (after === null) return history || deepEqual(current.card, before.card) ? null : current;
   if (after.kind !== "board") return current;
-  const fields = { ...current.card };
+  const fields2 = { ...current.card };
   for (const key of /* @__PURE__ */ new Set([...Object.keys(before.card), ...Object.keys(after.card)])) {
     if (deepEqual(before.card[key], after.card[key]) || !history && !deepEqual(current.card[key], before.card[key])) continue;
-    Object.assign(fields, { [key]: after.card[key] });
+    Object.assign(fields2, { [key]: after.card[key] });
   }
   const moved = before.columnId !== after.columnId;
   const canMove = moved && (history || current.columnId === before.columnId);
-  return { ...current, ...canMove ? { columnId: after.columnId, beforeId: after.beforeId } : {}, card: fields };
+  return { ...current, ...canMove ? { columnId: after.columnId, beforeId: after.beforeId } : {}, card: fields2 };
 }
 function rebaseContainerChanges(document, changes, history = false) {
   const revision = document.containerRevision ?? 0;
@@ -5387,16 +5454,17 @@ function allNodePorts(node2) {
 function connectionPort(node2, role, direction2, portId) {
   const id = portId ?? direction2;
   if (role === "event") {
+    if (node2.flowType?.startsWith("flowspace/composite.")) return allNodePorts(node2).find((port2) => port2.role === role && port2.direction === direction2 && port2.id === id);
     if (direction2 === "out") {
-      const declared = allNodePorts(node2).find((port) => port.role === "event" && port.direction === "out" && port.id === id);
+      const declared = allNodePorts(node2).find((port2) => port2.role === "event" && port2.direction === "out" && port2.id === id);
       if (declared) return declared;
       return hasStatusPort(node2) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
     }
     return connectionPort(node2, "continuation", "in", portId);
   }
   const ports = allNodePorts(node2);
-  const resolvedId = portId ?? (node2.kind === "flow" && role === "reference" && direction2 === "in" && ports.some((port) => port.id === "ref" && port.role === role && port.direction === direction2) ? "ref" : id);
-  return ports.find((port) => port.id === resolvedId && port.role === role && port.direction === direction2);
+  const resolvedId = portId ?? (node2.kind === "flow" && role === "reference" && direction2 === "in" && ports.some((port2) => port2.id === "ref" && port2.role === role && port2.direction === direction2) ? "ref" : id);
+  return ports.find((port2) => port2.id === resolvedId && port2.role === role && port2.direction === direction2);
 }
 function structuredInput(target, portId) {
   const type = connectionPort(target, "continuation", "in", portId)?.dataType;
@@ -5412,16 +5480,16 @@ function mergeResultPort(config, portId) {
   return portId === "pass" ? "out" : portId;
 }
 function connectionOutput(source, target, edge2) {
-  const port = connectionPort(source, edge2.kind, "out", edge2.sourcePort);
-  if (!port) return void 0;
-  if (edge2.kind === "reference" && edge2.snapshotContent) return { ...port, dataType: edge2.snapshotContent.dataType };
+  const port2 = connectionPort(source, edge2.kind, "out", edge2.sourcePort);
+  if (!port2) return void 0;
+  if (edge2.kind === "reference" && edge2.snapshotContent) return { ...port2, dataType: edge2.snapshotContent.dataType };
   if (edge2.kind === "reference" && source.kind === "file" && nodeCapabilities(target).acceptsStream && connectionPort(target, "reference", "in", edge2.targetPort)?.dataType === "list")
-    return { ...port, dataType: "list" };
+    return { ...port2, dataType: "list" };
   if (edge2.kind === "reference" && source.kind === "board" && edge2.sourceItemKey !== void 0)
-    return { ...port, dataType: "record" };
+    return { ...port2, dataType: "record" };
   if (edge2.kind === "continuation" && builtinSpecOf(source.kind)?.negotiatesStructuredOutput && edge2.sourcePort !== "error")
-    return { ...port, dataType: structuredInput(target, edge2.targetPort) ?? port.dataType };
-  return port;
+    return { ...port2, dataType: structuredInput(target, edge2.targetPort) ?? port2.dataType };
+  return port2;
 }
 function matchPortTypes(output, input, options) {
   const mismatch = { ok: false, reason: "flow_type_mismatch" };
@@ -5453,9 +5521,9 @@ function matchPortTypes(output, input, options) {
   if (input.dataType === "text" && output.dataType !== "any" && (!output.dataType.includes("/") || options.customTypeToText?.(output.dataType))) return { ok: true, convert: "text" };
   return mismatch;
 }
-function occupiedGrowPort(node2, port, connection) {
-  const template3 = descriptorOf(node2.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" && entry.role === port.role && entry.direction === port.direction && port.id.startsWith(entry.prefix) && /^(0|[1-9][0-9]*)$/.test(port.id.slice(entry.prefix.length)));
-  return !!template3 && !!connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === port.role && (port.direction === "in" ? edge2.target : edge2.source) === node2.id && ((port.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? port.direction) === port.id);
+function occupiedGrowPort(node2, port2, connection) {
+  const template3 = descriptorOf(node2.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" && entry.role === port2.role && entry.direction === port2.direction && port2.id.startsWith(entry.prefix) && /^(0|[1-9][0-9]*)$/.test(port2.id.slice(entry.prefix.length)));
+  return !!template3 && !!connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === port2.role && (port2.direction === "in" ? edge2.target : edge2.source) === node2.id && ((port2.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? port2.direction) === port2.id);
 }
 function canConnect(connection) {
   const { source, target, kind, targetPort, sourceItemKey } = connection;
@@ -5593,7 +5661,7 @@ function mergedItems(parts, sources) {
   }));
 }
 async function mergePrimaryInputs(node2, step, contextText) {
-  const inputs = new Set(node2.kind === "agent" ? ["in"] : portsOf(node2).filter((port) => port.role === "continuation" && port.direction === "in").map((port) => port.id));
+  const inputs = new Set(node2.kind === "agent" ? ["in"] : portsOf(node2).filter((port2) => port2.role === "continuation" && port2.direction === "in").map((port2) => port2.id));
   const sources = step.sourcePorts ? step.sources.filter((_source, index) => inputs.has(step.sourcePorts[index])) : step.sources;
   if (sources.length === 1) return sources[0];
   const contents = sources.map(contentOf);
@@ -5752,9 +5820,8 @@ function pushToken(run, edge2, step, target, source, planGate, armDelay, origin2
   if (delayUntil !== void 0) armDelay(run, token);
 }
 async function emitDownstreamTokens(runtime, armDelay, run, step, sourceNode, sessionId, seq, output, planGateActive, forwarded, omit) {
-  if (run.singleNodeOnly) return;
   const outgoing = activeEdges(run.graph.edges).filter(
-    (edge2) => edge2.source === sourceNode.id
+    (edge2) => edge2.source === sourceNode.id && canAdvanceOnly(run, edge2)
   );
   if (planGateActive && outgoing.length) {
     addNoteOnce(
@@ -5783,10 +5850,9 @@ async function emitDownstreamTokens(runtime, armDelay, run, step, sourceNode, se
   }
 }
 function forwardThroughBypass(run, node2, token, step, cycleEdges, armDelay) {
-  if (run.singleNodeOnly) return;
   addNoteOnce(run, `${node2.title}\uFF1A\u5DF2\u65C1\u8DEF\u900F\u4F20\u4E0A\u6E38\u4E0A\u4E0B\u6587`);
   for (const edge2 of activeEdges(run.graph.edges).filter(
-    (candidate) => candidate.source === node2.id
+    (candidate) => candidate.source === node2.id && canAdvanceOnly(run, candidate)
   )) {
     const target = run.graph.nodes.find((entry) => entry.id === edge2.target);
     if (!target || target.runMode === "off" || !isExecutable(target) && !isContainer(target)) {
@@ -6116,6 +6182,7 @@ var EventRouter = class {
   }
   async sendEvent(run, edge2, event, content) {
     const origin2 = run.graph.nodes.find((node2) => node2.id === event.nodeId);
+    if (!canAdvanceOnly(run, edge2)) return;
     const target = run.graph.nodes.find((node2) => node2.id === edge2.target);
     const step = run.steps.find((s) => s.id === event.stepId);
     if (!origin2 || !step || !target || target.runMode === "off" || target.runMode === "bypass" || !isWithinHardBoundary(run, edge2.target) || !isWithinHardBoundary(run, edge2.source)) {
@@ -6153,7 +6220,7 @@ var EventRouter = class {
     ) ?? snapshot4;
     const reachableTargets = reachable(
       [target.id],
-      run.graph.edges.filter((link) => isWithinHardBoundary(run, link.source) && isWithinHardBoundary(run, link.target)),
+      run.graph.edges.filter((link2) => isWithinHardBoundary(run, link2.source) && isWithinHardBoundary(run, link2.target)),
       run.graph.nodes
     );
     run.participants = [.../* @__PURE__ */ new Set([...run.participants, ...reachableTargets])];
@@ -6226,10 +6293,10 @@ function flowOutletLayout(node2, ports = portsOf(node2)) {
   const rows = [], auxiliary = [];
   const builtIn = node2.flowType?.startsWith("flowspace/");
   const data = descriptorOf(node2.flowType)?.family === "data";
-  for (const port of ports) {
-    if (port.direction !== "out") continue;
-    const reusable = builtIn && port.role === "reference" && (port.purpose === "check" || data && port.labelKey === "flow_data_result" && ports.some((other) => other.direction === "out" && other.role === "continuation" && other.id === port.id));
-    (reusable ? auxiliary : rows).push(port);
+  for (const port2 of ports) {
+    if (port2.direction !== "out") continue;
+    const reusable = builtIn && port2.role === "reference" && (port2.purpose === "check" || data && port2.labelKey === "flow_data_result" && ports.some((other) => other.direction === "out" && other.role === "continuation" && other.id === port2.id));
+    (reusable ? auxiliary : rows).push(port2);
   }
   return { rows, auxiliary };
 }
@@ -6373,13 +6440,13 @@ function inferGroupPorts(doc, group, locale = "zh") {
         if (!inferred.some(
           (p) => p.kind === kind && p.direction === direction2 && (p.portId ?? direction2) === (portId ?? direction2) && p.nodes.includes(nodeId)
         )) {
-          const port = portId && portsOf(targetNode).find((item) => item.id === portId);
+          const port2 = portId && portsOf(targetNode).find((item) => item.id === portId);
           inferred.push({
             id: `${kind}-${direction2}-${nodeId}${portId && portId !== direction2 ? "-" + portId : ""}`,
             ...portId ? { portId } : {},
             kind,
             direction: direction2,
-            name: port ? `${targetNode.title} \xB7 ${port.label === void 0 ? tFor(locale, port.labelKey ?? port.id) : localizedText(port.label, locale)}` : targetNode.title,
+            name: port2 ? `${targetNode.title} \xB7 ${port2.label === void 0 ? tFor(locale, port2.labelKey ?? port2.id) : localizedText(port2.label, locale)}` : targetNode.title,
             nodes: [nodeId],
             hidden: false
           });
@@ -6390,23 +6457,23 @@ function inferGroupPorts(doc, group, locale = "zh") {
   if (group.fanout) {
     const fan = doc.nodes.find((node2) => node2.id === group.fanout.fanId);
     const merge = doc.nodes.find((node2) => node2.id === group.fanout.mergeId);
-    const boundary = [fan, merge].flatMap((node2) => !node2 ? [] : portsOf(node2).filter((port) => port.role !== "event" && port.direction === (node2 === fan ? "in" : "out")).map((port) => ({
-      id: `${node2.id}:${port.role}:${port.id}`,
-      kind: port.role,
-      direction: port.direction,
-      portId: port.id,
-      name: port.label === void 0 ? port.labelKey ? tFor(locale, port.labelKey) : node2.title : localizedText(port.label, locale),
+    const boundary = [fan, merge].flatMap((node2) => !node2 ? [] : portsOf(node2).filter((port2) => port2.role !== "event" && port2.direction === (node2 === fan ? "in" : "out")).map((port2) => ({
+      id: `${node2.id}:${port2.role}:${port2.id}`,
+      kind: port2.role,
+      direction: port2.direction,
+      portId: port2.id,
+      name: port2.label === void 0 ? port2.labelKey ? tFor(locale, port2.labelKey) : node2.title : localizedText(port2.label, locale),
       nodes: [node2.id],
       hidden: false
     })));
-    const realExternal = inferred.filter((port) => port.nodes.every((id) => {
+    const realExternal = inferred.filter((port2) => port2.nodes.every((id) => {
       const node2 = doc.nodes.find((candidate) => candidate.id === id);
       return node2 && !node2.generatedBy && node2 !== fan && node2 !== merge;
     }));
     const valid = [...boundary, ...realExternal];
     const matches2 = (a, b) => a.kind === b.kind && a.direction === b.direction && (a.portId ?? a.direction) === (b.portId ?? b.direction) && b.nodes.every((id) => a.nodes.includes(id));
-    const customized2 = (group.ports ?? []).filter((port) => valid.some((real) => matches2(port, real)));
-    return [...customized2, ...valid.filter((port) => !customized2.some((custom) => matches2(custom, port)))];
+    const customized2 = (group.ports ?? []).filter((port2) => valid.some((real) => matches2(port2, real)));
+    return [...customized2, ...valid.filter((port2) => !customized2.some((custom) => matches2(custom, port2)))];
   }
   const agents = doc.nodes.filter(
     (n) => n.kind === "agent" && inside2.has(n.id)
@@ -6511,6 +6578,13 @@ var PRESERVED_BOUND_NODE_FIELDS = [
   "worktreePath",
   "lastSubmittedTask"
 ];
+var PORTABLE_STRIP_EDGE_FIELDS = [
+  "loadoutSentVersions",
+  "sentVersion",
+  "currentVersion",
+  "authoredByDirectorNodeId",
+  "directorRevision"
+];
 var FANOUT_OVERRIDE_NODE_FIELDS = [
   "title",
   "instruction",
@@ -6569,10 +6643,17 @@ var FANOUT_OVERRIDE_EDGE_FIELDS = [
   "slotLabel",
   "slotPin"
 ];
-function stripFields(target, fields) {
+function stripFields(target, fields2) {
   const record = target;
-  for (const field of fields) delete record[field];
+  for (const field of fields2) delete record[field];
   return target;
+}
+function stripForPortableTemplate(node2) {
+  stripFields(node2, PORTABLE_STRIP_NODE_FIELDS);
+  disableTrigger(node2);
+  clearOperationApproval(node2);
+  stripConnectionAccounts(node2);
+  return node2;
 }
 function stripForFreshInstance(node2) {
   stripFields(node2, SESSION_IDENTITY_NODE_FIELDS);
@@ -6583,6 +6664,9 @@ function stripForFreshInstance(node2) {
   clearOperationApproval(node2);
   stripConnectionAccounts(node2);
   return node2;
+}
+function stripEdgeForPortableTemplate(edge2) {
+  return stripFields(edge2, PORTABLE_STRIP_EDGE_FIELDS);
 }
 function copyBoundNodeFields(target, prior) {
   for (const field of PRESERVED_BOUND_NODE_FIELDS) {
@@ -6620,10 +6704,10 @@ function remapAgentReleasePolicy(edge2, ids) {
   edge2.agentReleasePolicy.allowedNodeIds = allowed.map((id) => ids.get(id) ?? id);
 }
 function cloneMessageLinks(links, ids, options = {}) {
-  return (links ?? []).flatMap((link) => {
-    const a = ids.get(link.a.nodeId), b = ids.get(link.b.nodeId);
+  return (links ?? []).flatMap((link2) => {
+    const a = ids.get(link2.a.nodeId), b = ids.get(link2.b.nodeId);
     if (!a || !b) return [];
-    const clone = structuredClone(link);
+    const clone = structuredClone(link2);
     clone.id = (options.allocateId ?? (() => crypto.randomUUID()))();
     clone.a = { nodeId: a, portId: "message" };
     clone.b = { nodeId: b, portId: "message" };
@@ -6753,9 +6837,9 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     return result;
   }
   function edge2(edgeId) {
-    const link = edges.get(edgeId);
-    if (!link) return dynamic;
-    const result = edgeInput(link);
+    const link2 = edges.get(edgeId);
+    if (!link2) return dynamic;
+    const result = edgeInput(link2);
     return result.state === "ready" ? ready(contentOf(result.source)) : result;
   }
   function signature(nodeId) {
@@ -7076,7 +7160,7 @@ function markFanoutOverrides(previous, next) {
   const changed = /* @__PURE__ */ new Set();
   const laneId = (item) => JSON.stringify([item.generatedBy, item.itemKey]);
   const resumed = new Set(next.nodes.filter((node2) => node2.generatedBy && node2.overridden === false && before.get(node2.id)?.overridden === true).map(laneId));
-  const fields = FANOUT_OVERRIDE_NODE_FIELDS;
+  const fields2 = FANOUT_OVERRIDE_NODE_FIELDS;
   for (const node2 of previous.nodes) {
     if (!node2.generatedBy || node2.removed) continue;
     const updated = after.get(node2.id);
@@ -7084,7 +7168,7 @@ function markFanoutOverrides(previous, next) {
     if (!updated && node2.masterNodeId && !master) continue;
     const parent = before.get(node2.parentId ?? ""), movedParent = after.get(node2.parentId ?? "");
     const dx = (movedParent?.x ?? 0) - (parent?.x ?? 0), dy = (movedParent?.y ?? 0) - (parent?.y ?? 0);
-    if (!updated || node2.parentId !== updated.parentId || node2.x + dx !== updated.x || node2.y + dy !== updated.y || fields.some((field) => !deepEqual(node2[field], updated[field]) && (!master || !deepEqual(master[field], updated[field])))) changed.add(laneId(node2));
+    if (!updated || node2.parentId !== updated.parentId || node2.x + dx !== updated.x || node2.y + dy !== updated.y || fields2.some((field) => !deepEqual(node2[field], updated[field]) && (!master || !deepEqual(master[field], updated[field])))) changed.add(laneId(node2));
   }
   const edges = new Map(next.edges.map((edge2) => [edge2.id, edge2]));
   const previousEdges = new Map(previous.edges.map((edge2) => [edge2.id, edge2]));
@@ -7716,6 +7800,11 @@ var HumanGateController = class {
         return;
       }
       if (option === "execute") {
+        if (step.executionApproval.reason === "script") {
+          const node2 = run.graph.nodes.find((node3) => node3.id === step.nodeId);
+          if (!this.host.runtime.approveScript || caller !== "human") throw new Error("\u9700\u8981\u771F\u4EBA\u5BA1\u6279\u811A\u672C\u6743\u9650");
+          await this.host.runtime.approveScript(node2, step.executionApproval.hash);
+        }
         step.executionApproval.approved = true;
         if (step.operation) step.operation.approved = true;
         delete step.human;
@@ -8221,9 +8310,8 @@ var Scheduler = class {
     }
     return { visible: access.visible };
   }
-  rejectAgentGateBypass(plan, invocation) {
+  rejectAgentGateBypass(plan, invocation, doc = this.store.document()) {
     if (!invocation || invocation.kind !== "agent") return;
-    const doc = this.store.document();
     const links = doc.edges.filter((edge2) => edge2.kind === "continuation");
     const access = this.agentAccess(invocation);
     const hardBoundary = plan.hardBoundaryScope ? new Set(plan.hardBoundaryScope) : access?.visible;
@@ -8284,7 +8372,7 @@ var Scheduler = class {
       ...run.participants,
       ...run.steps.map((step) => step.nodeId)
     ]);
-    if ([...affected].some((id) => !access.visible.has(id))) {
+    if ([...affected].some((id) => !access.visible.has(run.graph.compositeOwners?.[id]?.instanceId ?? id))) {
       throw new Error("\u76EE\u6807\u8FD0\u884C\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
     }
     return access.visible;
@@ -8297,9 +8385,8 @@ var Scheduler = class {
       current = current.spawnedBy?.parentRunId ? this.runs.find((candidate) => candidate.id === current.spawnedBy.parentRunId) : void 0;
     }
   }
-  validateSelfReachability(roots, invocation, hardBoundaryScope) {
+  validateSelfReachability(roots, invocation, hardBoundaryScope, doc = this.store.document()) {
     if (!invocation || invocation.kind !== "agent") return;
-    const doc = this.store.document();
     const boundary = hardBoundaryScope ? new Set(hardBoundaryScope) : void 0;
     const reachable2 = reachableWithEvents(roots, doc.edges, doc.nodes).filter((id) => !boundary || boundary.has(id));
     if (reachable2.includes(invocation.actorNodeId)) {
@@ -8430,7 +8517,7 @@ var Scheduler = class {
         scope = scope ? [...new Set(scope.filter((id) => permitted.has(id)))] : [...permitted];
       }
       const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope, void 0, effectiveKind === "only");
-      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(run.graph.compositeOwners?.[id]?.instanceId ?? id));
       await this.store.changed();
       for (const id of run.roots) {
         const node2 = run.graph.nodes.find((n) => n.id === id);
@@ -8657,13 +8744,20 @@ var Scheduler = class {
   async rerunFailed(runId, invocation) {
     return this.transact(async () => {
       const prev = this.requireRun(runId);
-      const access = this.validateRunBoundary(prev, invocation);
+      const visible = this.validateRunBoundary(prev, invocation);
+      const canvas = this.store.document();
       const latestByNode = /* @__PURE__ */ new Map();
       for (const step of prev.steps) latestByNode.set(step.nodeId, step);
-      const failedRoots = [...latestByNode.entries()].filter(
+      const failed = [...latestByNode.entries()].filter(
         ([, step]) => ["error", "aborted", "interrupted"].includes(step.state)
-      ).map(([nodeId]) => nodeId).filter(
-        (nodeId) => this.store.document().nodes.some((n) => n.id === nodeId && (isExecutable(n) || latestByNode.get(nodeId)?.triggerValues !== void 0 && nodeFaces(n).includes("manual")))
+      ).map(([nodeId]) => nodeId);
+      const owners = failed.some((id) => prev.graph.compositeOwners?.[id]) ? prev.graph.compositeOwners : void 0;
+      const liveNodes = new Map(canvas.nodes.map((n) => [n.id, n]));
+      const frozenGraph = owners && { ...prev.graph, nodes: prev.graph.nodes.flatMap((n) => owners[n.id] ? [n] : liveNodes.get(n.id) ?? []) };
+      const doc = frozenGraph ? { ...canvas, ...frozenGraph } : canvas;
+      const access = visible && new Set(doc.nodes.filter((n) => visible.has(owners?.[n.id]?.instanceId ?? n.id)).map((n) => n.id));
+      const failedRoots = failed.filter(
+        (nodeId) => doc.nodes.some((n) => n.id === nodeId && (isExecutable(n) || latestByNode.get(nodeId)?.triggerValues !== void 0 && nodeFaces(n).includes("manual")))
       );
       if (access && failedRoots.some((id) => !access.has(id))) {
         throw new Error("\u5931\u8D25\u8282\u70B9\u8D85\u51FA\u64CD\u4F5C\u5458\u4F5C\u7528\u57DF");
@@ -8672,17 +8766,16 @@ var Scheduler = class {
       if (failedRoots.some((id) => activeNodes.has(id))) {
         throw new Error("\u5931\u8D25\u8282\u70B9\u4ECD\u5728\u8FD0\u884C\u4E2D\uFF0C\u4E0D\u80FD\u5E76\u53D1\u91CD\u8DD1");
       }
-      this.validateSelfReachability(failedRoots, invocation, access);
-      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : void 0 }, invocation);
+      this.validateSelfReachability(failedRoots, invocation, access, doc);
+      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : void 0 }, invocation, doc);
       if (!failedRoots.length) {
         throw new Error("\u8BE5\u6B21\u8FD0\u884C\u6CA1\u6709\u53EF\u91CD\u8DD1\u7684\u5931\u8D25\u6216\u4E2D\u65AD\u8282\u70B9");
       }
-      const doc = this.store.document();
       const reachableFailed = reachable(failedRoots, doc.edges, doc.nodes);
       const scope = prev.scope ? [.../* @__PURE__ */ new Set([...prev.scope, ...reachableFailed])] : null;
       const boundedScope = access ? [...new Set([...prev.hardBoundaryScope ?? access, ...access].filter((id) => access.has(id)))] : prev.hardBoundaryScope;
       const boundedRunScope = access ? scope ? scope.filter((id) => access.has(id)) : [...access] : scope;
-      const run = this.create(failedRoots, boundedRunScope, "canvas", void 0, invocation, boundedScope);
+      const run = this.create(failedRoots, boundedRunScope, "canvas", void 0, invocation, boundedScope, void 0, !!prev.singleNodeOnly, frozenGraph);
       if (access) run.participants = run.participants.filter((id) => access.has(id));
       run.notes.push(`\u81EA\u8FD0\u884C ${prev.title} \u5C40\u90E8\u91CD\u8DD1\u5931\u8D25\u8282\u70B9\u53CA\u4E0B\u6E38`);
       await this.store.changed();
@@ -8719,8 +8812,9 @@ var Scheduler = class {
       return structuredClone(run);
     });
   }
-  create(roots, scope, origin2, customTitle, invocation, hardBoundaryScope, allocatedRunId, singleNodeOnly = false) {
-    const doc = this.store.document();
+  create(roots, scope, origin2, customTitle, invocation, hardBoundaryScope, allocatedRunId, singleNodeOnly = false, frozenGraph) {
+    const canvas = this.store.document();
+    const doc = frozenGraph ? { ...canvas, ...frozenGraph } : canvas;
     const participants = singleNodeOnly ? [...roots] : reachableWithEvents(roots, doc.edges, doc.nodes).filter((id) => (!scope || scope.includes(id)) && (!hardBoundaryScope || hardBoundaryScope.includes(id)));
     this.store.validateRun?.(doc, participants);
     const runId = allocatedRunId ?? uid();
@@ -8748,7 +8842,7 @@ var Scheduler = class {
       ...hardBoundaryScope !== void 0 && hardBoundaryScope !== null ? { hardBoundaryScope: [...hardBoundaryScope] } : {},
       roots,
       participants: singleNodeOnly ? [...roots] : reachable(roots, doc.edges, doc.nodes),
-      graph: structuredClone({
+      graph: structuredClone(frozenGraph ?? {
         nodes: doc.nodes,
         edges: doc.edges,
         ...doc.loopLimits ? { loopLimits: doc.loopLimits } : {}
@@ -8760,6 +8854,17 @@ var Scheduler = class {
       notes: [],
       deliverables: []
     };
+    if (!frozenGraph) this.store.expandRun?.(run, participants);
+    if (run.graph.compositeOwners) {
+      const included = new Set(participants);
+      const expanded = run.graph.nodes.filter((n) => included.has(n.id) || Object.hasOwn(run.graph.compositeOwners, n.id));
+      this.store.validateRun?.(run.graph, expanded.map((n) => n.id));
+      if (invocation?.kind === "agent") {
+        const expandedDocument = { ...doc, ...run.graph };
+        this.validateSelfReachability(run.roots, invocation, run.hardBoundaryScope ?? void 0, expandedDocument);
+        this.rejectAgentGateBypass({ roots: run.roots, hardBoundaryScope: run.hardBoundaryScope ?? void 0 }, invocation, expandedDocument);
+      }
+    }
     for (const node2 of run.graph.nodes) {
       if (node2.flowType !== "flowspace/fanout") continue;
       const inputs = run.graph.edges.filter(
@@ -9330,7 +9435,7 @@ var Scheduler = class {
   async finishExecStep(run, step, result, skipped = false) {
     const node2 = run.graph.nodes.find((n) => n.id === step.nodeId);
     step.state = skipped ? "skipped" : "completed";
-    const routes = result.routes ?? (result.route !== void 0 ? [result.route] : Object.keys(result.portOutputs ?? {}).length ? Object.keys(result.portOutputs) : portsOf(node2).some((port) => port.id === "out" && port.role === "continuation" && port.direction === "out") ? ["out"] : []);
+    const routes = result.routes ?? (result.route !== void 0 ? [result.route] : Object.keys(result.portOutputs ?? {}).length ? Object.keys(result.portOutputs) : portsOf(node2).some((port2) => port2.id === "out" && port2.role === "continuation" && port2.direction === "out") ? ["out"] : []);
     step.routes = [...new Set(routes)];
     step.route = result.route ?? (step.routes.length === 1 ? step.routes[0] : void 0);
     const errorRoute = step.routes.includes("error");
@@ -9714,7 +9819,10 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
       const pendingSentUpdates = [];
-      const references = reminder ? [] : node2.kind === "agent" ? expandAgentReferences(liveDoc, nodeId).map((entry) => ({ edge: entry.edge, source: entry.source })) : liveDoc.edges.filter((edge2) => edge2.kind === "reference" && edge2.target === nodeId).map((edge2) => ({ edge: edge2, source: liveDoc.nodes.find((source) => source.id === edge2.source) }));
+      const owners = run.graph.compositeOwners;
+      const usesComposite = owners && (owners[node2.id] || run.graph.edges.some((e) => e.kind === "reference" && e.target === node2.id && owners[e.source]));
+      const referenceGraph = usesComposite ? { ...liveDoc, edges: run.graph.edges, nodes: [...liveDoc.nodes, ...run.graph.nodes.filter((n) => owners[n.id])] } : liveDoc;
+      const references = reminder ? [] : node2.kind === "agent" ? expandAgentReferences(referenceGraph, nodeId).map((entry) => ({ edge: entry.edge, source: entry.source })) : referenceGraph.edges.filter((edge2) => edge2.kind === "reference" && edge2.target === nodeId).map((edge2) => ({ edge: edge2, source: referenceGraph.nodes.find((source) => source.id === edge2.source) }));
       for (const { edge: edge2, source } of references) {
         if (!source || node2.kind === "agent" && !isInjectReference(source, edge2) || isAgentToolReference(source, edge2)) continue;
         const referencePort = edge2.targetPort ?? connectionPort(liveNode ?? node2, "reference", "in")?.id ?? "ref";
@@ -9724,17 +9832,17 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
           continue;
         }
         const variable = source.flowType === "flowspace/variable" && this.store.variableReference?.(run, step, source);
-        const fanoutInput = node2.flowType === "flowspace/fanout" ? staticFanoutContent({ nodes: liveDoc.nodes, edges: [edge2], settings: liveDoc.settings }, nodeId) : void 0;
+        const fanoutInput = node2.flowType === "flowspace/fanout" ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge2], settings: liveDoc.settings }, nodeId) : void 0;
         if (fanoutInput?.items && references.length > 1) {
           fanoutInput.items = fanoutInput.items.map((item) => ({ ...item, key: JSON.stringify([edge2.id, item.key]) }));
         }
-        const captured = variable || (source.kind === "agent" ? await this.runtime.capture(source, edge2.mode ?? "conclusion") : await this.runtime.reference(source, fanoutInput ? { ...edge2, snapshotContent: fanoutInput } : edge2, liveNode ?? node2, run.listLimit));
+        const captured = variable || (source.kind === "agent" ? await this.runtime.capture(source, edge2.mode ?? "conclusion") : await this.runtime.reference(source, fanoutInput ? { ...edge2, snapshotContent: fanoutInput } : edge2, liveNode ?? node2, run.listLimit, usesComposite ? referenceGraph : void 0));
         if (captured.referenceKind === "board-card" && captured.missing)
           continue;
         const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
         edge2.currentVersion = version;
         if (source.kind === "display") {
-          const replaced = liveDoc.edges.find((candidate) => candidate.kind === "reference" && candidate.target === source.id)?.source;
+          const replaced = referenceGraph.edges.find((candidate) => candidate.kind === "reference" && candidate.target === source.id)?.source;
           if (step.sourcePorts) {
             step.sourcePorts = step.sourcePorts.filter(
               (_, i) => step.sources[i].sourceNodeId !== replaced
@@ -10142,10 +10250,10 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
 
 // packages/flowspace/src/host/containers.ts
 import { createHash as createHash2 } from "node:crypto";
-import { z as z15 } from "zod";
+import { z as z17 } from "zod";
 
 // packages/flowspace/src/host/toolPrimitives.ts
-import { z as z14 } from "zod";
+import { z as z16 } from "zod";
 
 // packages/flowspace/src/host/dshServices.ts
 import { createHash } from "node:crypto";
@@ -10192,7 +10300,7 @@ var jsonToolOutput = {
 };
 function zodToolSchema(schema5) {
   return JSON.parse(
-    JSON.stringify(z14.toJSONSchema(schema5, { target: "draft-7" }))
+    JSON.stringify(z16.toJSONSchema(schema5, { target: "draft-7" }))
   );
 }
 async function requestToolApproval(ctx, exec, toolName, reason, deniedMessage = "\u64CD\u4F5C\u672A\u83B7\u6279\u51C6", signalOverride) {
@@ -10217,15 +10325,15 @@ async function approveWrite(ctx, exec, toolName, title, deniedMessage = "\u5BB9\
 }
 
 // packages/flowspace/src/host/containers.ts
-var lookup = z15.strictObject({ edgeId: z15.string() });
-var update = lookup.extend({ expectedVersion: z15.string(), text: z15.string() });
+var lookup = z17.strictObject({ edgeId: z17.string() });
+var update = lookup.extend({ expectedVersion: z17.string(), text: z17.string() });
 var boardUpdate = lookup.extend({
-  action: z15.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z15.string().optional(),
-  expectedVersion: z15.string(),
-  text: z15.string().optional(),
-  columnId: z15.string().optional(),
-  checklistId: z15.string().optional()
+  action: z17.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z17.string().optional(),
+  expectedVersion: z17.string(),
+  text: z17.string().optional(),
+  columnId: z17.string().optional(),
+  checklistId: z17.string().optional()
 });
 var versionOf = (entry) => {
   if (!entry) return "absent";
@@ -10237,7 +10345,7 @@ function requireVersion(expected, actual) {
 }
 var ContainerStore = class {
   constructor(ctx, table, document, persist, publish, workspacePath, isTaintedSession = () => false, onChanged = () => {
-  }) {
+  }, findRun) {
     this.ctx = ctx;
     this.table = table;
     this.document = document;
@@ -10246,6 +10354,11 @@ var ContainerStore = class {
     this.workspacePath = workspacePath;
     this.isTaintedSession = isTaintedSession;
     this.onChanged = onChanged;
+    this.findRun = findRun;
+  }
+  graphFor(nodeId, runId) {
+    const graph = runId && this.findRun?.(runId)?.graph;
+    return graph && graph.compositeOwners?.[nodeId] ? graph : this.document();
   }
   changes() {
     return [...this.table.entries()].map(([, value]) => value).filter((change) => !change.pending).sort((a, b) => a.revision - b.revision);
@@ -10335,7 +10448,7 @@ var ContainerStore = class {
       after = inheritTaint(after, before, owner.sessionId && this.isTaintedSession(owner.sessionId) ? { taint: "untrusted" } : void 0);
       if (after.kind === "board") after.card = inheritTaint({ ...after.card, ...owner.sessionId ? { author: owner.sessionId } : {} }, after);
     }
-    const document = this.document();
+    const document = this.graphFor(node2.id, owner.runId);
     const revision = (document.containerRevision ?? 0) + 1;
     const change = {
       id,
@@ -10388,10 +10501,10 @@ var ContainerStore = class {
     return change;
   }
   async recover() {
-    for (const [, stored] of this.table.entries()) {
-      if (!stored.pending) continue;
-      const change = structuredClone(stored);
-      const doc = this.document();
+    for (const [, stored2] of this.table.entries()) {
+      if (!stored2.pending) continue;
+      const change = structuredClone(stored2);
+      const doc = this.graphFor(change.nodeId, change.runId);
       const node2 = doc.nodes.find((entry) => entry.id === change.nodeId);
       const file = change.after?.kind === "file" ? change.after : change.before?.kind === "file" ? change.before : void 0;
       if (file) {
@@ -10498,7 +10611,8 @@ var ContainerStore = class {
     return this.writeBoard(mount, { ...args, edgeId: mount.edge.id }, owner, id, allowedCardIds);
   }
   async deliver(run, edge2, token, source) {
-    const node2 = this.document().nodes.find((node3) => node3.id === edge2.target);
+    const targetGraph = this.graphFor(edge2.target, run.id);
+    const node2 = targetGraph.nodes.find((node3) => node3.id === edge2.target);
     if (!node2) throw new Error("\u6295\u9012\u76EE\u6807\u5DF2\u79FB\u9664");
     const step = run.steps.find((step2) => step2.id === token.stepId);
     const owner = {
@@ -10521,7 +10635,7 @@ var ContainerStore = class {
         const title = typeof value === "string" ? value.trim() : JSON.stringify(value);
         if (!title) continue;
         const itemId = `${id}:${index}`;
-        const current = this.document().nodes.find((node3) => node3.id === edge2.target);
+        const current = targetGraph.nodes.find((node3) => node3.id === edge2.target);
         const card = inheritTaint({ ...newBoardCard(title), id: itemId }, source, source.content?.items?.[index]);
         await this.record(current, itemId, itemId, null, { kind: "board", columnId: dest.id, card }, owner);
       }
@@ -10544,7 +10658,7 @@ var ContainerStore = class {
   async revert(id) {
     const change = this.latest(id);
     if (!change || change.pending || change.revertedBy) throw new Error("\u6B64\u6539\u52A8\u5DF2\u64A4\u56DE\u6216\u4E0D\u53EF\u7528");
-    const node2 = this.document().nodes.find((node3) => node3.id === change.nodeId);
+    const node2 = this.graphFor(change.nodeId, change.runId).nodes.find((node3) => node3.id === change.nodeId);
     if (!node2) throw new Error("\u5BB9\u5668\u5DF2\u79FB\u9664");
     const file = change.after?.kind === "file" ? await this.file(change.after.path, change.after.cwd) : void 0;
     const current = file ? file.entry : canvasEntry(node2, change.itemId);
@@ -10728,7 +10842,7 @@ var DataFileWatch = class {
 };
 
 // packages/flowspace/src/host/nodes/data.ts
-import { z as z16 } from "zod";
+import { z as z18 } from "zod";
 
 // packages/flowspace/src/host/llm.ts
 async function runLlmStream(llm, req, finalize) {
@@ -10838,7 +10952,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
   let timer;
   let abort;
   try {
-    return await new Promise((resolve12, reject) => {
+    return await new Promise((resolve13, reject) => {
       timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD Worker \u521D\u59CB\u5316\u8D85\u65F6")), startupMs);
       abort = () => reject(signal.reason);
       signal.addEventListener("abort", abort, { once: true });
@@ -10849,7 +10963,7 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
           clearTimeout(timer);
           timer = setTimeout(() => reject(new Error("\u4EE3\u7801\u5224\u65AD\u6267\u884C\u8D85\u65F6")), timeoutMs);
         } else if (reply.kind === "result") {
-          resolve12(reply.value);
+          resolve13(reply.value);
         } else {
           reject(new Error(reply.message));
         }
@@ -10863,10 +10977,10 @@ async function awaitWorkerResult(worker, signal, timeoutMs, startupMs = 1e4) {
 }
 
 // packages/flowspace/src/host/nodes/data.ts
-var mapped = z16.strictObject({ value: z16.json() });
-var filtered = z16.strictObject({ keep: z16.boolean() });
-var parsed = z16.strictObject({ items: z16.array(z16.json()) });
-var ordered = z16.strictObject({ indexes: z16.array(z16.number().int().nonnegative()) });
+var mapped = z18.strictObject({ value: z18.json() });
+var filtered = z18.strictObject({ keep: z18.boolean() });
+var parsed = z18.strictObject({ items: z18.array(z18.json()) });
+var ordered = z18.strictObject({ indexes: z18.array(z18.number().int().nonnegative()) });
 var responseInstructions = {
   map: 'Transform the item. Return only JSON {"value":<JSON value>}.',
   filter: 'Decide whether to keep the item. Return only JSON {"keep":true|false}.',
@@ -11064,7 +11178,7 @@ async function previewDataNode(ctx, runtime, doc, runs, request, signal) {
   const limit2 = doc.settings.listLimit ?? DEFAULT_LIST_LIMIT;
   const ready2 = (content, telemetry) => ({ state: "ready", ...previewLines(content), ...telemetry ? { telemetry } : {} });
   const trial = async (inputs) => {
-    const hydrated = await Promise.all(inputs.map(async ({ source, port }) => ({ source: await runtime.hydrateContent(source), port })));
+    const hydrated = await Promise.all(inputs.map(async ({ source, port: port2 }) => ({ source: await runtime.hydrateContent(source), port: port2 })));
     const result = await evaluateData(ctx, target, hydrated, limit2, signal);
     return result.route === "error" ? { ...emptyPreview("error", result.output), telemetry: result.telemetry } : ready2(result.source.content, result.telemetry);
   };
@@ -11082,16 +11196,16 @@ async function previewDataNode(ctx, runtime, doc, runs, request, signal) {
 }
 
 // packages/flowspace/src/core/documentPatch.ts
-import { z as z17 } from "zod";
+import { z as z19 } from "zod";
 
 // packages/flowspace/src/core/messages.ts
 function messagePortOf(node2, descriptor = manifestNodeOf(node2.flowType)) {
   if (node2.masterOf || node2.generatedBy) return void 0;
   if (node2.kind === "agent") return { send: true, receive: true, maxLinks: 16 };
   if (node2.kind !== "flow" || node2.flowType?.startsWith("flowspace/") || !descriptor?.messagePort) return void 0;
-  const port = descriptor.messagePort;
-  if (port.receive !== false && !descriptor.faces.includes("message")) return void 0;
-  return { ...port, send: port.send ?? true, receive: port.receive ?? true, maxLinks: port.maxLinks ?? 16 };
+  const port2 = descriptor.messagePort;
+  if (port2.receive !== false && !descriptor.faces.includes("message")) return void 0;
+  return { ...port2, send: port2.send ?? true, receive: port2.receive ?? true, maxLinks: port2.maxLinks ?? 16 };
 }
 function canLinkMessage(doc, a, b, options = {}) {
   const source = doc.nodes.find((node2) => node2.id === a.nodeId), target = doc.nodes.find((node2) => node2.id === b.nodeId);
@@ -11101,10 +11215,10 @@ function canLinkMessage(doc, a, b, options = {}) {
   const lookup3 = options.descriptorOf ?? manifestNodeOf;
   const from = messagePortOf(source, lookup3(source.flowType) ?? null), to = messagePortOf(target, lookup3(target.flowType) ?? null);
   if (!from || !to) return { ok: false, reason: "flow_message_invalid_port" };
-  const links = (doc.messageLinks ?? []).filter((link) => link.id !== options.excludeLinkId);
-  if (links.some((link) => link.a.nodeId === a.nodeId && link.b.nodeId === b.nodeId || link.a.nodeId === b.nodeId && link.b.nodeId === a.nodeId))
+  const links = (doc.messageLinks ?? []).filter((link2) => link2.id !== options.excludeLinkId);
+  if (links.some((link2) => link2.a.nodeId === a.nodeId && link2.b.nodeId === b.nodeId || link2.a.nodeId === b.nodeId && link2.b.nodeId === a.nodeId))
     return { ok: false, reason: "flow_message_duplicate" };
-  const count = (id) => links.filter((link) => link.a.nodeId === id || link.b.nodeId === id).length;
+  const count = (id) => links.filter((link2) => link2.a.nodeId === id || link2.b.nodeId === id).length;
   if (count(a.nodeId) >= from.maxLinks || count(b.nodeId) >= to.maxLinks)
     return { ok: false, reason: "flow_message_link_limit" };
   const direction2 = options.direction ?? "both";
@@ -11143,7 +11257,7 @@ function assignReferenceSlots(nodes, edges) {
   for (const edge2 of edges) {
     const source = byId.get(edge2.source), target = byId.get(edge2.target);
     if (edge2.kind !== "reference" || edge2.slot !== void 0 || !source || isLoadoutNode(source) || target?.kind !== "agent" && !isLoadoutNode(target)) continue;
-    edge2.slot = defaultSlotForSource(source, { port: portsOf(source).find((port) => port.role === "reference" && port.direction === "out" && port.id === (edge2.sourcePort ?? "out")) });
+    edge2.slot = defaultSlotForSource(source, { port: portsOf(source).find((port2) => port2.role === "reference" && port2.direction === "out" && port2.id === (edge2.sourcePort ?? "out")) });
   }
   return edges;
 }
@@ -11220,103 +11334,103 @@ function instantiateTemplate(doc, template3, x, y, displayTitle, placement, allo
   return group;
 }
 function remapGroupPorts(ports, ids, previous = [], keepNames = false) {
-  return ports.flatMap((port) => {
-    const nodes = port.nodes.map((id) => ids.get(id)).filter((id) => !!id);
+  return ports.flatMap((port2) => {
+    const nodes = port2.nodes.map((id) => ids.get(id)).filter((id) => !!id);
     if (!nodes.length) return [];
-    const prior = previous.find((old) => old.kind === port.kind && old.direction === port.direction && old.portId === port.portId && old.nodes.length === nodes.length && nodes.every((id) => old.nodes.includes(id)));
+    const prior = previous.find((old) => old.kind === port2.kind && old.direction === port2.direction && old.portId === port2.portId && old.nodes.length === nodes.length && nodes.every((id) => old.nodes.includes(id)));
     return [{
-      ...structuredClone(port),
+      ...structuredClone(port2),
       id: prior?.id ?? uid(),
       nodes,
-      hidden: prior?.hidden ?? port.hidden,
-      name: keepNames && prior ? prior.name : port.name
+      hidden: prior?.hidden ?? port2.hidden,
+      name: keepNames && prior ? prior.name : port2.name
     }];
   });
 }
 
 // packages/flowspace/src/core/documentPatch.ts
-var strict = z17.strictObject;
-var jsonObject2 = z17.record(z17.string(), z17.json());
+var strict = z19.strictObject;
+var jsonObject2 = z19.record(z19.string(), z19.json());
 var boardColumn = strict({
-  id: z17.string(),
-  name: z17.string(),
-  cards: z17.array(z17.record(z17.string(), z17.json())),
-  role: z17.enum(["backlog", "todo", "doing", "done", "custom"]).optional(),
-  color: z17.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(),
-  wipLimit: z17.number().int().positive().optional(),
-  collapsed: z17.boolean().optional()
+  id: z19.string(),
+  name: z19.string(),
+  cards: z19.array(z19.record(z19.string(), z19.json())),
+  role: z19.enum(["backlog", "todo", "doing", "done", "custom"]).optional(),
+  color: z19.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(),
+  wipLimit: z19.number().int().positive().optional(),
+  collapsed: z19.boolean().optional()
 });
 var controlPolicy = strict({
-  scope: strict({ kind: z17.enum(["canvas", "groups", "nodes"]), ids: z17.array(z17.string()).optional(), canvasId: z17.string().optional() }).optional(),
-  humanHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z17.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z17.array(z17.enum(["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"])).optional(),
-  limits: z17.record(z17.string(), z17.number()).optional()
+  scope: strict({ kind: z19.enum(["canvas", "groups", "nodes"]), ids: z19.array(z19.string()).optional(), canvasId: z19.string().optional() }).optional(),
+  humanHandling: z19.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z19.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z19.array(z19.enum(["inspect", "read_doc", "validate", "present", "edit_add", "edit_full", "start", "control", "watch", "answer", "release", "board"])).optional(),
+  limits: z19.record(z19.string(), z19.number()).optional()
 });
 var patchField = strict({
-  title: z17.string().optional(),
-  instruction: z17.string().optional(),
-  draft: z17.string().optional(),
-  sessionOrigin: strict({ fork: z17.string().min(1) }).nullable().optional(),
-  text: z17.string().optional(),
+  title: z19.string().optional(),
+  instruction: z19.string().optional(),
+  draft: z19.string().optional(),
+  sessionOrigin: strict({ fork: z19.string().min(1) }).nullable().optional(),
+  text: z19.string().optional(),
   config: jsonObject2.optional(),
-  x: z17.number().finite().optional(),
-  y: z17.number().finite().optional(),
-  width: z17.number().positive().optional(),
-  height: z17.number().positive().optional(),
-  parentId: z17.string().optional(),
-  color: z17.enum(["violet", "teal", "blue", "amber"]).optional(),
-  runMode: z17.enum(["auto", "confirm", "bypass", "off"]).optional(),
-  staffOf: z17.string().optional(),
-  nativeTrigger: z17.enum(["inherit", "enabled", "disabled"]).optional(),
-  planMode: z17.boolean().optional(),
-  canvasToolsOnly: z17.boolean().optional(),
-  rerun: z17.enum(["change", "update", "always"]).optional(),
-  roleLabel: z17.string().optional(),
-  breakpoint: z17.boolean().optional(),
-  budget: strict({ tokens: z17.number().int().positive().optional(), seconds: z17.number().positive().optional(), rounds: z17.number().int().positive().optional() }).optional(),
-  canvasRole: z17.enum(["director", "operator"]).optional(),
-  trustTier: z17.enum(["observe", "collaborate", "autonomous"]).optional(),
+  x: z19.number().finite().optional(),
+  y: z19.number().finite().optional(),
+  width: z19.number().positive().optional(),
+  height: z19.number().positive().optional(),
+  parentId: z19.string().optional(),
+  color: z19.enum(["violet", "teal", "blue", "amber"]).optional(),
+  runMode: z19.enum(["auto", "confirm", "bypass", "off"]).optional(),
+  staffOf: z19.string().optional(),
+  nativeTrigger: z19.enum(["inherit", "enabled", "disabled"]).optional(),
+  planMode: z19.boolean().optional(),
+  canvasToolsOnly: z19.boolean().optional(),
+  rerun: z19.enum(["change", "update", "always"]).optional(),
+  roleLabel: z19.string().optional(),
+  breakpoint: z19.boolean().optional(),
+  budget: strict({ tokens: z19.number().int().positive().optional(), seconds: z19.number().positive().optional(), rounds: z19.number().int().positive().optional() }).optional(),
+  canvasRole: z19.enum(["director", "operator"]).optional(),
+  trustTier: z19.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: controlPolicy.optional(),
-  columns: z17.array(boardColumn).optional(),
-  identityMode: z17.enum(["append", "persona", "exclusive"]).optional(),
-  maxCheckRounds: z17.number().int().min(1).max(5).optional(),
+  columns: z19.array(boardColumn).optional(),
+  identityMode: z19.enum(["append", "persona", "exclusive"]).optional(),
+  maxCheckRounds: z19.number().int().min(1).max(5).optional(),
   trigger: strict({
-    enabled: z17.boolean(),
-    intervalSec: z17.number().int().min(5).max(86400).optional(),
-    cooldownSec: z17.number().nonnegative().optional(),
-    dailyLimit: z17.number().int().positive().optional(),
-    busy: z17.enum(["queue", "skip", "interrupt"]).optional()
+    enabled: z19.boolean(),
+    intervalSec: z19.number().int().min(5).max(86400).optional(),
+    cooldownSec: z19.number().nonnegative().optional(),
+    dailyLimit: z19.number().int().positive().optional(),
+    busy: z19.enum(["queue", "skip", "interrupt"]).optional()
   }).optional()
 });
 var edgePatch = strict({
-  sourcePort: z17.string().optional(),
-  targetPort: z17.string().optional(),
-  mode: z17.enum(["conclusion", "session"]).optional(),
-  trigger: z17.enum(["auto", "confirm"]).optional(),
-  always: z17.boolean().optional(),
-  emitMode: z17.enum(["stream", "end"]).optional(),
-  permission: z17.enum(["read", "advance", "edit"]).optional(),
-  ask: z17.boolean().optional(),
-  readOnlyOverride: z17.boolean().optional(),
-  delivery: strict({ mode: z17.enum(["lines", "paragraph", "list"]), columnId: z17.string().optional() }).optional(),
-  logic: strict({ negate: z17.boolean().optional(), fromRound: z17.number().int().nonnegative().optional(), maxTimes: z17.number().int().nonnegative().optional(), delayMs: z17.number().int().nonnegative().optional() }).optional(),
-  event: strict({ mode: z17.enum(["end", "change", "continuous"]).optional(), kinds: z17.array(z17.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z17.array(z17.string()).optional(), cooldownMs: z17.number().int().nonnegative().optional(), maxTimes: z17.number().int().positive().optional(), full: z17.boolean().optional() }).optional(),
-  agentReleasePolicy: strict({ mode: z17.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z17.array(z17.string()).optional() }).optional(),
-  slot: z17.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z17.number().finite().optional(),
-  slotLabel: z17.string().optional(),
-  slotPin: z17.enum(["live", "turn"]).optional()
+  sourcePort: z19.string().optional(),
+  targetPort: z19.string().optional(),
+  mode: z19.enum(["conclusion", "session"]).optional(),
+  trigger: z19.enum(["auto", "confirm"]).optional(),
+  always: z19.boolean().optional(),
+  emitMode: z19.enum(["stream", "end"]).optional(),
+  permission: z19.enum(["read", "advance", "edit"]).optional(),
+  ask: z19.boolean().optional(),
+  readOnlyOverride: z19.boolean().optional(),
+  delivery: strict({ mode: z19.enum(["lines", "paragraph", "list"]), columnId: z19.string().optional() }).optional(),
+  logic: strict({ negate: z19.boolean().optional(), fromRound: z19.number().int().nonnegative().optional(), maxTimes: z19.number().int().nonnegative().optional(), delayMs: z19.number().int().nonnegative().optional() }).optional(),
+  event: strict({ mode: z19.enum(["end", "change", "continuous"]).optional(), kinds: z19.array(z19.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z19.array(z19.string()).optional(), cooldownMs: z19.number().int().nonnegative().optional(), maxTimes: z19.number().int().positive().optional(), full: z19.boolean().optional() }).optional(),
+  agentReleasePolicy: strict({ mode: z19.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z19.array(z19.string()).optional() }).optional(),
+  slot: z19.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z19.number().finite().optional(),
+  slotLabel: z19.string().optional(),
+  slotPin: z19.enum(["live", "turn"]).optional()
 });
-var messageEndpoint = strict({ nodeId: z17.string().min(1), portId: z17.literal("message") });
-var messageDelivery = strict({ whenBusy: z17.enum(["next-step", "next-turn", "hold"]), whenIdle: z17.enum(["hold", "wake"]) });
+var messageEndpoint = strict({ nodeId: z19.string().min(1), portId: z19.literal("message") });
+var messageDelivery = strict({ whenBusy: z19.enum(["next-step", "next-turn", "hold"]), whenIdle: z19.enum(["hold", "wake"]) });
 var messageLinkPatch = strict({
-  direction: z17.enum(["both", "a-to-b", "b-to-a"]).optional(),
-  enabled: z17.boolean().optional(),
+  direction: z19.enum(["both", "a-to-b", "b-to-a"]).optional(),
+  enabled: z19.boolean().optional(),
   delivery: strict({ a: messageDelivery, b: messageDelivery }).optional(),
-  limits: strict({ maxHops: z17.number().int().positive(), perMinute: z17.number().int().positive() }).optional(),
-  title: z17.string().optional(),
-  waypoints: z17.array(strict({ x: z17.number().finite(), y: z17.number().finite() })).optional()
+  limits: strict({ maxHops: z19.number().int().positive(), perMinute: z19.number().int().positive() }).optional(),
+  title: z19.string().optional(),
+  waypoints: z19.array(strict({ x: z19.number().finite(), y: z19.number().finite() })).optional()
 });
 function newMessageLink(id, a, b, patch = {}) {
   return {
@@ -11330,28 +11444,28 @@ function newMessageLink(id, a, b, patch = {}) {
     ...structuredClone(patch)
   };
 }
-var clientId = z17.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
-var documentPatchSchema = z17.discriminatedUnion("op", [
-  strict({ op: z17.literal("add_node"), clientId, kind: z17.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z17.string().optional(), title: z17.string(), identityMode: z17.enum(["append", "persona", "exclusive"]).optional(), maxCheckRounds: z17.number().int().min(1).max(5).optional(), x: z17.number().finite().optional(), y: z17.number().finite().optional(), width: z17.number().positive().optional(), height: z17.number().positive().optional(), parentId: z17.string().optional(), instruction: z17.string().optional(), draft: z17.string().optional(), sessionOrigin: strict({ fork: z17.string().min(1) }).optional(), text: z17.string().optional(), config: jsonObject2.optional(), columns: z17.array(boardColumn).optional(), color: z17.enum(["violet", "teal", "blue", "amber"]).optional(), runMode: z17.enum(["auto", "confirm", "bypass", "off"]).optional(), planMode: z17.boolean().optional(), rerun: z17.enum(["change", "update", "always"]).optional(), roleLabel: z17.string().optional(), canvasRole: z17.enum(["director", "operator"]).optional(), trustTier: z17.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z17.string().optional(), slotId: z17.string().optional(), roleRef: z17.string().optional(), teamModel: z17.object({ provider: z17.string(), model: z17.string(), reasoningEffort: z17.string().optional() }).optional() }),
-  strict({ op: z17.literal("update_node"), nodeId: z17.string().min(1), patch: patchField }),
-  strict({ op: z17.literal("remove_node"), nodeId: z17.string().min(1), cascadeChildren: z17.boolean().optional() }),
-  strict({ op: z17.literal("add_edge"), clientId, source: z17.string().min(1), target: z17.string().min(1), kind: z17.enum(["reference", "continuation", "event"]), slot: z17.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), slotOrder: z17.number().finite().optional(), slotLabel: z17.string().optional(), slotPin: z17.enum(["live", "turn"]).optional(), sourcePort: z17.string().optional(), targetPort: z17.string().optional(), mode: z17.enum(["conclusion", "session"]).optional(), trigger: z17.enum(["auto", "confirm"]).optional(), always: z17.boolean().optional(), emitMode: z17.enum(["stream", "end"]).optional(), permission: z17.enum(["read", "advance", "edit"]).optional(), ask: z17.boolean().optional(), readOnlyOverride: z17.boolean().optional(), delivery: z17.object({ mode: z17.enum(["lines", "paragraph", "list"]), columnId: z17.string().optional() }).optional(), logic: z17.object({ negate: z17.boolean().optional(), fromRound: z17.number().int().nonnegative().optional(), maxTimes: z17.number().int().nonnegative().optional(), delayMs: z17.number().int().nonnegative().optional() }).optional(), event: z17.object({ mode: z17.enum(["end", "change", "continuous"]).optional(), kinds: z17.array(z17.string()), reasons: z17.array(z17.string()).optional(), cooldownMs: z17.number().int().nonnegative().optional(), maxTimes: z17.number().int().positive().optional(), full: z17.boolean().optional() }).optional(), agentReleasePolicy: z17.object({ mode: z17.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z17.array(z17.string()).optional() }).optional() }),
-  strict({ op: z17.literal("update_edge"), edgeId: z17.string().min(1), patch: edgePatch }),
-  strict({ op: z17.literal("remove_edge"), edgeId: z17.string().min(1) }),
-  strict({ op: z17.literal("set_loop_limit"), nodeIds: z17.array(z17.string().min(1)).min(1), maxRounds: z17.number().int().positive() }),
-  strict({ op: z17.literal("add_message_link"), clientId, a: messageEndpoint, b: messageEndpoint, ...messageLinkPatch.shape }),
-  strict({ op: z17.literal("update_message_link"), messageLinkId: z17.string().min(1), patch: messageLinkPatch }),
-  strict({ op: z17.literal("remove_message_link"), messageLinkId: z17.string().min(1) }),
-  strict({ op: z17.literal("instantiate_template"), templateId: z17.string().min(1), groupClientId: clientId.optional(), x: z17.number().finite().optional(), y: z17.number().finite().optional(), title: z17.string().optional() }),
-  strict({ op: z17.literal("move_to_group"), groupId: z17.string().min(1), nodeIds: z17.array(z17.string().min(1)).min(1) }),
-  strict({ op: z17.literal("group_nodes"), groupClientId: clientId, nodeIds: z17.array(z17.string().min(1)).min(1), title: z17.string().optional(), x: z17.number().finite().optional(), y: z17.number().finite().optional(), width: z17.number().positive().optional(), height: z17.number().positive().optional(), parentId: z17.string().optional() }),
-  strict({ op: z17.literal("upsert_board_columns"), nodeId: z17.string().min(1), columns: z17.array(boardColumn) }),
-  strict({ op: z17.literal("add_board_column"), nodeId: z17.string().min(1), columnId: z17.string().trim().min(1).optional(), name: z17.string(), role: z17.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z17.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(), afterColumnId: z17.string().optional() }),
-  strict({ op: z17.literal("rename_board_column"), nodeId: z17.string().min(1), columnId: z17.string().min(1), name: z17.string().optional(), role: z17.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z17.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional() })
+var clientId = z19.string().trim().regex(/^\$.+$/, "\u4E34\u65F6 ID \u5FC5\u987B\u4EE5 $ \u5F00\u5934");
+var documentPatchSchema = z19.discriminatedUnion("op", [
+  strict({ op: z19.literal("add_node"), clientId, kind: z19.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z19.string().optional(), title: z19.string(), identityMode: z19.enum(["append", "persona", "exclusive"]).optional(), maxCheckRounds: z19.number().int().min(1).max(5).optional(), x: z19.number().finite().optional(), y: z19.number().finite().optional(), width: z19.number().positive().optional(), height: z19.number().positive().optional(), parentId: z19.string().optional(), instruction: z19.string().optional(), draft: z19.string().optional(), sessionOrigin: strict({ fork: z19.string().min(1) }).optional(), text: z19.string().optional(), config: jsonObject2.optional(), columns: z19.array(boardColumn).optional(), color: z19.enum(["violet", "teal", "blue", "amber"]).optional(), runMode: z19.enum(["auto", "confirm", "bypass", "off"]).optional(), planMode: z19.boolean().optional(), rerun: z19.enum(["change", "update", "always"]).optional(), roleLabel: z19.string().optional(), canvasRole: z19.enum(["director", "operator"]).optional(), trustTier: z19.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z19.string().optional(), slotId: z19.string().optional(), roleRef: z19.string().optional(), teamModel: z19.object({ provider: z19.string(), model: z19.string(), reasoningEffort: z19.string().optional() }).optional() }),
+  strict({ op: z19.literal("update_node"), nodeId: z19.string().min(1), patch: patchField }),
+  strict({ op: z19.literal("remove_node"), nodeId: z19.string().min(1), cascadeChildren: z19.boolean().optional() }),
+  strict({ op: z19.literal("add_edge"), clientId, source: z19.string().min(1), target: z19.string().min(1), kind: z19.enum(["reference", "continuation", "event"]), slot: z19.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), slotOrder: z19.number().finite().optional(), slotLabel: z19.string().optional(), slotPin: z19.enum(["live", "turn"]).optional(), sourcePort: z19.string().optional(), targetPort: z19.string().optional(), mode: z19.enum(["conclusion", "session"]).optional(), trigger: z19.enum(["auto", "confirm"]).optional(), always: z19.boolean().optional(), emitMode: z19.enum(["stream", "end"]).optional(), permission: z19.enum(["read", "advance", "edit"]).optional(), ask: z19.boolean().optional(), readOnlyOverride: z19.boolean().optional(), delivery: z19.object({ mode: z19.enum(["lines", "paragraph", "list"]), columnId: z19.string().optional() }).optional(), logic: z19.object({ negate: z19.boolean().optional(), fromRound: z19.number().int().nonnegative().optional(), maxTimes: z19.number().int().nonnegative().optional(), delayMs: z19.number().int().nonnegative().optional() }).optional(), event: z19.object({ mode: z19.enum(["end", "change", "continuous"]).optional(), kinds: z19.array(z19.string()), reasons: z19.array(z19.string()).optional(), cooldownMs: z19.number().int().nonnegative().optional(), maxTimes: z19.number().int().positive().optional(), full: z19.boolean().optional() }).optional(), agentReleasePolicy: z19.object({ mode: z19.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z19.array(z19.string()).optional() }).optional() }),
+  strict({ op: z19.literal("update_edge"), edgeId: z19.string().min(1), patch: edgePatch }),
+  strict({ op: z19.literal("remove_edge"), edgeId: z19.string().min(1) }),
+  strict({ op: z19.literal("set_loop_limit"), nodeIds: z19.array(z19.string().min(1)).min(1), maxRounds: z19.number().int().positive() }),
+  strict({ op: z19.literal("add_message_link"), clientId, a: messageEndpoint, b: messageEndpoint, ...messageLinkPatch.shape }),
+  strict({ op: z19.literal("update_message_link"), messageLinkId: z19.string().min(1), patch: messageLinkPatch }),
+  strict({ op: z19.literal("remove_message_link"), messageLinkId: z19.string().min(1) }),
+  strict({ op: z19.literal("instantiate_template"), templateId: z19.string().min(1), groupClientId: clientId.optional(), x: z19.number().finite().optional(), y: z19.number().finite().optional(), title: z19.string().optional() }),
+  strict({ op: z19.literal("move_to_group"), groupId: z19.string().min(1), nodeIds: z19.array(z19.string().min(1)).min(1) }),
+  strict({ op: z19.literal("group_nodes"), groupClientId: clientId, nodeIds: z19.array(z19.string().min(1)).min(1), title: z19.string().optional(), x: z19.number().finite().optional(), y: z19.number().finite().optional(), width: z19.number().positive().optional(), height: z19.number().positive().optional(), parentId: z19.string().optional() }),
+  strict({ op: z19.literal("upsert_board_columns"), nodeId: z19.string().min(1), columns: z19.array(boardColumn) }),
+  strict({ op: z19.literal("add_board_column"), nodeId: z19.string().min(1), columnId: z19.string().trim().min(1).optional(), name: z19.string(), role: z19.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z19.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional(), afterColumnId: z19.string().optional() }),
+  strict({ op: z19.literal("rename_board_column"), nodeId: z19.string().min(1), columnId: z19.string().min(1), name: z19.string().optional(), role: z19.enum(["backlog", "todo", "doing", "done", "custom"]).optional(), color: z19.enum(["neutral", "blue", "teal", "green", "amber", "violet", "red"]).optional() })
 ]);
 function parseDocumentPatchOps(input) {
-  const parsed2 = z17.array(documentPatchSchema).safeParse(input);
-  if (!parsed2.success) throw new Error(`\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z17.prettifyError(parsed2.error)}`);
+  const parsed2 = z19.array(documentPatchSchema).safeParse(input);
+  if (!parsed2.success) throw new Error(`\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z19.prettifyError(parsed2.error)}`);
   const ids = /* @__PURE__ */ new Set();
   for (const op of parsed2.data) {
     const client = op.op === "add_node" || op.op === "add_edge" || op.op === "add_message_link" ? op.clientId : op.op === "instantiate_template" || op.op === "group_nodes" ? op.groupClientId : void 0;
@@ -11406,7 +11520,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
   reconcileResolvedPorts(before);
   const document = structuredClone(before);
   const allocateId = options.allocateId ?? uid;
-  const ids = /* @__PURE__ */ new Set([...document.nodes.map((node2) => node2.id), ...document.edges.map((edge2) => edge2.id), ...(document.messageLinks ?? []).map((link) => link.id)]);
+  const ids = /* @__PURE__ */ new Set([...document.nodes.map((node2) => node2.id), ...document.edges.map((edge2) => edge2.id), ...(document.messageLinks ?? []).map((link2) => link2.id)]);
   const idMap = /* @__PURE__ */ new Map();
   const reserve = (clientId2) => {
     if (!clientId2) return;
@@ -11420,9 +11534,9 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     if (op.op === "instantiate_template") reserve(op.groupClientId);
     if (op.op === "group_nodes") reserve(op.groupClientId);
   }
-  const resolve12 = (value) => {
+  const resolve13 = (value) => {
     const resolved = idMap.get(value) ?? value;
-    if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved) && !document.messageLinks?.some((link) => link.id === resolved)) {
+    if (!document.nodes.some((node2) => node2.id === resolved) && !document.edges.some((edge2) => edge2.id === resolved) && !document.messageLinks?.some((link2) => link2.id === resolved)) {
       throw new Error(`\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`);
     }
     return resolved;
@@ -11435,12 +11549,12 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         title: op.title,
         ...op.identityMode !== void 0 ? { identityMode: op.identityMode } : {},
         ...op.maxCheckRounds !== void 0 ? { maxCheckRounds: op.maxCheckRounds } : {},
-        ...op.parentId !== void 0 ? { parentId: resolve12(op.parentId) } : {},
+        ...op.parentId !== void 0 ? { parentId: resolve13(op.parentId) } : {},
         ...op.width !== void 0 ? { width: op.width } : {},
         ...op.height !== void 0 ? { height: op.height } : {},
         ...op.instruction !== void 0 ? { instruction: op.instruction } : {},
         ...op.draft !== void 0 ? { draft: op.draft } : op.instruction !== void 0 ? { draft: op.instruction } : {},
-        ...op.sessionOrigin !== void 0 ? { sessionOrigin: { fork: resolve12(op.sessionOrigin.fork) } } : {},
+        ...op.sessionOrigin !== void 0 ? { sessionOrigin: { fork: resolve13(op.sessionOrigin.fork) } } : {},
         ...op.text !== void 0 ? { text: op.text } : {},
         ...op.config !== void 0 ? { config: structuredClone(op.config) } : {},
         ...op.columns !== void 0 ? { columns: structuredClone(op.columns) } : {},
@@ -11452,7 +11566,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve12(op.staffOf) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve13(op.staffOf) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -11469,18 +11583,18 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve12(op.nodeId);
+      const id = resolve13(op.nodeId);
       const node2 = document.nodes.find((item) => item.id === id);
       if (!node2) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`);
       if ("columns" in op.patch) throw new Error("\u4E0D\u80FD\u901A\u8FC7 update_node \u76F4\u63A5\u6539\u5199\u770B\u677F\u5217");
       const patch = structuredClone(op.patch);
-      if (patch.parentId !== void 0) patch.parentId = resolve12(String(patch.parentId));
-      if (patch.staffOf !== void 0) patch.staffOf = resolve12(String(patch.staffOf));
+      if (patch.parentId !== void 0) patch.parentId = resolve13(String(patch.parentId));
+      if (patch.staffOf !== void 0) patch.staffOf = resolve13(String(patch.staffOf));
       if (patch.sessionOrigin === null) {
         delete node2.sessionOrigin;
         delete patch.sessionOrigin;
       } else if (patch.sessionOrigin && typeof patch.sessionOrigin === "object" && "fork" in patch.sessionOrigin) {
-        patch.sessionOrigin = { fork: resolve12(String(patch.sessionOrigin.fork)) };
+        patch.sessionOrigin = { fork: resolve13(String(patch.sessionOrigin.fork)) };
       }
       const definitionChanged = DEFINITION_FIELDS.some((field) => field in patch && !deepEqual(node2[field], patch[field]));
       Object.assign(node2, patch);
@@ -11488,7 +11602,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve12(op.nodeId);
+      const id = resolve13(op.nodeId);
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
         let changed = true;
@@ -11502,15 +11616,15 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       }
       document.nodes = document.nodes.filter((node2) => !removed.has(node2.id));
       document.edges = document.edges.filter((edge2) => !removed.has(edge2.source) && !removed.has(edge2.target));
-      if (document.messageLinks) document.messageLinks = document.messageLinks.filter((link) => !removed.has(link.a.nodeId) && !removed.has(link.b.nodeId));
+      if (document.messageLinks) document.messageLinks = document.messageLinks.filter((link2) => !removed.has(link2.a.nodeId) && !removed.has(link2.b.nodeId));
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve12(op.groupId);
+      const groupId = resolve13(op.groupId);
       const group = document.nodes.find((node2) => node2.id === groupId);
       if (!group || group.kind !== "group") throw new Error(`\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve12(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve13(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -11522,11 +11636,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       group.id = idMap.get(op.groupClientId);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
-      if (op.parentId !== void 0) group.parentId = resolve12(op.parentId);
+      if (op.parentId !== void 0) group.parentId = resolve13(op.parentId);
       document.nodes.push(group);
       markDirectorNode(group, options);
       for (const nodeRef of op.nodeIds) {
-        const node2 = document.nodes.find((item) => item.id === resolve12(nodeRef));
+        const node2 = document.nodes.find((item) => item.id === resolve13(nodeRef));
         if (!node2 || node2.id === group.id) throw new Error(`\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`);
         node2.parentId = group.id;
         markDirectorNode(node2, options, false);
@@ -11534,7 +11648,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const board = document.nodes.find((node2) => node2.id === resolve12(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve13(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       if (before.nodes.some((node2) => node2.id === board.id && node2.kind === "board")) {
         throw new Error("\u4E0D\u80FD\u901A\u8FC7 upsert_board_columns \u8986\u76D6\u5DF2\u6709\u770B\u677F\uFF0C\u8BF7\u4F7F\u7528 add_board_column \u6216 rename_board_column");
@@ -11545,7 +11659,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_edge") {
-      const edge2 = newEdge(resolve12(op.source), resolve12(op.target), op.kind);
+      const edge2 = newEdge(resolve13(op.source), resolve13(op.target), op.kind);
       edge2.id = op.clientId ? idMap.get(op.clientId) : edge2.id;
       if (op.sourcePort !== void 0) edge2.sourcePort = op.sourcePort;
       if (op.targetPort !== void 0) edge2.targetPort = op.targetPort;
@@ -11578,7 +11692,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "update_edge") {
-      const edge2 = document.edges.find((item) => item.id === resolve12(op.edgeId));
+      const edge2 = document.edges.find((item) => item.id === resolve13(op.edgeId));
       if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
       Object.assign(edge2, structuredClone(op.patch));
       normalizeEdgeShape(edge2);
@@ -11586,33 +11700,33 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve12(op.edgeId);
+      const id = resolve13(op.edgeId);
       document.edges = document.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
     if (op.op === "set_loop_limit") {
-      const resolvedIds = op.nodeIds.map(resolve12);
+      const resolvedIds = op.nodeIds.map(resolve13);
       const key = [...new Set(resolvedIds)].sort().join(",");
       (document.loopLimits ??= {})[key] = Math.max(1, Math.trunc(op.maxRounds));
       continue;
     }
     if (op.op === "add_message_link") {
       const { op: _op, clientId: _clientId, a, b, ...patch } = op;
-      const link = newMessageLink(idMap.get(op.clientId), { ...a, nodeId: resolve12(a.nodeId) }, { ...b, nodeId: resolve12(b.nodeId) }, patch);
-      markDirectorEdge(link, options);
-      (document.messageLinks ??= []).push(link);
+      const link2 = newMessageLink(idMap.get(op.clientId), { ...a, nodeId: resolve13(a.nodeId) }, { ...b, nodeId: resolve13(b.nodeId) }, patch);
+      markDirectorEdge(link2, options);
+      (document.messageLinks ??= []).push(link2);
       continue;
     }
     if (op.op === "update_message_link") {
-      const link = document.messageLinks?.find((link2) => link2.id === resolve12(op.messageLinkId));
-      if (!link) throw new Error("\u6D88\u606F\u7EBF\u4E0D\u5B58\u5728\uFF1A" + op.messageLinkId);
-      Object.assign(link, structuredClone(op.patch));
-      markDirectorEdge(link, options, false);
+      const link2 = document.messageLinks?.find((link3) => link3.id === resolve13(op.messageLinkId));
+      if (!link2) throw new Error("\u6D88\u606F\u7EBF\u4E0D\u5B58\u5728\uFF1A" + op.messageLinkId);
+      Object.assign(link2, structuredClone(op.patch));
+      markDirectorEdge(link2, options, false);
       continue;
     }
     if (op.op === "remove_message_link") {
-      const id = resolve12(op.messageLinkId);
-      document.messageLinks = (document.messageLinks ?? []).filter((link) => link.id !== id);
+      const id = resolve13(op.messageLinkId);
+      document.messageLinks = (document.messageLinks ?? []).filter((link2) => link2.id !== id);
       continue;
     }
     if (op.op === "instantiate_template") {
@@ -11636,7 +11750,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const board = document.nodes.find((node2) => node2.id === resolve12(op.nodeId));
+      const board = document.nodes.find((node2) => node2.id === resolve13(op.nodeId));
       if (!board || board.kind !== "board") throw new Error("\u76EE\u6807\u8282\u70B9\u4E0D\u662F\u770B\u677F");
       board.columns ??= [];
       if (op.op === "add_board_column") {
@@ -11663,8 +11777,8 @@ function applyDocumentPatch(input, rawOps, options = {}) {
   const afterEdgeIds = new Set(document.edges.map((edge2) => edge2.id));
   const updatedNodeIds = document.nodes.filter((node2) => beforeNodeIds.has(node2.id) && JSON.stringify(before.nodes.find((old) => old.id === node2.id)) !== JSON.stringify(node2)).map((node2) => node2.id);
   const updatedEdgeIds = document.edges.filter((edge2) => beforeEdgeIds.has(edge2.id) && JSON.stringify(before.edges.find((old) => old.id === edge2.id)) !== JSON.stringify(edge2)).map((edge2) => edge2.id);
-  const beforeMessages = new Map((before.messageLinks ?? []).map((link) => [link.id, link]));
-  const afterMessages = new Map((document.messageLinks ?? []).map((link) => [link.id, link]));
+  const beforeMessages = new Map((before.messageLinks ?? []).map((link2) => [link2.id, link2]));
+  const afterMessages = new Map((document.messageLinks ?? []).map((link2) => [link2.id, link2]));
   const validation = validateDocument(document, { previous: before });
   return {
     document,
@@ -11689,10 +11803,10 @@ function applyDocumentPatch(input, rawOps, options = {}) {
 }
 function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ new Set()) {
   const idMap = /* @__PURE__ */ new Map();
-  const resolve12 = (value, path) => {
+  const resolve13 = (value, path) => {
     if (value === void 0) return void 0;
     const resolved = idMap.get(value) ?? value;
-    if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved) && !doc.messageLinks?.some((link) => link.id === resolved)) {
+    if (!doc.nodes.some((node2) => node2.id === resolved) && !doc.edges.some((edge2) => edge2.id === resolved) && !doc.messageLinks?.some((link2) => link2.id === resolved)) {
       errors.push(issue("error", "unknown_ref", `\u5F15\u7528\u4E0D\u5B58\u5728\uFF1A${value}`, path));
       return void 0;
     }
@@ -11714,7 +11828,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const id = uid();
       idMap.set(op.clientId, id);
-      const parentId = op.parentId === void 0 ? void 0 : resolve12(op.parentId, `${path}.parentId`);
+      const parentId = op.parentId === void 0 ? void 0 : resolve13(op.parentId, `${path}.parentId`);
       const node2 = op.kind === "flow" && op.flowType ? newFlowNode(op.flowType, op.x ?? 0, op.y ?? 0) : newNode(op.kind, op.x ?? 0, op.y ?? 0, op.title);
       Object.assign(node2, {
         id,
@@ -11726,7 +11840,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         ...op.height !== void 0 ? { height: op.height } : {},
         ...op.instruction !== void 0 ? { instruction: op.instruction } : {},
         ...op.draft !== void 0 ? { draft: op.draft } : op.instruction !== void 0 ? { draft: op.instruction } : {},
-        ...op.sessionOrigin !== void 0 ? { sessionOrigin: { fork: resolve12(op.sessionOrigin.fork, `${path}.sessionOrigin.fork`) ?? op.sessionOrigin.fork } } : {},
+        ...op.sessionOrigin !== void 0 ? { sessionOrigin: { fork: resolve13(op.sessionOrigin.fork, `${path}.sessionOrigin.fork`) ?? op.sessionOrigin.fork } } : {},
         ...op.text !== void 0 ? { text: op.text } : {},
         ...op.config !== void 0 ? { config: op.config } : {},
         ...op.columns !== void 0 ? { columns: op.columns } : {},
@@ -11738,7 +11852,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         ...op.canvasRole !== void 0 ? { canvasRole: op.canvasRole } : {},
         ...op.trustTier !== void 0 ? { trustTier: op.trustTier } : {},
         ...op.canvasPolicy !== void 0 ? { canvasPolicy: op.canvasPolicy } : {},
-        ...op.staffOf !== void 0 ? { staffOf: resolve12(op.staffOf, `${path}.staffOf`) } : {},
+        ...op.staffOf !== void 0 ? { staffOf: resolve13(op.staffOf, `${path}.staffOf`) } : {},
         ...op.slotId !== void 0 ? { slotId: op.slotId } : {},
         ...op.roleRef !== void 0 ? { roleRef: op.roleRef } : {},
         ...op.teamModel !== void 0 ? { teamModel: op.teamModel } : {}
@@ -11747,7 +11861,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_node") {
-      const id = resolve12(op.nodeId, `${path}.nodeId`);
+      const id = resolve13(op.nodeId, `${path}.nodeId`);
       const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
       if (!node2) continue;
       if ("columns" in op.patch) {
@@ -11755,20 +11869,20 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       const patch = { ...op.patch };
       delete patch.columns;
-      if (patch.parentId !== void 0) patch.parentId = resolve12(String(patch.parentId), `${path}.patch.parentId`);
-      if (patch.staffOf !== void 0) patch.staffOf = resolve12(String(patch.staffOf), `${path}.patch.staffOf`);
+      if (patch.parentId !== void 0) patch.parentId = resolve13(String(patch.parentId), `${path}.patch.parentId`);
+      if (patch.staffOf !== void 0) patch.staffOf = resolve13(String(patch.staffOf), `${path}.patch.staffOf`);
       if (patch.sessionOrigin === null) {
         delete node2.sessionOrigin;
         delete patch.sessionOrigin;
       } else if (patch.sessionOrigin && typeof patch.sessionOrigin === "object" && "fork" in patch.sessionOrigin) {
-        const resolvedFork = resolve12(String(patch.sessionOrigin.fork), `${path}.patch.sessionOrigin.fork`);
+        const resolvedFork = resolve13(String(patch.sessionOrigin.fork), `${path}.patch.sessionOrigin.fork`);
         if (resolvedFork) patch.sessionOrigin = { fork: resolvedFork };
       }
       Object.assign(node2, patch);
       continue;
     }
     if (op.op === "remove_node") {
-      const id = resolve12(op.nodeId, `${path}.nodeId`);
+      const id = resolve13(op.nodeId, `${path}.nodeId`);
       if (!id) continue;
       const removed = /* @__PURE__ */ new Set([id]);
       if (op.cascadeChildren) {
@@ -11783,18 +11897,18 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       }
       doc.nodes = doc.nodes.filter((node2) => !removed.has(node2.id));
       doc.edges = doc.edges.filter((edge2) => !removed.has(edge2.source) && !removed.has(edge2.target));
-      if (doc.messageLinks) doc.messageLinks = doc.messageLinks.filter((link) => !removed.has(link.a.nodeId) && !removed.has(link.b.nodeId));
+      if (doc.messageLinks) doc.messageLinks = doc.messageLinks.filter((link2) => !removed.has(link2.a.nodeId) && !removed.has(link2.b.nodeId));
       continue;
     }
     if (op.op === "move_to_group") {
-      const groupId = resolve12(op.groupId, `${path}.groupId`);
+      const groupId = resolve13(op.groupId, `${path}.groupId`);
       const group = groupId ? doc.nodes.find((node2) => node2.id === groupId) : void 0;
       if (!group || group.kind !== "group") {
         errors.push(issue("error", "invalid_parent", `\u76EE\u6807\u5206\u7EC4\u4E0D\u5B58\u5728\uFF1A${op.groupId}`, `${path}.groupId`));
         continue;
       }
       for (const nodeRef of op.nodeIds) {
-        const id = resolve12(nodeRef, `${path}.nodeIds`);
+        const id = resolve13(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -11809,12 +11923,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       const group = newNode("group", op.x ?? 0, op.y ?? 0, op.title ?? "\u65B0\u5206\u7EC4");
       group.id = uid();
       idMap.set(op.groupClientId, group.id);
-      if (op.parentId !== void 0) group.parentId = resolve12(op.parentId, `${path}.parentId`);
+      if (op.parentId !== void 0) group.parentId = resolve13(op.parentId, `${path}.parentId`);
       if (op.width !== void 0) group.width = op.width;
       if (op.height !== void 0) group.height = op.height;
       doc.nodes.push(group);
       for (const nodeRef of op.nodeIds) {
-        const id = resolve12(nodeRef, `${path}.nodeIds`);
+        const id = resolve13(nodeRef, `${path}.nodeIds`);
         const node2 = id ? doc.nodes.find((item) => item.id === id) : void 0;
         if (!node2 || node2.id === group.id) errors.push(issue("error", "unknown_ref", `\u8282\u70B9\u4E0D\u5B58\u5728\uFF1A${nodeRef}`, `${path}.nodeIds`));
         else node2.parentId = group.id;
@@ -11822,7 +11936,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "upsert_board_columns") {
-      const id = resolve12(op.nodeId, `${path}.nodeId`);
+      const id = resolve13(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") {
         errors.push(issue("error", "unknown_ref", `\u76EE\u6807\u770B\u677F\u4E0D\u5B58\u5728\uFF1A${op.nodeId}`, `${path}.nodeId`));
@@ -11837,8 +11951,8 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_edge") {
-      const source = resolve12(op.source, `${path}.source`);
-      const target = resolve12(op.target, `${path}.target`);
+      const source = resolve13(op.source, `${path}.source`);
+      const target = resolve13(op.target, `${path}.target`);
       if (!source || !target) continue;
       const id = op.clientId ? idMap.get(op.clientId) ?? uid() : uid();
       if (op.clientId) {
@@ -11882,7 +11996,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_edge") {
-      const id = resolve12(op.edgeId, `${path}.edgeId`);
+      const id = resolve13(op.edgeId, `${path}.edgeId`);
       const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
       if (edge2) {
         Object.assign(edge2, op.patch);
@@ -11891,12 +12005,12 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "remove_edge") {
-      const id = resolve12(op.edgeId, `${path}.edgeId`);
+      const id = resolve13(op.edgeId, `${path}.edgeId`);
       if (id) doc.edges = doc.edges.filter((edge2) => edge2.id !== id);
       continue;
     }
     if (op.op === "set_loop_limit") {
-      const resolvedIds = op.nodeIds.map((nid, i) => resolve12(nid, `${path}.nodeIds[${i}]`)).filter((nid) => !!nid);
+      const resolvedIds = op.nodeIds.map((nid, i) => resolve13(nid, `${path}.nodeIds[${i}]`)).filter((nid) => !!nid);
       if (resolvedIds.length) {
         const key = [...new Set(resolvedIds)].sort().join(",");
         (doc.loopLimits ??= {})[key] = Math.max(1, Math.trunc(op.maxRounds));
@@ -11904,7 +12018,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_message_link") {
-      const a = resolve12(op.a.nodeId, path + ".a.nodeId"), b = resolve12(op.b.nodeId, path + ".b.nodeId");
+      const a = resolve13(op.a.nodeId, path + ".a.nodeId"), b = resolve13(op.b.nodeId, path + ".b.nodeId");
       if (!a || !b) continue;
       const id = uid();
       idMap.set(op.clientId, id);
@@ -11913,14 +12027,14 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "update_message_link") {
-      const id = resolve12(op.messageLinkId, path + ".messageLinkId");
-      const link = doc.messageLinks?.find((link2) => link2.id === id);
-      if (link) Object.assign(link, structuredClone(op.patch));
+      const id = resolve13(op.messageLinkId, path + ".messageLinkId");
+      const link2 = doc.messageLinks?.find((link3) => link3.id === id);
+      if (link2) Object.assign(link2, structuredClone(op.patch));
       continue;
     }
     if (op.op === "remove_message_link") {
-      const id = resolve12(op.messageLinkId, path + ".messageLinkId");
-      doc.messageLinks = (doc.messageLinks ?? []).filter((link) => link.id !== id);
+      const id = resolve13(op.messageLinkId, path + ".messageLinkId");
+      doc.messageLinks = (doc.messageLinks ?? []).filter((link2) => link2.id !== id);
       continue;
     }
     if (op.op === "instantiate_template") {
@@ -11938,7 +12052,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
       continue;
     }
     if (op.op === "add_board_column" || op.op === "rename_board_column") {
-      const id = resolve12(op.nodeId, `${path}.nodeId`);
+      const id = resolve13(op.nodeId, `${path}.nodeId`);
       const board = id ? doc.nodes.find((node2) => node2.id === id) : void 0;
       if (!board || board.kind !== "board") continue;
       board.columns ??= [];
@@ -11969,8 +12083,8 @@ function validateDocument(input, options = {}) {
   const doc = structuredClone(input);
   if (options.ops && options.ops.length > 60) errors.push(issue("error", "ops_limit", "\u5355\u6B21\u8865\u4E01\u6700\u591A\u5305\u542B 60 \u4E2A\u64CD\u4F5C", "ops"));
   if (options.ops?.length) {
-    const parsed2 = z17.array(documentPatchSchema).safeParse(options.ops.slice(0, 60));
-    if (!parsed2.success) errors.push(issue("error", "invalid_op", `\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z17.prettifyError(parsed2.error)}`, "ops"));
+    const parsed2 = z19.array(documentPatchSchema).safeParse(options.ops.slice(0, 60));
+    if (!parsed2.success) errors.push(issue("error", "invalid_op", `\u8865\u4E01\u683C\u5F0F\u65E0\u6548\uFF1A${z19.prettifyError(parsed2.error)}`, "ops"));
     else applyPreviewOps(doc, parsed2.data, errors, new Set(input.nodes.filter((node2) => node2.kind === "board").map((node2) => node2.id)));
   }
   try {
@@ -12128,8 +12242,8 @@ function validateDocument(input, options = {}) {
     if (hasSideEffects(node2) && node2.agentAuthored) warnings.push(issue("warning", "agent_authored_operation", `\u64CD\u4F5C\u8282\u70B9\u300C${node2.title}\u300D\u9996\u6B21\u6267\u884C\u9700\u8981\u786E\u8BA4`, `nodes.${node2.id}`));
     if (isTriggerNode(node2) && node2.trigger?.enabled === false) warnings.push(issue("warning", "disabled_trigger", `\u89E6\u53D1\u5668\u300C${node2.title}\u300D\u5F53\u524D\u5DF2\u505C\u7528`, `nodes.${node2.id}`));
     if (descriptorOf(node2.flowType)?.family === "logic" && nodeCapabilities(node2).emitsStatusEvents) {
-      for (const port of portsOf(node2).filter((item) => item.direction === "out" && item.role === "continuation")) {
-        if (!doc.edges.some((edge2) => edge2.source === node2.id && edge2.sourcePort === port.id)) warnings.push(issue("warning", "dead_branch", `\u5206\u652F\u51FA\u53E3\u300C${port.id}\u300D\u6CA1\u6709\u8FDE\u7EBF`, `nodes.${node2.id}.ports.${port.id}`));
+      for (const port2 of portsOf(node2).filter((item) => item.direction === "out" && item.role === "continuation")) {
+        if (!doc.edges.some((edge2) => edge2.source === node2.id && edge2.sourcePort === port2.id)) warnings.push(issue("warning", "dead_branch", `\u5206\u652F\u51FA\u53E3\u300C${port2.id}\u300D\u6CA1\u6709\u8FDE\u7EBF`, `nodes.${node2.id}.ports.${port2.id}`));
       }
     }
     if (node2.kind === "file" && !node2.text.trim()) warnings.push(issue("warning", "invalid_reference_scope", `\u6587\u4EF6\u5F15\u7528\u300C${node2.title}\u300D\u6CA1\u6709\u8DEF\u5F84`, `nodes.${node2.id}.text`));
@@ -12146,14 +12260,14 @@ function validateDocument(input, options = {}) {
     }
   }
   const messageIds = /* @__PURE__ */ new Set();
-  for (const link of doc.messageLinks ?? []) {
-    if (messageIds.has(link.id)) errors.push(issue("error", "duplicate_message_link_id", "\u6D88\u606F\u7EBF ID \u91CD\u590D", "messageLinks." + link.id));
-    messageIds.add(link.id);
-    const match = canLinkMessage(doc, link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+  for (const link2 of doc.messageLinks ?? []) {
+    if (messageIds.has(link2.id)) errors.push(issue("error", "duplicate_message_link_id", "\u6D88\u606F\u7EBF ID \u91CD\u590D", "messageLinks." + link2.id));
+    messageIds.add(link2.id);
+    const match = canLinkMessage(doc, link2.a, link2.b, { direction: link2.direction, excludeLinkId: link2.id });
     if (match.ok) continue;
-    const prior = options.previous?.messageLinks?.find((entry) => entry.id === link.id);
-    const unchanged = prior && deepEqual(prior, link) && [link.a.nodeId, link.b.nodeId].every((id) => deepEqual(doc.nodes.find((node2) => node2.id === id), options.previous?.nodes.find((node2) => node2.id === id)));
-    (unchanged ? warnings : errors).push(issue(unchanged ? "warning" : "error", match.reason, "\u6D88\u606F\u7EBF\u7AEF\u70B9\u6216\u65B9\u5411\u65E0\u6548", "messageLinks." + link.id));
+    const prior = options.previous?.messageLinks?.find((entry) => entry.id === link2.id);
+    const unchanged = prior && deepEqual(prior, link2) && [link2.a.nodeId, link2.b.nodeId].every((id) => deepEqual(doc.nodes.find((node2) => node2.id === id), options.previous?.nodes.find((node2) => node2.id === id)));
+    (unchanged ? warnings : errors).push(issue(unchanged ? "warning" : "error", match.reason, "\u6D88\u606F\u7EBF\u7AEF\u70B9\u6216\u65B9\u5411\u65E0\u6548", "messageLinks." + link2.id));
   }
   if (options.previous) {
     const priorNodes = new Map(options.previous.nodes.map((node2) => [node2.id, node2]));
@@ -12312,8 +12426,8 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
   const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
   const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && JSON.stringify(beforeEdges.get(id)) !== JSON.stringify(afterEdges.get(id)));
   const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
-  const beforeMessageLinks = new Map((beforeDoc.messageLinks ?? []).map((link) => [link.id, link]));
-  const afterMessageLinks = new Map((afterDoc.messageLinks ?? []).map((link) => [link.id, link]));
+  const beforeMessageLinks = new Map((beforeDoc.messageLinks ?? []).map((link2) => [link2.id, link2]));
+  const afterMessageLinks = new Map((afterDoc.messageLinks ?? []).map((link2) => [link2.id, link2]));
   const createdMessageLinkIds = [...afterMessageLinks.keys()].filter((id) => !beforeMessageLinks.has(id));
   const updatedMessageLinkIds = [...afterMessageLinks.keys()].filter((id) => beforeMessageLinks.has(id) && !deepEqual(beforeMessageLinks.get(id), afterMessageLinks.get(id)));
   const deletedMessageLinkIds = [...beforeMessageLinks.keys()].filter((id) => !afterMessageLinks.has(id));
@@ -12577,7 +12691,7 @@ function mergePendingDirectorBatches(local, host, batches, beforeBatches = []) {
   const baseLinks = /* @__PURE__ */ new Map();
   for (const batch of all) {
     for (const id of batch.createdMessageLinkIds ?? []) if (!baseLinks.has(id)) baseLinks.set(id, void 0);
-    for (const link of batch.beforeMessageLinks ?? []) if (!baseLinks.has(link.id)) baseLinks.set(link.id, link);
+    for (const link2 of batch.beforeMessageLinks ?? []) if (!baseLinks.has(link2.id)) baseLinks.set(link2.id, link2);
     for (const id of batch.createdNodeIds ?? []) if (!baseNodes.has(id)) baseNodes.set(id, void 0);
     for (const id of batch.createdEdgeIds ?? []) if (!baseEdges.has(id)) baseEdges.set(id, void 0);
     for (const node2 of batch.beforeNodes ?? []) if (!baseNodes.has(node2.id)) baseNodes.set(node2.id, node2);
@@ -12587,8 +12701,8 @@ function mergePendingDirectorBatches(local, host, batches, beforeBatches = []) {
   const hostEdges = new Map(host.edges.map((edge2) => [edge2.id, edge2]));
   const localNodes = new Map(local.nodes.map((node2) => [node2.id, node2]));
   const localEdges = new Map(local.edges.map((edge2) => [edge2.id, edge2]));
-  const hostLinks = new Map((host.messageLinks ?? []).map((link) => [link.id, link]));
-  const localLinks = new Map((local.messageLinks ?? []).map((link) => [link.id, link]));
+  const hostLinks = new Map((host.messageLinks ?? []).map((link2) => [link2.id, link2]));
+  const localLinks = new Map((local.messageLinks ?? []).map((link2) => [link2.id, link2]));
   const touchedLinks = new Set(all.flatMap((batch) => [...batch.createdMessageLinkIds ?? [], ...batch.updatedMessageLinkIds ?? [], ...batch.deletedMessageLinkIds ?? []]));
   const touchedNodes = new Set(all.flatMap((batch) => [...batch.createdNodeIds ?? [], ...batch.updatedNodeIds ?? [], ...batch.deletedNodeIds ?? []]));
   const touchedEdges = new Set(all.flatMap((batch) => [...batch.createdEdgeIds ?? [], ...batch.updatedEdgeIds ?? [], ...batch.deletedEdgeIds ?? []]));
@@ -12616,11 +12730,11 @@ function mergePendingDirectorBatches(local, host, batches, beforeBatches = []) {
     if (merged.value) localLinks.set(id, merged.value);
     else localLinks.delete(id);
   }
-  for (const [id, link] of hostLinks) if (!localLinks.has(id) && !touchedLinks.has(id) && !baseLinks.has(id)) localLinks.set(id, link);
+  for (const [id, link2] of hostLinks) if (!localLinks.has(id) && !touchedLinks.has(id) && !baseLinks.has(id)) localLinks.set(id, link2);
   const nodes = [...localNodes.values()];
   const nodeIds = new Set(nodes.map((node2) => node2.id));
   const edges = [...localEdges.values()].filter((edge2) => nodeIds.has(edge2.source) && nodeIds.has(edge2.target));
-  const messageLinks = [...localLinks.values()].filter((link) => nodeIds.has(link.a.nodeId) && nodeIds.has(link.b.nodeId));
+  const messageLinks = [...localLinks.values()].filter((link2) => nodeIds.has(link2.a.nodeId) && nodeIds.has(link2.b.nodeId));
   return { ...local, nodes, edges, ...local.messageLinks || host.messageLinks ? { messageLinks } : {}, directorRevision: host.directorRevision };
 }
 
@@ -12665,14 +12779,14 @@ import { Cron, RRule } from "@deepseek-ai/dsh-util-time";
 var humanExecutor = (ctx) => async (node2, step, signal) => {
   const config = humanConfig.parse(node2.config);
   const source = await mergePrimaryInputs(node2, step);
-  const fields = node2.flowType === "flowspace/human-score" ? [
+  const fields2 = node2.flowType === "flowspace/human-score" ? [
     { name: "score", label: "flow_human_rating", type: config.rating === "like" ? "like" : "score", required: true },
     { name: "comment", label: "flow_human_comment", type: "text" }
   ] : node2.flowType === "flowspace/human-review" ? [
     { name: "text", label: "flow_human_review", type: "review", required: true }
   ] : config.fields;
   let initial = node2.flowType === "flowspace/human-review" ? { text: source?.text ?? "" } : {};
-  if (config.timeoutAction === "default") initial = checkAnswers(fields, JSON.parse(config.defaultAnswer));
+  if (config.timeoutAction === "default") initial = checkAnswers(fields2, JSON.parse(config.defaultAnswer));
   if (config.aiPrefill && config.provider && config.model) {
     try {
       const res = await streamLlmText(ctx.llm, {
@@ -12681,16 +12795,16 @@ var humanExecutor = (ctx) => async (node2, step, signal) => {
         signal,
         purpose: "flowspace-form-prefill",
         system: "Suggest form answers in a single JSON object keyed by field name.",
-        userText: JSON.stringify({ question: config.question, fields, source: source?.text })
+        userText: JSON.stringify({ question: config.question, fields: fields2, source: source?.text })
       });
-      initial = checkAnswers(fields, JSON.parse(res.text));
+      initial = checkAnswers(fields2, JSON.parse(res.text));
     } catch {
       signal.throwIfAborted();
     }
   }
   return { awaiting: {
     question: config.question,
-    fields,
+    fields: fields2,
     initial,
     options: ["out", "skip"],
     timeoutAction: config.timeoutAction,
@@ -12864,40 +12978,40 @@ function pruneHostState(state) {
 }
 
 // packages/flowspace/src/host/storage.ts
-import { z as z21 } from "zod";
+import { z as z23 } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 
 // packages/flowspace/src/host/packs/trustStore.ts
 import { resolve } from "node:path";
-import { z as z18 } from "zod";
-var trustedPackSchema = z18.object({
-  id: z18.string(),
-  packId: z18.string(),
-  version: z18.string(),
-  packDir: z18.string(),
-  codeSha256: z18.string().regex(/^[a-f0-9]{64}$/),
-  permissionsHash: z18.string().regex(/^[a-f0-9]{64}$/),
-  runtime: z18.enum(["sandbox", "node", "python"]),
-  permissions: z18.object({
-    hosts: z18.array(z18.string()).optional(),
-    connections: z18.array(z18.string()).optional(),
-    llm: z18.boolean().optional(),
-    vars: z18.enum(["none", "read", "write"]).optional(),
-    files: z18.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
-    webhook: z18.boolean().optional()
+import { z as z20 } from "zod";
+var trustedPackSchema = z20.object({
+  id: z20.string(),
+  packId: z20.string(),
+  version: z20.string(),
+  packDir: z20.string(),
+  codeSha256: z20.string().regex(/^[a-f0-9]{64}$/),
+  permissionsHash: z20.string().regex(/^[a-f0-9]{64}$/),
+  runtime: z20.enum(["sandbox", "node", "python"]),
+  permissions: z20.object({
+    hosts: z20.array(z20.string()).optional(),
+    connections: z20.array(z20.string()).optional(),
+    llm: z20.boolean().optional(),
+    vars: z20.enum(["none", "read", "write"]).optional(),
+    files: z20.enum(["none", "spill-only", "workspace-read", "workspace-write"]).optional(),
+    webhook: z20.boolean().optional()
   }),
-  connections: z18.record(z18.string(), z18.custom((value) => !!value && typeof value === "object")).optional(),
-  devMode: z18.boolean(),
-  devSuspended: z18.boolean().optional(),
-  enabled: z18.boolean(),
-  trustedOutputHash: z18.string().optional(),
-  approvedAt: z18.number(),
-  updatedAt: z18.number()
+  connections: z20.record(z20.string(), z20.custom((value) => !!value && typeof value === "object")).optional(),
+  devMode: z20.boolean(),
+  devSuspended: z20.boolean().optional(),
+  enabled: z20.boolean(),
+  trustedOutputHash: z20.string().optional(),
+  approvedAt: z20.number(),
+  updatedAt: z20.number()
 });
 function packTrustKey(pack) {
-  let directory = resolve(pack.packDir);
-  if (process.platform === "win32") directory = directory.toLowerCase();
-  return JSON.stringify([pack.manifest.id, directory]);
+  let directory2 = resolve(pack.packDir);
+  if (process.platform === "win32") directory2 = directory2.toLowerCase();
+  return JSON.stringify([pack.manifest.id, directory2]);
 }
 var contains = (allowed, requested) => (requested ?? []).every((value) => allowed?.includes(value));
 var rank = (value, modes) => modes.indexOf(value ?? "none");
@@ -12996,7 +13110,7 @@ var PackTrustStore = class {
 // packages/flowspace/src/host/taintGuard.ts
 import { createHash as createHash3 } from "node:crypto";
 import { appendPluginRecord, pluginRecordOf } from "@deepseek-ai/dsh-session";
-import { z as z19 } from "zod";
+import { z as z21 } from "zod";
 
 // packages/flowspace/src/host/serialQueue.ts
 var SerialQueue = class {
@@ -13041,22 +13155,22 @@ var KeyedSerialQueue = class {
 };
 
 // packages/flowspace/src/host/taintGuard.ts
-var sessionFamilySchema = z19.object({
-  sessionId: z19.string(),
-  rootSessionId: z19.string(),
-  parentSessionId: z19.string().optional(),
-  firstBoundAt: z19.number(),
-  createdAt: z19.number(),
-  webFetched: z19.boolean().optional()
+var sessionFamilySchema = z21.object({
+  sessionId: z21.string(),
+  rootSessionId: z21.string(),
+  parentSessionId: z21.string().optional(),
+  firstBoundAt: z21.number(),
+  createdAt: z21.number(),
+  webFetched: z21.boolean().optional()
 });
-var taintedSessionSchema = z19.object({
-  sessionId: z19.string(),
-  rootSessionId: z19.string(),
-  reason: z19.string(),
-  sourceSessionId: z19.string().optional(),
-  markedAt: z19.number()
+var taintedSessionSchema = z21.object({
+  sessionId: z21.string(),
+  rootSessionId: z21.string(),
+  reason: z21.string(),
+  sourceSessionId: z21.string().optional(),
+  markedAt: z21.number()
 });
-var familyMessageOwnersSchema = z19.object({ id: z19.string(), sessionIds: z19.array(z19.string()) });
+var familyMessageOwnersSchema = z21.object({ id: z21.string(), sessionIds: z21.array(z21.string()) });
 var WEB_TOOLS = /* @__PURE__ */ new Set(["web_fetch", "web_search"]);
 var FLOWSPACE_WRITE_TOOLS = /* @__PURE__ */ new Set([
   "file_write",
@@ -13357,7 +13471,7 @@ var TaintGuard = class {
 import { createHash as createHash4, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { z as z20 } from "zod";
+import { z as z22 } from "zod";
 
 // packages/flowspace/src/host/packs/http.ts
 import { lookup as lookup2 } from "node:dns/promises";
@@ -13389,7 +13503,7 @@ async function httpRequestOnce(options, hosts2, signal) {
   const { url, address, family } = await checkedHttpUrl(options.url, hosts2);
   const method = options.method ?? (options.json === void 0 ? "GET" : "POST"), body = options.json === void 0 ? options.body : JSON.stringify(options.json);
   const headers = { ...options.headers, ...options.json === void 0 ? {} : { "content-type": "application/json" } };
-  const response3 = await new Promise((resolve12, reject) => {
+  const response3 = await new Promise((resolve13, reject) => {
     const transport = url.protocol === "https:" ? requestHttps : requestHttp;
     const req = transport(url, { method, headers, signal, lookup: (_host, options2, callback) => {
       if (options2.all) callback(null, [{ address, family }]);
@@ -13405,7 +13519,7 @@ async function httpRequestOnce(options, hosts2, signal) {
         }
         chunks.push(chunk);
       });
-      res.on("end", () => resolve12({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("end", () => resolve13({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).flatMap(([key, value]) => value === void 0 ? [] : [[key, Array.isArray(value) ? value.join(", ") : value]])), body: Buffer.concat(chunks).toString("utf8") }));
       res.on("error", reject);
     });
     req.on("error", reject);
@@ -13445,32 +13559,32 @@ async function httpFetch(options, hosts2, signal) {
 
 // packages/flowspace/src/host/connections.ts
 var OAUTH_CALLBACK_PATH = "/api/flowspace/oauth/callback";
-var connectionAccountSchema = z20.object({
-  id: z20.string().regex(/^[a-z0-9]{16}$/),
-  packId: z20.string(),
-  connectionKey: z20.string(),
-  label: z20.string(),
-  boundOrigin: z20.string().optional(),
-  oauthClientId: z20.string().optional(),
-  credentialKey: z20.templateLiteral(["dsh-flowspace/conn-", z20.string()]),
-  status: z20.enum(["active", "reauth_required", "revoked"]),
-  lastError: z20.string().optional(),
-  createdAt: z20.number(),
-  updatedAt: z20.number()
+var connectionAccountSchema = z22.object({
+  id: z22.string().regex(/^[a-z0-9]{16}$/),
+  packId: z22.string(),
+  connectionKey: z22.string(),
+  label: z22.string(),
+  boundOrigin: z22.string().optional(),
+  oauthClientId: z22.string().optional(),
+  credentialKey: z22.templateLiteral(["dsh-flowspace/conn-", z22.string()]),
+  status: z22.enum(["active", "reauth_required", "revoked"]),
+  lastError: z22.string().optional(),
+  createdAt: z22.number(),
+  updatedAt: z22.number()
 });
-var requestSchema = z20.object({ packId: z20.string().min(1), connectionKey: z20.string().min(1), label: z20.string().trim().min(1), boundOrigin: z20.string().optional() });
-var tokenSchema = z20.object({ access_token: z20.string().min(1), refresh_token: z20.string().optional(), token_type: z20.string().optional(), expires_in: z20.number().optional() });
-var secretSchema = z20.object({
-  connectionType: z20.enum(["api-key", "basic", "oauth2-pkce"]),
-  apiKey: z20.string().optional(),
-  username: z20.string().optional(),
-  password: z20.string().optional(),
-  accessToken: z20.string().optional(),
-  refreshToken: z20.string().optional(),
-  tokenType: z20.string().optional(),
-  expiresAt: z20.number().optional(),
-  clientId: z20.string().optional(),
-  clientSecret: z20.string().optional()
+var requestSchema = z22.object({ packId: z22.string().min(1), connectionKey: z22.string().min(1), label: z22.string().trim().min(1), boundOrigin: z22.string().optional() });
+var tokenSchema = z22.object({ access_token: z22.string().min(1), refresh_token: z22.string().optional(), token_type: z22.string().optional(), expires_in: z22.number().optional() });
+var secretSchema = z22.object({
+  connectionType: z22.enum(["api-key", "basic", "oauth2-pkce"]),
+  apiKey: z22.string().optional(),
+  username: z22.string().optional(),
+  password: z22.string().optional(),
+  accessToken: z22.string().optional(),
+  refreshToken: z22.string().optional(),
+  tokenType: z22.string().optional(),
+  expiresAt: z22.number().optional(),
+  clientId: z22.string().optional(),
+  clientSecret: z22.string().optional()
 });
 var b64url = (bytes) => bytes.toString("base64url");
 var BLOCKED_PORTS = /* @__PURE__ */ new Set([
@@ -13558,22 +13672,22 @@ var BLOCKED_PORTS = /* @__PURE__ */ new Set([
   6697,
   10080
 ]);
-function isBrowserBlockedPort(port) {
-  return BLOCKED_PORTS.has(port);
+function isBrowserBlockedPort(port2) {
+  return BLOCKED_PORTS.has(port2);
 }
 async function listenLoopback(server, attempts = 8) {
   for (let attempt = 0; attempt < attempts; attempt++) {
-    await new Promise((resolve12, reject) => {
+    await new Promise((resolve13, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", () => {
         server.off("error", reject);
-        resolve12();
+        resolve13();
       });
     });
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
     if (!isBrowserBlockedPort(address.port)) return address.port;
-    await new Promise((resolve12) => server.close(() => resolve12()));
+    await new Promise((resolve13) => server.close(() => resolve13()));
   }
   throw new Error("OAuth \u56DE\u8C03\u7AEF\u53E3\u4E0D\u53EF\u7528");
 }
@@ -13666,7 +13780,7 @@ var Connections = class {
   }
   async save(input) {
     this.controller.signal.throwIfAborted();
-    const parsed2 = requestSchema.extend({ apiKey: z20.string().optional(), username: z20.string().optional(), password: z20.string().optional() }).parse(input);
+    const parsed2 = requestSchema.extend({ apiKey: z22.string().optional(), username: z22.string().optional(), password: z22.string().optional() }).parse(input);
     const declaration = this.declaration(parsed2.packId, parsed2.connectionKey), account = this.account(parsed2, declaration);
     let payload;
     if (declaration.type === "api-key") {
@@ -13691,7 +13805,7 @@ var Connections = class {
   async beginOAuth(input) {
     if (this.disposed) throw new Error("\u8FDE\u63A5\u670D\u52A1\u5DF2\u5173\u95ED");
     this.credentials();
-    const parsed2 = requestSchema.extend({ clientId: z20.string().optional(), clientSecret: z20.string().optional() }).parse(input);
+    const parsed2 = requestSchema.extend({ clientId: z22.string().optional(), clientSecret: z22.string().optional() }).parse(input);
     const declaration = this.declaration(parsed2.packId, parsed2.connectionKey), oauth = declaration.oauth2;
     if (declaration.type !== "oauth2-pkce" || !oauth) throw new Error("\u6B64\u8FDE\u63A5\u4E0D\u652F\u6301 OAuth2 PKCE");
     const clientId2 = oauth.client === "user-provided" ? parsed2.clientId?.trim() : oauth.client.clientId;
@@ -13724,9 +13838,9 @@ var Connections = class {
           response3.end("\u6388\u6743\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FD4\u56DE\u5E94\u7528\u91CD\u8BD5\u3002");
         });
       });
-      const port = await listenLoopback(server);
+      const port2 = await listenLoopback(server);
       server.unref();
-      redirectUri = "http://127.0.0.1:" + port + OAUTH_CALLBACK_PATH;
+      redirectUri = "http://127.0.0.1:" + port2 + OAUTH_CALLBACK_PATH;
     }
     const expiresAt = this.now() + 5 * 6e4;
     const timer = setTimeout(() => this.removePending(id), 5 * 6e4);
@@ -13959,96 +14073,96 @@ var Connections = class {
 };
 
 // packages/flowspace/src/host/storage.ts
-var variableRecordSchema = z21.object({
-  taint: z21.literal("untrusted").optional(),
-  id: z21.string(),
-  key: z21.string(),
-  name: z21.string(),
-  scope: z21.enum(VARIABLE_SCOPES),
-  type: z21.enum(VARIABLE_TYPES),
-  runId: z21.string().optional(),
-  lane: z21.string().optional(),
-  version: z21.number().int().nonnegative(),
-  value: z21.json(),
-  history: z21.array(
-    z21.object({
-      taint: z21.literal("untrusted").optional(),
-      fromTaint: z21.literal("untrusted").optional(),
-      toTaint: z21.literal("untrusted").optional(),
-      id: z21.string(),
-      writer: z21.string(),
-      at: z21.number(),
-      version: z21.number().int().positive(),
-      from: z21.json(),
-      to: z21.json(),
-      runId: z21.string().optional(),
-      stepId: z21.string().optional()
+var variableRecordSchema = z23.object({
+  taint: z23.literal("untrusted").optional(),
+  id: z23.string(),
+  key: z23.string(),
+  name: z23.string(),
+  scope: z23.enum(VARIABLE_SCOPES),
+  type: z23.enum(VARIABLE_TYPES),
+  runId: z23.string().optional(),
+  lane: z23.string().optional(),
+  version: z23.number().int().nonnegative(),
+  value: z23.json(),
+  history: z23.array(
+    z23.object({
+      taint: z23.literal("untrusted").optional(),
+      fromTaint: z23.literal("untrusted").optional(),
+      toTaint: z23.literal("untrusted").optional(),
+      id: z23.string(),
+      writer: z23.string(),
+      at: z23.number(),
+      version: z23.number().int().positive(),
+      from: z23.json(),
+      to: z23.json(),
+      runId: z23.string().optional(),
+      stepId: z23.string().optional()
     })
   )
 });
-var assetId = z21.string().trim().min(1);
-var teamModelSchema = z21.object({
+var assetId = z23.string().trim().min(1);
+var teamModelSchema = z23.object({
   provider: assetId,
   model: assetId,
   reasoningEffort: assetId.optional()
 });
-var saveRoleSchema = z21.object({
+var saveRoleSchema = z23.object({
   id: assetId,
   title: assetId,
-  description: z21.string(),
-  persona: z21.string(),
+  description: z23.string(),
+  persona: z23.string(),
   model: teamModelSchema,
-  revision: z21.number().int().nonnegative()
+  revision: z23.number().int().nonnegative()
 });
 var maxTeamSlots = 8;
-var saveTeamSchema = z21.object({
+var saveTeamSchema = z23.object({
   id: assetId,
   title: assetId,
-  lead: z21.object({ persona: z21.string(), model: teamModelSchema }),
-  slots: z21.array(z21.object({
-    slotId: z21.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
+  lead: z23.object({ persona: z23.string(), model: teamModelSchema }),
+  slots: z23.array(z23.object({
+    slotId: z23.string().regex(/^(?!lead$)[a-z][a-z0-9-]{0,31}$/, "Invalid native subagent slot name"),
     roleId: assetId,
     label: assetId,
     model: teamModelSchema.optional(),
-    maxInstances: z21.number().int().positive().optional(),
+    maxInstances: z23.number().int().positive().optional(),
     nodeId: assetId.optional()
   })).min(1).max(maxTeamSlots),
-  norms: z21.string(),
-  revision: z21.number().int().nonnegative()
+  norms: z23.string(),
+  revision: z23.number().int().nonnegative()
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
   path: ["slots"],
   message: "Slot names must be unique"
 });
 var revisionFields = {
-  revision: z21.number().int().positive(),
-  archived: z21.boolean().optional()
+  revision: z23.number().int().positive(),
+  archived: z23.boolean().optional()
 };
 var roleDefinitionSchema = saveRoleSchema.extend(revisionFields);
 var teamBlueprintSchema = saveTeamSchema.safeExtend(revisionFields);
-var archiveTeamAssetSchema = z21.object({
+var archiveTeamAssetSchema = z23.object({
   id: assetId,
   revision: revisionFields.revision
 });
-var teamReferenceSchema = z21.object({
+var teamReferenceSchema = z23.object({
   teamId: assetId,
   revision: revisionFields.revision.optional()
 });
-var teamDependenciesSchema = z21.object({
-  teams: z21.array(teamBlueprintSchema),
-  roles: z21.array(roleDefinitionSchema)
+var teamDependenciesSchema = z23.object({
+  teams: z23.array(teamBlueprintSchema),
+  roles: z23.array(roleDefinitionSchema)
 }).refine(
   ({ teams, roles }) => new Set(teams.map((team) => team.id)).size === teams.length && new Set(roles.map((role) => role.id)).size === roles.length,
   "Team dependency IDs must be unique"
 );
-var teamModelReplacementSchema = z21.array(z21.object({ from: teamModelSchema, to: teamModelSchema }));
-var teamSessionSchema = z21.object({
+var teamModelReplacementSchema = z23.array(z23.object({ from: teamModelSchema, to: teamModelSchema }));
+var teamSessionSchema = z23.object({
   leadSessionId: assetId,
   nodeId: assetId,
-  roster: z21.object({
+  roster: z23.object({
     team: teamBlueprintSchema,
-    roles: z21.array(roleDefinitionSchema)
+    roles: z23.array(roleDefinitionSchema)
   }),
-  delegations: z21.array(z21.object({
+  delegations: z23.array(z23.object({
     sessionId: assetId,
     slotId: assetId,
     roleId: assetId,
@@ -14058,91 +14172,91 @@ var teamSessionSchema = z21.object({
     nodeId: assetId.optional()
   })),
   /** Subagents the session already had when it became a team; they stay plain subagents. */
-  priorChildren: z21.array(assetId).optional(),
+  priorChildren: z23.array(assetId).optional(),
   /** The node lost its roles: the session is a plain agent again, its member record kept. */
-  released: z21.boolean().optional()
+  released: z23.boolean().optional()
 });
-var groupPort = z21.object({
-  id: z21.string(),
-  portId: z21.string().optional(),
-  kind: z21.enum(["reference", "continuation", "event"]),
-  direction: z21.enum(["in", "out"]),
-  name: z21.string(),
-  nodes: z21.array(z21.string()),
-  hidden: z21.boolean()
+var groupPort = z23.object({
+  id: z23.string(),
+  portId: z23.string().optional(),
+  kind: z23.enum(["reference", "continuation", "event"]),
+  direction: z23.enum(["in", "out"]),
+  name: z23.string(),
+  nodes: z23.array(z23.string()),
+  hidden: z23.boolean()
 });
-var budget = z21.object({
-  tokens: z21.number().int().positive().optional(),
-  seconds: z21.number().positive().optional(),
-  rounds: z21.number().int().positive().optional()
+var budget = z23.object({
+  tokens: z23.number().int().positive().optional(),
+  seconds: z23.number().positive().optional(),
+  rounds: z23.number().int().positive().optional()
 });
-var boardChecklistItem = z21.object({
-  id: z21.string(),
-  text: z21.string().max(BOARD_LIMITS.checklistText),
-  done: z21.boolean()
+var boardChecklistItem = z23.object({
+  id: z23.string(),
+  text: z23.string().max(BOARD_LIMITS.checklistText),
+  done: z23.boolean()
 });
-var boardCard = z21.object({
-  taint: z21.literal("untrusted").optional(),
-  id: z21.string(),
-  text: z21.string(),
-  description: z21.string().max(BOARD_LIMITS.description).optional(),
-  done: z21.boolean().optional(),
-  priority: z21.enum(BOARD_PRIORITIES).optional(),
-  tags: z21.array(z21.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
-  dueDate: z21.iso.date().optional(),
-  checklist: z21.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
-  comments: z21.array(z21.object({ id: z21.string(), by: z21.string(), text: z21.string(), createdAt: z21.number() })).optional(),
-  author: z21.string().optional(),
-  previousColumnId: z21.string().optional(),
-  createdAt: z21.number().int().nonnegative().optional(),
-  updatedAt: z21.number().int().nonnegative().optional()
+var boardCard = z23.object({
+  taint: z23.literal("untrusted").optional(),
+  id: z23.string(),
+  text: z23.string(),
+  description: z23.string().max(BOARD_LIMITS.description).optional(),
+  done: z23.boolean().optional(),
+  priority: z23.enum(BOARD_PRIORITIES).optional(),
+  tags: z23.array(z23.string().min(1).max(BOARD_LIMITS.tag)).max(BOARD_LIMITS.tags).optional(),
+  dueDate: z23.iso.date().optional(),
+  checklist: z23.array(boardChecklistItem).max(BOARD_LIMITS.checklist).optional(),
+  comments: z23.array(z23.object({ id: z23.string(), by: z23.string(), text: z23.string(), createdAt: z23.number() })).optional(),
+  author: z23.string().optional(),
+  previousColumnId: z23.string().optional(),
+  createdAt: z23.number().int().nonnegative().optional(),
+  updatedAt: z23.number().int().nonnegative().optional()
 });
-var boardColumn2 = z21.object({
-  id: z21.string(),
-  name: z21.string(),
-  cards: z21.array(boardCard),
-  role: z21.enum(BOARD_ROLES).optional(),
-  color: z21.enum(BOARD_COLORS).optional(),
-  wipLimit: z21.number().int().positive().max(BOARD_LIMITS.wip).optional(),
-  collapsed: z21.boolean().optional()
+var boardColumn2 = z23.object({
+  id: z23.string(),
+  name: z23.string(),
+  cards: z23.array(boardCard),
+  role: z23.enum(BOARD_ROLES).optional(),
+  color: z23.enum(BOARD_COLORS).optional(),
+  wipLimit: z23.number().int().positive().max(BOARD_LIMITS.wip).optional(),
+  collapsed: z23.boolean().optional()
 });
-var boardSettings = z21.object({
-  view: z21.enum(["board", "list"]).optional(),
-  autoMoveDone: z21.boolean().optional(),
-  showCompleted: z21.boolean().optional(),
-  refScope: z21.enum(BOARD_REF_SCOPES).optional()
+var boardSettings = z23.object({
+  view: z23.enum(["board", "list"]).optional(),
+  autoMoveDone: z23.boolean().optional(),
+  showCompleted: z23.boolean().optional(),
+  refScope: z23.enum(BOARD_REF_SCOPES).optional()
 });
-var windowState = z21.object({
-  x: z21.number().finite(),
-  y: z21.number().finite(),
-  w: z21.number().positive(),
-  h: z21.number().positive(),
-  snap: z21.enum(["left", "right", "max"]).nullable().optional(),
-  z: z21.number().optional()
+var windowState = z23.object({
+  x: z23.number().finite(),
+  y: z23.number().finite(),
+  w: z23.number().positive(),
+  h: z23.number().positive(),
+  snap: z23.enum(["left", "right", "max"]).nullable().optional(),
+  z: z23.number().optional()
 });
-var fanoutPairIds = z21.object({ fanId: assetId, mergeId: assetId });
-var generationRevision = z21.number().int().nonnegative().optional();
-var canvasScope = z21.object({
-  kind: z21.enum(["canvas", "groups", "nodes"]),
-  ids: z21.array(assetId).optional(),
+var fanoutPairIds = z23.object({ fanId: assetId, mergeId: assetId });
+var generationRevision = z23.number().int().nonnegative().optional();
+var canvasScope = z23.object({
+  kind: z23.enum(["canvas", "groups", "nodes"]),
+  ids: z23.array(assetId).optional(),
   canvasId: assetId.optional()
 });
-var canvasLimits = z21.object({
-  maxSpawnDepth: z21.number().int().nonnegative().optional(),
-  maxStartsPerStep: z21.number().int().positive().optional(),
-  maxStartsPerTurn: z21.number().int().positive().optional(),
-  maxTreeRuns: z21.number().int().positive().optional(),
-  maxAutoRetries: z21.number().int().nonnegative().optional(),
-  maxLoopExtensions: z21.number().int().nonnegative().optional(),
-  maxWakeupsPerStep: z21.number().int().positive().optional(),
-  maxWatchRegistrationsPerStep: z21.number().int().positive().optional(),
-  maxWatchDurationSec: z21.number().positive().optional()
+var canvasLimits = z23.object({
+  maxSpawnDepth: z23.number().int().nonnegative().optional(),
+  maxStartsPerStep: z23.number().int().positive().optional(),
+  maxStartsPerTurn: z23.number().int().positive().optional(),
+  maxTreeRuns: z23.number().int().positive().optional(),
+  maxAutoRetries: z23.number().int().nonnegative().optional(),
+  maxLoopExtensions: z23.number().int().nonnegative().optional(),
+  maxWakeupsPerStep: z23.number().int().positive().optional(),
+  maxWatchRegistrationsPerStep: z23.number().int().positive().optional(),
+  maxWatchDurationSec: z23.number().positive().optional()
 });
-var canvasPolicy = z21.object({
+var canvasPolicy = z23.object({
   scope: canvasScope.optional(),
-  humanHandling: z21.enum(["allow", "confirm", "human-only"]).optional(),
-  releaseHandling: z21.enum(["allow", "confirm", "human-only"]).optional(),
-  allowedActions: z21.array(z21.enum([
+  humanHandling: z23.enum(["allow", "confirm", "human-only"]).optional(),
+  releaseHandling: z23.enum(["allow", "confirm", "human-only"]).optional(),
+  allowedActions: z23.array(z23.enum([
     "inspect",
     "read_doc",
     "validate",
@@ -14158,58 +14272,58 @@ var canvasPolicy = z21.object({
   ])).optional(),
   limits: canvasLimits.optional()
 });
-var agentControlSettings = z21.object({
-  defaultHumanPolicy: z21.enum(["allow", "confirm", "human-only"]).optional(),
-  defaultReleasePolicy: z21.enum(["allow", "confirm", "human-only"]).optional(),
-  proposalDelaySec: z21.number().nonnegative().optional(),
-  autoWakeWatchesOnRestart: z21.boolean().optional(),
+var agentControlSettings = z23.object({
+  defaultHumanPolicy: z23.enum(["allow", "confirm", "human-only"]).optional(),
+  defaultReleasePolicy: z23.enum(["allow", "confirm", "human-only"]).optional(),
+  proposalDelaySec: z23.number().nonnegative().optional(),
+  autoWakeWatchesOnRestart: z23.boolean().optional(),
   limits: canvasLimits.optional()
 });
-var customDataType = z21.templateLiteral([z21.string(), "/", z21.string()]).refine(
+var customDataType = z23.templateLiteral([z23.string(), "/", z23.string()]).refine(
   (value) => /^(?!flowspace\/)[a-z0-9][a-z0-9._-]{1,62}\/[a-z0-9][a-z0-9._-]{0,62}$/.test(value),
   "\u65E0\u6548\u7684\u81EA\u5B9A\u4E49\u6570\u636E\u7C7B\u578B"
 );
-var valueDataType = z21.union([z21.enum(["text", "list", "record", "signal", "file"]), customDataType]);
-var resolvedPortSchema = z21.object({
-  id: z21.string().min(1),
-  role: z21.enum(["continuation", "reference", "event"]),
-  direction: z21.enum(["in", "out"]),
-  dataType: z21.union([valueDataType, z21.literal("any")]),
-  purpose: z21.enum(["tool", "check"]).optional(),
-  typeGroup: z21.templateLiteral(["$", z21.string().min(1)]).optional(),
-  allowedTypes: z21.array(valueDataType).optional(),
-  labelKey: z21.string().optional(),
-  label: z21.union([z21.string(), z21.object({ zh: z21.string(), en: z21.string() }).catchall(z21.string())]).optional(),
-  fixed: z21.literal("error").optional()
+var valueDataType = z23.union([z23.enum(["text", "list", "record", "signal", "file"]), customDataType]);
+var resolvedPortSchema = z23.object({
+  id: z23.string().min(1),
+  role: z23.enum(["continuation", "reference", "event"]),
+  direction: z23.enum(["in", "out"]),
+  dataType: z23.union([valueDataType, z23.literal("any")]),
+  purpose: z23.enum(["tool", "check"]).optional(),
+  typeGroup: z23.templateLiteral(["$", z23.string().min(1)]).optional(),
+  allowedTypes: z23.array(valueDataType).optional(),
+  labelKey: z23.string().optional(),
+  label: z23.union([z23.string(), z23.object({ zh: z23.string(), en: z23.string() }).catchall(z23.string())]).optional(),
+  fixed: z23.literal("error").optional()
 });
-var nodeTriggerPolicySchema = z21.object({
-  enabled: z21.boolean(),
-  intervalSec: z21.number().int().min(5).max(86400).optional(),
-  cooldownSec: z21.number().nonnegative().optional(),
-  dailyLimit: z21.number().int().positive().optional(),
-  busy: z21.enum(["queue", "skip", "interrupt"]).optional()
+var nodeTriggerPolicySchema = z23.object({
+  enabled: z23.boolean(),
+  intervalSec: z23.number().int().min(5).max(86400).optional(),
+  cooldownSec: z23.number().nonnegative().optional(),
+  dailyLimit: z23.number().int().positive().optional(),
+  busy: z23.enum(["queue", "skip", "interrupt"]).optional()
 });
-var node = z21.object({
-  canvasRole: z21.enum(["director", "operator"]).optional(),
-  trustTier: z21.enum(["observe", "collaborate", "autonomous"]).optional(),
+var node = z23.object({
+  canvasRole: z23.enum(["director", "operator"]).optional(),
+  trustTier: z23.enum(["observe", "collaborate", "autonomous"]).optional(),
   canvasPolicy: canvasPolicy.optional(),
-  agentAuthored: z21.boolean().optional(),
-  agentAuthoredApproved: z21.string().optional(),
-  taint: z21.literal("untrusted").optional(),
-  authoredByDirectorNodeId: z21.string().optional(),
-  directorRevision: z21.number().int().nonnegative().optional(),
-  breakpoint: z21.boolean().optional(),
+  agentAuthored: z23.boolean().optional(),
+  agentAuthoredApproved: z23.string().optional(),
+  taint: z23.literal("untrusted").optional(),
+  authoredByDirectorNodeId: z23.string().optional(),
+  directorRevision: z23.number().int().nonnegative().optional(),
+  breakpoint: z23.boolean().optional(),
   budget: budget.optional(),
-  laneBindings: z21.object({
-    provider: z21.string().optional(),
-    model: z21.string().optional(),
-    persona: z21.string().optional(),
-    cwd: z21.string().optional()
+  laneBindings: z23.object({
+    provider: z23.string().optional(),
+    model: z23.string().optional(),
+    persona: z23.string().optional(),
+    cwd: z23.string().optional()
   }).optional(),
-  lanePersona: z21.string().optional(),
-  canvasToolsOnly: z21.boolean().optional(),
-  id: z21.string(),
-  kind: z21.enum([
+  lanePersona: z23.string().optional(),
+  canvasToolsOnly: z23.boolean().optional(),
+  id: z23.string(),
+  kind: z23.enum([
     "agent",
     "note",
     "file",
@@ -14223,113 +14337,113 @@ var node = z21.object({
     "role",
     "flow"
   ]),
-  flowType: z21.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
-  config: z21.record(z21.string(), z21.json()).optional(),
-  configVersion: z21.number().int().nonnegative().optional(),
-  resolvedPorts: z21.array(resolvedPortSchema).optional(),
+  flowType: z23.string().regex(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/).optional(),
+  config: z23.record(z23.string(), z23.json()).optional(),
+  configVersion: z23.number().int().nonnegative().optional(),
+  resolvedPorts: z23.array(resolvedPortSchema).optional(),
   trigger: nodeTriggerPolicySchema.optional(),
-  identityMode: z21.enum(["append", "persona", "exclusive"]).optional(),
-  maxCheckRounds: z21.number().int().min(1).max(5).optional(),
-  title: z21.string(),
-  x: z21.number().finite(),
-  y: z21.number().finite(),
-  width: z21.number().positive(),
-  height: z21.number().positive(),
-  expanded: z21.boolean(),
-  parentId: z21.string().optional(),
+  identityMode: z23.enum(["append", "persona", "exclusive"]).optional(),
+  maxCheckRounds: z23.number().int().min(1).max(5).optional(),
+  title: z23.string(),
+  x: z23.number().finite(),
+  y: z23.number().finite(),
+  width: z23.number().positive(),
+  height: z23.number().positive(),
+  expanded: z23.boolean(),
+  parentId: z23.string().optional(),
   fanout: fanoutPairIds.optional(),
   masterOf: assetId.optional(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
-  itemTitle: z21.string().optional(),
+  itemTitle: z23.string().optional(),
   masterNodeId: assetId.optional(),
-  laneIndex: z21.number().int().nonnegative().optional(),
-  overridden: z21.boolean().optional(),
-  removed: z21.boolean().optional(),
+  laneIndex: z23.number().int().nonnegative().optional(),
+  overridden: z23.boolean().optional(),
+  removed: z23.boolean().optional(),
   generatedRevision: generationRevision,
-  sessionId: z21.string().optional(),
-  workspaceId: z21.string().optional(),
-  cwd: z21.string().optional(),
-  branch: z21.string().optional(),
-  worktreePath: z21.string().optional(),
-  agentPreset: z21.string().optional(),
+  sessionId: z23.string().optional(),
+  workspaceId: z23.string().optional(),
+  cwd: z23.string().optional(),
+  branch: z23.string().optional(),
+  worktreePath: z23.string().optional(),
+  agentPreset: z23.string().optional(),
   teamRef: teamReferenceSchema.optional(),
-  teamConfig: z21.object({
-    persona: z21.string(),
-    norms: z21.string(),
+  teamConfig: z23.object({
+    persona: z23.string(),
+    norms: z23.string(),
     model: teamModelSchema.optional()
   }).optional(),
-  teamLayout: z21.enum(["row", "orbit", "tree"]).optional(),
+  teamLayout: z23.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z21.number().int().positive().max(8).optional(),
-  staffOf: z21.string().optional(),
-  slotId: z21.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
-  planMode: z21.boolean().optional(),
-  customTitle: z21.boolean().optional(),
-  subAgentsExpanded: z21.boolean().optional(),
-  instruction: z21.string(),
-  draft: z21.string(),
-  sessionOrigin: z21.object({ fork: z21.string().min(1) }).optional(),
-  nativeTrigger: z21.enum(["inherit", "enabled", "disabled"]),
-  runMode: z21.enum(["auto", "confirm", "bypass", "off"]),
-  text: z21.string(),
-  sourceNodeId: z21.string().optional(),
-  sourceSeq: z21.number().optional(),
-  fixed: z21.boolean(),
-  collapsed: z21.boolean(),
-  lastSubmittedTask: z21.string().optional(),
-  tab: z21.enum(["task", "conversation", "execution", "crew"]).optional(),
-  pinned: z21.boolean().optional(),
-  roleLabel: z21.string().optional(),
-  rerun: z21.enum(["change", "update", "always"]).optional(),
-  color: z21.enum(["violet", "teal", "blue", "amber"]).optional(),
-  ports: z21.array(groupPort).optional(),
-  templateId: z21.string().optional(),
-  templateRevision: z21.number().int().positive().optional(),
-  templateSlotId: z21.string().optional(),
-  titleKey: z21.string().optional(),
+  maxInstances: z23.number().int().positive().max(8).optional(),
+  staffOf: z23.string().optional(),
+  slotId: z23.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
+  planMode: z23.boolean().optional(),
+  customTitle: z23.boolean().optional(),
+  subAgentsExpanded: z23.boolean().optional(),
+  instruction: z23.string(),
+  draft: z23.string(),
+  sessionOrigin: z23.object({ fork: z23.string().min(1) }).optional(),
+  nativeTrigger: z23.enum(["inherit", "enabled", "disabled"]),
+  runMode: z23.enum(["auto", "confirm", "bypass", "off"]),
+  text: z23.string(),
+  sourceNodeId: z23.string().optional(),
+  sourceSeq: z23.number().optional(),
+  fixed: z23.boolean(),
+  collapsed: z23.boolean(),
+  lastSubmittedTask: z23.string().optional(),
+  tab: z23.enum(["task", "conversation", "execution", "crew"]).optional(),
+  pinned: z23.boolean().optional(),
+  roleLabel: z23.string().optional(),
+  rerun: z23.enum(["change", "update", "always"]).optional(),
+  color: z23.enum(["violet", "teal", "blue", "amber"]).optional(),
+  ports: z23.array(groupPort).optional(),
+  templateId: z23.string().optional(),
+  templateRevision: z23.number().int().positive().optional(),
+  templateSlotId: z23.string().optional(),
+  titleKey: z23.string().optional(),
   window: windowState.nullable().optional(),
-  columns: z21.array(boardColumn2).optional(),
+  columns: z23.array(boardColumn2).optional(),
   boardSettings: boardSettings.optional(),
-  items: z21.array(z21.string()).optional(),
-  selectedItems: z21.array(z21.string()).optional(),
-  nudge: z21.object({
-    by: z21.string(),
-    origX: z21.number().finite().optional(),
-    origY: z21.number().finite().optional(),
-    origW: z21.number().positive().optional(),
-    origH: z21.number().positive().optional()
+  items: z23.array(z23.string()).optional(),
+  selectedItems: z23.array(z23.string()).optional(),
+  nudge: z23.object({
+    by: z23.string(),
+    origX: z23.number().finite().optional(),
+    origY: z23.number().finite().optional(),
+    origW: z23.number().positive().optional(),
+    origH: z23.number().positive().optional()
   }).optional(),
-  gitTab: z21.enum(["changes", "history", "branches"]).optional(),
-  gitCommitOid: z21.string().optional(),
-  changesSessionId: z21.string().optional(),
-  changesSeq: z21.number().optional(),
-  changesTurn: z21.number().optional(),
-  terminalSessionId: z21.string().optional(),
-  terminalId: z21.string().optional()
+  gitTab: z23.enum(["changes", "history", "branches"]).optional(),
+  gitCommitOid: z23.string().optional(),
+  changesSessionId: z23.string().optional(),
+  changesSeq: z23.number().optional(),
+  changesTurn: z23.number().optional(),
+  terminalSessionId: z23.string().optional(),
+  terminalId: z23.string().optional()
 });
-var waypoint = z21.object({
-  x: z21.number().finite(),
-  y: z21.number().finite()
+var waypoint = z23.object({
+  x: z23.number().finite(),
+  y: z23.number().finite()
 });
-var spill = z21.object({
-  locator: z21.string().min(1),
-  preview: z21.string(),
-  bytes: z21.number().int().nonnegative()
+var spill = z23.object({
+  locator: z23.string().min(1),
+  preview: z23.string(),
+  bytes: z23.number().int().nonnegative()
 });
-var contentItem = z21.object({
-  taint: z21.literal("untrusted").optional(),
-  key: z21.string().min(1),
-  value: z21.json().optional(),
+var contentItem = z23.object({
+  taint: z23.literal("untrusted").optional(),
+  key: z23.string().min(1),
+  value: z23.json().optional(),
   spill: spill.optional()
 }).refine((item) => item.value !== void 0 !== !!item.spill, "\u6761\u76EE\u5FC5\u987B\u5305\u542B\u4E00\u4E2A\u503C\u6216 spill \u5F15\u7528");
-var flowContentSchema = z21.object({
-  taint: z21.literal("untrusted").optional(),
+var flowContentSchema = z23.object({
+  taint: z23.literal("untrusted").optional(),
   dataType: valueDataType,
-  value: z21.json().optional(),
-  items: z21.array(contentItem).optional(),
-  originalCount: z21.number().int().nonnegative().optional(),
+  value: z23.json().optional(),
+  items: z23.array(contentItem).optional(),
+  originalCount: z23.number().int().nonnegative().optional(),
   spill: spill.optional()
 }).superRefine((content, ctx) => {
   if (content.dataType === "list") {
@@ -14348,220 +14462,225 @@ var flowContentSchema = z21.object({
   }
 });
 var edgeBaseShape = {
-  id: z21.string(),
-  source: z21.string(),
-  target: z21.string(),
+  id: z23.string(),
+  source: z23.string(),
+  target: z23.string(),
   generatedBy: assetId.optional(),
   itemKey: assetId.optional(),
   masterEdgeId: assetId.optional(),
   generatedRevision: generationRevision,
-  sourcePort: z21.string().optional(),
-  targetPort: z21.string().optional(),
-  waypoints: z21.array(waypoint).optional(),
-  placedCapsules: z21.array(z21.string()).optional(),
-  authoredByDirectorNodeId: z21.string().optional(),
-  directorRevision: z21.number().int().nonnegative().optional()
+  sourcePort: z23.string().optional(),
+  targetPort: z23.string().optional(),
+  waypoints: z23.array(waypoint).optional(),
+  placedCapsules: z23.array(z23.string()).optional(),
+  authoredByDirectorNodeId: z23.string().optional(),
+  directorRevision: z23.number().int().nonnegative().optional()
 };
-var edgeEventConfigSchema = z21.object({
-  mode: z21.enum(["end", "change", "continuous"]).optional(),
-  kinds: z21.array(z21.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
-  reasons: z21.array(z21.string()).optional(),
-  cooldownMs: z21.number().int().nonnegative().optional(),
-  maxTimes: z21.number().int().positive().optional(),
-  full: z21.boolean().optional()
+var edgeEventConfigSchema = z23.object({
+  mode: z23.enum(["end", "change", "continuous"]).optional(),
+  kinds: z23.array(z23.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])),
+  reasons: z23.array(z23.string()).optional(),
+  cooldownMs: z23.number().int().nonnegative().optional(),
+  maxTimes: z23.number().int().positive().optional(),
+  full: z23.boolean().optional()
 });
-var continuationEdgeSchema = z21.strictObject({
+var continuationEdgeSchema = z23.strictObject({
   ...edgeBaseShape,
-  kind: z21.literal("continuation"),
-  mode: z21.enum(["conclusion", "session"]),
-  trigger: z21.enum(["auto", "confirm"]),
-  emitMode: z21.enum(["stream", "end"]).optional(),
-  delivery: z21.object({ mode: z21.enum(["lines", "paragraph", "list"]), columnId: z21.string().optional() }).optional(),
-  logic: z21.object({
-    negate: z21.boolean().optional(),
-    fromRound: z21.number().int().nonnegative().optional(),
-    maxTimes: z21.number().int().nonnegative().optional(),
-    delayMs: z21.number().int().nonnegative().optional()
+  kind: z23.literal("continuation"),
+  mode: z23.enum(["conclusion", "session"]),
+  trigger: z23.enum(["auto", "confirm"]),
+  emitMode: z23.enum(["stream", "end"]).optional(),
+  delivery: z23.object({ mode: z23.enum(["lines", "paragraph", "list"]), columnId: z23.string().optional() }).optional(),
+  logic: z23.object({
+    negate: z23.boolean().optional(),
+    fromRound: z23.number().int().nonnegative().optional(),
+    maxTimes: z23.number().int().nonnegative().optional(),
+    delayMs: z23.number().int().nonnegative().optional()
   }).optional(),
-  agentReleasePolicy: z21.object({
-    mode: z21.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z21.array(z21.string()).optional()
+  agentReleasePolicy: z23.object({
+    mode: z23.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z23.array(z23.string()).optional()
   }).optional()
 });
-var referenceEdgeSchema = z21.strictObject({
+var referenceEdgeSchema = z23.strictObject({
   ...edgeBaseShape,
-  kind: z21.literal("reference"),
-  always: z21.boolean(),
-  slot: z21.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z21.number().finite().optional(),
-  slotLabel: z21.string().optional(),
-  slotPin: z21.enum(["live", "turn"]).optional(),
-  permission: z21.enum(["read", "advance", "edit"]).optional(),
-  ask: z21.boolean().optional(),
-  readOnlyOverride: z21.boolean().optional(),
-  loadoutSentVersions: z21.record(z21.string(), z21.string()).optional(),
-  sentVersion: z21.string().optional(),
-  currentVersion: z21.string().optional(),
-  sourceItemKey: z21.string().optional(),
-  snapshotTitle: z21.string().optional(),
-  snapshotText: z21.string().optional(),
+  kind: z23.literal("reference"),
+  always: z23.boolean(),
+  slot: z23.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z23.number().finite().optional(),
+  slotLabel: z23.string().optional(),
+  slotPin: z23.enum(["live", "turn"]).optional(),
+  permission: z23.enum(["read", "advance", "edit"]).optional(),
+  ask: z23.boolean().optional(),
+  readOnlyOverride: z23.boolean().optional(),
+  loadoutSentVersions: z23.record(z23.string(), z23.string()).optional(),
+  sentVersion: z23.string().optional(),
+  currentVersion: z23.string().optional(),
+  sourceItemKey: z23.string().optional(),
+  snapshotTitle: z23.string().optional(),
+  snapshotText: z23.string().optional(),
   snapshotContent: flowContentSchema.optional()
 });
-var eventEdgeSchema = z21.strictObject({
+var eventEdgeSchema = z23.strictObject({
   ...edgeBaseShape,
-  kind: z21.literal("event"),
+  kind: z23.literal("event"),
   event: edgeEventConfigSchema
 });
-var edge = z21.discriminatedUnion("kind", [
+var edge = z23.discriminatedUnion("kind", [
   continuationEdgeSchema,
   referenceEdgeSchema,
   eventEdgeSchema
 ]);
 var legacyNode = node.extend({
-  instruction: z21.string().optional(),
-  draft: z21.string().optional(),
-  runMode: z21.enum(["auto", "confirm", "bypass", "off"]).optional(),
-  task: z21.string().optional(),
-  continuationPrompt: z21.string().optional(),
-  continuationCollapsed: z21.boolean().optional(),
-  participation: z21.enum(["global", "manual", "paused", "bypassed"]).optional()
+  instruction: z23.string().optional(),
+  draft: z23.string().optional(),
+  runMode: z23.enum(["auto", "confirm", "bypass", "off"]).optional(),
+  task: z23.string().optional(),
+  continuationPrompt: z23.string().optional(),
+  continuationCollapsed: z23.boolean().optional(),
+  participation: z23.enum(["global", "manual", "paused", "bypassed"]).optional()
 }).passthrough();
-var legacyEdge = z21.object({
+var legacyEdge = z23.object({
   ...edgeBaseShape,
-  kind: z21.enum(["reference", "continuation", "event"]),
-  loadoutSentVersions: z21.record(z21.string(), z21.string()).optional(),
-  readOnlyOverride: z21.boolean().optional(),
-  slot: z21.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
-  slotOrder: z21.number().finite().optional(),
-  slotLabel: z21.string().optional(),
-  slotPin: z21.enum(["live", "turn"]).optional(),
-  emitMode: z21.enum(["stream", "end"]).optional(),
-  permission: z21.enum(["read", "advance", "edit"]).optional(),
-  ask: z21.boolean().optional(),
-  delivery: z21.object({ mode: z21.enum(["lines", "paragraph", "list"]), columnId: z21.string().optional() }).optional(),
-  logic: z21.object({
-    negate: z21.boolean().optional(),
-    fromRound: z21.number().int().nonnegative().optional(),
-    maxTimes: z21.number().int().nonnegative().optional(),
-    delayMs: z21.number().int().nonnegative().optional()
+  kind: z23.enum(["reference", "continuation", "event"]),
+  loadoutSentVersions: z23.record(z23.string(), z23.string()).optional(),
+  readOnlyOverride: z23.boolean().optional(),
+  slot: z23.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slotOrder: z23.number().finite().optional(),
+  slotLabel: z23.string().optional(),
+  slotPin: z23.enum(["live", "turn"]).optional(),
+  emitMode: z23.enum(["stream", "end"]).optional(),
+  permission: z23.enum(["read", "advance", "edit"]).optional(),
+  ask: z23.boolean().optional(),
+  delivery: z23.object({ mode: z23.enum(["lines", "paragraph", "list"]), columnId: z23.string().optional() }).optional(),
+  logic: z23.object({
+    negate: z23.boolean().optional(),
+    fromRound: z23.number().int().nonnegative().optional(),
+    maxTimes: z23.number().int().nonnegative().optional(),
+    delayMs: z23.number().int().nonnegative().optional()
   }).optional(),
   event: edgeEventConfigSchema.optional(),
-  mode: z21.enum(["conclusion", "session", "fork"]).optional(),
-  trigger: z21.enum(["off", "auto", "confirm"]).optional(),
-  maxRounds: z21.number().int().positive().optional(),
-  always: z21.boolean().optional(),
-  sentVersion: z21.string().optional(),
-  currentVersion: z21.string().optional(),
-  sourceItemKey: z21.string().optional(),
-  snapshotTitle: z21.string().optional(),
-  snapshotText: z21.string().optional(),
+  mode: z23.enum(["conclusion", "session", "fork"]).optional(),
+  trigger: z23.enum(["off", "auto", "confirm"]).optional(),
+  maxRounds: z23.number().int().positive().optional(),
+  always: z23.boolean().optional(),
+  sentVersion: z23.string().optional(),
+  currentVersion: z23.string().optional(),
+  sourceItemKey: z23.string().optional(),
+  snapshotTitle: z23.string().optional(),
+  snapshotText: z23.string().optional(),
   snapshotContent: flowContentSchema.optional(),
-  originMode: z21.enum(["conclusion", "session", "fork"]).optional(),
-  agentReleasePolicy: z21.object({
-    mode: z21.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z21.array(z21.string()).optional()
+  originMode: z23.enum(["conclusion", "session", "fork"]).optional(),
+  agentReleasePolicy: z23.object({
+    mode: z23.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z23.array(z23.string()).optional()
   }).optional()
 }).passthrough();
-var loopLimitsSchema = z21.record(z21.string(), z21.number().int().positive()).optional();
-var messageEndpoint2 = z21.object({ nodeId: z21.string().min(1), portId: z21.literal("message") });
-var messageDelivery2 = z21.object({ whenBusy: z21.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z21.enum(["hold", "wake"]).default("hold") });
-var messageLinkSchema = z21.object({
-  id: z21.string().min(1),
+var loopLimitsSchema = z23.record(z23.string(), z23.number().int().positive()).optional();
+var compositeGraphSchema = z23.object({ nodes: z23.array(legacyNode), edges: z23.array(legacyEdge), loopLimits: loopLimitsSchema }).transform((raw) => {
+  const graph = raw;
+  migrateGraph(graph);
+  return graph;
+});
+var messageEndpoint2 = z23.object({ nodeId: z23.string().min(1), portId: z23.literal("message") });
+var messageDelivery2 = z23.object({ whenBusy: z23.enum(["next-step", "next-turn", "hold"]).default("next-step"), whenIdle: z23.enum(["hold", "wake"]).default("hold") });
+var messageLinkSchema = z23.object({
+  id: z23.string().min(1),
   a: messageEndpoint2,
   b: messageEndpoint2,
-  direction: z21.enum(["both", "a-to-b", "b-to-a"]).default("both"),
-  enabled: z21.boolean().default(false),
-  delivery: z21.object({ a: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }), b: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }) }).default({ a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } }),
-  limits: z21.object({ maxHops: z21.number().int().positive().default(8), perMinute: z21.number().int().positive().default(20) }).default({ maxHops: 8, perMinute: 20 }),
-  title: z21.string().optional(),
-  waypoints: z21.array(z21.object({ x: z21.number().finite(), y: z21.number().finite() })).optional(),
-  authoredByDirectorNodeId: z21.string().optional(),
-  directorRevision: z21.number().int().nonnegative().optional()
+  direction: z23.enum(["both", "a-to-b", "b-to-a"]).default("both"),
+  enabled: z23.boolean().default(false),
+  delivery: z23.object({ a: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }), b: messageDelivery2.default({ whenBusy: "next-step", whenIdle: "hold" }) }).default({ a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } }),
+  limits: z23.object({ maxHops: z23.number().int().positive().default(8), perMinute: z23.number().int().positive().default(20) }).default({ maxHops: 8, perMinute: 20 }),
+  title: z23.string().optional(),
+  waypoints: z23.array(z23.object({ x: z23.number().finite(), y: z23.number().finite() })).optional(),
+  authoredByDirectorNodeId: z23.string().optional(),
+  directorRevision: z23.number().int().nonnegative().optional()
 });
-var workflowTemplateSchema = z21.object({
-  id: z21.string(),
+var workflowTemplateSchema = z23.object({
+  id: z23.string(),
   fanout: fanoutPairIds.optional(),
-  title: z21.string(),
-  description: z21.string(),
-  revision: z21.number().int().positive(),
-  builtin: z21.boolean().optional(),
-  color: z21.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z21.number().positive(),
-  h: z21.number().positive(),
-  nodes: z21.array(node),
-  edges: z21.array(edge),
+  title: z23.string(),
+  description: z23.string(),
+  revision: z23.number().int().positive(),
+  builtin: z23.boolean().optional(),
+  color: z23.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z23.number().positive(),
+  h: z23.number().positive(),
+  nodes: z23.array(node),
+  edges: z23.array(edge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  ports: z21.array(groupPort)
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  ports: z23.array(groupPort)
 });
-var legacyWorkflowTemplateSchema = z21.object({
-  id: z21.string(),
+var legacyWorkflowTemplateSchema = z23.object({
+  id: z23.string(),
   fanout: fanoutPairIds.optional(),
-  title: z21.string(),
-  description: z21.string(),
-  revision: z21.number().int().positive(),
-  builtin: z21.boolean().optional(),
-  color: z21.enum(["violet", "teal", "blue", "amber"]).optional(),
-  w: z21.number().positive(),
-  h: z21.number().positive(),
-  nodes: z21.array(legacyNode),
-  edges: z21.array(legacyEdge),
+  title: z23.string(),
+  description: z23.string(),
+  revision: z23.number().int().positive(),
+  builtin: z23.boolean().optional(),
+  color: z23.enum(["violet", "teal", "blue", "amber"]).optional(),
+  w: z23.number().positive(),
+  h: z23.number().positive(),
+  nodes: z23.array(legacyNode),
+  edges: z23.array(legacyEdge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  ports: z21.array(groupPort)
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  ports: z23.array(groupPort)
 }).transform((raw) => {
   const tpl = structuredClone(raw);
   migrateGraph(tpl);
   return tpl;
 });
-var canvasSnapshotSchema = z21.object({
-  id: z21.string(),
-  title: z21.string(),
-  createdAt: z21.number(),
-  nodes: z21.array(node),
-  edges: z21.array(edge),
+var canvasSnapshotSchema = z23.object({
+  id: z23.string(),
+  title: z23.string(),
+  createdAt: z23.number(),
+  nodes: z23.array(node),
+  edges: z23.array(edge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  viewport: z21.object({
-    x: z21.number(),
-    y: z21.number(),
-    zoom: z21.number().positive()
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  viewport: z23.object({
+    x: z23.number(),
+    y: z23.number(),
+    zoom: z23.number().positive()
   }),
-  summary: z21.object({
-    drafts: z21.number(),
-    stopping: z21.number(),
-    awaiting: z21.number(),
-    queued: z21.number(),
-    recentOutputs: z21.array(
-      z21.object({
-        title: z21.string(),
-        snippet: z21.string()
+  summary: z23.object({
+    drafts: z23.number(),
+    stopping: z23.number(),
+    awaiting: z23.number(),
+    queued: z23.number(),
+    recentOutputs: z23.array(
+      z23.object({
+        title: z23.string(),
+        snippet: z23.string()
       })
     )
   }).optional()
 });
-var legacyCanvasSnapshotSchema = z21.object({
-  id: z21.string(),
-  title: z21.string(),
-  createdAt: z21.number(),
-  nodes: z21.array(legacyNode),
-  edges: z21.array(legacyEdge),
+var legacyCanvasSnapshotSchema = z23.object({
+  id: z23.string(),
+  title: z23.string(),
+  createdAt: z23.number(),
+  nodes: z23.array(legacyNode),
+  edges: z23.array(legacyEdge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  viewport: z21.object({
-    x: z21.number(),
-    y: z21.number(),
-    zoom: z21.number().positive()
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  viewport: z23.object({
+    x: z23.number(),
+    y: z23.number(),
+    zoom: z23.number().positive()
   }),
-  summary: z21.object({
-    drafts: z21.number(),
-    stopping: z21.number(),
-    awaiting: z21.number(),
-    queued: z21.number(),
-    recentOutputs: z21.array(
-      z21.object({
-        title: z21.string(),
-        snippet: z21.string()
+  summary: z23.object({
+    drafts: z23.number(),
+    stopping: z23.number(),
+    awaiting: z23.number(),
+    queued: z23.number(),
+    recentOutputs: z23.array(
+      z23.object({
+        title: z23.string(),
+        snippet: z23.string()
       })
     )
   }).optional()
@@ -14570,164 +14689,164 @@ var legacyCanvasSnapshotSchema = z21.object({
   migrateGraph(snap);
   return snap;
 });
-var documentSettingsSchema = z21.object({
-  nativeChatTriggers: z21.boolean(),
-  reducedMotion: z21.boolean(),
-  automaticTriggers: z21.boolean().optional(),
-  strictWebToolTaint: z21.boolean().optional(),
-  messagesPaused: z21.boolean().optional(),
+var documentSettingsSchema = z23.object({
+  nativeChatTriggers: z23.boolean(),
+  reducedMotion: z23.boolean(),
+  automaticTriggers: z23.boolean().optional(),
+  strictWebToolTaint: z23.boolean().optional(),
+  messagesPaused: z23.boolean().optional(),
   budget: budget.optional(),
-  triggerGuards: z21.object({
-    cooldownSec: z21.number().nonnegative().optional(),
-    dailyLimit: z21.number().int().positive().optional(),
-    busy: z21.enum(["skip", "queue", "interrupt"]).optional()
+  triggerGuards: z23.object({
+    cooldownSec: z23.number().nonnegative().optional(),
+    dailyLimit: z23.number().int().positive().optional(),
+    busy: z23.enum(["skip", "queue", "interrupt"]).optional()
   }).optional(),
-  listLimit: z21.number().int().positive().optional(),
+  listLimit: z23.number().int().positive().optional(),
   agentControl: agentControlSettings.optional()
 });
-var documentPrefsSchema = z21.object({
-  theme: z21.enum(["dark", "light", "auto"]).optional(),
-  wheel: z21.enum(["zoom", "pan"]).optional(),
-  wireRouting: z21.enum(["avoid", "overlap"]).optional(),
-  snap: z21.boolean().optional(),
-  filter: z21.enum(["auto", "running", "3d", "7d", "all"]).optional(),
-  hiddenWorkspaces: z21.array(z21.string()).optional(),
-  showBranches: z21.boolean().optional(),
-  showWorktrees: z21.boolean().optional()
+var documentPrefsSchema = z23.object({
+  theme: z23.enum(["dark", "light", "auto"]).optional(),
+  wheel: z23.enum(["zoom", "pan"]).optional(),
+  wireRouting: z23.enum(["avoid", "overlap"]).optional(),
+  snap: z23.boolean().optional(),
+  filter: z23.enum(["auto", "running", "3d", "7d", "all"]).optional(),
+  hiddenWorkspaces: z23.array(z23.string()).optional(),
+  showBranches: z23.boolean().optional(),
+  showWorktrees: z23.boolean().optional()
 }).optional();
-var documentSchema = z21.object({
-  containerRevision: z21.number().int().nonnegative().optional(),
-  version: z21.literal(1),
-  docRevision: z21.number().int().nonnegative().optional(),
-  directorRevision: z21.number().int().nonnegative().optional(),
+var documentSchema = z23.object({
+  containerRevision: z23.number().int().nonnegative().optional(),
+  version: z23.literal(1),
+  docRevision: z23.number().int().nonnegative().optional(),
+  directorRevision: z23.number().int().nonnegative().optional(),
   generationRevision,
-  id: z21.literal("main"),
-  title: z21.string(),
-  nodes: z21.array(node),
-  edges: z21.array(edge),
+  id: z23.literal("main"),
+  title: z23.string(),
+  nodes: z23.array(node),
+  edges: z23.array(edge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  viewport: z21.object({
-    x: z21.number(),
-    y: z21.number(),
-    zoom: z21.number().positive()
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  viewport: z23.object({
+    x: z23.number(),
+    y: z23.number(),
+    zoom: z23.number().positive()
   }),
   settings: documentSettingsSchema,
   prefs: documentPrefsSchema,
-  templates: z21.array(workflowTemplateSchema).optional(),
-  snapshots: z21.array(canvasSnapshotSchema).optional()
+  templates: z23.array(workflowTemplateSchema).optional(),
+  snapshots: z23.array(canvasSnapshotSchema).optional()
 });
-var legacyDocumentSchema = z21.object({
-  containerRevision: z21.number().int().nonnegative().optional(),
-  version: z21.literal(1),
-  docRevision: z21.number().int().nonnegative().optional(),
-  directorRevision: z21.number().int().nonnegative().optional(),
+var legacyDocumentSchema = z23.object({
+  containerRevision: z23.number().int().nonnegative().optional(),
+  version: z23.literal(1),
+  docRevision: z23.number().int().nonnegative().optional(),
+  directorRevision: z23.number().int().nonnegative().optional(),
   generationRevision,
-  id: z21.literal("main"),
-  title: z21.string(),
-  nodes: z21.array(legacyNode),
-  edges: z21.array(legacyEdge),
+  id: z23.literal("main"),
+  title: z23.string(),
+  nodes: z23.array(legacyNode),
+  edges: z23.array(legacyEdge),
   loopLimits: loopLimitsSchema,
-  messageLinks: z21.array(messageLinkSchema).optional(),
-  viewport: z21.object({
-    x: z21.number(),
-    y: z21.number(),
-    zoom: z21.number().positive()
+  messageLinks: z23.array(messageLinkSchema).optional(),
+  viewport: z23.object({
+    x: z23.number(),
+    y: z23.number(),
+    zoom: z23.number().positive()
   }),
   settings: documentSettingsSchema,
   prefs: documentPrefsSchema,
-  templates: z21.array(legacyWorkflowTemplateSchema).optional(),
-  snapshots: z21.array(legacyCanvasSnapshotSchema).optional()
+  templates: z23.array(legacyWorkflowTemplateSchema).optional(),
+  snapshots: z23.array(legacyCanvasSnapshotSchema).optional()
 }).transform((raw) => {
   const doc = structuredClone(raw);
   migrateDocument(doc);
   return doc;
 });
-var directorElementStatus = z21.enum(["applied", "reverted", "superseded", "user_modified"]);
-var directorBatchSummary = z21.object({
-  id: z21.string(),
-  at: z21.number(),
-  actorNodeId: z21.string(),
-  actorSessionId: z21.string(),
-  runId: z21.string().optional(),
-  stepId: z21.string().optional(),
-  kind: z21.enum(["apply", "revert"]),
-  revertOf: z21.string().optional(),
-  turnKey: z21.string(),
-  baseDocRevision: z21.number().int().nonnegative(),
-  resultDirectorRevision: z21.number().int().nonnegative(),
-  summary: z21.string(),
-  reason: z21.string().optional(),
-  opsCount: z21.number().int().nonnegative(),
-  createdNodeIds: z21.array(z21.string()),
-  updatedNodeIds: z21.array(z21.string()),
-  deletedNodeIds: z21.array(z21.string()),
-  createdEdgeIds: z21.array(z21.string()),
-  updatedEdgeIds: z21.array(z21.string()),
-  deletedEdgeIds: z21.array(z21.string()),
-  createdMessageLinkIds: z21.array(z21.string()).optional(),
-  updatedMessageLinkIds: z21.array(z21.string()).optional(),
-  deletedMessageLinkIds: z21.array(z21.string()).optional(),
-  elementStatuses: z21.record(z21.string(), directorElementStatus),
-  revertedAt: z21.number().optional(),
-  revertedBy: z21.string().optional()
+var directorElementStatus = z23.enum(["applied", "reverted", "superseded", "user_modified"]);
+var directorBatchSummary = z23.object({
+  id: z23.string(),
+  at: z23.number(),
+  actorNodeId: z23.string(),
+  actorSessionId: z23.string(),
+  runId: z23.string().optional(),
+  stepId: z23.string().optional(),
+  kind: z23.enum(["apply", "revert"]),
+  revertOf: z23.string().optional(),
+  turnKey: z23.string(),
+  baseDocRevision: z23.number().int().nonnegative(),
+  resultDirectorRevision: z23.number().int().nonnegative(),
+  summary: z23.string(),
+  reason: z23.string().optional(),
+  opsCount: z23.number().int().nonnegative(),
+  createdNodeIds: z23.array(z23.string()),
+  updatedNodeIds: z23.array(z23.string()),
+  deletedNodeIds: z23.array(z23.string()),
+  createdEdgeIds: z23.array(z23.string()),
+  updatedEdgeIds: z23.array(z23.string()),
+  deletedEdgeIds: z23.array(z23.string()),
+  createdMessageLinkIds: z23.array(z23.string()).optional(),
+  updatedMessageLinkIds: z23.array(z23.string()).optional(),
+  deletedMessageLinkIds: z23.array(z23.string()).optional(),
+  elementStatuses: z23.record(z23.string(), directorElementStatus),
+  revertedAt: z23.number().optional(),
+  revertedBy: z23.string().optional()
 });
 var directorBatchSchema = directorBatchSummary.extend({
-  beforeNodes: z21.array(legacyNode),
-  beforeEdges: z21.array(legacyEdge),
-  afterNodes: z21.array(legacyNode),
-  afterEdges: z21.array(legacyEdge),
-  beforeMessageLinks: z21.array(messageLinkSchema).optional(),
-  afterMessageLinks: z21.array(messageLinkSchema).optional()
+  beforeNodes: z23.array(legacyNode),
+  beforeEdges: z23.array(legacyEdge),
+  afterNodes: z23.array(legacyNode),
+  afterEdges: z23.array(legacyEdge),
+  beforeMessageLinks: z23.array(messageLinkSchema).optional(),
+  afterMessageLinks: z23.array(messageLinkSchema).optional()
 }).transform((raw) => {
   const batch = structuredClone(raw);
   migrateGraph({ nodes: batch.beforeNodes, edges: batch.beforeEdges });
   migrateGraph({ nodes: batch.afterNodes, edges: batch.afterEdges });
   return batch;
 });
-var controlAuditSchema = z21.object({
-  id: z21.string(),
-  at: z21.number(),
-  actorNodeId: z21.string(),
-  actorSessionId: z21.string(),
-  actorRole: z21.enum(["director", "operator"]),
-  runId: z21.string().optional(),
-  stepId: z21.string().optional(),
-  turn: z21.number().int().nonnegative().optional(),
-  tool: z21.string(),
-  targetIds: z21.array(z21.string()),
-  summary: z21.string(),
-  approved: z21.boolean().optional(),
-  ok: z21.boolean(),
-  error: z21.string().optional()
+var controlAuditSchema = z23.object({
+  id: z23.string(),
+  at: z23.number(),
+  actorNodeId: z23.string(),
+  actorSessionId: z23.string(),
+  actorRole: z23.enum(["director", "operator"]),
+  runId: z23.string().optional(),
+  stepId: z23.string().optional(),
+  turn: z23.number().int().nonnegative().optional(),
+  tool: z23.string(),
+  targetIds: z23.array(z23.string()),
+  summary: z23.string(),
+  approved: z23.boolean().optional(),
+  ok: z23.boolean(),
+  error: z23.string().optional()
 });
-var watchRecordSchema = z21.object({
-  id: z21.string(),
-  watcherRunId: z21.string(),
-  watcherStepId: z21.string(),
-  watcherNodeId: z21.string(),
-  watcherSessionId: z21.string(),
-  targetRunIds: z21.array(z21.string()),
-  mode: z21.enum(["any", "all"]),
-  terminalEvents: z21.array(z21.string()),
-  edgeEvents: z21.array(z21.enum(["human_waiting", "security_waiting", "paused"])),
-  cursors: z21.record(z21.string(), z21.object({
-    stateSeq: z21.number().int().nonnegative(),
-    seenPendingKeys: z21.array(z21.string())
+var watchRecordSchema = z23.object({
+  id: z23.string(),
+  watcherRunId: z23.string(),
+  watcherStepId: z23.string(),
+  watcherNodeId: z23.string(),
+  watcherSessionId: z23.string(),
+  targetRunIds: z23.array(z23.string()),
+  mode: z23.enum(["any", "all"]),
+  terminalEvents: z23.array(z23.string()),
+  edgeEvents: z23.array(z23.enum(["human_waiting", "security_waiting", "paused"])),
+  cursors: z23.record(z23.string(), z23.object({
+    stateSeq: z23.number().int().nonnegative(),
+    seenPendingKeys: z23.array(z23.string())
   })),
-  state: z21.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
-  createdAt: z21.number(),
-  deadlineAt: z21.number(),
-  triggeredAt: z21.number().optional(),
-  triggerPayload: z21.string().optional(),
-  deliveryAttempt: z21.number().int().nonnegative(),
-  wakeupRequestId: z21.string().optional(),
-  idempotencyScopeKey: z21.string().optional()
+  state: z23.enum(["active", "ready_to_wake", "triggered", "timeout", "cancelled", "expired"]),
+  createdAt: z23.number(),
+  deadlineAt: z23.number(),
+  triggeredAt: z23.number().optional(),
+  triggerPayload: z23.string().optional(),
+  deliveryAttempt: z23.number().int().nonnegative(),
+  wakeupRequestId: z23.string().optional(),
+  idempotencyScopeKey: z23.string().optional()
 });
-var containerEntrySchema = z21.discriminatedUnion("kind", [
-  z21.object({ kind: z21.literal("board"), columnId: z21.string(), beforeId: z21.string().optional(), card: boardCard, taint: z21.literal("untrusted").optional() }),
-  z21.object({ kind: z21.literal("note"), text: z21.string(), taint: z21.literal("untrusted").optional() }),
-  z21.object({ kind: z21.literal("file"), text: z21.string(), path: z21.string(), cwd: z21.string(), taint: z21.literal("untrusted").optional() })
+var containerEntrySchema = z23.discriminatedUnion("kind", [
+  z23.object({ kind: z23.literal("board"), columnId: z23.string(), beforeId: z23.string().optional(), card: boardCard, taint: z23.literal("untrusted").optional() }),
+  z23.object({ kind: z23.literal("note"), text: z23.string(), taint: z23.literal("untrusted").optional() }),
+  z23.object({ kind: z23.literal("file"), text: z23.string(), path: z23.string(), cwd: z23.string(), taint: z23.literal("untrusted").optional() })
 ]).nullable();
 var flowspaceDomain = defineDomain({
   name: "flowspace",
@@ -14738,10 +14857,12 @@ var flowspaceDomain = defineDomain({
     tainted_sessions: domainTable(taintedSessionSchema),
     family_message_owners: domainTable(familyMessageOwnersSchema),
     trusted_packs: domainTable(trustedPackSchema),
-    pack_states: domainTable(z21.json()),
+    pack_states: domainTable(z23.json()),
+    script_grants: domainTable(z23.string()),
+    composite_versions: domainTable(z23.string()),
     documents: domainTable(legacyDocumentSchema),
     runs: domainTable(
-      z21.custom(
+      z23.custom(
         (v) => typeof v === "object" && v !== null && "id" in v && "steps" in v
       ).transform((run) => {
         for (const token of run.tokens) token.createdAt ??= token.source.capturedAt;
@@ -14755,40 +14876,40 @@ var flowspaceDomain = defineDomain({
     teams: domainTable(teamBlueprintSchema),
     team_sessions: domainTable(teamSessionSchema),
     variables: domainTable(variableRecordSchema),
-    play_counters: domainTable(z21.object({ next: z21.number().int().nonnegative(), lastStep: z21.string(), index: z21.number().int().nonnegative() })),
-    arena_results: domainTable(z21.object({ id: z21.string(), runId: z21.string(), tag: z21.string(), model: teamModelSchema, won: z21.boolean() })),
-    triggers: domainTable(z21.object({
-      id: z21.string(),
-      nextAt: z21.number().optional(),
-      lastAt: z21.number().optional(),
-      hits: z21.number(),
-      missed: z21.number(),
-      day: z21.string().optional(),
-      configKey: z21.string().optional(),
-      queued: z21.array(z21.custom()).optional(),
-      observed: z21.record(z21.string(), z21.string()).optional()
+    play_counters: domainTable(z23.object({ next: z23.number().int().nonnegative(), lastStep: z23.string(), index: z23.number().int().nonnegative() })),
+    arena_results: domainTable(z23.object({ id: z23.string(), runId: z23.string(), tag: z23.string(), model: teamModelSchema, won: z23.boolean() })),
+    triggers: domainTable(z23.object({
+      id: z23.string(),
+      nextAt: z23.number().optional(),
+      lastAt: z23.number().optional(),
+      hits: z23.number(),
+      missed: z23.number(),
+      day: z23.string().optional(),
+      configKey: z23.string().optional(),
+      queued: z23.array(z23.custom()).optional(),
+      observed: z23.record(z23.string(), z23.string()).optional()
     })),
     content_spills: domainTable(spill.extend({
-      encoding: z21.enum(["text", "json"]),
-      retrievalHint: z21.string()
+      encoding: z23.enum(["text", "json"]),
+      retrievalHint: z23.string()
     })),
-    container_changes: domainTable(z21.object({
-      id: z21.string(),
-      nodeId: z21.string(),
-      itemId: z21.string().optional(),
-      edgeId: z21.string().optional(),
-      sessionId: z21.string().optional(),
-      runId: z21.string().optional(),
-      stepId: z21.string().optional(),
-      by: z21.string(),
-      at: z21.number(),
-      revision: z21.number().int().positive(),
+    container_changes: domainTable(z23.object({
+      id: z23.string(),
+      nodeId: z23.string(),
+      itemId: z23.string().optional(),
+      edgeId: z23.string().optional(),
+      sessionId: z23.string().optional(),
+      runId: z23.string().optional(),
+      stepId: z23.string().optional(),
+      by: z23.string(),
+      at: z23.number(),
+      revision: z23.number().int().positive(),
       before: containerEntrySchema,
       after: containerEntrySchema,
-      beforeVersion: z21.string(),
-      afterVersion: z21.string(),
-      pending: z21.boolean().optional(),
-      revertedBy: z21.string().optional()
+      beforeVersion: z23.string(),
+      afterVersion: z23.string(),
+      pending: z23.boolean().optional(),
+      revertedBy: z23.string().optional()
     })),
     director_batches: domainTable(directorBatchSchema),
     control_audit: domainTable(controlAuditSchema),
@@ -14874,7 +14995,7 @@ function checkGraph(graph, options = {}) {
     const parsed2 = descriptor.configSchema.safeParse(config);
     if (!parsed2.success) {
       invalidNodes.add(n.id);
-      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z21.prettifyError(parsed2.error)}\uFF09` }, n);
+      report({ nodeId: n.id, code: "flow_invalid_config", message: `${n.title}\uFF1A\u8282\u70B9\u914D\u7F6E\u65E0\u6548\uFF08${z23.prettifyError(parsed2.error)}\uFF09` }, n);
       continue;
     }
     try {
@@ -14910,10 +15031,10 @@ function checkGraph(graph, options = {}) {
         const pending2 = [edge2.target];
         while (pending2.length) {
           const current = pending2.pop();
-          for (const link of graph.edges) {
-            if (link.source !== current || link.kind === "reference" || seen.has(link.target)) continue;
-            seen.add(link.target);
-            pending2.push(link.target);
+          for (const link2 of graph.edges) {
+            if (link2.source !== current || link2.kind === "reference" || seen.has(link2.target)) continue;
+            seen.add(link2.target);
+            pending2.push(link2.target);
           }
         }
         if ((target?.kind === "agent" || seen.has(edge2.source) || hasStreamingEvents(edge2.event)) && !edge2.event?.cooldownMs)
@@ -14933,15 +15054,15 @@ function checkGraph(graph, options = {}) {
   if (reconciledLoops) graph.loopLimits = reconciledLoops;
   else delete graph.loopLimits;
   if (graph.messageLinks) {
-    graph.messageLinks = graph.messageLinks.filter((link) => nodes.has(link.a.nodeId) && nodes.has(link.b.nodeId));
-    if (new Set(graph.messageLinks.map((link) => link.id)).size !== graph.messageLinks.length) throw new Error("\u6D88\u606F\u7EBF\u8EAB\u4EFD\u91CD\u590D");
-    const previousLinks = new Map(options.previous?.messageLinks?.map((link) => [link.id, link]));
-    for (const link of graph.messageLinks) {
-      const result = canLinkMessage(graph, link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+    graph.messageLinks = graph.messageLinks.filter((link2) => nodes.has(link2.a.nodeId) && nodes.has(link2.b.nodeId));
+    if (new Set(graph.messageLinks.map((link2) => link2.id)).size !== graph.messageLinks.length) throw new Error("\u6D88\u606F\u7EBF\u8EAB\u4EFD\u91CD\u590D");
+    const previousLinks = new Map(options.previous?.messageLinks?.map((link2) => [link2.id, link2]));
+    for (const link2 of graph.messageLinks) {
+      const result = canLinkMessage(graph, link2.a, link2.b, { direction: link2.direction, excludeLinkId: link2.id });
       if (result.ok) continue;
-      const unchanged = deepEqual(link, previousLinks.get(link.id)) && !changedNodes.has(link.a.nodeId) && !changedNodes.has(link.b.nodeId);
+      const unchanged = deepEqual(link2, previousLinks.get(link2.id)) && !changedNodes.has(link2.a.nodeId) && !changedNodes.has(link2.b.nodeId);
       if (options.mode === "edit" && (!options.previous || !unchanged)) throw new Error("\u6D88\u606F\u7EBF\u65E0\u6548\uFF1A" + result.reason);
-      diagnostics.push({ messageLinkId: link.id, code: result.reason, message: "\u6D88\u606F\u7EBF\u5DF2\u65AD\u5F00\uFF1A" + result.reason });
+      diagnostics.push({ messageLinkId: link2.id, code: result.reason, message: "\u6D88\u606F\u7EBF\u5DF2\u65AD\u5F00\uFF1A" + result.reason });
     }
   }
   return diagnostics;
@@ -15063,7 +15184,7 @@ async function loadInitialHostState(domain, workspaceFs, state) {
   const revision = state.doc.docRevision ?? 0;
   for (const node2 of state.doc.nodes) state.elementRevs.nodes.set(node2.id, revision);
   for (const edge2 of state.doc.edges) state.elementRevs.edges.set(edge2.id, revision);
-  for (const link of state.doc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link.id, revision);
+  for (const link2 of state.doc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link2.id, revision);
 }
 var DocumentService = class {
   constructor(deps) {
@@ -15095,7 +15216,7 @@ var DocumentService = class {
       state.draftRevs.set(node2.id, revision);
     }
     for (const edge2 of cleanDoc.edges) state.elementRevs.edges.set(edge2.id, revision);
-    for (const link of cleanDoc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link.id, revision);
+    for (const link2 of cleanDoc.messageLinks ?? []) state.elementRevs.edges.set("message:" + link2.id, revision);
     this.lastDocJson = JSON.stringify(cleanDoc);
     this.lastTemplateJson.clear();
     for (const tpl of cleanDoc.templates ?? []) {
@@ -15162,10 +15283,10 @@ var DocumentService = class {
       const previous = priorEdges.get(edge2.id);
       if (!previous || structureFingerprint(previous) !== structureFingerprint(edge2)) nextEdges.set(edge2.id, advance());
     }
-    const priorLinks = new Map((priorPersisted?.messageLinks ?? []).map((link) => [link.id, link]));
-    for (const link of cleanDoc.messageLinks ?? []) if (structureFingerprint(link) !== structureFingerprint(priorLinks.get(link.id)))
-      nextEdges.set("message:" + link.id, advance());
-    for (const id of priorLinks.keys()) if (!cleanDoc.messageLinks?.some((link) => link.id === id)) {
+    const priorLinks = new Map((priorPersisted?.messageLinks ?? []).map((link2) => [link2.id, link2]));
+    for (const link2 of cleanDoc.messageLinks ?? []) if (structureFingerprint(link2) !== structureFingerprint(priorLinks.get(link2.id)))
+      nextEdges.set("message:" + link2.id, advance());
+    for (const id of priorLinks.keys()) if (!cleanDoc.messageLinks?.some((link2) => link2.id === id)) {
       advance();
       nextEdges.delete("message:" + id);
     }
@@ -15187,6 +15308,13 @@ var DocumentService = class {
     const docJson = JSON.stringify(cleanDoc);
     if (docJson !== this.lastDocJson) {
       try {
+        for (const previous of priorNodes.values()) {
+          if (previous.flowType !== "flowspace/script") continue;
+          const current = cleanDoc.nodes.find((node2) => node2.id === previous.id);
+          if (current?.flowType !== previous.flowType || current?.config?.code !== previous.config?.code || canonicalJson(current?.config?.permissions) !== canonicalJson(previous.config?.permissions)) {
+            await domain.table("script_grants").delete(previous.id);
+          }
+        }
         await domain.table("documents").put("main", structuredClone(cleanDoc));
       } catch (error) {
         state.doc = priorDoc;
@@ -15207,7 +15335,7 @@ var DocumentService = class {
     state.doc = cleanDoc;
     for (const batch of state.directorBatches) {
       const created = [...batch.createdNodeIds, ...batch.createdEdgeIds, ...batch.createdMessageLinkIds ?? []];
-      if (created.length && created.every((id) => !cleanDoc.nodes.some((node2) => node2.id === id) && !cleanDoc.edges.some((edge2) => edge2.id === id) && !cleanDoc.messageLinks?.some((link) => link.id === id))) {
+      if (created.length && created.every((id) => !cleanDoc.nodes.some((node2) => node2.id === id) && !cleanDoc.edges.some((edge2) => edge2.id === id) && !cleanDoc.messageLinks?.some((link2) => link2.id === id))) {
         for (const id of created) if (batch.elementStatuses[id] === "applied") batch.elementStatuses[id] = "reverted";
       }
     }
@@ -15462,9 +15590,9 @@ var DocumentService = class {
     for (const node2 of next.nodes) {
       const merge = node2.fanout && byId.get(node2.fanout.mergeId);
       if (merge) {
-        for (const port of node2.ports ?? []) {
-          if (port.direction === "out" && port.kind === "continuation" && port.nodes.includes(merge.id)) {
-            port.portId = mergeResultPort(merge.config, port.portId);
+        for (const port2 of node2.ports ?? []) {
+          if (port2.direction === "out" && port2.kind === "continuation" && port2.nodes.includes(merge.id)) {
+            port2.portId = mergeResultPort(merge.config, port2.portId);
           }
         }
       }
@@ -15799,7 +15927,7 @@ var DocumentService = class {
 };
 
 // packages/flowspace/src/host/directorService.ts
-import { z as z22 } from "zod";
+import { z as z24 } from "zod";
 
 // packages/flowspace/src/core/layout.ts
 var GAP = 48;
@@ -15967,31 +16095,31 @@ function placeNewSubgraphInFreeSpace(beforeDoc, afterDoc, newNodeIds, opts = {})
 }
 
 // packages/flowspace/src/host/directorService.ts
-var readArgs = z22.object({
-  section: z22.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
-  groupId: z22.string().optional(),
-  nodeIds: z22.array(z22.string()).optional(),
-  flowTypes: z22.array(z22.string()).optional()
+var readArgs = z24.object({
+  section: z24.enum(["overview", "nodes", "edges", "templates", "node_catalog", "all"]).optional(),
+  groupId: z24.string().optional(),
+  nodeIds: z24.array(z24.string()).optional(),
+  flowTypes: z24.array(z24.string()).optional()
 });
-var validateArgs = z22.object({ ops: z22.array(z22.unknown()).optional() });
-var presentArgs = z22.object({
-  batchId: z22.string().optional(),
-  nodeIds: z22.array(z22.string()).optional(),
-  groupIds: z22.array(z22.string()).optional(),
-  title: z22.string().min(1),
-  summary: z22.string(),
-  usageHint: z22.string().optional(),
-  steps: z22.array(z22.object({ title: z22.string(), detail: z22.string(), nodeIds: z22.array(z22.string()) })).optional(),
-  canTryRun: z22.boolean().optional(),
-  expandGroups: z22.boolean().optional()
+var validateArgs = z24.object({ ops: z24.array(z24.unknown()).optional() });
+var presentArgs = z24.object({
+  batchId: z24.string().optional(),
+  nodeIds: z24.array(z24.string()).optional(),
+  groupIds: z24.array(z24.string()).optional(),
+  title: z24.string().min(1),
+  summary: z24.string(),
+  usageHint: z24.string().optional(),
+  steps: z24.array(z24.object({ title: z24.string(), detail: z24.string(), nodeIds: z24.array(z24.string()) })).optional(),
+  canTryRun: z24.boolean().optional(),
+  expandGroups: z24.boolean().optional()
 });
-var applyArgs = z22.object({
-  expectedRevision: z22.number().int().nonnegative(),
-  summary: z22.string().min(1),
-  reason: z22.string().optional(),
-  turnKey: z22.string().optional(),
-  layout: z22.object({ mode: z22.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z22.string().optional(), anchorNodeIds: z22.array(z22.string()).optional() }).optional(),
-  ops: z22.array(z22.unknown()).max(60)
+var applyArgs = z24.object({
+  expectedRevision: z24.number().int().nonnegative(),
+  summary: z24.string().min(1),
+  reason: z24.string().optional(),
+  turnKey: z24.string().optional(),
+  layout: z24.object({ mode: z24.enum(["none", "auto_new", "arrange_group", "arrange_all"]), groupId: z24.string().optional(), anchorNodeIds: z24.array(z24.string()).optional() }).optional(),
+  ops: z24.array(z24.unknown()).max(60)
 });
 var controlToolParameters = {
   type: "object",
@@ -16005,7 +16133,7 @@ var controlToolParameters = {
 };
 function jsonSchema(schema5) {
   try {
-    return z22.toJSONSchema(schema5);
+    return z24.toJSONSchema(schema5);
   } catch {
     return void 0;
   }
@@ -16058,11 +16186,11 @@ function compactCatalog(flowTypes) {
     purpose: `${tFor("zh", descriptor.titleKey)}\uFF1A${tFor("zh", descriptor.descKey)}`,
     ports: (() => {
       const seen = /* @__PURE__ */ new Set();
-      return descriptor.ports(descriptor.defaultConfig).flatMap((port) => {
-        const key = `${port.direction}:${port.id}`;
+      return descriptor.ports(descriptor.defaultConfig).flatMap((port2) => {
+        const key = `${port2.direction}:${port2.id}`;
         if (seen.has(key)) return [];
         seen.add(key);
-        return [flowTypes?.includes(descriptor.flowType) ? port : `${port.direction}:${port.id}:${port.role}:${port.dataType}`];
+        return [flowTypes?.includes(descriptor.flowType) ? port2 : `${port2.direction}:${port2.id}:${port2.role}:${port2.dataType}`];
       });
     })(),
     coreFields: Object.keys(descriptor.defaultConfig),
@@ -16279,7 +16407,7 @@ var DirectorService = class {
       ...section === "edges" || section === "all" ? {
         edges: edges.map((edge2) => structuredClone(edge2)),
         ...doc.loopLimits ? { loopLimits: structuredClone(doc.loopLimits) } : {},
-        messageLinks: (doc.messageLinks ?? []).filter((link) => nodes.some((node2) => node2.id === link.a.nodeId) && nodes.some((node2) => node2.id === link.b.nodeId)).map((link) => structuredClone(link))
+        messageLinks: (doc.messageLinks ?? []).filter((link2) => nodes.some((node2) => node2.id === link2.a.nodeId) && nodes.some((node2) => node2.id === link2.b.nodeId)).map((link2) => structuredClone(link2))
       } : {},
       ...section === "templates" || section === "all" ? { templates: structuredClone(doc.templates ?? []) } : {},
       ...section === "node_catalog" || section === "all" ? { catalog: compactCatalog(args.flowTypes) } : {}
@@ -16439,7 +16567,7 @@ var DirectorService = class {
     const touchedNodeIds = this.collectTouchedNodeIds(args.ops, preview);
     const touchedEdgeIds = this.collectTouchedEdgeIds(args.ops, preview);
     const touchedMessageLinkIds = /* @__PURE__ */ new Set([...preview.updatedMessageLinkIds, ...preview.deletedMessageLinkIds]);
-    const messageBase = new Map(preview.beforeMessageLinks.map((link) => [link.id, structuredClone(link)]));
+    const messageBase = new Map(preview.beforeMessageLinks.map((link2) => [link2.id, structuredClone(link2)]));
     const layoutRevs = /* @__PURE__ */ new Set();
     const draftRevs = /* @__PURE__ */ new Set();
     for (const op of args.ops) {
@@ -16460,7 +16588,7 @@ var DirectorService = class {
       const currentRevision = current.docRevision ?? 0;
       if (expected > currentRevision) throw new Error("\u5BFC\u6F14\u4FEE\u8BA2\u53F7\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03");
       for (const id of touchedNodeIds) if ((this.deps.state.elementRevs.nodes.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
-      for (const id of touchedMessageLinkIds) if ((this.deps.state.elementRevs.edges.get("message:" + id) ?? 0) > expected || !this.sameValue(messageBase.get(id), this.deps.state.doc.messageLinks?.find((link) => link.id === id))) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03");
+      for (const id of touchedMessageLinkIds) if ((this.deps.state.elementRevs.edges.get("message:" + id) ?? 0) > expected || !this.sameValue(messageBase.get(id), this.deps.state.doc.messageLinks?.find((link2) => link2.id === id))) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03");
       for (const id of touchedEdgeIds) if ((this.deps.state.elementRevs.edges.get(id) ?? 0) > expected) throw new Error(`\u8FDE\u7EBF ${id} \u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
       for (const id of layoutRevs) if ((this.deps.state.layoutRevs.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u7684\u5E03\u5C40\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
       for (const id of draftRevs) if ((this.deps.state.draftRevs.get(id) ?? 0) > expected) throw new Error(`\u8282\u70B9 ${id} \u7684\u8349\u7A3F\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u5148\u91CD\u65B0\u8BFB\u53D6\u753B\u5E03`);
@@ -16498,7 +16626,7 @@ var DirectorService = class {
       const result = structuredClone(freshPreview.document);
       result.nodes = result.nodes.map((node2) => freshPreview.createdNodeIds.includes(node2.id) || freshPreview.updatedNodeIds.includes(node2.id) ? { ...node2, directorRevision: resultRevision } : node2);
       result.edges = result.edges.map((edge2) => freshPreview.createdEdgeIds.includes(edge2.id) || freshPreview.updatedEdgeIds.includes(edge2.id) ? { ...edge2, directorRevision: resultRevision } : edge2);
-      if (result.messageLinks) result.messageLinks = result.messageLinks.map((link) => freshPreview.createdMessageLinkIds.includes(link.id) || freshPreview.updatedMessageLinkIds.includes(link.id) ? { ...link, directorRevision: resultRevision } : link);
+      if (result.messageLinks) result.messageLinks = result.messageLinks.map((link2) => freshPreview.createdMessageLinkIds.includes(link2.id) || freshPreview.updatedMessageLinkIds.includes(link2.id) ? { ...link2, directorRevision: resultRevision } : link2);
       result.directorRevision = resultRevision;
       const batchId = crypto.randomUUID();
       const turnKey = this.turnKeyFor(sessionId, args.turnKey, exec);
@@ -16577,8 +16705,8 @@ var DirectorService = class {
     const skip = (id) => {
       skipped.add(id);
     };
-    const beforeLinks = new Map((batch.beforeMessageLinks ?? []).map((link) => [link.id, link]));
-    const afterLinks = new Map((batch.afterMessageLinks ?? []).map((link) => [link.id, link]));
+    const beforeLinks = new Map((batch.beforeMessageLinks ?? []).map((link2) => [link2.id, link2]));
+    const afterLinks = new Map((batch.afterMessageLinks ?? []).map((link2) => [link2.id, link2]));
     const restoreNodes = /* @__PURE__ */ new Map();
     for (const id of batch.updatedNodeIds) {
       if (batch.elementStatuses[id] !== "applied") {
@@ -16682,13 +16810,13 @@ var DirectorService = class {
         if (batch.elementStatuses[id]) skip(id);
         continue;
       }
-      const current = next.messageLinks?.find((link) => link.id === id), before = beforeLinks.get(id), after = afterLinks.get(id);
+      const current = next.messageLinks?.find((link2) => link2.id === id), before = beforeLinks.get(id), after = afterLinks.get(id);
       const validDelta = createdLinks.has(id) ? !before && !!after : updatedLinks.has(id) ? !!before && !!after : !!before && !after;
       if (!validDelta || !this.sameValue(current, after) || before && (!nodeById(before.a.nodeId) || !nodeById(before.b.nodeId))) {
         skip(id);
         continue;
       }
-      next.messageLinks = (next.messageLinks ?? []).filter((link) => link.id !== id);
+      next.messageLinks = (next.messageLinks ?? []).filter((link2) => link2.id !== id);
       if (before) next.messageLinks.push(structuredClone(before));
       changed.add(id);
     }
@@ -16704,7 +16832,7 @@ var DirectorService = class {
         skip(id);
         continue;
       }
-      const reused = next.edges.some((edge2) => edge2.source === id || edge2.target === id) || next.messageLinks?.some((link) => link.a.nodeId === id || link.b.nodeId === id);
+      const reused = next.edges.some((edge2) => edge2.source === id || edge2.target === id) || next.messageLinks?.some((link2) => link2.a.nodeId === id || link2.b.nodeId === id);
       if (reused) {
         skip(id);
         continue;
@@ -16735,8 +16863,8 @@ var DirectorService = class {
     const createdEdgeIds = [...afterEdges.keys()].filter((id) => !beforeEdges.has(id));
     const updatedEdgeIds = [...afterEdges.keys()].filter((id) => beforeEdges.has(id) && !this.sameValue(beforeEdges.get(id), afterEdges.get(id)));
     const deletedEdgeIds = [...beforeEdges.keys()].filter((id) => !afterEdges.has(id));
-    const beforeLinks = new Map((before.messageLinks ?? []).map((link) => [link.id, link]));
-    const afterLinks = new Map((after.messageLinks ?? []).map((link) => [link.id, link]));
+    const beforeLinks = new Map((before.messageLinks ?? []).map((link2) => [link2.id, link2]));
+    const afterLinks = new Map((after.messageLinks ?? []).map((link2) => [link2.id, link2]));
     const createdMessageLinkIds = [...afterLinks.keys()].filter((id) => !beforeLinks.has(id));
     const updatedMessageLinkIds = [...afterLinks.keys()].filter((id) => beforeLinks.has(id) && !this.sameValue(beforeLinks.get(id), afterLinks.get(id)));
     const deletedMessageLinkIds = [...beforeLinks.keys()].filter((id) => !afterLinks.has(id));
@@ -16784,7 +16912,7 @@ var DirectorService = class {
     const revision = (before.directorRevision ?? 0) + 1;
     for (const node2 of next.nodes) if (changed.has(node2.id)) node2.directorRevision = revision;
     for (const edge2 of next.edges) if (changed.has(edge2.id)) edge2.directorRevision = revision;
-    for (const link of next.messageLinks ?? []) if (changed.has(link.id)) link.directorRevision = revision;
+    for (const link2 of next.messageLinks ?? []) if (changed.has(link2.id)) link2.directorRevision = revision;
     next.directorRevision = revision;
     const revertBatch = this.buildRevertBatch(batch, before, next, revision, `\u64A4\u56DE ${batch.summary}`);
     const statusBefore = { ...batch.elementStatuses };
@@ -16825,7 +16953,7 @@ var DirectorService = class {
     const revision = (before.directorRevision ?? 0) + 1;
     for (const node2 of next.nodes) if (changed.has(node2.id)) node2.directorRevision = revision;
     for (const edge2 of next.edges) if (changed.has(edge2.id)) edge2.directorRevision = revision;
-    for (const link of next.messageLinks ?? []) if (changed.has(link.id)) link.directorRevision = revision;
+    for (const link2 of next.messageLinks ?? []) if (changed.has(link2.id)) link2.directorRevision = revision;
     next.directorRevision = revision;
     const source = batches[0];
     const revertBatch = this.buildRevertBatch(source, before, next, revision, `\u64A4\u56DE\u672C\u8F6E\uFF1A${source.summary}`);
@@ -16936,8 +17064,8 @@ var ContentSpills = class {
     } else if (content?.value !== void 0) {
       const spill2 = await this.store(content.value, source, owner, threshold);
       if (spill2) {
-        const { value: _value, ...fields2 } = content;
-        content = { ...fields2, spill: spill2 };
+        const { value: _value, ...fields3 } = content;
+        content = { ...fields3, spill: spill2 };
       }
     }
     textSpill ??= await this.store(text, source, owner, threshold);
@@ -16949,8 +17077,8 @@ var ContentSpills = class {
 ${saved.retrievalHint}`;
       content ??= { dataType: source.kind === "file" ? "file" : "text", spill: textSpill };
     }
-    const { textSpill: _priorTextSpill, ...fields } = source;
-    return { ...fields, text, ...content ? { content } : {}, ...textSpill ? { textSpill } : {} };
+    const { textSpill: _priorTextSpill, ...fields2 } = source;
+    return { ...fields2, text, ...content ? { content } : {}, ...textSpill ? { textSpill } : {} };
   }
   async hydrate(source) {
     const { textSpill, content } = source;
@@ -16958,8 +17086,8 @@ ${saved.retrievalHint}`;
     const { textSpill: _textSpill, ...out } = source;
     if (textSpill) out.text = String(await this.read(textSpill));
     if (content?.spill) {
-      const { spill: spill2, ...fields } = content;
-      out.content = { ...fields, value: spill2.locator === textSpill?.locator ? out.text : await this.read(spill2) };
+      const { spill: spill2, ...fields2 } = content;
+      out.content = { ...fields2, value: spill2.locator === textSpill?.locator ? out.text : await this.read(spill2) };
     } else if (content?.items) {
       const items = [];
       for (const item of content.items) {
@@ -17001,7 +17129,7 @@ ${record.retrievalHint}`;
 
 // packages/flowspace/src/host/nodes/operations.ts
 import { readFile } from "node:fs/promises";
-import { z as z23 } from "zod";
+import { z as z25 } from "zod";
 
 // packages/flowspace/src/host/git.ts
 import { execFile as execFileCb } from "node:child_process";
@@ -17553,8 +17681,8 @@ function parsePorcelainWorktrees(stdout) {
 }
 
 // packages/flowspace/src/host/nodes/operations.ts
-var stringValues = z23.record(z23.string(), z23.string());
-var operationRequest = z23.strictObject({ nodeId: z23.string(), values: stringValues.default({}) });
+var stringValues = z25.record(z25.string(), z25.string());
+var operationRequest = z25.strictObject({ nodeId: z25.string(), values: stringValues.default({}) });
 var softActions = /* @__PURE__ */ new Set(["discard", "push", "removeWorktree"]);
 var requiredFields = {
   commit: ["message"],
@@ -17588,12 +17716,12 @@ function operationToolSchema(node2) {
   const config = configOf(node2);
   const parameters = config.parameters.filter((parameter) => parameter.source !== "fixed");
   const command = "program" in config ? [config.program, ...config.parameters.map((parameter) => parameter.source === "fixed" ? parameter.value : `<${parameter.name}>`)].join(" ") : "git " + config.action;
-  const directory = config.cwd || node2.worktreePath || node2.cwd || "the calling Agent's workspace";
+  const directory2 = config.cwd || node2.worktreePath || node2.cwd || "the calling Agent's workspace";
   return {
     name: node2.flowType,
     description: `${node2.title}
 Operation: ${command}
-Working directory: ${directory}
+Working directory: ${directory2}
 Supply the named parameters; fixed arguments cannot be changed.`,
     parameters: { type: "object", additionalProperties: false, properties: Object.fromEntries(parameters.map((parameter) => [parameter.name, {
       type: "string",
@@ -17652,7 +17780,7 @@ var OperationService = class {
       trace: { operation: "execution parameter", inputSummary: name, record }
     });
     try {
-      return z23.object({ value: z23.string().min(1) }).parse(JSON.parse(text)).value;
+      return z25.object({ value: z25.string().min(1) }).parse(JSON.parse(text)).value;
     } catch {
       return void 0;
     }
@@ -17663,9 +17791,9 @@ ${JSON.stringify([config.program, ...config.parameters.map((parameter) => values
 ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
   }
   async prepare(node2, config, step, run, signal, sessionId = directSource(run, step), supplied = {}, record) {
-    const directory = config.cwd || node2.worktreePath || node2.cwd || (sessionId ? this.sessionDirectory(sessionId) : void 0);
-    const cwd = this.workdir(directory);
-    if (directory && !sameFsPath(directory, cwd)) throw new Error("\u6267\u884C\u76EE\u5F55\u4E0D\u5728\u53EF\u7528\u7684\u5DE5\u4F5C\u533A\u5185");
+    const directory2 = config.cwd || node2.worktreePath || node2.cwd || (sessionId ? this.sessionDirectory(sessionId) : void 0);
+    const cwd = this.workdir(directory2);
+    if (directory2 && !sameFsPath(directory2, cwd)) throw new Error("\u6267\u884C\u76EE\u5F55\u4E0D\u5728\u53EF\u7528\u7684\u5DE5\u4F5C\u533A\u5185");
     const values = {};
     const parent = run?.steps.findLast((entry) => step.upstreamStepIds?.includes(entry.id) && entry.sessionId === sessionId);
     const prefetched = parent?.operationParameters?.[node2.id] ?? {};
@@ -17790,15 +17918,15 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
   async perform(node2, config, operation, signal) {
     signal.throwIfAborted();
     if ("action" in config) {
-      const fields = operation.values;
+      const fields2 = operation.values;
       const request = {
         action: config.action,
         expectedRevision: operation.revision,
-        paths: fields.paths?.split(/\r?\n/).filter(Boolean),
-        branch: fields.branch,
-        message: fields.message,
-        baseRef: fields.baseRef,
-        worktreePath: fields.worktreePath
+        paths: fields2.paths?.split(/\r?\n/).filter(Boolean),
+        branch: fields2.branch,
+        message: fields2.message,
+        baseRef: fields2.baseRef,
+        worktreePath: fields2.worktreePath
       };
       const result = await this.git.act(operation.cwd, request);
       return { exitCode: 0, timedOut: false, stdout: result.commits[0]?.oid ?? result.branch ?? config.action, stderr: "" };
@@ -17912,8 +18040,8 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
       if (edge2.kind !== "continuation" || edge2.source !== step.nodeId) return [];
       const node2 = run.graph.nodes.find((node3) => node3.id === edge2.target);
       if (!node2 || !isOperation(node2.flowType)) return [];
-      const fields = configOf(node2).parameters.filter((parameter) => parameter.source === "upstream").map((parameter) => parameter.name);
-      return fields.length ? [{ id: node2.id, title: node2.title, fields }] : [];
+      const fields2 = configOf(node2).parameters.filter((parameter) => parameter.source === "upstream").map((parameter) => parameter.name);
+      return fields2.length ? [{ id: node2.id, title: node2.title, fields: fields2 }] : [];
     });
   }
   registerTools(scheduler) {
@@ -17942,8 +18070,8 @@ ${JSON.stringify({ action: config.action, ...values }, null, 2)}`;
 
 // packages/flowspace/src/host/packTools.ts
 import { createHash as createHash7 } from "node:crypto";
-import { z as z24 } from "zod";
-var toolResultSchema = z24.object({ content: z24.string(), structured: z24.json().optional() });
+import { z as z26 } from "zod";
+var toolResultSchema = z26.object({ content: z26.string(), structured: z26.json().optional() });
 var toolOutput = {
   schema: { type: "object", properties: { content: { type: "string" }, structured: {} }, required: ["content"], additionalProperties: false },
   render: (_args, value) => [{ type: "text", text: value.content }]
@@ -17993,7 +18121,7 @@ var PackToolService = class {
     if (exec.agent !== state.agent || this.sessions.get(state.agent.id) !== state) throw new Error("\u5DE5\u5177\u4E0D\u5C5E\u4E8E\u5F53\u524D Agent \u4F1A\u8BDD");
     const current = this.reference(state, registration.edgeId);
     if (!current || current.signature !== registration.signature) throw new Error("\u5DE5\u5177\u5F15\u7528\u3001\u8282\u70B9\u914D\u7F6E\u6216\u5305\u6388\u6743\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u5DE5\u5177\u5217\u8868");
-    const parsed2 = z24.fromJSONSchema(current.descriptor.toolSchema.parameters).parse(args);
+    const parsed2 = z26.fromJSONSchema(current.descriptor.toolSchema.parameters).parse(args);
     let operation;
     if (isOperation(current.source.flowType)) {
       if (!this.deps.prepareOperation) throw new Error("\u5185\u7F6E\u6267\u884C\u5DE5\u5177\u7F3A\u5C11\u53C2\u6570\u51C6\u5907\u670D\u52A1");
@@ -18340,8 +18468,8 @@ ${preview.content.slice(0, 4e3)}${preview.truncated || preview.content.length > 
 }
 
 // packages/flowspace/src/host/flowEmit.ts
-import { z as z25 } from "zod";
-var emission = z25.strictObject({ items: z25.array(z25.json()) });
+import { z as z27 } from "zod";
+var emission = z27.strictObject({ items: z27.array(z27.json()) });
 function registerFlowEmit(ctx, scheduler) {
   return ctx.tools.register({
     name: "flow_emit",
@@ -18377,11 +18505,11 @@ function registerFlowEmit(ctx, scheduler) {
 }
 
 // packages/flowspace/src/host/nodes/judge/ai.ts
-import { z as z26 } from "zod";
-var response = z26.object({
-  branch: z26.string(),
-  reason: z26.string(),
-  confidence: z26.number().min(0).max(1)
+import { z as z28 } from "zod";
+var response = z28.object({
+  branch: z28.string(),
+  reason: z28.string(),
+  confidence: z28.number().min(0).max(1)
 });
 async function aiJudge(llm, config, input, signal, references = "") {
   const { provider, model, branches } = config;
@@ -18550,71 +18678,71 @@ function mergeExecutor(ctx, getListLimit = () => DEFAULT_LIST_LIMIT) {
 }
 
 // packages/flowspace/src/host/operatorService.ts
-import { z as z27 } from "zod";
-var inspectArgs = z27.object({
-  view: z27.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches", "triggers"]).optional(),
-  ids: z27.array(z27.string()).optional(),
-  runId: z27.string().optional(),
-  includeOutputs: z27.boolean().optional(),
-  limit: z27.number().int().positive().max(200).optional()
+import { z as z29 } from "zod";
+var inspectArgs = z29.object({
+  view: z29.enum(["summary", "nodes", "groups", "runs", "run_detail", "boards", "variables", "watches", "triggers"]).optional(),
+  ids: z29.array(z29.string()).optional(),
+  runId: z29.string().optional(),
+  includeOutputs: z29.boolean().optional(),
+  limit: z29.number().int().positive().max(200).optional()
 });
-var pendingArgs = z27.object({
-  runId: z27.string().optional(),
-  kind: z27.enum(["all", "human", "release", "security"]).optional()
+var pendingArgs = z29.object({
+  runId: z29.string().optional(),
+  kind: z29.enum(["all", "human", "release", "security"]).optional()
 });
-var startArgs = z27.object({
-  kind: z27.enum(["single", "only", "selection", "group", "global", "from-node", "to-node"]).optional(),
-  nodeIds: z27.array(z27.string()).optional(),
-  excludeRootIds: z27.array(z27.string()).optional(),
-  triggerNodeId: z27.string().optional(),
-  triggerAction: z27.enum(["launch", "drain"]).optional(),
-  values: z27.record(z27.string(), z27.unknown()).optional(),
-  triggerValues: z27.record(z27.string(), z27.unknown()).optional(),
-  inputText: z27.string().optional(),
-  idempotencyKey: z27.string().optional(),
-  dryRun: z27.boolean().optional()
+var startArgs = z29.object({
+  kind: z29.enum(["single", "only", "selection", "group", "global", "from-node", "to-node"]).optional(),
+  nodeIds: z29.array(z29.string()).optional(),
+  excludeRootIds: z29.array(z29.string()).optional(),
+  triggerNodeId: z29.string().optional(),
+  triggerAction: z29.enum(["launch", "drain"]).optional(),
+  values: z29.record(z29.string(), z29.unknown()).optional(),
+  triggerValues: z29.record(z29.string(), z29.unknown()).optional(),
+  inputText: z29.string().optional(),
+  idempotencyKey: z29.string().optional(),
+  dryRun: z29.boolean().optional()
 });
-var controlArgs = z27.object({
-  runId: z27.string(),
-  action: z27.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
-  edgeId: z27.string().optional(),
-  nodeId: z27.string().optional(),
-  extraRounds: z27.number().int().positive().optional()
+var controlArgs = z29.object({
+  runId: z29.string(),
+  action: z29.enum(["pause", "resume", "cancel", "rerun_failed", "extend_loop"]),
+  edgeId: z29.string().optional(),
+  nodeId: z29.string().optional(),
+  extraRounds: z29.number().int().positive().optional()
 });
-var watchArgs = z27.object({
-  runIds: z27.array(z27.string()).min(1),
-  mode: z27.enum(["any", "all"]).optional(),
-  terminalEvents: z27.array(z27.string()).optional(),
-  edgeEvents: z27.array(z27.enum(["human_waiting", "security_waiting", "paused"])).optional(),
-  timeoutSec: z27.number().positive().optional(),
-  reason: z27.string().optional(),
-  idempotencyKey: z27.string().optional()
+var watchArgs = z29.object({
+  runIds: z29.array(z29.string()).min(1),
+  mode: z29.enum(["any", "all"]).optional(),
+  terminalEvents: z29.array(z29.string()).optional(),
+  edgeEvents: z29.array(z29.enum(["human_waiting", "security_waiting", "paused"])).optional(),
+  timeoutSec: z29.number().positive().optional(),
+  reason: z29.string().optional(),
+  idempotencyKey: z29.string().optional()
 });
-var watchCancelArgs = z27.object({
-  watchId: z27.string().optional(),
-  all: z27.boolean().optional()
+var watchCancelArgs = z29.object({
+  watchId: z29.string().optional(),
+  all: z29.boolean().optional()
 });
-var answerArgs = z27.strictObject({
-  runId: z27.string(),
-  stepId: z27.string(),
-  option: z27.string(),
-  values: z27.record(z27.string(), z27.json()).optional(),
-  rationale: z27.string()
+var answerArgs = z29.strictObject({
+  runId: z29.string(),
+  stepId: z29.string(),
+  option: z29.string(),
+  values: z29.record(z29.string(), z29.json()).optional(),
+  rationale: z29.string()
 });
-var releaseArgs = z27.strictObject({
-  runId: z27.string(),
-  tokenId: z27.string(),
-  accept: z27.boolean(),
-  rationale: z27.string()
+var releaseArgs = z29.strictObject({
+  runId: z29.string(),
+  tokenId: z29.string(),
+  accept: z29.boolean(),
+  rationale: z29.string()
 });
-var boardActionArgs = z27.strictObject({
-  nodeId: z27.string(),
-  action: z27.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
-  itemId: z27.string().optional(),
-  expectedVersion: z27.string().optional(),
-  text: z27.string().optional(),
-  columnId: z27.string().optional(),
-  checklistId: z27.string().optional()
+var boardActionArgs = z29.strictObject({
+  nodeId: z29.string(),
+  action: z29.enum(["read", "add", "edit", "delete", "move", "toggle", "comment", "check"]),
+  itemId: z29.string().optional(),
+  expectedVersion: z29.string().optional(),
+  text: z29.string().optional(),
+  columnId: z29.string().optional(),
+  checklistId: z29.string().optional()
 });
 function truncate2(value, max = 2e3) {
   if (value === void 0) return void 0;
@@ -18787,14 +18915,14 @@ var OperatorService = class _OperatorService {
   }
   reservePendingStart(scope) {
     if (!scope) return;
-    let resolve12;
+    let resolve13;
     let reject;
     const promise = new Promise((resolveValue, rejectValue) => {
-      resolve12 = resolveValue;
+      resolve13 = resolveValue;
       reject = rejectValue;
     });
     void promise.catch(() => void 0);
-    this.pendingStarts.set(scope, { promise, resolve: resolve12, reject });
+    this.pendingStarts.set(scope, { promise, resolve: resolve13, reject });
     while (this.pendingStarts.size > _OperatorService.MAX_CACHE_ENTRIES) this.pendingStarts.delete(this.pendingStarts.keys().next().value);
   }
   async releaseStartReservation(invocation, idempotencyScope) {
@@ -19035,10 +19163,10 @@ var OperatorService = class _OperatorService {
     this.disposers.push(ctx.tools.register({
       name: "canvas_trigger_skip",
       description: "Discard the pending inbox of a visible trigger. Inspect with canvas_inspect view=triggers; process one event with canvas_start triggerAction=drain.",
-      parameters: zodToolSchema(z27.strictObject({ nodeId: z27.string() })),
+      parameters: zodToolSchema(z29.strictObject({ nodeId: z29.string() })),
       output: jsonToolOutput,
       execute: async (args, exec) => {
-        await this.skipTriggerInbox(z27.object({ nodeId: z27.string() }).parse(args).nodeId, exec.agent?.id ?? "", exec);
+        await this.skipTriggerInbox(z29.object({ nodeId: z29.string() }).parse(args).nodeId, exec.agent?.id ?? "", exec);
         return { skipped: true };
       }
     }, { when: ({ agent }) => Boolean(this.anyOperator(agent.id)) }));
@@ -20108,8 +20236,8 @@ function derivePendingItems(input) {
     });
   }
   for (const message of input.messages) {
-    const node2 = nodes.get(message.nodeId), link = input.document.messageLinks?.find((link2) => link2.id === message.linkId);
-    if (!node2 || !link || !nodes.has(message.fromNodeId)) continue;
+    const node2 = nodes.get(message.nodeId), link2 = input.document.messageLinks?.find((link3) => link3.id === message.linkId);
+    if (!node2 || !link2 || !nodes.has(message.fromNodeId)) continue;
     items.push({
       id: `message:${message.id}`,
       kind: "message",
@@ -20207,7 +20335,7 @@ var SURFACE_CODES = /* @__PURE__ */ new Set([
 ]);
 function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
   const doc = sources.document;
-  const node2 = doc.nodes.find((n) => n.id === nodeId && !n.removed);
+  const node2 = doc.nodes.find((n) => n.id === nodeId && !n.removed) ?? sources.runs.findLast((run) => run.graph.compositeOwners?.[nodeId])?.graph.nodes.find((n) => n.id === nodeId);
   if (!node2) return { nodeId, state: "idle", reasons: [] };
   const reasons = [];
   const seen = /* @__PURE__ */ new Set();
@@ -20231,7 +20359,7 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
     }
   }
   for (const item of allPending) {
-    if (item.nodeId === nodeId) push(pendingItemToReason(item));
+    if (item.nodeId === nodeId || "runId" in item && sources.runs.find((r) => r.id === item.runId)?.graph.compositeOwners?.[item.nodeId]?.instanceId === nodeId) push(pendingItemToReason(item));
   }
   if (isExecutable(node2)) {
     if (node2.runMode === "off") {
@@ -21160,7 +21288,15 @@ var DshRuntime = class {
   saveSlotContext(body, source, sessionId) {
     return this.spills.saveInlineContext(body, source, sessionId);
   }
+  approveScript = async (node2, hash2) => {
+    if (!this.gateOptions?.scriptGrants) throw new Error("\u811A\u672C\u5BA1\u6279\u670D\u52A1\u4E0D\u53EF\u7528");
+    await this.gateOptions.scriptGrants.approve(this.findNode(node2.id) ?? node2, hash2);
+  };
   execute = async (node2, step, signal, options) => {
+    if (node2.flowType === "flowspace/script") {
+      const grant = this.gateOptions?.scriptGrants?.gate(node2, step);
+      if (grant) return grant;
+    }
     const live = this.findNode(node2.id) ?? node2;
     const codeSha256 = this.gateOptions?.codeSha256?.(node2);
     const gateStep = { ...step };
@@ -21190,7 +21326,7 @@ var DshRuntime = class {
     }
     const forwarded = sources.indexOf(result.source);
     const source = forwarded >= 0 ? step.sources[forwarded] : await this.freezeContent(result.source, options?.listLimit);
-    const portOutputs = result.portOutputs && Object.fromEntries(await Promise.all(Object.entries(result.portOutputs).map(async ([port, value]) => [port, await this.freezeContent(value, options?.listLimit)])));
+    const portOutputs = result.portOutputs && Object.fromEntries(await Promise.all(Object.entries(result.portOutputs).map(async ([port2, value]) => [port2, await this.freezeContent(value, options?.listLimit)])));
     return { ...result, source, ...portOutputs ? { portOutputs } : {}, output: result.output === result.source.text ? source.text : result.output };
   };
   teamReference(sessionId) {
@@ -21603,26 +21739,26 @@ ${body}
         return "note";
     }
   }
-  async reference(node2, edge2, target, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT) {
-    const result = await this.readReference(node2, edge2, limit2, target);
+  async reference(node2, edge2, target, limit2 = this.getListLimit() ?? DEFAULT_LIST_LIMIT, document) {
+    const result = await this.readReference(node2, edge2, limit2, target, true, void 0, document);
     return this.freezeContent(result, limit2);
   }
   /** A preview reads the configured file through the same workspace boundary without persisting a spill. */
   async previewFile(node2, edge2, target, limit2) {
     return this.readReference(node2, edge2, limit2, target, false);
   }
-  async readReference(node2, edge2, limit2, targetNode, liveLookup = true, displayPath = /* @__PURE__ */ new Set()) {
-    const doc = liveLookup ? this.gateOptions?.document?.() : void 0;
+  async readReference(node2, edge2, limit2, targetNode, liveLookup = true, displayPath = /* @__PURE__ */ new Set(), graph) {
+    const doc = graph ?? (liveLookup ? this.gateOptions?.document?.() : void 0);
     const current = liveLookup ? this.findNode(node2.id) ?? doc?.nodes.find((candidate) => candidate.id === node2.id) : void 0;
     const ref = edge2?.kind === "reference" ? edge2 : void 0;
     if (!current && doc && ref?.snapshotContent === void 0 && ref?.snapshotText === void 0)
       throw new Error("\u5F15\u7528\u6765\u6E90\u8282\u70B9\u5DF2\u5220\u9664\uFF1A" + node2.title);
     node2 = current ?? node2;
     const target = liveLookup && targetNode ? this.findNode(targetNode.id) ?? doc?.nodes.find((candidate) => candidate.id === targetNode.id) ?? targetNode : targetNode;
-    const result = await this.readReferenceSource(node2, edge2, limit2, target, displayPath, liveLookup);
+    const result = await this.readReferenceSource(node2, edge2, limit2, target, displayPath, liveLookup, doc);
     return inheritTaint(result, node2);
   }
-  async readReferenceSource(node2, edge2, limit2, target, displayPath, liveLookup) {
+  async readReferenceSource(node2, edge2, limit2, target, displayPath, liveLookup, doc) {
     const refKind = this.inferReferenceKind(node2);
     const ref = edge2?.kind === "reference" ? edge2 : void 0;
     if (ref?.snapshotContent) {
@@ -21650,7 +21786,6 @@ ${body}
         capturedAt: Date.now()
       };
     }
-    const doc = liveLookup ? this.gateOptions?.document?.() : void 0;
     if (doc && edge2 && target && dataDescriptors.some((descriptor) => descriptor.flowType === node2.flowType) && dataMode(node2) === "rule")
       return readStaticSlot(doc, node2, edge2, target, this);
     if (node2.flowType === "flowspace/constant" && ref?.snapshotText === void 0) {
@@ -21679,7 +21814,7 @@ ${body}
         if (!source && input.snapshotContent === void 0 && input.snapshotText === void 0)
           throw new Error("\u5F15\u7528\u6765\u6E90\u8282\u70B9\u5DF2\u5220\u9664\uFF1A" + input.source);
         if (displayPath.has(node2.id)) throw new Error("\u5C55\u793A\u5F15\u7528\u4E0D\u80FD\u6784\u6210\u5FAA\u73AF");
-        const captured = await this.readReference(source ?? node2, input, limit2, node2, liveLookup, /* @__PURE__ */ new Set([...displayPath, node2.id]));
+        const captured = await this.readReference(source ?? node2, input, limit2, node2, liveLookup, /* @__PURE__ */ new Set([...displayPath, node2.id]), doc);
         return { ...captured, kind: "text", referenceKind: "display", sourceNodeId: node2.id, title: node2.title };
       }
     }
@@ -22616,8 +22751,8 @@ async function observeBuiltinTrigger(deps, node2, config) {
     return info ? { [rel]: info.version } : {};
   }
   if (config.mode === "git") {
-    const directory = deps.path({ path: ".", cwd: config.cwd || node2.worktreePath || node2.cwd }).base;
-    const status = await deps.git.inspect(directory);
+    const directory2 = deps.path({ path: ".", cwd: config.cwd || node2.worktreePath || node2.cwd }).base;
+    const status = await deps.git.inspect(directory2);
     if (config.match === "commit") return { commit: status.commits[0]?.oid ?? "" };
     if (config.match === "branch") return { branch: status.branch };
     return { git: status.revision };
@@ -22638,74 +22773,74 @@ async function observeBuiltinTrigger(deps, node2, config) {
 // packages/flowspace/src/host/triggerRuntime.ts
 import { createHash as createHash9, randomBytes as randomBytes2, randomUUID as randomUUID2, timingSafeEqual } from "node:crypto";
 import { defineDomain as defineDomain2, domainTable as domainTable2 } from "@deepseek-ai/dsh-storage-domain";
-import { z as z28 } from "zod";
-var snapshot3 = z28.object({
-  id: z28.string(),
-  kind: z28.enum(["conclusion", "session", "fork", "text", "file"]),
-  sourceNodeId: z28.string(),
-  sourceSessionId: z28.string().optional(),
-  seq: z28.number().optional(),
-  title: z28.string(),
-  text: z28.string(),
-  capturedAt: z28.number(),
-  version: z28.string().optional(),
-  taint: z28.literal("untrusted").optional(),
+import { z as z30 } from "zod";
+var snapshot3 = z30.object({
+  id: z30.string(),
+  kind: z30.enum(["conclusion", "session", "fork", "text", "file"]),
+  sourceNodeId: z30.string(),
+  sourceSessionId: z30.string().optional(),
+  seq: z30.number().optional(),
+  title: z30.string(),
+  text: z30.string(),
+  capturedAt: z30.number(),
+  version: z30.string().optional(),
+  taint: z30.literal("untrusted").optional(),
   content: flowContentSchema.optional(),
-  textSpill: z28.object({ locator: z28.string(), preview: z28.string(), bytes: z28.number() }).optional()
+  textSpill: z30.object({ locator: z30.string(), preview: z30.string(), bytes: z30.number() }).optional()
 });
-var triggerRecordSchema = z28.object({
-  id: z28.string(),
-  flowType: z28.string(),
-  configHash: z28.string(),
-  cursor: z28.json().optional(),
-  gap: z28.boolean().optional(),
-  checkpointSeq: z28.number().int().nonnegative(),
-  day: z28.string().optional(),
-  hits: z28.number().int().nonnegative(),
-  missed: z28.number().int().nonnegative(),
-  lastAt: z28.number().optional(),
-  nextAt: z28.number().optional(),
-  inbox: z28.array(z28.object({
-    eventId: z28.string(),
-    runId: z28.string(),
-    at: z28.number(),
-    summary: z28.string(),
+var triggerRecordSchema = z30.object({
+  id: z30.string(),
+  flowType: z30.string(),
+  configHash: z30.string(),
+  cursor: z30.json().optional(),
+  gap: z30.boolean().optional(),
+  checkpointSeq: z30.number().int().nonnegative(),
+  day: z30.string().optional(),
+  hits: z30.number().int().nonnegative(),
+  missed: z30.number().int().nonnegative(),
+  lastAt: z30.number().optional(),
+  nextAt: z30.number().optional(),
+  inbox: z30.array(z30.object({
+    eventId: z30.string(),
+    runId: z30.string(),
+    at: z30.number(),
+    summary: z30.string(),
     source: snapshot3,
-    portOutputs: z28.record(z28.string(), snapshot3).optional(),
-    manualValues: z28.record(z28.string(), z28.json()).optional(),
-    invocation: z28.union([z28.object({ kind: z28.literal("human") }), z28.object({
-      kind: z28.literal("agent"),
-      actorNodeId: z28.string(),
-      actorSessionId: z28.string(),
-      actorRole: z28.enum(["director", "operator"]),
-      trustTier: z28.enum(["observe", "collaborate", "autonomous"]),
-      turn: z28.number().optional(),
-      scopeKey: z28.string().optional(),
-      rootRunId: z28.string().optional(),
-      parentRunId: z28.string().optional(),
-      parentStepId: z28.string().optional(),
-      depth: z28.number().optional(),
-      idempotencyScopeKey: z28.string().optional()
+    portOutputs: z30.record(z30.string(), snapshot3).optional(),
+    manualValues: z30.record(z30.string(), z30.json()).optional(),
+    invocation: z30.union([z30.object({ kind: z30.literal("human") }), z30.object({
+      kind: z30.literal("agent"),
+      actorNodeId: z30.string(),
+      actorSessionId: z30.string(),
+      actorRole: z30.enum(["director", "operator"]),
+      trustTier: z30.enum(["observe", "collaborate", "autonomous"]),
+      turn: z30.number().optional(),
+      scopeKey: z30.string().optional(),
+      rootRunId: z30.string().optional(),
+      parentRunId: z30.string().optional(),
+      parentStepId: z30.string().optional(),
+      depth: z30.number().optional(),
+      idempotencyScopeKey: z30.string().optional()
     })]).optional()
   })),
-  dispatched: z28.array(z28.object({ eventId: z28.string(), runId: z28.string(), dispatchedAt: z28.number() })),
+  dispatched: z30.array(z30.object({ eventId: z30.string(), runId: z30.string(), dispatchedAt: z30.number() })),
   samplePreview: snapshot3.optional(),
-  updatedAt: z28.number(),
-  deletedAt: z28.number().optional(),
-  error: z28.string().optional(),
-  pausedReason: z28.string().optional(),
-  observed: z28.record(z28.string(), z28.string()).optional(),
-  legacyMigrated: z28.boolean().optional(),
-  skipped: z28.number().int().nonnegative().optional()
+  updatedAt: z30.number(),
+  deletedAt: z30.number().optional(),
+  error: z30.string().optional(),
+  pausedReason: z30.string().optional(),
+  observed: z30.record(z30.string(), z30.string()).optional(),
+  legacyMigrated: z30.boolean().optional(),
+  skipped: z30.number().int().nonnegative().optional()
 });
 var flowspaceTriggersDomain = defineDomain2({ name: "flowspace_triggers", version: 1, layout: "per-record", invalidRecords: "backup-and-skip", tables: {
   trigger_records: domainTable2(triggerRecordSchema),
-  trigger_bootstrapped: domainTable2(z28.object({ id: z28.string(), bootstrappedAt: z28.number() })),
-  webhook_endpoints: domainTable2(z28.object({ id: z28.string(), token: z28.string().regex(/^[a-f0-9]{64}$/), createdAt: z28.number() }))
+  trigger_bootstrapped: domainTable2(z30.object({ id: z30.string(), bootstrappedAt: z30.number() })),
+  webhook_endpoints: domainTable2(z30.object({ id: z30.string(), token: z30.string().regex(/^[a-f0-9]{64}$/), createdAt: z30.number() }))
 } });
-var eventSchema = z28.object({ id: z28.string().min(1), summary: z28.string(), outputs: z28.record(z28.string(), z28.json()) });
-var pollSchema = z28.object({ events: z28.array(eventSchema), cursor: z28.json().optional(), gap: z28.boolean().optional() });
-var webhookSchema = pollSchema.omit({ cursor: true, gap: true }).extend({ status: z28.number().int().min(100).max(599).optional(), responseBody: z28.string().optional() });
+var eventSchema = z30.object({ id: z30.string().min(1), summary: z30.string(), outputs: z30.record(z30.string(), z30.json()) });
+var pollSchema = z30.object({ events: z30.array(eventSchema), cursor: z30.json().optional(), gap: z30.boolean().optional() });
+var webhookSchema = pollSchema.omit({ cursor: true, gap: true }).extend({ status: z30.number().int().min(100).max(599).optional(), responseBody: z30.string().optional() });
 var DAY = 864e5;
 var SOFT_LIMIT = 200;
 var HARD_LIMIT = 300;
@@ -22839,8 +22974,8 @@ var TriggerRuntime = class {
     for (const node2 of this.deps.document().nodes.filter(managed)) await this.queued(node2.id, async () => {
       await this.ensure(node2);
     });
-    for (const [, stored] of this.deps.tables.records.entries()) if (!present.has(stored.id)) await this.queued(stored.id, async () => {
-      const record = this.record(stored.id);
+    for (const [, stored2] of this.deps.tables.records.entries()) if (!present.has(stored2.id)) await this.queued(stored2.id, async () => {
+      const record = this.record(stored2.id);
       if (!record) return;
       record.deletedAt ??= this.now();
       if (this.now() - record.deletedAt >= 7 * DAY && !snapshots.has(record.id)) {
@@ -22849,7 +22984,7 @@ var TriggerRuntime = class {
         await this.deps.tables.bootstrapped.delete(key);
         await this.deps.tables.endpoints.delete(key);
         this.deps.changed();
-      } else if (stored.deletedAt === void 0) await this.save(record);
+      } else if (stored2.deletedAt === void 0) await this.save(record);
     });
   }
   async start() {
@@ -23241,53 +23376,53 @@ var TriggerRuntime = class {
 // packages/flowspace/src/host/messages/messageStore.ts
 import { createHash as createHash10 } from "node:crypto";
 import { defineDomain as defineDomain3, domainTable as domainTable3 } from "@deepseek-ai/dsh-storage-domain";
-import { z as z29 } from "zod";
-var messageEndpointSchema = z29.object({ nodeId: z29.string().min(1), portId: z29.literal("message") });
-var messagePartsSchema = z29.array(z29.strictObject({ type: z29.literal("text"), text: z29.string() })).min(1);
-var messageEnvelopeSchema = z29.object({
-  id: z29.string(),
-  linkId: z29.string(),
-  seq: z29.number().int().positive(),
+import { z as z31 } from "zod";
+var messageEndpointSchema = z31.object({ nodeId: z31.string().min(1), portId: z31.literal("message") });
+var messagePartsSchema = z31.array(z31.strictObject({ type: z31.literal("text"), text: z31.string() })).min(1);
+var messageEnvelopeSchema = z31.object({
+  id: z31.string(),
+  linkId: z31.string(),
+  seq: z31.number().int().positive(),
   from: messageEndpointSchema,
   to: messageEndpointSchema,
-  parts: z29.array(z29.strictObject({ type: z29.literal("text"), text: z29.string() })),
-  replyTo: z29.string().optional(),
-  hop: z29.number().int().nonnegative(),
-  taint: z29.literal("untrusted").optional(),
-  state: z29.enum(["pending", "held", "accepted", "delivered", "failed", "expired", "cancelled"]),
-  reason: z29.string().optional(),
-  attempts: z29.number().int().nonnegative(),
-  createdAt: z29.number(),
-  updatedAt: z29.number()
+  parts: z31.array(z31.strictObject({ type: z31.literal("text"), text: z31.string() })),
+  replyTo: z31.string().optional(),
+  hop: z31.number().int().nonnegative(),
+  taint: z31.literal("untrusted").optional(),
+  state: z31.enum(["pending", "held", "accepted", "delivered", "failed", "expired", "cancelled"]),
+  reason: z31.string().optional(),
+  attempts: z31.number().int().nonnegative(),
+  createdAt: z31.number(),
+  updatedAt: z31.number()
 });
-var spillSchema = z29.object({ locator: z29.string(), preview: z29.string(), bytes: z29.number().nonnegative() });
-var storedMessageSchema = z29.object({
+var spillSchema = z31.object({ locator: z31.string(), preview: z31.string(), bytes: z31.number().nonnegative() });
+var storedMessageSchema = z31.object({
   envelope: messageEnvelopeSchema,
-  preview: z29.string(),
+  preview: z31.string(),
   partsSpill: spillSchema.optional(),
-  receipt: z29.json().optional(),
-  adapterKind: z29.string().optional(),
-  recipientSessionId: z29.string().optional(),
-  nextAttemptAt: z29.number().optional(),
-  releaseFingerprint: z29.string().optional(),
-  dispatchAt: z29.number().optional()
+  receipt: z31.json().optional(),
+  adapterKind: z31.string().optional(),
+  recipientSessionId: z31.string().optional(),
+  nextAttemptAt: z31.number().optional(),
+  releaseFingerprint: z31.string().optional(),
+  dispatchAt: z31.number().optional()
 });
-var messageGrantSchema = z29.object({
-  id: z29.string(),
-  linkId: z29.string(),
-  nodeId: z29.string(),
-  fingerprint: z29.string(),
-  trusted: z29.boolean(),
-  allowWake: z29.boolean(),
-  updatedAt: z29.number()
+var messageGrantSchema = z31.object({
+  id: z31.string(),
+  linkId: z31.string(),
+  nodeId: z31.string(),
+  fingerprint: z31.string(),
+  trusted: z31.boolean(),
+  allowWake: z31.boolean(),
+  updatedAt: z31.number()
 });
-var messageEndpointStateSchema = z29.object({
-  id: z29.string(),
-  nodeId: z29.string().optional(),
-  taint: z29.literal("untrusted").optional(),
-  sequence: z29.number().int().nonnegative().optional(),
-  deliveries: z29.array(z29.number()).optional(),
-  updatedAt: z29.number()
+var messageEndpointStateSchema = z31.object({
+  id: z31.string(),
+  nodeId: z31.string().optional(),
+  taint: z31.literal("untrusted").optional(),
+  sequence: z31.number().int().nonnegative().optional(),
+  deliveries: z31.array(z31.number()).optional(),
+  updatedAt: z31.number()
 });
 var flowspaceMessagesDomain = defineDomain3({
   // Published rc.3 domain identifiers accept underscores, not hyphens.
@@ -23450,20 +23585,20 @@ var MessageStore = class {
 
 // packages/flowspace/src/host/messages/messageService.ts
 import { createHash as createHash11, randomUUID as randomUUID3 } from "node:crypto";
-import { z as z30 } from "zod";
-var sendSchema = z30.strictObject({
-  to: z30.string().min(1),
+import { z as z32 } from "zod";
+var sendSchema = z32.strictObject({
+  to: z32.string().min(1),
   parts: messagePartsSchema,
-  replyTo: z30.string().optional(),
-  clientMessageId: z30.string().min(1).max(256).optional()
+  replyTo: z32.string().optional(),
+  clientMessageId: z32.string().min(1).max(256).optional()
 });
 var DAY2 = 864e5;
 var escape = (text) => text.replace(/[&<>"']/g, (value) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[value]);
 function sameEndpoint(a, b) {
   return a.nodeId === b.nodeId && a.portId === b.portId;
 }
-function permits(link, from, to) {
-  return sameEndpoint(link.a, from) && sameEndpoint(link.b, to) && link.direction !== "b-to-a" || sameEndpoint(link.b, from) && sameEndpoint(link.a, to) && link.direction !== "a-to-b";
+function permits(link2, from, to) {
+  return sameEndpoint(link2.a, from) && sameEndpoint(link2.b, to) && link2.direction !== "b-to-a" || sameEndpoint(link2.b, from) && sameEndpoint(link2.a, to) && link2.direction !== "a-to-b";
 }
 function renderCanvasMessage(envelope) {
   const text = envelope.parts.map((part) => part.text).join("\n");
@@ -23502,15 +23637,15 @@ var MessageService = class {
   node(id) {
     return this.deps.document().nodes.find((node2) => node2.id === id);
   }
-  linkFingerprint(link, node2) {
-    return JSON.stringify([link.id, link.a, link.b, node2.id, node2.flowType ?? node2.kind, this.deps.fingerprint(node2)]);
+  linkFingerprint(link2, node2) {
+    return JSON.stringify([link2.id, link2.a, link2.b, node2.id, node2.flowType ?? node2.kind, this.deps.fingerprint(node2)]);
   }
-  grant(link, node2) {
-    const fingerprint = this.linkFingerprint(link, node2);
-    return this.deps.store.grants().find((grant) => grant.linkId === link.id && grant.nodeId === node2.id && grant.fingerprint === fingerprint);
+  grant(link2, node2) {
+    const fingerprint = this.linkFingerprint(link2, node2);
+    return this.deps.store.grants().find((grant) => grant.linkId === link2.id && grant.nodeId === node2.id && grant.fingerprint === fingerprint);
   }
-  released(record, link, target) {
-    return record.releaseFingerprint === this.linkFingerprint(link, target);
+  released(record, link2, target) {
+    return record.releaseFingerprint === this.linkFingerprint(link2, target);
   }
   async save(record) {
     await this.deps.store.put(record);
@@ -23530,28 +23665,28 @@ var MessageService = class {
     const request = sendSchema.parse(input), source = this.node(from.nodeId);
     const target = this.node(request.to), to = { nodeId: request.to, portId: "message" };
     if (!source || !target || from.portId !== "message") throw new Error("\u6D88\u606F\u7AEF\u70B9\u4E0D\u5B58\u5728");
-    const link = this.links().find((link2) => permits(link2, from, to));
-    if (!link?.enabled) throw new Error("\u6CA1\u6709\u5DF2\u542F\u7528\u7684\u6D88\u606F\u7EBF\u8FDE\u63A5\u76EE\u6807\u7AEF\u70B9");
-    const allowed = canLinkMessage(this.deps.document(), link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+    const link2 = this.links().find((link3) => permits(link3, from, to));
+    if (!link2?.enabled) throw new Error("\u6CA1\u6709\u5DF2\u542F\u7528\u7684\u6D88\u606F\u7EBF\u8FDE\u63A5\u76EE\u6807\u7AEF\u70B9");
+    const allowed = canLinkMessage(this.deps.document(), link2.a, link2.b, { direction: link2.direction, excludeLinkId: link2.id });
     if (!allowed.ok) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u65AD\u5F00\uFF1A" + allowed.reason);
-    const id = messageIdentity(link.id, from, request.clientMessageId ?? randomUUID3());
-    const result = await this.sends.run(link.id, async () => {
+    const id = messageIdentity(link2.id, from, request.clientMessageId ?? randomUUID3());
+    const result = await this.sends.run(link2.id, async () => {
       const existing = this.deps.store.get(id);
       if (existing) return { id, state: existing.envelope.state };
       if (Buffer.byteLength(JSON.stringify(request.parts)) > 64 * 1024) throw new Error("\u5355\u6761\u6D88\u606F\u4E0D\u80FD\u8D85\u8FC7 64 KiB");
-      const active2 = this.deps.store.records().filter((record) => record.envelope.linkId === link.id && !isTerminalMessageState(record.envelope.state));
+      const active2 = this.deps.store.records().filter((record) => record.envelope.linkId === link2.id && !isTerminalMessageState(record.envelope.state));
       if (active2.length >= 200) throw new Error("\u6D88\u606F\u7EBF\u6536\u4EF6\u7BB1\u5DF2\u6EE1\uFF08200 \u6761\u672A\u5B8C\u6210\u6D88\u606F\uFF09");
       if (request.replyTo) {
         const reply = this.deps.store.get(request.replyTo)?.envelope;
-        if (!reply || reply.linkId !== link.id || reply.to.nodeId !== source.id) throw new Error("\u56DE\u590D\u6D88\u606F\u4E0D\u5C5E\u4E8E\u5F53\u524D\u7AEF\u70B9\u4E0E\u6D88\u606F\u7EBF");
+        if (!reply || reply.linkId !== link2.id || reply.to.nodeId !== source.id) throw new Error("\u56DE\u590D\u6D88\u606F\u4E0D\u5C5E\u4E8E\u5F53\u524D\u7AEF\u70B9\u4E0E\u6D88\u606F\u7EBF");
       }
-      const tainted = context.tainted || !!context.sourceSessionId && this.deps.isSessionTainted(context.sourceSessionId) || !!source.sessionId && this.deps.isSessionTainted(source.sessionId) || this.deps.store.endpoint(source.id)?.taint === "untrusted" || source.kind === "flow" && this.grant(link, source)?.trusted !== true;
+      const tainted = context.tainted || !!context.sourceSessionId && this.deps.isSessionTainted(context.sourceSessionId) || !!source.sessionId && this.deps.isSessionTainted(source.sessionId) || this.deps.store.endpoint(source.id)?.taint === "untrusted" || source.kind === "flow" && this.grant(link2, source)?.trusted !== true;
       const now = this.now(), hop = context.hop ?? this.deps.currentHop?.(source.id) ?? 0;
       if (!Number.isSafeInteger(hop) || hop < 0) throw new Error("\u6D88\u606F\u8DF3\u6570\u65E0\u6548");
       const envelope = {
         id,
-        linkId: link.id,
-        seq: await this.deps.store.nextSequence(link.id, now),
+        linkId: link2.id,
+        seq: await this.deps.store.nextSequence(link2.id, now),
         from,
         to,
         parts: request.parts,
@@ -23572,15 +23707,15 @@ var MessageService = class {
   }
   async peers(nodeId) {
     const endpoint = { nodeId, portId: "message" };
-    return Promise.all(this.links().filter((link) => link.enabled && (link.a.nodeId === nodeId || link.b.nodeId === nodeId)).flatMap((link) => {
-      const peer = link.a.nodeId === nodeId ? link.b : link.a, node2 = this.node(peer.nodeId);
+    return Promise.all(this.links().filter((link2) => link2.enabled && (link2.a.nodeId === nodeId || link2.b.nodeId === nodeId)).flatMap((link2) => {
+      const peer = link2.a.nodeId === nodeId ? link2.b : link2.a, node2 = this.node(peer.nodeId);
       if (!node2) return [];
       return [(async () => ({
         ...peer,
-        linkId: link.id,
+        linkId: link2.id,
         title: node2.title,
-        canSend: permits(link, endpoint, peer),
-        canReceive: permits(link, peer, endpoint),
+        canSend: permits(link2, endpoint, peer),
+        canReceive: permits(link2, peer, endpoint),
         availability: (await this.deps.adapters.forNode(node2)?.status(node2))?.availability ?? "offline"
       }))()];
     }));
@@ -23603,8 +23738,8 @@ var MessageService = class {
   }
   summaries() {
     const records = this.deps.store.records();
-    return this.links().map((link) => {
-      const messages = records.filter((record) => record.envelope.linkId === link.id);
+    return this.links().map((link2) => {
+      const messages = records.filter((record) => record.envelope.linkId === link2.id);
       const counts = Object.fromEntries(MESSAGE_STATES.map((state) => [state, messages.filter((record) => record.envelope.state === state).length]));
       const recent = messages.sort((a, b) => b.envelope.seq - a.envelope.seq).slice(0, 3).map((record) => ({
         id: record.envelope.id,
@@ -23616,19 +23751,19 @@ var MessageService = class {
         updatedAt: record.envelope.updatedAt,
         ...record.envelope.taint ? { taint: record.envelope.taint } : {}
       }));
-      const grants = [link.a, link.b].flatMap((endpoint) => {
+      const grants = [link2.a, link2.b].flatMap((endpoint) => {
         const node2 = this.node(endpoint.nodeId);
         if (!node2) return [];
-        const grant = this.grant(link, node2);
+        const grant = this.grant(link2, node2);
         return [{ nodeId: node2.id, trusted: grant?.trusted ?? false, allowWake: grant?.allowWake ?? false }];
       });
-      return { linkId: link.id, counts, recent, grants };
+      return { linkId: link2.id, counts, recent, grants };
     });
   }
   async setGrant(linkId, nodeId, grant) {
-    const link = this.links().find((link2) => link2.id === linkId), node2 = this.node(nodeId);
-    if (!link || !node2 || link.a.nodeId !== nodeId && link.b.nodeId !== nodeId) throw new Error("\u6D88\u606F\u7EBF\u7AEF\u70B9\u5DF2\u53D8\u5316");
-    const fingerprint = this.linkFingerprint(link, node2), previous = this.grant(link, node2);
+    const link2 = this.links().find((link3) => link3.id === linkId), node2 = this.node(nodeId);
+    if (!link2 || !node2 || link2.a.nodeId !== nodeId && link2.b.nodeId !== nodeId) throw new Error("\u6D88\u606F\u7EBF\u7AEF\u70B9\u5DF2\u53D8\u5316");
+    const fingerprint = this.linkFingerprint(link2, node2), previous = this.grant(link2, node2);
     const id = createHash11("sha256").update(fingerprint).digest("hex");
     await this.deps.store.putGrant({
       id,
@@ -23647,9 +23782,9 @@ var MessageService = class {
       const record = this.deps.store.get(id);
       if (!record || isTerminalMessageState(record.envelope.state)) return;
       if (record.envelope.state === "accepted") throw new Error("\u5DF2\u6295\u9012\u7684\u6D88\u606F\u6B63\u5728\u7B49\u5F85\u786E\u8BA4");
-      const link = this.links().find((link2) => link2.id === record.envelope.linkId), target = this.node(record.envelope.to.nodeId);
-      if (!link?.enabled || !target) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u505C\u7528\u6216\u7AEF\u70B9\u5DF2\u79FB\u9664");
-      record.releaseFingerprint = this.linkFingerprint(link, target);
+      const link2 = this.links().find((link3) => link3.id === record.envelope.linkId), target = this.node(record.envelope.to.nodeId);
+      if (!link2?.enabled || !target) throw new Error("\u6D88\u606F\u7EBF\u5DF2\u505C\u7528\u6216\u7AEF\u70B9\u5DF2\u79FB\u9664");
+      record.releaseFingerprint = this.linkFingerprint(link2, target);
       record.envelope.hop = 0;
       record.envelope.state = "pending";
       delete record.envelope.reason;
@@ -23678,18 +23813,18 @@ var MessageService = class {
   async syncLinks() {
     if (this.disposed) return;
     let changed = false;
-    const links = new Map(this.links().map((link) => [link.id, link]));
+    const links = new Map(this.links().map((link2) => [link2.id, link2]));
     for (const grant of this.deps.store.grants()) {
-      const link = links.get(grant.linkId), node2 = this.node(grant.nodeId);
-      if (!link || !node2 || link.a.nodeId !== node2.id && link.b.nodeId !== node2.id || this.linkFingerprint(link, node2) !== grant.fingerprint) {
+      const link2 = links.get(grant.linkId), node2 = this.node(grant.nodeId);
+      if (!link2 || !node2 || link2.a.nodeId !== node2.id && link2.b.nodeId !== node2.id || this.linkFingerprint(link2, node2) !== grant.fingerprint) {
         await this.deps.store.deleteGrant(grant.id);
         changed = true;
       }
     }
     for (const record of this.deps.store.records()) {
       if (isTerminalMessageState(record.envelope.state)) continue;
-      const link = links.get(record.envelope.linkId);
-      if (!link?.enabled || !permits(link, record.envelope.from, record.envelope.to) || !this.node(record.envelope.from.nodeId) || !this.node(record.envelope.to.nodeId)) {
+      const link2 = links.get(record.envelope.linkId);
+      if (!link2?.enabled || !permits(link2, record.envelope.from, record.envelope.to) || !this.node(record.envelope.from.nodeId) || !this.node(record.envelope.to.nodeId)) {
         record.envelope.state = "cancelled";
         record.envelope.reason = "\u6D88\u606F\u7EBF\u5DF2\u5220\u9664\u3001\u505C\u7528\u6216\u6362\u7AEF\u70B9";
         record.envelope.updatedAt = this.now();
@@ -23699,7 +23834,7 @@ var MessageService = class {
       }
     }
     for (const node2 of this.deps.document().nodes) {
-      const links2 = this.links().filter((link) => link.enabled && (link.a.nodeId === node2.id || link.b.nodeId === node2.id));
+      const links2 = this.links().filter((link2) => link2.enabled && (link2.a.nodeId === node2.id || link2.b.nodeId === node2.id));
       const signature = JSON.stringify([links2, node2.sessionId, this.deps.fingerprint(node2)]);
       if (this.knownLinks.get(node2.id) === signature) continue;
       this.knownLinks.set(node2.id, signature);
@@ -23777,20 +23912,20 @@ var MessageService = class {
       return;
     }
     if (record.nextAttemptAt && record.nextAttemptAt > now) return;
-    const liveLink = this.links().find((link2) => link2.id === envelope.linkId), liveSource = this.node(envelope.from.nodeId), liveTarget = this.node(envelope.to.nodeId);
+    const liveLink = this.links().find((link3) => link3.id === envelope.linkId), liveSource = this.node(envelope.from.nodeId), liveTarget = this.node(envelope.to.nodeId);
     if (!liveLink?.enabled || !liveSource || !liveTarget || !permits(liveLink, envelope.from, envelope.to)) {
       await this.discard(id);
       return;
     }
-    const link = structuredClone(liveLink), source = structuredClone(liveSource), target = structuredClone(liveTarget);
+    const link2 = structuredClone(liveLink), source = structuredClone(liveSource), target = structuredClone(liveTarget);
     const targetFingerprint = this.deps.fingerprint(target);
-    const validation = canLinkMessage(this.deps.document(), link.a, link.b, { direction: link.direction, excludeLinkId: link.id });
+    const validation = canLinkMessage(this.deps.document(), link2.a, link2.b, { direction: link2.direction, excludeLinkId: link2.id });
     if (!validation.ok) {
       await this.hold(record, "\u6D88\u606F\u7EBF\u5DF2\u65AD\u5F00\uFF1A" + validation.reason);
       return;
     }
-    const released = this.released(record, link, target);
-    if (envelope.hop > link.limits.maxHops && !released) {
+    const released = this.released(record, link2, target);
+    if (envelope.hop > link2.limits.maxHops && !released) {
       await this.hold(record, "\u5DF2\u8FBE\u5230\u81EA\u52A8\u5F80\u8FD4\u6B21\u6570\u4E0A\u9650");
       return;
     }
@@ -23803,12 +23938,12 @@ var MessageService = class {
       await this.hold(record, "\u63A5\u6536\u7AEF\u79BB\u7EBF");
       return;
     }
-    const status = await adapter.status(target), delivery = link.a.nodeId === target.id ? link.delivery.a : link.delivery.b;
+    const status = await adapter.status(target), delivery = link2.a.nodeId === target.id ? link2.delivery.a : link2.delivery.b;
     if (status.availability === "offline" || target.kind === "agent" && !status.sessionId) {
       await this.hold(record, "\u63A5\u6536\u7AEF\u79BB\u7EBF\u6216\u672A\u7ED1\u5B9A\u4F1A\u8BDD");
       return;
     }
-    const allowWake = delivery.whenIdle === "wake" && this.grant(link, target)?.allowWake === true && this.deps.document().settings.automaticTriggers === true;
+    const allowWake = delivery.whenIdle === "wake" && this.grant(link2, target)?.allowWake === true && this.deps.document().settings.automaticTriggers === true;
     if (!released && (status.availability === "ready" && (!allowWake || this.restartHeld.has(id)) || status.availability === "busy" && delivery.whenBusy === "hold")) {
       await this.hold(record, status.availability === "ready" ? "\u7B49\u5F85\u63A5\u6536\u7AEF\u5F00\u59CB\u8FD0\u884C\u6216\u7528\u6237\u653E\u884C" : "\u63A5\u6536\u7AEF\u5FD9\uFF0C\u7B49\u5F85\u7528\u6237\u653E\u884C");
       return;
@@ -23823,12 +23958,12 @@ var MessageService = class {
       await this.hold(record, gate.reason ?? "\u6B64\u7AEF\u70B9\u6267\u884C\u9700\u8981\u7528\u6237\u786E\u8BA4");
       return;
     }
-    const currentLink = this.links().find((current) => current.id === link.id), currentTarget = this.node(target.id);
-    if (!currentLink?.enabled || JSON.stringify(currentLink) !== JSON.stringify(link) || !currentTarget || this.deps.fingerprint(currentTarget) !== targetFingerprint || target.kind === "agent" && currentTarget.sessionId !== status.sessionId) {
+    const currentLink = this.links().find((current) => current.id === link2.id), currentTarget = this.node(target.id);
+    if (!currentLink?.enabled || JSON.stringify(currentLink) !== JSON.stringify(link2) || !currentTarget || this.deps.fingerprint(currentTarget) !== targetFingerprint || target.kind === "agent" && currentTarget.sessionId !== status.sessionId) {
       await this.hold(record, "\u6D88\u606F\u7EBF\u6216\u63A5\u6536\u7AEF\u5728\u6295\u9012\u524D\u53D1\u751F\u53D8\u5316");
       return;
     }
-    const retryAt = await this.deps.store.reserveDelivery(link.id, target.id, link.limits.perMinute, now);
+    const retryAt = await this.deps.store.reserveDelivery(link2.id, target.id, link2.limits.perMinute, now);
     if (retryAt !== void 0) {
       await this.hold(record, "\u6D88\u606F\u9891\u7387\u8FBE\u5230\u4E0A\u9650", retryAt);
       return;
@@ -24011,11 +24146,11 @@ var DshAgentAdapter = class {
 };
 
 // packages/flowspace/src/host/messages/packAdapter.ts
-import { z as z31 } from "zod";
-var response2 = z31.discriminatedUnion("status", [
-  z31.object({ status: z31.literal("accepted") }),
-  z31.object({ status: z31.literal("deferred"), reason: z31.string(), retryAfterMs: z31.number().optional() }),
-  z31.object({ status: z31.literal("rejected"), reason: z31.string() })
+import { z as z33 } from "zod";
+var response2 = z33.discriminatedUnion("status", [
+  z33.object({ status: z33.literal("accepted") }),
+  z33.object({ status: z33.literal("deferred"), reason: z33.string(), retryAfterMs: z33.number().optional() }),
+  z33.object({ status: z33.literal("rejected"), reason: z33.string() })
 ]);
 var PackMessageAdapter = class {
   constructor(packs, received, finished, peers, log) {
@@ -24054,17 +24189,17 @@ var PackMessageAdapter = class {
 };
 
 // packages/flowspace/src/host/messages/tools.ts
-import { z as z32 } from "zod";
+import { z as z34 } from "zod";
 function registerMessageTools(ctx, deps) {
   const endpoint = (sessionId) => deps.document().nodes.find((node2) => node2.kind === "agent" && node2.sessionId === sessionId);
   const when = ({ agent }) => {
     const node2 = endpoint(agent.id);
-    return !!node2 && !!deps.document().messageLinks?.some((link) => link.enabled && (link.a.nodeId === node2.id || link.b.nodeId === node2.id));
+    return !!node2 && !!deps.document().messageLinks?.some((link2) => link2.enabled && (link2.a.nodeId === node2.id || link2.b.nodeId === node2.id));
   };
   ctx.tools.register({
     name: "message_peers",
     description: "List the connected message endpoints on this canvas.",
-    parameters: zodToolSchema(z32.strictObject({})),
+    parameters: zodToolSchema(z34.strictObject({})),
     output: jsonToolOutput,
     execute: async (_args, exec) => {
       const node2 = exec.agent && endpoint(exec.agent.id);
@@ -24072,7 +24207,7 @@ function registerMessageTools(ctx, deps) {
       return await deps.service.peers(node2.id);
     }
   }, { when });
-  const schema5 = z32.strictObject({ to: z32.string().min(1), text: z32.string().min(1), replyTo: z32.string().optional() });
+  const schema5 = z34.strictObject({ to: z34.string().min(1), text: z34.string().min(1), replyTo: z34.string().optional() });
   ctx.tools.register({
     name: "message_send",
     description: "Send through an explicitly connected persistent canvas messageLink across Agents. This is separate from native send_message, which is only for internal team collaboration. Returns delivery state immediately without waiting for a reply.",
@@ -24093,7 +24228,7 @@ function registerMessageTools(ctx, deps) {
 }
 
 // packages/flowspace/src/index.ts
-import { z as z38 } from "zod";
+import { z as z43 } from "zod";
 
 // packages/flowspace/src/host/packs/processSupervisor.ts
 import { randomUUID as randomUUID4 } from "node:crypto";
@@ -24228,12 +24363,12 @@ var ProcessSupervisor = class {
   }
   send(state, value) {
     const data = JSON.stringify(value) + "\n";
-    const work = state.writeTail.then(() => new Promise((resolve12, reject) => {
+    const work = state.writeTail.then(() => new Promise((resolve13, reject) => {
       if (state.closed || !state.handle.stdin) {
         reject(new Error("\u8282\u70B9\u5305\u8FDB\u7A0B\u5DF2\u5173\u95ED"));
         return;
       }
-      state.handle.stdin.write(data, "utf8", (error) => error ? reject(error) : resolve12());
+      state.handle.stdin.write(data, "utf8", (error) => error ? reject(error) : resolve13());
     }));
     state.writeTail = work.catch(() => {
     });
@@ -24340,9 +24475,9 @@ var ProcessSupervisor = class {
   rpc(state, method, params, bridge, signal, timeoutMs = 3e4) {
     signal?.throwIfAborted();
     const id = "host-" + randomUUID4();
-    return new Promise((resolve12, reject) => {
+    return new Promise((resolve13, reject) => {
       const pending2 = {
-        resolve: resolve12,
+        resolve: resolve13,
         reject,
         bridge,
         method,
@@ -24478,13 +24613,13 @@ function permissionsHash(manifest) {
 async function controlledFiles(packDir) {
   const root = await realpath(packDir);
   const files = /* @__PURE__ */ new Map();
-  const visit = async (directory, prefix, ancestors) => {
-    const canonical2 = await realpath(directory);
+  const visit = async (directory2, prefix, ancestors) => {
+    const canonical2 = await realpath(directory2);
     if (!inside(root, canonical2)) throw new Error("\u5305\u5185\u94FE\u63A5\u8D8A\u8FC7\u5305\u76EE\u5F55\uFF1A" + (prefix || "."));
     if (ancestors.has(canonical2)) throw new Error("\u5305\u5185\u76EE\u5F55\u94FE\u63A5\u5F62\u6210\u5FAA\u73AF\uFF1A" + (prefix || "."));
     const nextAncestors = new Set(ancestors).add(canonical2);
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const full = join4(directory, entry.name), name = prefix ? prefix + "/" + entry.name : entry.name;
+    for (const entry of await readdir(directory2, { withFileTypes: true })) {
+      const full = join4(directory2, entry.name), name = prefix ? prefix + "/" + entry.name : entry.name;
       let info = await lstat(full);
       if (info.isSymbolicLink()) {
         const target = await realpath(full);
@@ -24506,8 +24641,8 @@ function hashFiles(bytes) {
   for (const name of files) hash2.update(name).update("\0").update(bytes.get(name)).update("\0");
   return { codeSha256: hash2.digest("hex"), files };
 }
-async function scanPackDirectory(directory, location = "user", workspaceRoot) {
-  const packDir = await realpath(directory), bytes = await controlledFiles(packDir);
+async function scanPackDirectory(directory2, location = "user", workspaceRoot) {
+  const packDir = await realpath(directory2), bytes = await controlledFiles(packDir);
   const manifestBytes = bytes.get("pack.json");
   if (!manifestBytes) throw new Error("\u8282\u70B9\u5305\u7F3A\u5C11 pack.json");
   const manifest = parsePackManifest(JSON.parse(manifestBytes.toString("utf8")));
@@ -24604,13 +24739,13 @@ async function scanPackRoots(options) {
   const roots = [];
   if (await directoryExists(userRoot)) roots.push({ directory: userRoot, location: "user" });
   for (const workspaceRoot of [...new Set(options.workspaceRoots.map((root) => resolve6(root)))]) {
-    const directory = join4(workspaceRoot, ".flowspace", "packs");
-    if (!await directoryExists(directory)) continue;
+    const directory2 = join4(workspaceRoot, ".flowspace", "packs");
+    if (!await directoryExists(directory2)) continue;
     if (!options.readOnly) {
       await ensureSdkLink(join4(workspaceRoot, ".flowspace"), packageRoot2);
       await ensureWorkspaceIgnore(workspaceRoot);
     }
-    roots.push({ directory, location: "workspace", workspaceRoot });
+    roots.push({ directory: directory2, location: "workspace", workspaceRoot });
   }
   const result = { packs: [], errors: [] };
   for (const root of roots) {
@@ -24631,6 +24766,33 @@ async function scanPackRoots(options) {
     result.errors.push({ packDir: pack.packDir, packId: pack.manifest.id, location: pack.location, message: "\u5305 ID \u5728\u591A\u4E2A\u76EE\u5F55\u4E2D\u91CD\u590D\uFF1A" + pack.manifest.id });
   result.packs = result.packs.filter((pack) => !duplicateIds.has(pack.manifest.id));
   return result;
+}
+async function watchDefinitionRoots(roots, children, schedule, onError) {
+  const next = [];
+  for (const directory2 of roots) {
+    if (!await directoryExists(directory2)) {
+      let ancestor = dirname2(directory2);
+      while (!await directoryExists(ancestor) && dirname2(ancestor) !== ancestor) ancestor = dirname2(ancestor);
+      const watchedAncestor = ancestor;
+      next.push(
+        watch(watchedAncestor, (_event, filename) => {
+          if (!filename || inside(resolve6(watchedAncestor, filename.toString()), resolve6(directory2))) schedule();
+        })
+      );
+      continue;
+    }
+    try {
+      next.push(watch(directory2, { recursive: true }, schedule));
+    } catch (error) {
+      const code2 = error.code;
+      if (code2 !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code2 !== "ENOSYS" && code2 !== "EINVAL") throw error;
+      next.push(watch(directory2, schedule));
+      for (const child of children.filter((child2) => inside(resolve6(directory2), child2)))
+        next.push(watch(child, schedule));
+    }
+  }
+  for (const watcher of next) watcher.on("error", (error) => onError?.(error));
+  return next;
 }
 var PackScanner = class {
   constructor(options) {
@@ -24667,27 +24829,7 @@ var PackScanner = class {
   async watchRoots(result) {
     const userRoot = join4(resolveDshHome(), "flowspace", "packs");
     const roots = [userRoot, ...this.options.workspaceRoots().map((root) => join4(root, ".flowspace", "packs"))];
-    const next = [];
-    for (const directory of roots) {
-      if (!await directoryExists(directory)) {
-        let ancestor = dirname2(directory);
-        while (!await directoryExists(ancestor) && dirname2(ancestor) !== ancestor) ancestor = dirname2(ancestor);
-        const watchedAncestor = ancestor;
-        next.push(watch(watchedAncestor, (_event, filename) => {
-          if (!filename || inside(resolve6(watchedAncestor, filename.toString()), resolve6(directory))) this.schedule();
-        }));
-        continue;
-      }
-      try {
-        next.push(watch(directory, { recursive: true }, this.schedule));
-      } catch (error) {
-        const code2 = error.code;
-        if (code2 !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code2 !== "ENOSYS" && code2 !== "EINVAL") throw error;
-        next.push(watch(directory, this.schedule));
-        for (const pack of result.packs.filter((pack2) => inside(resolve6(directory), pack2.packDir))) next.push(watch(pack.packDir, this.schedule));
-      }
-    }
-    for (const watcher of next) watcher.on("error", (error) => this.options.onError?.(error));
+    const next = await watchDefinitionRoots(roots, result.packs.map((pack) => pack.packDir), this.schedule, this.options.onError);
     for (const watcher of this.watchers) watcher.close();
     this.watchers = next;
   }
@@ -24989,16 +25131,16 @@ var HostHandleStore = class {
 };
 
 // packages/flowspace/src/host/packs/packService.ts
-import { createHash as createHash14 } from "node:crypto";
+import { createHash as createHash15 } from "node:crypto";
 
 // packages/flowspace/src/host/packs/values.ts
 import { isAbsolute as isAbsolute5, resolve as resolve9 } from "node:path";
-import { z as z33 } from "zod";
-var runResultSchema = z33.object({
-  route: z33.string().min(1).optional(),
-  routes: z33.array(z33.string().min(1)).optional(),
-  outputs: z33.record(z33.string(), z33.union([z33.json(), z33.undefined()])),
-  summary: z33.string().optional()
+import { z as z35 } from "zod";
+var runResultSchema = z35.object({
+  route: z35.string().min(1).optional(),
+  routes: z35.array(z35.string().min(1)).optional(),
+  outputs: z35.record(z35.string(), z35.union([z35.json(), z35.undefined()])),
+  summary: z35.string().optional()
 });
 function validate(value, type, portId, boundary, node2) {
   const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
@@ -25006,7 +25148,7 @@ function validate(value, type, portId, boundary, node2) {
     if (value !== true && value !== null && value !== void 0) throw error();
     return true;
   }
-  const json = z33.json().parse(value);
+  const json = z35.json().parse(value);
   if (type === "text") {
     if (typeof json !== "string") throw error();
   } else if (type === "list") {
@@ -25018,7 +25160,7 @@ function validate(value, type, portId, boundary, node2) {
   } else {
     const declaration = customTypeOf(type);
     if (!declaration) throw new Error("\u672A\u6CE8\u518C\u7684\u6570\u636E\u7C7B\u578B\uFF1A" + type);
-    if (declaration.schema) z33.fromJSONSchema(declaration.schema).parse(json);
+    if (declaration.schema) z35.fromJSONSchema(declaration.schema).parse(json);
     if (declaration.representation === "handle") {
       if (!json || typeof json !== "object" || Array.isArray(json) || json.customType !== type) throw error();
       if (!boundary.validateHandle) throw new Error("\u53E5\u67C4\u53EA\u80FD\u5728\u540C\u4E00\u53D7\u7BA1\u8FDB\u7A0B\u5305\u5185\u4F7F\u7528");
@@ -25040,26 +25182,26 @@ async function filePaths(value, node2, boundary) {
   return [...new Set(resolved)];
 }
 async function unpackNodeInputs(node2, step, boundary) {
-  const inputs = portsOf(node2).filter((port) => port.direction === "in");
-  const fallback = inputs.find((port) => port.role === "continuation") ?? inputs[0];
+  const inputs = portsOf(node2).filter((port2) => port2.direction === "in");
+  const fallback = inputs.find((port2) => port2.role === "continuation") ?? inputs[0];
   const grouped = /* @__PURE__ */ new Map();
   for (let index = 0; index < step.sources.length; index++) {
     const id = step.sourcePorts?.[index] ?? fallback?.id;
-    const port = inputs.find((port2) => port2.id === id);
-    if (!port) throw new Error("\u8282\u70B9\u8F93\u5165\u7AEF\u53E3\u4E0D\u5B58\u5728\uFF1A" + id);
+    const port2 = inputs.find((port3) => port3.id === id);
+    if (!port2) throw new Error("\u8282\u70B9\u8F93\u5165\u7AEF\u53E3\u4E0D\u5B58\u5728\uFF1A" + id);
     const source = await boundary.hydrate(step.sources[index]);
-    const type = port.dataType === "any" ? source.content?.dataType ?? "text" : port.dataType;
+    const type = port2.dataType === "any" ? source.content?.dataType ?? "text" : port2.dataType;
     let value;
     if (type === "signal") value = true;
     else if (type === "text") value = source.content ? textOfContent(source.content) : source.text;
     else if (type === "list") value = source.content?.items?.map((item) => item.value ?? null) ?? source.content?.value;
     else if (type === "file") value = source.content?.items?.map((item) => item.value) ?? source.content?.value ?? (source.kind === "file" ? source.text.split(/\r?\n/).filter(Boolean) : void 0);
     else value = source.content?.value;
-    let parsed2 = validate(value, type, port.id, boundary, node2);
+    let parsed2 = validate(value, type, port2.id, boundary, node2);
     if (type === "file") parsed2 = await filePaths(parsed2, node2, boundary);
-    const arrivals = grouped.get(port.id) ?? [];
+    const arrivals = grouped.get(port2.id) ?? [];
     arrivals.push({ value: parsed2, type });
-    grouped.set(port.id, arrivals);
+    grouped.set(port2.id, arrivals);
   }
   const result = {};
   for (const [id, arrivals] of grouped) {
@@ -25078,26 +25220,26 @@ async function unpackNodeInputs(node2, step, boundary) {
 }
 async function packNodeOutputs(node2, result, boundary, limit2 = DEFAULT_LIST_LIMIT) {
   result = runResultSchema.parse(result);
-  const ports = portsOf(node2).filter((port) => port.direction === "out" && port.role === "continuation");
+  const ports = portsOf(node2).filter((port2) => port2.direction === "out" && port2.role === "continuation");
   const portOutputs = {};
   for (const [id, raw] of Object.entries(result.outputs ?? {})) {
     if (raw === void 0) continue;
-    const port = ports.find((port2) => port2.id === id);
-    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + id);
-    const type = port.dataType === "any" ? inferredType(raw) : port.dataType;
+    const port2 = ports.find((port3) => port3.id === id);
+    if (!port2) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + id);
+    const type = port2.dataType === "any" ? inferredType(raw) : port2.dataType;
     let value = validate(raw, type, id, boundary, node2);
     if (type === "file") value = await filePaths(value, node2, boundary);
     const content = type === "list" ? contentList(value, limit2) : { dataType: type, value };
     portOutputs[id] = await boundary.freeze(snapshotWithContent(node2, content), limit2);
   }
   const routes = result.routes ?? (result.route ? [result.route] : Object.keys(portOutputs));
-  if (!routes.length && !result.routes && !result.route && ports.some((port) => port.id === "out")) routes.push("out");
+  if (!routes.length && !result.routes && !result.route && ports.some((port2) => port2.id === "out")) routes.push("out");
   for (const route of routes) {
-    const port = ports.find((port2) => port2.id === route);
-    if (!port) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + route);
+    const port2 = ports.find((port3) => port3.id === route);
+    if (!port2) throw new Error("\u8282\u70B9\u8FD4\u56DE\u4E86\u672A\u58F0\u660E\u7684\u51FA\u53E3\uFF1A" + route);
     if (!portOutputs[route]) {
-      if (port.dataType === "signal") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "signal", value: true }), limit2);
-      else if (port.dataType === "text") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
+      if (port2.dataType === "signal") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "signal", value: true }), limit2);
+      else if (port2.dataType === "text") portOutputs[route] = await boundary.freeze(snapshotWithContent(node2, { dataType: "text", value: result.summary ?? "" }), limit2);
       else throw new Error("\u8282\u70B9\u672A\u8FD4\u56DE\u5DF2\u6FC0\u6D3B\u51FA\u53E3\u7684\u6570\u636E\uFF1A" + route);
     }
   }
@@ -25133,13 +25275,13 @@ function createPackExecutor(handler, boundary) {
 // packages/flowspace/src/host/packs/scaffold.ts
 import { lstat as lstat3, mkdir as mkdir5, open, readFile as readFile6, realpath as realpath3, rmdir as rmdir2, unlink as unlink2 } from "node:fs/promises";
 import { join as join8, resolve as resolve10 } from "node:path";
-import { z as z34 } from "zod";
-var requestSchema2 = z34.strictObject({
-  workspace: z34.string().min(1),
-  template: z34.enum(scaffoldTemplates),
-  id: z34.string().refine(scaffoldIdValid, "Invalid or reserved pack directory ID"),
-  title: z34.string().trim().min(1),
-  description: z34.string().optional()
+import { z as z36 } from "zod";
+var requestSchema2 = z36.strictObject({
+  workspace: z36.string().min(1),
+  template: z36.enum(scaffoldTemplates),
+  id: z36.string().refine(scaffoldIdValid, "Invalid or reserved pack directory ID"),
+  title: z36.string().trim().min(1),
+  description: z36.string().optional()
 });
 async function templateFiles({ template: template3, id, title, description }) {
   const assets = new URL(`./scaffolds/${template3}/`, import.meta.resolve("dsh-flowspace/package.json"));
@@ -25167,9 +25309,12 @@ async function isStockScaffold(pack) {
 }
 async function scaffoldPack(input, workspaceRoots) {
   const request = requestSchema2.parse(input);
+  return writeWorkspacePack(request, workspaceRoots, await templateFiles(request));
+}
+async function writeWorkspacePack(request, workspaceRoots, files) {
+  if (!scaffoldIdValid(request.id)) throw new Error("Invalid or reserved pack directory ID");
   if (!workspaceRoots.some((root2) => resolve10(root2) === resolve10(request.workspace))) throw new Error("Unknown workspace");
   const root = await realpath3(request.workspace);
-  const files = await templateFiles(request);
   let parent = root;
   for (const component of [".flowspace", "packs"]) {
     parent = join8(parent, component);
@@ -25183,12 +25328,12 @@ async function scaffoldPack(input, workspaceRoots) {
   const scan = await scanPackRoots({ workspaceRoots, readOnly: true });
   if (scan.packs.some((pack) => pack.manifest.id === request.id) || scan.errors.some((error) => error.packId === request.id))
     throw new Error("Pack ID already exists: " + request.id);
-  const directory = join8(parent, request.id);
-  await mkdir5(directory);
+  const directory2 = join8(parent, request.id);
+  await mkdir5(directory2);
   const written = [];
   try {
     for (const [name, contents] of Object.entries(files)) {
-      const path = join8(directory, name);
+      const path = join8(directory2, name);
       const file = await open(path, "wx");
       written.push(path);
       try {
@@ -25199,10 +25344,118 @@ async function scaffoldPack(input, workspaceRoots) {
     }
   } catch (error) {
     await Promise.all(written.map((path) => unlink2(path)));
-    await rmdir2(directory);
+    await rmdir2(directory2);
     throw error;
   }
-  return directory;
+  return directory2;
+}
+
+// packages/flowspace/src/host/packs/scriptService.ts
+import { readFile as readFile7 } from "node:fs/promises";
+import { createHash as createHash14 } from "node:crypto";
+import { z as z37 } from "zod";
+var exportRequest = z37.strictObject({
+  nodeId: z37.string(),
+  workspace: z37.string().min(1),
+  id: z37.string().refine(scaffoldIdValid),
+  title: z37.string().trim().min(1),
+  description: z37.string().optional()
+});
+function readScript(node2) {
+  if (node2.flowType !== scriptType) throw new Error("\u8BF7\u9009\u62E9\u811A\u672C\u8282\u70B9 / Select a script node");
+  const config = scriptSchema.parse(node2.config);
+  scriptPorts(config);
+  return config;
+}
+var sha = (text) => createHash14("sha256").update(text).digest("hex");
+function scriptFingerprint(config) {
+  return sha(canonicalJson([sha(config.code), config.permissions]));
+}
+var ScriptGrants = class {
+  constructor(table) {
+    this.table = table;
+  }
+  review(node2) {
+    const config = readScript(node2), hash2 = scriptFingerprint(config);
+    const required = Object.keys(config.permissions).length > 0;
+    return { hash: hash2, required, approved: !required || this.table.get(node2.id) === hash2 };
+  }
+  async approve(node2, expected) {
+    const { hash: hash2 } = this.review(node2);
+    if (hash2 !== expected) throw new Error("\u811A\u672C\u5DF2\u4FEE\u6539\uFF0C\u8BF7\u91CD\u65B0\u5BA1\u9605 / Script changed. Review again.");
+    await this.table.put(node2.id, hash2);
+  }
+  gate(node2, step) {
+    const review = this.review(node2);
+    if (review.approved) return;
+    step.executionApproval = { reason: "script", hash: review.hash, approved: false };
+    const { code: code2, permissions } = readScript(node2);
+    return {
+      awaiting: {
+        humanOnly: true,
+        operation: true,
+        options: ["execute", "reject"],
+        question: `${node2.title} \xB7 \u786E\u8BA4\u811A\u672C\u6743\u9650 / Review script permissions
+
+${JSON.stringify(permissions, null, 2)}
+
+${code2}`
+      }
+    };
+  }
+};
+function scriptManifest(config, id, title, description) {
+  return parsePackManifest({
+    protocol: 1,
+    id,
+    title,
+    description,
+    version: "1.0.0",
+    runtime: "sandbox",
+    entry: "./index.mjs",
+    permissions: config.permissions,
+    isolation: { timeoutMs: config.timeoutMs ?? 3e4 },
+    contributes: {
+      nodes: [
+        {
+          flowType: `${id}/script`,
+          version: 1,
+          family: "exec",
+          icon: "code",
+          title,
+          faces: ["run"],
+          configSchema: { type: "object", properties: {}, additionalProperties: false },
+          ports: scriptPorts(config).map((p) => ({ kind: "fixed", ...p })),
+          capabilities: {
+            runsCode: true,
+            acceptsEvents: true,
+            emitsStatusEvents: true,
+            sideEffects: !!(config.permissions.llm || config.permissions.vars === "write" || config.permissions.hosts?.length || config.permissions.files === "workspace-write")
+          }
+        }
+      ]
+    }
+  });
+}
+function scriptSources(config, flowType) {
+  const entry = `import * as script from "./script.mjs";
+const run = script.run ?? script.default?.run ?? script.default;
+if (typeof run !== "function") throw new Error("Export a run function");
+export default { [${JSON.stringify(flowType)}]: { run(request, ctx) {
+  return run({ ...request, flowType: ${JSON.stringify(scriptType)}, config: ${JSON.stringify(config)} }, ctx);
+} } };
+`;
+  return { "script.mjs": config.code, "index.mjs": entry };
+}
+async function scriptPackFiles(config, request) {
+  const manifest = scriptManifest(config, request.id, request.title, request.description);
+  const sources = scriptSources(config, `${request.id}/script`);
+  const template3 = new URL(
+    "./scaffolds/script-export/self.test.mjs",
+    import.meta.resolve("dsh-flowspace/package.json")
+  );
+  const selfTest = (await readFile7(template3, "utf8")).replaceAll("\r\n", "\n");
+  return { ...sources, "pack.json": JSON.stringify(manifest, null, 2) + "\n", "self.test.mjs": selfTest };
 }
 
 // packages/flowspace/src/host/packs/sandboxRunner.ts
@@ -25227,14 +25480,14 @@ var SandboxRunner = class {
     signal.throwIfAborted();
     if (this.disposed) return Promise.reject(new Error("Sandbox runner has been disposed"));
     const frozen = JSON.parse(JSON.stringify(call));
-    return new Promise((resolve12, reject) => {
+    return new Promise((resolve13, reject) => {
       const job = {
         id: randomUUID7(),
         call: frozen,
         bridge,
         signal,
         controller: new AbortController(),
-        resolve: resolve12,
+        resolve: resolve13,
         reject,
         normal: !FAST_FACES.has(call.face),
         abort: () => {
@@ -25442,6 +25695,61 @@ var PackService = class {
   async create(request) {
     await this.queue.run(() => scaffoldPack(request, this.deps.workspaceRoots()));
     await this.reload();
+  }
+  async exportScript(node2, input) {
+    const request = exportRequest.parse(input);
+    const files = await scriptPackFiles(readScript(node2), request);
+    await this.queue.run(() => writeWorkspacePack(request, this.deps.workspaceRoots(), files));
+    await this.reload();
+  }
+  scriptExecutor(grants) {
+    return async (node2, step, signal, options) => {
+      const config = readScript(node2);
+      const manifest = scriptManifest(config, "inline-script", node2.title || "Script");
+      const check = () => {
+        if (!grants.review(node2).approved) throw new Error("\u811A\u672C\u9700\u8981\u91CD\u65B0\u6388\u6743 / Review script permissions");
+      };
+      check();
+      const sources = scriptSources(config, node2.flowType);
+      const bridge = this.deps.capability(
+        { manifest: { ...manifest, id: "@inline/" + node2.id } },
+        node2.id,
+        options?.runId,
+        step.id,
+        options
+      );
+      try {
+        const execute = createPackExecutor(async (request) => {
+          check();
+          return await this.runner.run(
+            {
+              packId: manifest.id,
+              packDir: ".",
+              sources,
+              entry: manifest.entry,
+              isolation: manifest.isolation,
+              face: "run",
+              flowType: node2.flowType,
+              request: JSON.parse(JSON.stringify({ ...request, nodeId: node2.id }))
+            },
+            (method, params, sig) => {
+              check();
+              return bridge(method, params, sig);
+            },
+            signal
+          );
+        }, this.deps.values);
+        const result = await execute(node2, step, signal, options);
+        if (!("awaiting" in result) && (this.deps.tainted?.(step.id) || step.taint || step.sources.some((s) => s.taint))) {
+          result.source = inheritTaint(result.source, { taint: "untrusted" });
+          for (const [id, value] of Object.entries(result.portOutputs ?? {}))
+            result.portOutputs[id] = inheritTaint(value, { taint: "untrusted" });
+        }
+        return result;
+      } finally {
+        this.deps.tainted?.(step.id);
+      }
+    };
   }
   updateRuntime(id, state) {
     if (this.disposed) return;
@@ -25682,7 +25990,7 @@ var PackService = class {
   }
   fingerprint(node2) {
     const pack = this.packs.get(packIdOf(node2));
-    return createHash14("sha256").update(canonicalJson({
+    return createHash15("sha256").update(canonicalJson({
       flowType: node2.flowType,
       config: node2.config ?? {},
       hash: pack?.codeSha256 ?? "",
@@ -25810,21 +26118,21 @@ var PackService = class {
 };
 
 // packages/flowspace/src/host/packs/capabilityBridge.ts
-import { z as z35 } from "zod";
-var scopeSchema = z35.enum(["node", "run", "canvas"]);
-var keySchema = z35.string().min(1);
+import { z as z38 } from "zod";
+var scopeSchema = z38.enum(["node", "run", "canvas"]);
+var keySchema = z38.string().min(1);
 function createCapabilityBridge(call, deps) {
   return async (method, params, signal) => {
     signal.throwIfAborted();
     const permissions = call.pack.permissions;
     if (method.startsWith("ctx.state.")) {
-      const { scope, key } = z35.object({ scope: scopeSchema, key: keySchema }).parse(params);
+      const { scope, key } = z38.object({ scope: scopeSchema, key: keySchema }).parse(params);
       const owner = scope === "canvas" ? call.canvasId : scope === "node" ? call.nodeId : call.runId;
       if (!owner) throw new Error("\u8FD0\u884C\u72B6\u6001\u9700\u8981\u6709\u6548\u7684\u8FD0\u884C");
       const id = JSON.stringify([call.pack.id, scope, owner, key]);
       if (method === "ctx.state.get") return deps.state.get(id) ?? null;
       if (method === "ctx.state.put") {
-        await deps.state.put(id, z35.json().parse(params.value));
+        await deps.state.put(id, z38.json().parse(params.value));
         return null;
       }
       if (method === "ctx.state.delete") {
@@ -25833,35 +26141,35 @@ function createCapabilityBridge(call, deps) {
       }
     }
     if (method === "ctx.log") {
-      const { level, message } = z35.object({ level: z35.enum(["debug", "info", "warn", "error"]).default("info"), message: z35.string() }).parse(params);
+      const { level, message } = z38.object({ level: z38.enum(["debug", "info", "warn", "error"]).default("info"), message: z38.string() }).parse(params);
       deps.log(level, message);
       return null;
     }
     if (method === "ctx.progress") {
-      const { ratio, detail } = z35.object({ ratio: z35.number().min(0).max(1).optional(), detail: z35.string().optional() }).parse(params);
+      const { ratio, detail } = z38.object({ ratio: z38.number().min(0).max(1).optional(), detail: z38.string().optional() }).parse(params);
       deps.progress?.(ratio, detail);
       return null;
     }
     if (method === "ctx.vars.get" || method === "ctx.vars.set") {
       if (!permissions.vars || permissions.vars === "none" || method === "ctx.vars.set" && permissions.vars !== "write")
         throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u53D8\u91CF\u6743\u9650");
-      const { name } = z35.object({ name: keySchema }).parse(params);
+      const { name } = z38.object({ name: keySchema }).parse(params);
       if (method === "ctx.vars.get") {
         if (!deps.readVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
         return deps.readVariable(name);
       }
       if (!deps.writeVariable) throw new Error("\u53D8\u91CF\u670D\u52A1\u4E0D\u53EF\u7528");
-      const { operation, value } = z35.object({ operation: z35.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z35.json() }).parse(params);
+      const { operation, value } = z38.object({ operation: z38.enum(["set", "append", "increment", "decrement", "merge"]).default("set"), value: z38.json() }).parse(params);
       return deps.writeVariable(name, operation, value);
     }
     if (method === "ctx.llm.complete") {
       if (!permissions.llm) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6A21\u578B\u6743\u9650");
       if (!deps.complete) throw new Error("\u6A21\u578B\u670D\u52A1\u4E0D\u53EF\u7528");
-      const request = z35.object({ system: z35.string().optional(), userText: z35.string(), provider: z35.string().optional(), model: z35.string().optional() }).parse(params);
+      const request = z38.object({ system: z38.string().optional(), userText: z38.string(), provider: z38.string().optional(), model: z38.string().optional() }).parse(params);
       return deps.complete(request, signal);
     }
     if (method === "ctx.files.read" || method === "ctx.files.write") {
-      const { locatorOrPath } = z35.object({ locatorOrPath: keySchema }).parse(params);
+      const { locatorOrPath } = z38.object({ locatorOrPath: keySchema }).parse(params);
       const spill2 = deps.isAuthorizedSpill?.(locatorOrPath) === true;
       if (!permissions.files || permissions.files === "none" || permissions.files === "spill-only" && !spill2 || method === "ctx.files.write" && permissions.files !== "workspace-write") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u6587\u4EF6\u8BBF\u95EE\u6743\u9650");
       if (method === "ctx.files.read") {
@@ -25869,7 +26177,7 @@ function createCapabilityBridge(call, deps) {
         return deps.readFile(locatorOrPath, signal);
       }
       if (!deps.writeFile) throw new Error("\u6587\u4EF6\u5199\u5165\u4E0D\u53EF\u7528");
-      return deps.writeFile(locatorOrPath, z35.string().parse(params.content), signal);
+      return deps.writeFile(locatorOrPath, z38.string().parse(params.content), signal);
     }
     if (method === "ctx.messages.peers") {
       if (!deps.messagePeers) throw new Error("\u6D88\u606F\u7AEF\u70B9\u4E0D\u53EF\u7528");
@@ -25877,22 +26185,22 @@ function createCapabilityBridge(call, deps) {
     }
     if (method === "ctx.messages.send") {
       if (!deps.sendMessage) throw new Error("\u6D88\u606F\u7AEF\u70B9\u4E0D\u53EF\u7528");
-      const request = z35.object({ to: z35.string(), parts: z35.array(z35.object({ type: z35.literal("text"), text: z35.string() })).min(1), replyTo: z35.string().optional(), clientMessageId: z35.string().optional() }).parse(params);
+      const request = z38.object({ to: z38.string(), parts: z38.array(z38.object({ type: z38.literal("text"), text: z38.string() })).min(1), replyTo: z38.string().optional(), clientMessageId: z38.string().optional() }).parse(params);
       return deps.sendMessage(request);
     }
     if (method === "ctx.http.fetch") {
       if (!permissions.hosts?.length || !deps.fetchHttp) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u7F51\u7EDC\u6743\u9650");
-      const request = z35.object({
-        url: z35.string(),
-        method: z35.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]).optional(),
-        headers: z35.record(z35.string(), z35.string()).optional(),
-        body: z35.string().optional(),
-        json: z35.json().optional()
+      const request = z38.object({
+        url: z38.string(),
+        method: z38.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]).optional(),
+        headers: z38.record(z38.string(), z38.string()).optional(),
+        body: z38.string().optional(),
+        json: z38.json().optional()
       }).parse(params);
       return deps.fetchHttp(request, signal);
     }
     if (method === "ctx.connection.fetch") {
-      const request = z35.object({ connectionKey: z35.string(), accountId: z35.string().optional(), pathOrUrl: z35.string(), method: z35.string().optional(), headers: z35.record(z35.string(), z35.string()).optional(), body: z35.string().optional(), json: z35.json().optional(), allowStatuses: z35.array(z35.number().int()).optional() }).parse(params);
+      const request = z38.object({ connectionKey: z38.string(), accountId: z38.string().optional(), pathOrUrl: z38.string(), method: z38.string().optional(), headers: z38.record(z38.string(), z38.string()).optional(), body: z38.string().optional(), json: z38.json().optional(), allowStatuses: z38.array(z38.number().int()).optional() }).parse(params);
       if (!permissions.connections?.includes(request.connectionKey) || !deps.fetchConnection) throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6B64\u8D26\u53F7\u8FDE\u63A5\u6743\u9650");
       return deps.fetchConnection({ ...request, signal });
     }
@@ -25943,7 +26251,7 @@ async function nativePromptSections(agent, slots) {
 }
 
 // packages/flowspace/src/host/agentSlots.ts
-import { createHash as createHash15 } from "node:crypto";
+import { createHash as createHash16 } from "node:crypto";
 var SECTION_LIMIT = 16 * 1024;
 var TOTAL_LIMIT = 64 * 1024;
 var INITIAL_WAIT_MS = 2e3;
@@ -25953,12 +26261,12 @@ var PERSONA_SECTION = "deployment:persona-prefix";
 function skillMetadata(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
   if (!match) return { content: text };
-  const fields = {};
+  const fields2 = {};
   for (const line of match[1].split(/\r?\n/)) {
     const field = /^(name|description):\s*(.*?)\s*$/.exec(line);
-    if (field) fields[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2");
+    if (field) fields2[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2");
   }
-  return { ...fields, content: text.slice(match[0].length) };
+  return { ...fields2, content: text.slice(match[0].length) };
 }
 function xmlAttribute(value) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -25975,7 +26283,7 @@ function truncateUtf8(value, bytes) {
   return buffer.subarray(0, end).toString("utf8");
 }
 function hash(value) {
-  return createHash15("sha256").update(value).digest("hex");
+  return createHash16("sha256").update(value).digest("hex");
 }
 function nameOf(nodeId, entry) {
   return "flowspace:context:" + nodeId + ":" + entry.edge.id;
@@ -26305,8 +26613,8 @@ var AgentSlotService = class {
   async waitInitial(task) {
     let timer;
     try {
-      await Promise.race([task, new Promise((resolve12) => {
-        timer = setTimeout(resolve12, this.deps.attachTimeoutMs ?? INITIAL_WAIT_MS);
+      await Promise.race([task, new Promise((resolve13) => {
+        timer = setTimeout(resolve13, this.deps.attachTimeoutMs ?? INITIAL_WAIT_MS);
       })]);
     } finally {
       if (timer) clearTimeout(timer);
@@ -26539,6 +26847,480 @@ var HostCatalog = class {
   }
 };
 
+// packages/flowspace/src/host/compositeService.ts
+import { randomUUID as randomUUID8 } from "node:crypto";
+import { link, lstat as lstat4, mkdir as mkdir6, readFile as readFile8, readdir as readdir2, realpath as realpath4, unlink as unlink3, writeFile as writeFile5 } from "node:fs/promises";
+import { join as join9, resolve as resolve11 } from "node:path";
+import { z as z40 } from "zod";
+
+// packages/flowspace/src/core/composites.ts
+import { z as z39 } from "zod";
+var compositeType = (id, version) => `flowspace/composite.${version}.${id}`;
+var compositeId = (type) => /^flowspace\/composite\.\d+\.(.+)$/.exec(type ?? "")?.[1];
+function selectedCompositeNodes(graph, ids) {
+  const selected = new Set(ids), nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  for (const id of selected) {
+    const node2 = nodes.get(id);
+    if (!node2) throw new Error("\u9009\u533A\u8282\u70B9\u5DF2\u79FB\u9664 / Selection no longer exists");
+    if (node2.kind === "group") {
+      for (const child of graph.nodes) if (child.parentId === id) selected.add(child.id);
+    }
+  }
+  const result = graph.nodes.filter((n) => selected.has(n.id));
+  if (!result.length) throw new Error("\u8BF7\u9009\u62E9\u8282\u70B9 / Select nodes first");
+  const reasons = [];
+  for (const n of result) {
+    const pair = n.fanout ?? nodes.get(n.parentId ?? "")?.fanout;
+    let reason;
+    if (n.kind === "role" || n.teamRef || n.teamConfig || n.staffOf) reason = "\u56E2\u961F\u8282\u70B9 / Team node";
+    else if (n.kind === "agent") reason = "Agent \u8282\u70B9 / Agent node";
+    else if (isTriggerNode(n)) reason = "\u89E6\u53D1\u5668 / Trigger";
+    else if (n.kind === "flow" && !descriptorOf(n.flowType)) reason = "\u7F3A\u5C11\u8282\u70B9\u5B9A\u4E49 / Missing node definition";
+    else if (!["flow", "group", "note", "board", "file", "display", "detail"].includes(n.kind) || n.sessionId || n.changesSessionId || n.terminalSessionId || n.flowType === "flowspace/exec-terminal" && n.config?.terminalId)
+      reason = "\u4F9D\u8D56\u5916\u90E8\u4F1A\u8BDD / Session-bound card";
+    else if (["flowspace/fanout", "flowspace/merge-sort"].includes(n.flowType ?? "") && !pair || pair && !(selected.has(pair.fanId) && selected.has(pair.mergeId) && (n.fanout || selected.has(n.parentId))) || [n.generatedBy, n.masterOf, n.masterNodeId, n.sourceNodeId].some((id) => id && !selected.has(id)))
+      reason = "\u4F9D\u8D56\u9009\u533A\u5916\u7684\u8282\u70B9 / Incomplete node relationship";
+    if (reason) reasons.push(`${n.title || n.id} \xB7 ${reason}`);
+  }
+  if (reasons.length) throw new Error(reasons.join("\n"));
+  return result;
+}
+function compositeCandidates(graph, ids, includeConnected = false) {
+  const nodes = selectedCompositeNodes(graph, ids), selected = new Set(nodes.map((n) => n.id));
+  const ports = [], params = [];
+  for (const n of nodes) {
+    const specs = [...allNodePorts(n)];
+    if (hasStatusPort(n) && !specs.some((p) => p.role === "event" && p.direction === "out"))
+      specs.push({ id: "out", role: "event", direction: "out", dataType: "signal" });
+    if (nodeCapabilities(n).acceptsEvents)
+      for (const p of specs.filter((p2) => p2.role === "continuation" && p2.direction === "in"))
+        specs.push({ ...p, role: "event", dataType: "signal" });
+    for (const p of specs) {
+      const wires = graph.edges.filter(
+        (e) => e.kind === p.role && (p.direction === "in" ? e.target === n.id && (e.targetPort ?? connectionPort(n, e.kind, "in")?.id) === p.id : e.source === n.id && (e.sourcePort ?? "out") === p.id)
+      );
+      if (!includeConnected && wires.length && wires.every((e) => selected.has(e.source) && selected.has(e.target)))
+        continue;
+      ports.push({ nodeId: n.id, portId: p.id, role: p.role, direction: p.direction, name: p.id });
+    }
+    const portable = stripForPortableTemplate(structuredClone(n));
+    const fields2 = n.kind === "flow" ? Object.keys(portable.config ?? {}).filter(
+      (key) => key !== "approved" && descriptorOf(n.flowType)?.manifest?.ui?.[key]?.widget !== "connection"
+    ) : n.kind === "board" ? ["columns"] : n.kind === "file" ? ["items"] : ["note", "display", "detail"].includes(n.kind) ? ["text"] : [];
+    for (const field of fields2) params.push({ nodeId: n.id, field, name: field });
+  }
+  return { ports, params };
+}
+function captureComposite(graph, request, fromDisk = false) {
+  const nodes = selectedCompositeNodes(graph, request.nodeIds);
+  const ids = new Set(nodes.map((n) => n.id));
+  const candidates = compositeCandidates(graph, request.nodeIds, fromDisk);
+  const names = /* @__PURE__ */ new Set();
+  const accept = (key, name, found) => {
+    if (!found || !/^[\p{L}\p{N}_][\p{L}\p{N}_.:-]*$/u.test(name) || ["__proto__", "constructor", "prototype"].includes(name) || names.has(key))
+      throw new Error("\u6620\u5C04\u65E0\u6548\u6216\u540D\u79F0\u91CD\u590D / Invalid or duplicate mapping: " + name);
+    names.add(key);
+  };
+  for (const p of request.ports)
+    accept(
+      `${p.role}:${p.direction}:${p.name}`,
+      p.name,
+      candidates.ports.some(
+        (c) => c.nodeId === p.nodeId && c.portId === p.portId && c.role === p.role && c.direction === p.direction
+      )
+    );
+  for (const p of request.params)
+    accept(
+      `param:${p.name}`,
+      p.name,
+      candidates.params.some((c) => c.nodeId === p.nodeId && c.field === p.field)
+    );
+  const snapshot4 = nodes.map((n) => {
+    const copy = stripForPortableTemplate(structuredClone(n));
+    delete copy.sourceSeq;
+    if (!ids.has(copy.parentId ?? "")) delete copy.parentId;
+    if (n.agentAuthored) copy.agentAuthored = true;
+    if (n.taint) copy.taint = n.taint;
+    return copy;
+  });
+  const edges = graph.edges.filter((e) => ids.has(e.source) && ids.has(e.target)).map((e) => stripEdgeForPortableTemplate(structuredClone(e)));
+  return {
+    id: request.id,
+    version: request.expectedVersion + 1,
+    title: request.title,
+    description: request.description,
+    graph: { nodes: snapshot4, edges, loopLimits: reconcileLoopLimits(snapshot4, edges, graph.loopLimits) },
+    ports: structuredClone(request.ports),
+    params: structuredClone(request.params)
+  };
+}
+function compositeDeclaration(d, latest) {
+  const nodes = new Map(d.graph.nodes.map((n) => [n.id, n]));
+  const properties = {};
+  for (const p of d.params) {
+    const n = nodes.get(p.nodeId);
+    const desc = descriptorOf(n.flowType);
+    const schema5 = desc?.manifest?.configSchema ?? (desc ? z39.toJSONSchema(desc.configSchema) : {});
+    const field = schema5.properties?.[p.field];
+    const value = n.kind === "flow" ? n.config?.[p.field] : n[p.field];
+    if (value === void 0) throw new Error("Missing promoted parameter: " + p.field);
+    properties[p.name] = { ...field ?? { type: Array.isArray(value) ? "array" : typeof value }, default: value };
+  }
+  const ports = d.ports.map((p) => {
+    const spec = connectionPort(nodes.get(p.nodeId), p.role, p.direction, p.portId);
+    if (!spec) throw new Error("\u5185\u90E8\u7AEF\u53E3\u5DF2\u5931\u6548 / Missing internal port: " + p.portId);
+    return { ...spec, kind: "fixed", id: p.name, label: p.name, role: p.role };
+  });
+  const executable = d.graph.nodes.some(isExecutable);
+  return {
+    flowType: compositeType(d.id, d.version),
+    version: d.version,
+    family: "logic",
+    icon: "group",
+    title: d.title,
+    description: d.description,
+    faces: executable ? ["run"] : [],
+    capabilities: {
+      resourceOnly: !executable,
+      acceptsEvents: ports.some((p) => p.role === "event" && p.direction === "in")
+    },
+    ports,
+    configSchema: { type: "object", properties, required: Object.keys(properties), additionalProperties: false },
+    ui: Object.fromEntries(d.params.map((p) => [p.name, { label: p.name }])),
+    quickCreate: { canvas: latest, afterContinuationOut: latest, afterReferenceOut: latest }
+  };
+}
+
+// packages/flowspace/src/host/compositeService.ts
+var idSchema = z40.string().refine(scaffoldIdValid, "Invalid composite directory ID");
+var fields = {
+  id: idSchema,
+  title: z40.string().trim().min(1),
+  description: z40.string(),
+  ports: z40.array(
+    z40.strictObject({
+      name: z40.string(),
+      nodeId: z40.string(),
+      portId: z40.string(),
+      direction: z40.enum(["in", "out"]),
+      role: z40.enum(["reference", "event", "continuation"])
+    })
+  ),
+  params: z40.array(z40.strictObject({ name: z40.string(), nodeId: z40.string(), field: z40.string() }))
+};
+var requestSchema3 = z40.strictObject({
+  ...fields,
+  workspace: z40.string().min(1).optional(),
+  nodeIds: z40.array(z40.string()).min(1),
+  expectedVersion: z40.number().int().nonnegative()
+});
+var stored = z40.strictObject({ ...fields, version: z40.number().int().positive(), graph: compositeGraphSchema });
+async function directory(root, parts, create) {
+  let path = await realpath4(root);
+  for (const part of parts) {
+    path = join9(path, part);
+    if (create)
+      await mkdir6(path).catch((error) => {
+        if (error.code !== "EEXIST") throw error;
+      });
+    if (!(await lstat4(path)).isDirectory()) throw new Error("Expected directory: " + path);
+  }
+  return path;
+}
+var CompositeService = class {
+  constructor(roots, archive, log) {
+    this.roots = roots;
+    this.archive = archive;
+    this.log = log;
+  }
+  definitions = /* @__PURE__ */ new Map();
+  releases = /* @__PURE__ */ new Map();
+  locations = /* @__PURE__ */ new Map();
+  queue = new SerialQueue();
+  watching = false;
+  watchers = [];
+  debounce;
+  async scan() {
+    const found = /* @__PURE__ */ new Map(), locations = /* @__PURE__ */ new Map();
+    const conflicts = /* @__PURE__ */ new Set();
+    for (const [, json] of this.archive.entries()) {
+      const d = stored.parse(JSON.parse(json));
+      found.set(compositeType(d.id, d.version), d);
+    }
+    for (const workspace of [void 0, ...new Set(this.roots())]) {
+      let parent;
+      try {
+        parent = await directory(
+          workspace ?? resolveDshHome(),
+          [workspace ? ".flowspace" : "flowspace", "composites"],
+          false
+        );
+      } catch (error) {
+        if (error.code !== "ENOENT") this.log(error);
+        continue;
+      }
+      for (const entry of await readdir2(parent, { withFileTypes: true })) {
+        if (!entry.isDirectory() || !scaffoldIdValid(entry.name)) continue;
+        const path = join9(parent, entry.name);
+        if (locations.has(entry.name)) {
+          conflicts.add(entry.name);
+          this.log(new Error("\u7EC4\u5408 ID \u5728\u591A\u4E2A\u76EE\u5F55\u91CD\u590D / Duplicate composite: " + entry.name));
+          continue;
+        }
+        locations.set(entry.name, path);
+        for (const file of await readdir2(path, { withFileTypes: true })) {
+          if (!file.isFile() || !/^[1-9]\d*\.json$/.test(file.name)) continue;
+          try {
+            const d = stored.parse(JSON.parse(await readFile8(join9(path, file.name), "utf8")));
+            if (d.id !== entry.name || `${d.version}.json` !== file.name)
+              throw new Error("Definition identity mismatch: " + path);
+            const type = compositeType(d.id, d.version), frozen = found.get(type);
+            if (frozen && canonicalJson(d) !== canonicalJson(frozen))
+              throw new Error("\u5DF2\u6709\u7248\u672C\u4E0D\u53EF\u8986\u76D6 / Immutable composite version: " + type);
+            found.set(type, d);
+          } catch (error) {
+            this.log(error);
+          }
+        }
+      }
+    }
+    this.locations = locations;
+    this.conflicts = conflicts;
+    for (const [type, definition2] of found) {
+      if (conflicts.has(definition2.id) && !this.archive.get(type)) found.delete(type);
+    }
+    const latest = /* @__PURE__ */ new Map();
+    for (const d of found.values()) latest.set(d.id, Math.max(latest.get(d.id) ?? 0, d.version));
+    const installed = /* @__PURE__ */ new Set();
+    const install = async (d, path) => {
+      if (path.includes(d.id)) throw new Error("\u5FAA\u73AF\u7EC4\u5408\u5B9A\u4E49 / Recursive composite: " + [...path, d.id].join(" \u2192 "));
+      const type = compositeType(d.id, d.version);
+      if (installed.has(type)) return;
+      for (const node2 of d.graph.nodes)
+        if (compositeId(node2.flowType)) {
+          const child = found.get(node2.flowType);
+          if (!child) throw new Error("Missing frozen composite: " + node2.flowType);
+          await install(child, [...path, d.id]);
+        }
+      const active2 = locations.has(d.id) && !conflicts.has(d.id) && latest.get(d.id) === d.version;
+      const prior = this.definitions.get(type);
+      if (!prior || active2 !== this.visible.has(type)) {
+        const safe = captureComposite(
+          d.graph,
+          { ...d, nodeIds: d.graph.nodes.map((n) => n.id), expectedVersion: d.version - 1 },
+          true
+        );
+        const declaration = compositeDeclaration(safe, active2);
+        this.releases.get(type)?.();
+        this.releases.set(type, installDeclarations([declaration], []));
+        this.definitions.set(type, safe);
+        if (active2) this.visible.add(type);
+        else this.visible.delete(type);
+        if (!this.archive.get(type)) await this.archive.put(type, JSON.stringify(d));
+      }
+      installed.add(type);
+    };
+    for (const d of found.values())
+      try {
+        await install(d, []);
+      } catch (error) {
+        this.log(error);
+      }
+    if (this.watching) {
+      const roots = [
+        join9(resolveDshHome(), "flowspace", "composites"),
+        ...this.roots().map((root) => join9(root, ".flowspace", "composites"))
+      ];
+      const next = await watchDefinitionRoots(
+        roots,
+        [...locations.values()],
+        () => {
+          clearTimeout(this.debounce);
+          this.debounce = setTimeout(() => {
+            void this.reload().catch(this.log);
+          }, 250);
+          this.debounce.unref();
+        },
+        this.log
+      );
+      this.watchers.forEach((w) => w.close());
+      this.watchers = next;
+    }
+  }
+  visible = /* @__PURE__ */ new Set();
+  conflicts = /* @__PURE__ */ new Set();
+  start() {
+    this.watching = true;
+    return this.reload();
+  }
+  reload() {
+    return this.queue.run(() => this.scan());
+  }
+  save(graph, input) {
+    const request = requestSchema3.parse(input);
+    return this.queue.run(async () => {
+      await this.scan();
+      const { id, workspace } = request;
+      if (this.conflicts.has(id)) throw new Error("\u7EC4\u5408 ID \u5728\u591A\u4E2A\u76EE\u5F55\u91CD\u590D / Duplicate composite: " + id);
+      if (workspace && !this.roots().some((root2) => resolve11(root2) === resolve11(workspace)))
+        throw new Error("Unknown workspace");
+      const root = workspace ?? resolveDshHome();
+      const components = [workspace ? ".flowspace" : "flowspace", "composites", id];
+      const latest = Math.max(0, ...[...this.definitions.values()].filter((d2) => d2.id === id).map((d2) => d2.version));
+      if (latest !== request.expectedVersion) throw new Error("\u7248\u672C\u5DF2\u53D8\u5316 / Review the latest version");
+      const d = captureComposite(graph, request);
+      const visit = (def, path2) => {
+        if (path2.includes(def.id))
+          throw new Error("\u5FAA\u73AF\u7EC4\u5408\u5B9A\u4E49 / Recursive composite: " + [...path2, def.id].join(" \u2192 "));
+        for (const node2 of def.graph.nodes)
+          if (compositeId(node2.flowType)) visit(this.definitions.get(node2.flowType), [...path2, def.id]);
+      };
+      visit(d, []);
+      assertGraphRunnable(
+        d.graph,
+        d.graph.nodes.map((n) => n.id)
+      );
+      const declaration = compositeDeclaration(d, true);
+      z40.fromJSONSchema(declaration.configSchema).parse(configDefaults(declaration.configSchema));
+      const expected = join9(await realpath4(root), ...components);
+      if (this.locations.has(id) && this.locations.get(id) !== expected)
+        throw new Error("\u540C ID \u5DF2\u5728\u5176\u4ED6\u76EE\u5F55 / ID exists in another directory");
+      const path = await directory(root, components, true);
+      const temp = join9(path, randomUUID8() + ".tmp");
+      await writeFile5(temp, JSON.stringify(d, null, 2) + "\n", { flag: "wx" });
+      try {
+        await link(temp, join9(path, `${d.version}.json`));
+      } finally {
+        await unlink3(temp);
+      }
+      await this.scan();
+      return compositeType(id, d.version);
+    });
+  }
+  async dispose() {
+    this.watching = false;
+    clearTimeout(this.debounce);
+    await this.queue.run(async () => {
+    });
+    this.watchers.forEach((w) => w.close());
+    this.watchers = [];
+    for (const release of this.releases.values()) release();
+    this.releases.clear();
+  }
+};
+
+// packages/flowspace/src/host/expandComposites.ts
+function allocateIds(parent, local, occupied) {
+  const ids = /* @__PURE__ */ new Map();
+  for (const item of local) {
+    const base = `${parent}::${encodeURIComponent(item.id)}`;
+    let id = base, suffix = 0;
+    while (occupied.has(id)) id = `${base}:${++suffix}`;
+    ids.set(item.id, id);
+    occupied.add(id);
+  }
+  return ids;
+}
+var replace = (ids, from, to) => ids.flatMap((id) => id === from ? to : [id]);
+function entryNodes(graph) {
+  const executable = graph.nodes.filter(
+    (n) => isExecutable(n) && !n.generatedBy && !isFanoutMaster(graph, n) && n.runMode !== "off"
+  );
+  const ids = new Set(executable.map((n) => n.id));
+  const incoming = new Set(graph.edges.filter((e) => e.kind !== "reference" && ids.has(e.source)).map((e) => e.target));
+  const roots = executable.filter((n) => !incoming.has(n.id)).map((n) => n.id);
+  const covered = new Set(reachableWithEvents(roots, graph.edges, graph.nodes));
+  for (const n of executable)
+    if (!covered.has(n.id)) {
+      roots.push(n.id);
+      reachableWithEvents([n.id], graph.edges, graph.nodes).forEach((id) => covered.add(id));
+    }
+  return roots;
+}
+function expandComposites(run, participants, definitions) {
+  const graph = run.graph;
+  if (!graph.nodes.some((n) => compositeId(n.flowType))) return;
+  const nodeIds = new Set(graph.nodes.map((n) => n.id)), edgeIds = new Set(graph.edges.map((e) => e.id));
+  const needed = new Set(participants);
+  for (const id of needed)
+    for (const e of graph.edges) if (e.kind === "reference" && e.target === id) needed.add(e.source);
+  const expand = (instance, ancestors) => {
+    const id = compositeId(instance.flowType);
+    if (!id) return;
+    if (ancestors.includes(id))
+      throw new Error("\u5FAA\u73AF\u7EC4\u5408\u8282\u70B9 / Recursive composite: " + [...ancestors, id].join(" \u2192 "));
+    const def = definitions.get(instance.flowType);
+    if (!def) throw new Error("\u7F3A\u5C11\u9501\u5B9A\u7684\u7EC4\u5408\u7248\u672C / Missing frozen composite: " + instance.flowType);
+    const inner = structuredClone(def.graph);
+    const prefix = ancestors.length ? instance.id : encodeURIComponent(instance.id);
+    const ids = allocateIds(prefix, inner.nodes, nodeIds), wires = allocateIds(prefix, inner.edges, edgeIds);
+    const cfg = descriptorOf(instance.flowType).configSchema.parse(instance.config ?? {});
+    for (const p of def.params) {
+      const target = inner.nodes.find((n) => n.id === p.nodeId);
+      if (target.kind === "flow") (target.config ??= {})[p.field] = structuredClone(cfg[p.name]);
+      else Object.assign(target, { [p.field]: structuredClone(cfg[p.name]) });
+    }
+    if (def.params.length) compositeGraphSchema.parse(inner);
+    const owners = graph.compositeOwners ??= {};
+    const owner = Object.hasOwn(owners, instance.id) ? owners[instance.id] : { instanceId: instance.id, path: [] };
+    const path = [...owner.path, instance.title];
+    for (const n of inner.nodes) {
+      n.id = ids.get(n.id);
+      owners[n.id] = { instanceId: owner.instanceId, path };
+      for (const key of ["parentId", "masterOf", "masterNodeId", "generatedBy", "sourceNodeId"])
+        if (n[key]) n[key] = ids.get(n[key]);
+      if (n.fanout) n.fanout = { fanId: ids.get(n.fanout.fanId), mergeId: ids.get(n.fanout.mergeId) };
+      for (const p of n.ports ?? []) p.nodes = p.nodes.map((id2) => ids.get(id2));
+      remapNodeAgentPolicy(n, ids);
+      if (instance.agentAuthored) n.agentAuthored = true;
+      if (instance.taint) n.taint = instance.taint;
+      if (instance.runMode === "off" || instance.runMode === "bypass") n.runMode = instance.runMode;
+      n.cwd ??= instance.cwd;
+      n.worktreePath ??= instance.worktreePath;
+    }
+    for (const e of inner.edges) {
+      e.id = wires.get(e.id);
+      e.source = ids.get(e.source);
+      e.target = ids.get(e.target);
+      if (e.masterEdgeId) e.masterEdgeId = wires.get(e.masterEdgeId);
+      if (e.generatedBy) e.generatedBy = ids.get(e.generatedBy);
+      remapAgentReleasePolicy(e, ids);
+    }
+    const roots = entryNodes(inner), members2 = [...ids.values()];
+    for (const e of graph.edges)
+      for (const direction2 of ["in", "out"]) {
+        const end = direction2 === "in" ? "target" : "source", socket = direction2 === "in" ? "targetPort" : "sourcePort";
+        if (e[end] !== instance.id) continue;
+        const p = def.ports.find(
+          (p2) => p2.direction === direction2 && p2.role === e.kind && p2.name === (e[socket] ?? direction2)
+        );
+        if (!p) throw new Error("\u672A\u6620\u5C04\u7684\u7EC4\u5408\u7AEF\u53E3 / Unmapped composite port: " + (e[socket] ?? direction2));
+        e[end] = ids.get(p.nodeId);
+        e[socket] = p.portId;
+        if (direction2 === "in" && e.kind === "continuation" && instance.runMode === "confirm") e.trigger = "confirm";
+      }
+    for (const n of inner.nodes)
+      if (roots.includes(n.id)) {
+        if (instance.breakpoint) n.breakpoint = true;
+        if (instance.budget) n.budget = { ...instance.budget, ...n.budget };
+      }
+    const limits = {};
+    for (const [key, limit2] of Object.entries(graph.loopLimits ?? {}))
+      limits[replace(key.split(","), instance.id, members2).sort().join(",")] = limit2;
+    for (const [key, limit2] of Object.entries(inner.loopLimits ?? {}))
+      limits[key.split(",").map((id2) => ids.get(id2)).sort().join(",")] = limit2;
+    graph.nodes.splice(graph.nodes.indexOf(instance), 1, ...inner.nodes);
+    graph.edges.push(...inner.edges);
+    graph.loopLimits = reconcileLoopLimits(graph.nodes, graph.edges, limits);
+    run.roots = replace(run.roots, instance.id, roots);
+    run.participants = replace(run.participants, instance.id, members2);
+    if (run.scope) run.scope = replace(run.scope, instance.id, members2);
+    if (run.hardBoundaryScope) run.hardBoundaryScope = replace(run.hardBoundaryScope, instance.id, members2);
+    for (const n of inner.nodes) if (compositeId(n.flowType)) expand(n, [...ancestors, id]);
+  };
+  for (const node2 of [...graph.nodes]) if (needed.has(node2.id)) expand(node2, []);
+}
+
 // packages/flowspace/src/host/teamAssets.ts
 var modelKey = (model) => JSON.stringify([model.provider, model.model, model.reasoningEffort ?? ""]);
 function nextRevision(expected, current) {
@@ -26760,9 +27542,9 @@ var TeamAssets = class {
 };
 
 // packages/flowspace/src/host/teamDelegate.ts
-import { z as z36 } from "zod";
+import { z as z41 } from "zod";
 var teamDelegateName = "team_delegate";
-var inputSchema = z36.object({ slot: z36.string().min(1), task: z36.string().trim().min(1) });
+var inputSchema = z41.object({ slot: z41.string().min(1), task: z41.string().trim().min(1) });
 function teamAgentOptions(model) {
   return { ...model, reasoningEffort: model.reasoningEffort };
 }
@@ -27512,13 +28294,13 @@ var HostToolBridge = class {
 };
 
 // packages/flowspace/src/host/variables.ts
-import { z as z37 } from "zod";
-var humanWrite = z37.strictObject({
-  id: z37.string(),
-  runId: z37.string().optional(),
-  lane: z37.string().optional(),
-  expectedVersion: z37.number().int().nonnegative(),
-  value: z37.json().optional()
+import { z as z42 } from "zod";
+var humanWrite = z42.strictObject({
+  id: z42.string(),
+  runId: z42.string().optional(),
+  lane: z42.string().optional(),
+  expectedVersion: z42.number().int().nonnegative(),
+  value: z42.json().optional()
 });
 var laneKey = (step) => step?.fanoutId && step.itemKey ? JSON.stringify([step.fanoutId, step.itemKey]) : void 0;
 function applyOperation(current, operation, input) {
@@ -27659,7 +28441,7 @@ var VariableStore = class {
   prepare(node2, task, run, step) {
     const values = /* @__PURE__ */ new Map();
     let taint;
-    const replace = (text, field) => text.replace(variableTemplate, (_whole, name) => {
+    const replace2 = (text, field) => text.replace(variableTemplate, (_whole, name) => {
       const result = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
       values.set(name, result);
       if (isUntrusted(result)) {
@@ -27670,13 +28452,13 @@ var VariableStore = class {
       return typeof result.value === "string" ? result.value : JSON.stringify(result.value);
     });
     const visit = (value, field) => {
-      if (typeof value === "string") return field === "source" ? value : replace(value, field);
+      if (typeof value === "string") return field === "source" ? value : replace2(value, field);
       if (Array.isArray(value)) return value.map((entry) => visit(entry));
       if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, visit(item, name)]));
       return value;
     };
-    const resolvedTask = replace(task);
-    const expanded = node2.config ? visit(node2.config) : void 0;
+    const resolvedTask = replace2(task);
+    const expanded = node2.flowType === "flowspace/script" ? node2.config : node2.config ? visit(node2.config) : void 0;
     const config = isAgentToolNode(node2) ? node2.config : expanded;
     if (node2.breakpoint || run?.singleStep || run?.budget || node2.budget) {
       for (const definition2 of this.definitions(run?.id)) {
@@ -27745,12 +28527,12 @@ var VariableStore = class {
       return found;
     };
     const when = ({ agent }) => mounts(agent.id).length > 0;
-    const get = z37.strictObject({ edgeId: z37.string().optional() });
-    const set = z37.strictObject({
-      edgeId: z37.string(),
-      expectedVersion: z37.number().int().nonnegative().optional(),
-      operation: z37.enum(VARIABLE_OPERATIONS).default("set"),
-      value: z37.json()
+    const get = z42.strictObject({ edgeId: z42.string().optional() });
+    const set = z42.strictObject({
+      edgeId: z42.string(),
+      expectedVersion: z42.number().int().nonnegative().optional(),
+      operation: z42.enum(VARIABLE_OPERATIONS).default("set"),
+      value: z42.json()
     });
     ctx.tools.register({
       name: "var_get",
@@ -27804,8 +28586,8 @@ var VariableStore = class {
 };
 
 // packages/flowspace/src/host/workspaceFs.ts
-import { open as open2, readdir as readdir2, readFile as readFile7, realpath as realpath4, stat } from "node:fs/promises";
-import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute6, relative as relative5, resolve as resolve11 } from "node:path";
+import { open as open2, readdir as readdir3, readFile as readFile9, realpath as realpath5, stat } from "node:fs/promises";
+import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute6, relative as relative5, resolve as resolve12 } from "node:path";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -27822,7 +28604,7 @@ var WorkspaceFs = class {
   }
   knownWorktrees = /* @__PURE__ */ new Set();
   trackWorktree(path) {
-    if (path) this.knownWorktrees.add(resolve11(path));
+    if (path) this.knownWorktrees.add(resolve12(path));
   }
   /**
    * Confine `cwd` strictly to registered DSH workspaces, `<repo>-worktrees/*` managed directories,
@@ -27831,28 +28613,28 @@ var WorkspaceFs = class {
   resolveWorkspaceRoot(cwd) {
     const list = this.ctx.workspaceRegistry.list();
     if (cwd) {
-      const candidate = resolve11(cwd);
+      const candidate = resolve12(cwd);
       const inRegisteredWorkspace = list.some((w) => isSubPath(w.path, candidate));
       const inManagedWorktreesDir = list.some(
         (w) => isSubPath(
-          resolve11(w.path, "..", `${basename2(w.path)}-worktrees`),
+          resolve12(w.path, "..", `${basename2(w.path)}-worktrees`),
           candidate
         )
       );
       const inVerifiedWorktree = [...this.knownWorktrees].some(
         (wt) => isSubPath(wt, candidate)
       );
-      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve11(process.cwd()), candidate)) {
+      if (inRegisteredWorkspace || inManagedWorktreesDir || inVerifiedWorktree || isSubPath(resolve12(process.cwd()), candidate)) {
         return candidate;
       }
     }
-    return resolve11(list[0]?.path ?? process.cwd());
+    return resolve12(list[0]?.path ?? process.cwd());
   }
   workspacePath(request) {
     const base = this.resolveWorkspaceRoot(request.cwd);
     const raw = request.path.trim();
     if (!raw) throw new Error("\u672A\u6307\u5B9A\u6587\u4EF6\u8DEF\u5F84");
-    const full = resolve11(base, raw);
+    const full = resolve12(base, raw);
     const rel = relative5(base, full);
     if (rel.startsWith("..") || isAbsolute6(rel)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
@@ -27863,7 +28645,7 @@ var WorkspaceFs = class {
     const { base, raw, full, rel } = this.workspacePath(request);
     const info = await stat(full).catch(() => null);
     if (!info || !info.isFile()) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${raw}`);
-    if (!isSubPath(await realpath4(base), await realpath4(full))) {
+    if (!isSubPath(await realpath5(base), await realpath5(full))) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return { full, rel, info, raw };
@@ -27879,18 +28661,18 @@ var WorkspaceFs = class {
   }
   async checkedWatchTarget(path, cwd, signal) {
     const { base, full } = this.workspacePath({ path, cwd });
-    const physical = await realpath4(full).catch((error) => {
+    const physical = await realpath5(full).catch((error) => {
       if (error.code !== "ENOENT") throw error;
-      return realpath4(dirname5(full));
+      return realpath5(dirname5(full));
     });
-    if (!isSubPath(await realpath4(base), physical)) {
+    if (!isSubPath(await realpath5(base), physical)) {
       throw new Error("\u6587\u4EF6\u8DEF\u5F84\u8D85\u51FA\u5F53\u524D\u5DE5\u4F5C\u533A");
     }
     return this.ctx.fs.resolve(full, { signal });
   }
   async readFullText(path, cwd, signal) {
     const { full } = await this.workspaceFile({ path, cwd });
-    const body = await readFile7(full, { signal });
+    const body = await readFile9(full, { signal });
     if (body.includes(0)) throw new Error(`\u4E8C\u8FDB\u5236\u6587\u4EF6\u4E0D\u80FD\u4F5C\u4E3A\u6587\u672C\u8F93\u5165\uFF1A${path}`);
     return new TextDecoder().decode(body);
   }
@@ -27930,14 +28712,14 @@ var WorkspaceFs = class {
       if (depth > 3 || out.length >= 80) return;
       let entries;
       try {
-        entries = await readdir2(dir, { withFileTypes: true });
+        entries = await readdir3(dir, { withFileTypes: true });
       } catch {
         return;
       }
       for (const entry of entries) {
         if (out.length >= 80) break;
         if (SKIP_DIRS.has(entry.name)) continue;
-        const full = resolve11(dir, entry.name);
+        const full = resolve12(dir, entry.name);
         if (entry.isDirectory()) await walk(full, depth + 1);
         else if (entry.isFile()) {
           out.push(relative5(base, full).replaceAll("\\", "/"));
@@ -27950,7 +28732,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _resolvePending_dec, _explainNode_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _setPackOutputTrust_dec, _resetPack_dec, _createPack_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _resolvePending_dec, _explainNode_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _saveComposite_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _setPackOutputTrust_dec, _resetPack_dec, _exportScriptAsPack_dec, _approveScript_dec, _reviewScript_dec, _createPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -27972,6 +28754,8 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     __publicField(this, "references");
     __publicField(this, "agentSlots");
     __publicField(this, "packs");
+    __publicField(this, "scriptGrants");
+    __publicField(this, "composites");
     __publicField(this, "packTools");
     __publicField(this, "readPackReference");
     __publicField(this, "taintGuard");
@@ -28049,9 +28833,11 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _createPack_dec = [Remote], _resetPack_dec = [Remote], _setPackOutputTrust_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _explainNode_dec = [Remote], _resolvePending_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _createPack_dec = [Remote], _reviewScript_dec = [Remote], _approveScript_dec = [Remote], _exportScriptAsPack_dec = [Remote], _resetPack_dec = [Remote], _setPackOutputTrust_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _saveComposite_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _explainNode_dec = [Remote], _resolvePending_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.nativePending = installNativePending(this.ctx, () => this.state.doc.nodes, () => this.publish());
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
+    this.scriptGrants = new ScriptGrants(this.domain.table("script_grants"));
+    this.composites = new CompositeService(() => this.ctx.workspaceRegistry.list().map((w) => w.path), this.domain.table("composite_versions"), (error) => this.ctx.logger.warn("FlowSpace composite: %s", error));
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
     this.teams = new TeamRuntime(
@@ -28085,6 +28871,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
       {
         document: () => this.state.doc,
+        scriptGrants: this.scriptGrants,
         codeSha256: (node2) => this.packHashes.get(node2.flowType ?? ""),
         persist: () => this.documents.persist(),
         prepareOperation: (node2, step, signal, options) => this.operations.prepareGate(node2, step, signal, options),
@@ -28146,15 +28933,15 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
-    const packReadResult = z38.object({
-      type: z38.string(),
-      value: z38.json(),
-      version: z38.string().optional(),
-      name: z38.string().optional(),
-      description: z38.string().optional(),
-      taint: z38.literal("untrusted").optional()
+    const packReadResult = z43.object({
+      type: z43.string(),
+      value: z43.json(),
+      version: z43.string().optional(),
+      name: z43.string().optional(),
+      description: z43.string().optional(),
+      taint: z43.literal("untrusted").optional()
     });
-    const packCheckResult = z38.object({ ok: z38.boolean(), feedback: z38.string().optional(), taint: z38.literal("untrusted").optional() });
+    const packCheckResult = z43.object({ ok: z43.boolean(), feedback: z43.string().optional(), taint: z43.literal("untrusted").optional() });
     const isPackReadSource = (source) => nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/");
     const readPackSlot = async (source, signal = AbortSignal.timeout(2e3)) => {
       const read = packReadResult.parse(await this.packs.read(source, signal));
@@ -28267,10 +29054,11 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       {
         document: () => this.state.doc,
         validateRun: assertGraphRunnable,
+        expandRun: (run, participants) => expandComposites(run, participants, this.composites.definitions),
         changed: () => this.documents.persist(),
         deliver: async (run, edge2, token) => {
           const source = await this.runtime.hydrateContent(token.source);
-          const variable = this.state.doc.nodes.find(
+          const variable = run.graph.nodes.find(
             (node2) => node2.id === edge2.target && node2.flowType === variableNode.flowType
           );
           if (variable) {
@@ -28411,7 +29199,8 @@ ${resolvedTask}` : resolvedTask;
           change.stepId,
           isUntrusted(change.after) ? "untrusted" : void 0
         ).catch((error) => this.ctx.logger.warn("FlowSpace \u5BB9\u5668\u4E8B\u4EF6\uFF1A%s", error));
-      }
+      },
+      (id) => this.state.runs.find((run) => run.id === id)
     );
     await this.containers.recover();
     this.triggerDomain = await this.ctx.storageDomain.open(flowspaceTriggersDomain);
@@ -28624,7 +29413,7 @@ ${resolvedTask}` : resolvedTask;
         const owner = exec.agent ? this.scheduler.activeSessionStep(exec.agent.id) : void 0;
         try {
           const result = await this.packs.invokeFace(node2, "tool", { callId: exec.callId, args, ...owner ? { runId: owner.run.id } : {} }, exec.signal);
-          const output = z38.object({ content: z38.string(), structured: z38.json().optional() }).parse(result);
+          const output = z43.object({ content: z43.string(), structured: z43.json().optional() }).parse(result);
           if ((this.taintedPackCalls.has(exec.callId) || this.packs.processOutputUntrusted(node2)) && exec.agent) {
             await this.taintGuard.mark(exec.agent.id, "pack-network");
             output.content = wrapUntrustedData(output.content, node2.title);
@@ -28660,7 +29449,9 @@ ${resolvedTask}` : resolvedTask;
         res.end("Authorization could not be completed.");
       }
     } }));
+    this.registerNodeKind(scriptNode, this.packs.scriptExecutor(this.scriptGrants));
     await this.packs.start();
+    await this.composites.start();
     if (web) this.ctx.effect(() => this.triggers.mountWebhookRoute(web));
     await this.triggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
@@ -28862,6 +29653,7 @@ ${resolvedTask}` : resolvedTask;
       await this.taintGuard.flush();
       this.packTools.dispose();
       await this.packs.dispose();
+      await this.composites.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
       this.operations.dispose();
@@ -28942,6 +29734,21 @@ ${resolvedTask}` : resolvedTask;
   async createPack(request) {
     await this.packs.create(request);
   }
+  canvasScript(id) {
+    const node2 = this.state.doc.nodes.find((node3) => node3.id === id && node3.flowType === scriptNode.flowType);
+    if (!node2) throw new Error("\u8BF7\u9009\u62E9\u811A\u672C\u8282\u70B9 / Select a script node");
+    return node2;
+  }
+  reviewScript(request) {
+    return this.scriptGrants.review(this.canvasScript(request.nodeId));
+  }
+  async approveScript(request) {
+    await this.scheduler.transact(() => this.scriptGrants.approve(this.canvasScript(request.nodeId), request.hash));
+    this.publish();
+  }
+  async exportScriptAsPack(request) {
+    await this.packs.exportScript(this.canvasScript(request.nodeId), request);
+  }
   async resetPack(request) {
     await this.packs.reset(request.packId);
   }
@@ -28959,7 +29766,11 @@ ${resolvedTask}` : resolvedTask;
   }
   async reloadPacks() {
     await this.packs.reload();
+    await this.composites.reload();
     return this.nodeCatalog.snapshot();
+  }
+  async saveComposite(request) {
+    return this.composites.save(structuredClone(this.state.doc), request);
   }
   listConnectionAccounts(request) {
     return this.connections.list(request);
@@ -28991,7 +29802,7 @@ ${resolvedTask}` : resolvedTask;
         actionId: request.actionId,
         ...request.payload === void 0 ? {} : { payload: request.payload }
       }, AbortSignal.timeout(3e4));
-      return z38.object({ configPatch: z38.record(z38.string(), z38.json()).optional(), summary: z38.string().optional(), data: z38.json().optional() }).parse(result);
+      return z43.object({ configPatch: z43.record(z43.string(), z43.json()).optional(), summary: z43.string().optional(), data: z43.json().optional() }).parse(result);
     } finally {
       this.taintedPackCalls.delete(callId);
     }
@@ -29006,7 +29817,7 @@ ${resolvedTask}` : resolvedTask;
         { callId, field: request.field },
         AbortSignal.timeout(3e4)
       );
-      return z38.array(z38.object({ label: z38.string(), value: z38.string() })).parse(result);
+      return z43.array(z43.object({ label: z43.string(), value: z43.string() })).parse(result);
     } finally {
       this.taintedPackCalls.delete(callId);
     }
@@ -29149,6 +29960,7 @@ ${resolvedTask}` : resolvedTask;
     const nodeExplanations = deriveNodeExplanations(sources, diagnostics);
     return {
       document: docCopy,
+      scriptReviews: Object.fromEntries(docCopy.nodes.filter((n) => n.flowType === scriptNode.flowType).map((n) => [n.id, this.scriptGrants.review(n)])),
       pendingItems,
       nodeExplanations,
       messageSummaries: this.messages?.summaries() ?? [],
@@ -29423,8 +30235,8 @@ ${resolvedTask}` : resolvedTask;
     try {
       while (!signal.aborted && !this.disposed) {
         if (!changed) {
-          await new Promise((resolve12) => {
-            wake = resolve12;
+          await new Promise((resolve13) => {
+            wake = resolve13;
           });
         }
         if (signal.aborted || this.disposed) break;
@@ -29443,12 +30255,16 @@ ${resolvedTask}` : resolvedTask;
 _init = __decoratorStart(_b);
 __decorateElement(_init, 1, "agentPromptPreview", _agentPromptPreview_dec, FlowspaceService);
 __decorateElement(_init, 1, "createPack", _createPack_dec, FlowspaceService);
+__decorateElement(_init, 1, "reviewScript", _reviewScript_dec, FlowspaceService);
+__decorateElement(_init, 1, "approveScript", _approveScript_dec, FlowspaceService);
+__decorateElement(_init, 1, "exportScriptAsPack", _exportScriptAsPack_dec, FlowspaceService);
 __decorateElement(_init, 1, "resetPack", _resetPack_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackOutputTrust", _setPackOutputTrust_dec, FlowspaceService);
 __decorateElement(_init, 1, "trustPack", _trustPack_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackEnabled", _setPackEnabled_dec, FlowspaceService);
 __decorateElement(_init, 1, "setPackDevMode", _setPackDevMode_dec, FlowspaceService);
 __decorateElement(_init, 1, "reloadPacks", _reloadPacks_dec, FlowspaceService);
+__decorateElement(_init, 1, "saveComposite", _saveComposite_dec, FlowspaceService);
 __decorateElement(_init, 1, "listConnectionAccounts", _listConnectionAccounts_dec, FlowspaceService);
 __decorateElement(_init, 1, "saveConnectionAccount", _saveConnectionAccount_dec, FlowspaceService);
 __decorateElement(_init, 1, "beginConnectionOAuth", _beginConnectionOAuth_dec, FlowspaceService);

@@ -27,6 +27,7 @@ export function connectionPort(
 ): PortSpec | undefined {
   const id = portId ?? direction;
   if (role === "event") {
+    if (node.flowType?.startsWith("flowspace/composite.")) return allNodePorts(node).find(port => port.role === role && port.direction === direction && port.id === id);
     if (direction === "out") {
       const declared = allNodePorts(node).find((port) => port.role === "event" && port.direction === "out" && port.id === id);
       if (declared) return declared;

@@ -68,6 +68,8 @@ import { httpFetch } from "./host/packs/http.ts";
 import { z } from "zod";
 import { PackToolService } from "./host/packTools.ts";
 import { PackService } from "./host/packs/packService.ts";
+import { ScriptGrants } from "./host/packs/scriptService.ts";
+import { scriptNode } from "./core/nodes/script.ts";
 import { PackTrustStore } from "./host/packs/trustStore.ts";
 import { createCapabilityBridge } from "./host/packs/capabilityBridge.ts";
 import { streamLlmText } from "./host/llm.ts";
@@ -76,6 +78,9 @@ import { AgentSlotService } from "./host/agentSlots.ts";
 import { expandAgentReferences, isInjectReference } from "./core/agentSlots.ts";
 import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
+import { CompositeService } from "./host/compositeService.ts";
+import { expandComposites } from "./host/expandComposites.ts";
+import type { SaveCompositeRequest, ExportScriptRequest } from "./types.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
 import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
 import { packNodeOutputs, packTriggerOutputs, type PackValueBoundary } from "./host/packs/values.ts";
@@ -200,6 +205,8 @@ export class FlowspaceService extends TypertRemoteService {
   private references!: ReferenceService;
   private agentSlots!: AgentSlotService;
   private packs!: PackService;
+  private scriptGrants!: ScriptGrants;
+  private composites!: CompositeService;
   private packTools!: PackToolService;
   private readPackReference!: (source: FlowNode) => Promise<ContextSnapshot>;
   private taintGuard!: TaintGuard;
@@ -296,6 +303,8 @@ export class FlowspaceService extends TypertRemoteService {
   protected async [Service.init](): Promise<void> {
     this.nativePending = installNativePending(this.ctx, () => this.state.doc.nodes, () => this.publish());
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
+    this.scriptGrants = new ScriptGrants(this.domain.table("script_grants"));
+    this.composites = new CompositeService(() => this.ctx.workspaceRegistry.list().map(w => w.path), this.domain.table("composite_versions"), error => this.ctx.logger.warn("FlowSpace composite: %s", error));
     this.arena = new ArenaStore(this.domain.table("arena_results"));
     this.teamAssets = new TeamAssets(this.domain, this.ctx.llm);
     this.teams = new TeamRuntime(
@@ -327,7 +336,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
-      { document: () => this.state.doc, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
+      { document: () => this.state.doc, scriptGrants: this.scriptGrants, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
           await this.taintGuard.bindRoot(sessionId);
@@ -512,10 +521,11 @@ export class FlowspaceService extends TypertRemoteService {
       {
         document: () => this.state.doc,
         validateRun: assertGraphRunnable,
+        expandRun: (run, participants) => expandComposites(run, participants, this.composites.definitions),
         changed: () => this.documents.persist(),
         deliver: async (run, edge, token) => {
           const source = await this.runtime.hydrateContent(token.source);
-          const variable = this.state.doc.nodes.find(
+          const variable = run.graph.nodes.find(
             (node) =>
               node.id === edge.target && node.flowType === variableNode.flowType,
           );
@@ -662,6 +672,7 @@ export class FlowspaceService extends TypertRemoteService {
         void this.scheduler.variableChanged(change.nodeId, JSON.stringify({ revision: change.revision, after: change.after }),
           change.runId, change.stepId, isUntrusted(change.after) ? "untrusted" : undefined).catch(error => this.ctx.logger.warn("FlowSpace 容器事件：%s", error));
       },
+      id => this.state.runs.find(run => run.id === id),
     );
     await this.containers.recover();
 
@@ -871,7 +882,9 @@ export class FlowspaceService extends TypertRemoteService {
         res.end("Authorization could not be completed.");
       }
     } }));
+    this.registerNodeKind(scriptNode, this.packs.scriptExecutor(this.scriptGrants));
     await this.packs.start();
+    await this.composites.start();
     if (web) this.ctx.effect(() => this.triggers.mountWebhookRoute(web));
     await this.triggers.start();
     this.messageDomain = await this.ctx.storageDomain.open(flowspaceMessagesDomain);
@@ -1081,6 +1094,7 @@ export class FlowspaceService extends TypertRemoteService {
       await this.taintGuard.flush();
       this.packTools.dispose();
       await this.packs.dispose();
+      await this.composites.dispose();
       this.agentSlots.dispose();
       this.references.dispose();
       this.operations.dispose();
@@ -1152,6 +1166,28 @@ export class FlowspaceService extends TypertRemoteService {
     await this.packs.create(request);
   }
 
+  private canvasScript(id: string): FlowNode {
+    const node = this.state.doc.nodes.find(node => node.id === id && node.flowType === scriptNode.flowType);
+    if (!node) throw new Error("请选择脚本节点 / Select a script node");
+    return node;
+  }
+
+  @Remote
+  reviewScript(request: { nodeId: string }): { hash: string; required: boolean; approved: boolean } {
+    return this.scriptGrants.review(this.canvasScript(request.nodeId));
+  }
+
+  @Remote
+  async approveScript(request: { nodeId: string; hash: string }): Promise<void> {
+    await this.scheduler.transact(() => this.scriptGrants.approve(this.canvasScript(request.nodeId), request.hash));
+    this.publish();
+  }
+
+  @Remote
+  async exportScriptAsPack(request: ExportScriptRequest): Promise<void> {
+    await this.packs.exportScript(this.canvasScript(request.nodeId), request);
+  }
+
   @Remote
   async resetPack(request: { packId: string }): Promise<void> {
     await this.packs.reset(request.packId);
@@ -1180,7 +1216,13 @@ export class FlowspaceService extends TypertRemoteService {
   @Remote
   async reloadPacks(): Promise<CatalogResponse> {
     await this.packs.reload();
+    await this.composites.reload();
     return this.nodeCatalog.snapshot();
+  }
+
+  @Remote
+  async saveComposite(request: SaveCompositeRequest): Promise<string> {
+    return this.composites.save(structuredClone(this.state.doc),request);
   }
 
   @Remote
@@ -1392,6 +1434,7 @@ export class FlowspaceService extends TypertRemoteService {
     const nodeExplanations = deriveNodeExplanations(sources, diagnostics);
     return {
       document: docCopy,
+      scriptReviews: Object.fromEntries(docCopy.nodes.filter(n => n.flowType === scriptNode.flowType).map(n => [n.id,this.scriptGrants.review(n)])),
       pendingItems,
       nodeExplanations,
       messageSummaries: this.messages?.summaries() ?? [],

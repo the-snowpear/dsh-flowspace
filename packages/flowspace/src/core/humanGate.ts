@@ -150,6 +150,11 @@ export class HumanGateController {
         return;
       }
       if (option === "execute") {
+        if (step.executionApproval.reason === "script") {
+          const node = run.graph.nodes.find(node => node.id === step.nodeId)!;
+          if (!this.host.runtime.approveScript || caller !== "human") throw new Error("需要真人审批脚本权限");
+          await this.host.runtime.approveScript(node, step.executionApproval.hash);
+        }
         step.executionApproval.approved = true;
         if (step.operation) step.operation.approved = true;
         delete step.human;

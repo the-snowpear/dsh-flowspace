@@ -198,6 +198,39 @@ export async function scanPackRoots(options: PackScanOptions): Promise<PackScanR
   return result;
 }
 
+export async function watchDefinitionRoots(
+  roots: string[],
+  children: string[],
+  schedule: () => void,
+  onError?: (error: unknown) => void,
+): Promise<FSWatcher[]> {
+  const next: FSWatcher[] = [];
+  for (const directory of roots) {
+    if (!(await directoryExists(directory))) {
+      let ancestor = dirname(directory);
+      while (!(await directoryExists(ancestor)) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor);
+      const watchedAncestor = ancestor;
+      next.push(
+        watch(watchedAncestor, (_event, filename) => {
+          if (!filename || inside(resolve(watchedAncestor, filename.toString()), resolve(directory))) schedule();
+        }),
+      );
+      continue;
+    }
+    try {
+      next.push(watch(directory, { recursive: true }, schedule));
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code !== "ENOSYS" && code !== "EINVAL") throw error;
+      next.push(watch(directory, schedule));
+      for (const child of children.filter((child) => inside(resolve(directory), child)))
+        next.push(watch(child, schedule));
+    }
+  }
+  for (const watcher of next) watcher.on("error", (error) => onError?.(error));
+  return next;
+}
+
 export interface PackScannerOptions {
   workspaceRoots: () => readonly string[];
   onScan: (result: PackScanResult) => void | Promise<void>;
@@ -238,26 +271,7 @@ export class PackScanner {
   private async watchRoots(result: PackScanResult): Promise<void> {
     const userRoot = join(resolveDshHome(), "flowspace", "packs");
     const roots = [userRoot, ...this.options.workspaceRoots().map(root => join(root, ".flowspace", "packs"))];
-    const next: FSWatcher[] = [];
-    for (const directory of roots) {
-      if (!await directoryExists(directory)) {
-        let ancestor = dirname(directory);
-        while (!await directoryExists(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor);
-        const watchedAncestor = ancestor;
-        next.push(watch(watchedAncestor, (_event, filename) => {
-          if (!filename || inside(resolve(watchedAncestor, filename.toString()), resolve(directory))) this.schedule();
-        }));
-        continue;
-      }
-      try { next.push(watch(directory, { recursive: true }, this.schedule)); }
-      catch (error) {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code !== "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM" && code !== "ENOSYS" && code !== "EINVAL") throw error;
-        next.push(watch(directory, this.schedule));
-        for (const pack of result.packs.filter(pack => inside(resolve(directory), pack.packDir))) next.push(watch(pack.packDir, this.schedule));
-      }
-    }
-    for (const watcher of next) watcher.on("error", error => this.options.onError?.(error));
+    const next = await watchDefinitionRoots(roots,result.packs.map(pack => pack.packDir),this.schedule,this.options.onError);
     for (const watcher of this.watchers) watcher.close();
     this.watchers = next;
   }

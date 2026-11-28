@@ -113,13 +113,13 @@ export function PendingItemRow({ item, doc, snapshot, bridge, onRevealNode, onRe
     if (hasCheckView && action.mode === "human-input") return false;
     return true;
   });
-  const detailInControl = bridge && run && step && (item.kind === "execution-approval" || item.kind === "debug");
+  const detailInControl = bridge && run && step && ((item.kind === "execution-approval" && step.executionApproval?.reason !== "script") || item.kind === "debug");
   return <article className="fs-pending-item" data-pending-id={item.id} data-pending-kind={item.kind}>
     <header className="fs-pending-heading">
       <Icon name={itemIcon(item)} />
       <div className="fs-pending-title"><span className="eyebrow">{itemLabel(item)}</span><b className="user-content">{item.title}</b></div>
       <time>{formatTime(item.createdAt)}</time>
-      <button type="button" className="button-quiet" onClick={() => onRevealNode(item.nodeId)}><Icon name="chev" />{t("locate")}</button>
+      <button type="button" className="button-quiet" onClick={() => onRevealNode(run?.graph.compositeOwners?.[item.nodeId]?.instanceId ?? item.nodeId)}><Icon name="chev" />{t("locate")}</button>
     </header>
     {item.kind === "message" && item.reason && <small className="fs-slot-warning">{messageReason(item.reason)}</small>}
     {item.detail && !detailInControl && <p className="fs-pending-detail user-content">{item.detail}</p>}

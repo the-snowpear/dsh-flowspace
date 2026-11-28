@@ -12,6 +12,7 @@
     "src/core/budget.ts",
     "src/core/builtinSpecs.ts",
     "src/core/connect.ts",
+    "src/core/composites.ts",
     "src/core/containers.ts",
     "src/core/content.ts",
     "src/core/controlPolicy.ts",

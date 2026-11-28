@@ -283,7 +283,7 @@ export function ActivitySurface({
                           key={item.node.id}
                           type="button"
                           className={`run-step step-${item.state}`}
-                          onClick={() => onRevealNode(item.node.id)}
+                          onClick={() => onRevealNode(run.graph.compositeOwners?.[item.node.id]?.instanceId ?? item.node.id)}
                         >
                           <i />
                           <b className="user-content">{item.title}</b>
@@ -425,9 +425,8 @@ export function ActivitySurface({
                         {run.steps
                           .toReversed()
                           .map((step) => {
-                            const stepTitle =
-                              run.graph.nodes.find((n) => n.id === step.nodeId)
-                                ?.title ?? step.nodeId;
+                            const owner = run.graph.compositeOwners?.[step.nodeId];
+                            const stepTitle = [...(owner?.path ?? []), run.graph.nodes.find(n => n.id === step.nodeId)?.title ?? step.nodeId].join(" › ");
                             const telem = formatStepTelemetrySummary(step);
                             return (
                               <div
@@ -450,7 +449,7 @@ export function ActivitySurface({
                                   <button
                                     type="button"
                                     className="event-agent user-content"
-                                    onClick={() => onRevealNode(step.nodeId)}
+                                    onClick={() => onRevealNode(owner?.instanceId ?? step.nodeId)}
                                   >
                                     {stepTitle} ·{" "}
                                     {t("roundBadge", { round: step.iteration })}

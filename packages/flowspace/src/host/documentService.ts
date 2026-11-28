@@ -1,4 +1,5 @@
 import { cloneMessageLinks } from "../core/nodeFields.ts";
+import { canonicalJson } from "../core/utils.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
@@ -276,6 +277,14 @@ export class DocumentService {
     const docJson = JSON.stringify(cleanDoc);
     if (docJson !== this.lastDocJson) {
       try {
+        for (const previous of priorNodes.values()) {
+          if (previous.flowType !== "flowspace/script") continue;
+          const current = cleanDoc.nodes.find(node => node.id === previous.id);
+          if (current?.flowType !== previous.flowType || current?.config?.code !== previous.config?.code ||
+              canonicalJson(current?.config?.permissions) !== canonicalJson(previous.config?.permissions)) {
+            await domain.table("script_grants").delete(previous.id);
+          }
+        }
         await domain.table("documents").put("main", structuredClone(cleanDoc));
       } catch (error) {
         state.doc = priorDoc;

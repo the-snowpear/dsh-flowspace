@@ -33,6 +33,8 @@ import { CanvasPreviewContext } from "./nodes/DataPreview.tsx";
 import type { ExchangePair } from "./sceneWires.ts";
 import type { SubgraphClipboard } from "./subgraphs.ts";
 import { InspectorPanel } from "./SurfaceViews.tsx";
+import { upgradeComposite } from "../core/composites.ts";
+import { AuthorNodeDialog } from "./surfaces/AuthorNodeDialog.tsx";
 import { useModelRoutes } from "./TeamCanvas.tsx";
 import type { SyncPlan } from "./templates.ts";
 import type { MenuState } from "./ui/ContextMenu.tsx";
@@ -154,6 +156,7 @@ export function CanvasApp({
   const [routeName, setRouteName] = useState<RouteId>("canvas");
   const [variablePanel, setVariablePanel] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
+  const [compositeSelection,setCompositeSelection] = useState<string[]>();
   const [replayRun, setReplayRun] = useState<FlowspaceRun>();
   const replayLocked = useRef(false);
   replayLocked.current = !!replayRun;
@@ -673,6 +676,7 @@ export function CanvasApp({
     openWindow: actions.openWindow,
     arrangeTopology: actions.arrangeTopology,
     groupSelected: actions.groupSelected,
+    saveComposite: () => setCompositeSelection([...new Set([...selection.nodes,...selection.groups])]),
     fitView: actions.fitView,
     handleCaptureSnapshot: actions.handleCaptureSnapshot,
     handleSaveTemplateDialog: actions.handleSaveTemplateDialog,
@@ -1315,6 +1319,7 @@ export function CanvasApp({
             </div>
 
             <InspectorPanel
+              onUpgradeComposite={id => { let removed: string[] = []; edit(d => { removed = upgradeComposite(d,id); }); if (removed.length) showToast(t("composite_upgrade_changes",{fields:removed.join(", ")})); }}
               open={inspectorOpen && routeName === "canvas"}
               doc={doc}
               snapshot={snapshot}
@@ -1394,6 +1399,7 @@ export function CanvasApp({
           )}
         </div>
 
+        {compositeSelection && <AuthorNodeDialog ids={compositeSelection} doc={doc} workspaces={workspaces} bridge={bridge} close={() => setCompositeSelection(undefined)} done={showToast}/>}
         {packsOpen && <PacksSurface bridge={bridge} catalogRevision={snapshot?.catalogRevision} workspaces={workspaces}
           activePath={activeWorkspaceCwd} onClose={() => setPacksOpen(false)} />}
 

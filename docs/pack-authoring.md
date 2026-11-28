@@ -4,6 +4,24 @@
 
 ## 五分钟做一个文本节点
 
+### 在画布上保存组合节点
+
+选中多个节点，在选区检查器或命令面板点击「存为节点」。也可以从分组检查器保存整个组。在对话框填写 ID、显示名和描述，选择注册工作区或用户目录。勾选要公开的接续、引用和事件端口，为其填写外部名称。边界连线与尚未连接的内部端口都会列为候选。在「提升参数」勾选需要让实例作者编辑的字段，例如常量的 `value` 或便签的 `text`。保存后，原节点和连线留在画布上。从新建目录搜索显示名即可放置单节点实例。
+
+第一版支持非触发器 Flow 节点和独立资源，包括便签、看板、文件和展示节点。选中分组会递归检查成员。Agent、团队、触发器、绑定会话的工具卡片及缺少配对的扇出不能封装。拒绝消息会列出节点名称和原因。可移植快照清理会话标识、账号选择和已有执行授权，保留不可信来源标记。
+
+工作区定义位于 `.flowspace/composites/<id>/<version>.json`，用户定义位于 `<DSH_HOME>/flowspace/composites/<id>/<version>.json`。在相同位置再次保存该 ID 会发布下一个整数版本。实例锁定版本，运行时由 Host 展开为内部步骤。运行记录用「实例 › 内部步骤」显示状态与输出。检查器中的「升级到新版本」迁移兼容参数，并提示失效的参数、端口或连线；一次撤销可以一并恢复旧版本、参数和连线。[组合定义与升级](../packages/flowspace/src/core/composites.ts) · [Host 展开](../packages/flowspace/src/host/expandComposites.ts)
+
+### 在画布上编写脚本并导出
+
+新建「脚本」得到独立的 `flowspace/script` 节点。卡片内可以编辑 JavaScript 并保存，检查器还可以修改端口 ID、类型和标签，配置超时及权限。默认 `in`、`out` 都是文本端口，`inputs`、`outputs` 也支持 `list`、`record`、`signal`、`file`、`any`。端口 ID 在本节点内唯一。代码可导出具名 `run`、默认函数或带 `run` 方法的默认对象。`run(request, ctx)` 的输入、具名输出、分支和上下文与下文的沙箱 `run` 面一致。默认脚本在没有输入时输出 `Hello`。`flowspace/code` 继续用于判断分支。
+
+脚本默认权限为 `{}`。需要模型、匿名 HTTP、变量或文件时，在检查器声明 `llm`、`hosts`、`vars` 或 `files`，保存并点击「确认权限并启用」。也可以启动后在统一待办中查看代码和权限，再批准或拒绝。Host 将确认绑定到节点、代码和规范化权限声明。改动代码或权限会触发重新审阅。带污点输入、HTTP 返回值及不可信变量会标记输出，下游副作用仍受执行审批约束。超时可设置为 1–30000 毫秒，QuickJS 同步 CPU 片和内存限制同样生效。
+
+选择「升级为节点包」后，核对工作区路径，填写新包 ID、显示名与描述。Host 会生成 `pack.json`、适配入口 `index.mjs`、原始源码 `script.mjs` 和 `self.test.mjs`。在生成目录运行 `node --test self.test.mjs` 可在本机 QuickJS 中离线检查入口与调用契约。包管理面板会显示待信任的新包。审阅并启用后，从目录放置 `<id>/script`；适配入口保留脚本所见的逻辑 `flowType` 和配置。新包的 `ctx.state` 从空开始，账号需按新包的声明重新绑定。OAuth 服务声明使用下文的节点包连接协议。[脚本描述](../packages/flowspace/src/core/nodes/script.ts) · [授权与导出](../packages/flowspace/src/host/packs/scriptService.ts)
+
+### 从脚手架开始
+
 1. 在 DSH 打开目标工作区。在画布侧栏选「节点包 → 新建节点包」，核对工作区的完整路径。选「文本处理步骤」，包 ID 填 `minimal-step`，显示名填 `Greeting`。用 CLI 时，在 FlowSpace 仓库根目录执行 `pnpm pack:new --id minimal-step --title Greeting --template sandbox-step --workspace "目标工作区的实际路径"`。两种入口生成相同的 `.flowspace/packs/minimal-step/`。CLI 的工作区默认是当前目录，包 ID 默认 `my-pack`，显示名默认采用 ID，描述可用 `--description` 填写。
 2. 在生成的包目录运行 `node --test self.test.mjs`。打开节点包详情，核对目录和权限，保留已勾选的「此包开发模式」，点击「信任并启用」。CLI 生成的包遵循同一流程。首次审阅前包处于「待信任」；默认勾选适用于原样生成的模板，先编辑过的包可在审阅时手动勾选。
 3. 在画布新建菜单中搜索 `Greeting`，放两个实例。将第一个的接续输出 `out` 连到第二个的接续输入 `in`。把第一个前缀设为 `  Hi `（开头两个空格，末尾一个），第二个设为 `Result: `（末尾一个空格）。启动第一个节点。两个步骤完成，第二个的输出为 `Result:   Hi world`。

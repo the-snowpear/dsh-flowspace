@@ -1,6 +1,11 @@
 export type Locale = "zh" | "en";
 
 export const dict: Record<string, [string, string]> = {
+  script_node: ["脚本", "Script"],
+  script_description: ["在 QuickJS 沙箱中运行 JavaScript", "Run JavaScript in QuickJS"],
+  script_export: ["升级为节点包", "Export as node pack"],
+  composite_save: ["存为节点", "Save as node"],
+  composite_upgrade_changes: ["升级已移除以下参数、端口或连线：{fields}", "Upgrade removed these parameters, ports or wires: {fields}"],
   "packs_python_preparing": ["正在准备 Python 环境","Preparing the Python environment"],
   "packs_runtime_status_idle": ["等待调用","Ready when called"],
   "packs_runtime_status_preparing": ["正在准备运行环境","Preparing runtime"],

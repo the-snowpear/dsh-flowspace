@@ -15,6 +15,41 @@ import { tmpdir } from "node:os";
 import { HostCatalog } from "../src/host/catalog.ts";
 import { PackService } from "../src/host/packs/packService.ts";
 import { PackTrustStore } from "../src/host/packs/trustStore.ts";
+import { legacyDocumentSchema } from "../src/host/storage.ts";
+
+test("canvas, template, snapshot and run loading preserve pinned composite identity and authored script bytes", () => {
+  const canvas = emptyDocument();
+  const pinned = newFlowNode("flowspace/composite.2.example", 0, 0);
+  const script = newFlowNode("flowspace/script", 0, 0);
+  script.config!.code = "export default {run(){return {outputs:{out:'keep {{x}}'}}}}\n";
+  script.config!.permissions = { vars: "read" };
+  const graph = { nodes: [pinned, script], edges: [] };
+  const initial = {
+    ...canvas,
+    ...graph,
+    templates: [
+      { ...graph, id: "template", title: "Template", description: "", revision: 1, w: 300, h: 200, ports: [] },
+    ],
+    snapshots: [{ ...graph, id: "snapshot", title: "Snapshot", createdAt: 1, viewport: canvas.viewport }],
+  };
+  const loaded = legacyDocumentSchema.parse(initial);
+  for (const g of [loaded, ...loaded.templates!, ...loaded.snapshots!]) {
+    assert.equal(g.nodes[0]!.flowType, pinned.flowType);
+    assert.equal(g.nodes[0]!.configVersion, 2);
+    assert.deepEqual(g.nodes[1]!.config, script.config);
+  }
+  assert.deepEqual(legacyDocumentSchema.parse(loaded), loaded);
+  const run = {
+    graph: { ...structuredClone(graph), compositeOwners: { inner: { instanceId: pinned.id, path: ["Saved"] } } },
+    tokens: [],
+  } as unknown as FlowspaceRun;
+  migrateRun(run);
+  const cold = structuredClone(run);
+  migrateRun(run);
+  assert.deepEqual(run, cold);
+  assert.equal(run.graph.nodes[0]!.configVersion, 2);
+  assert.deepEqual(run.graph.nodes[1]!.config, script.config);
+});
 
 test("legacy off continuations become idempotent references without losing frozen content", () => {
   const source = newNode("note", 0, 0), target = newNode("agent", 400, 0);

@@ -75,3 +75,31 @@
 | `pnpm test:heavy` | 0 | 4 个文件，19 通过，0 失败，0 跳过。 |
 | `pnpm --dir packages/flowspace pack --pack-destination ../../.local/pack-archive` | 0 | 实际 tarball 含三套模板全部 9 个文件。 |
 | `git diff --check` 与 `git diff --cached --check` | 0 | 空白错误 0，提交文本均为 LF，锁文件差异 0。 |
+
+## 阶段 C　组合节点与内联脚本（2026-11-28）
+
+隔离分支 `feat/architecture-followup` 从干净的阶段 B 提交 `3ecb4f7` 开始。编辑前将基线归档为 `.backups/stage-c-baseline-3ecb4f7.zip`。
+
+**C1。**「存为节点」保留选区，在用户或已注册工作区的 `composites/<id>/<version>.json` 排他发布新版本。Host 清理不可移植字段并归档冻结版本。目录只提供最新版供新建，画布实例的 `flowType` 包含版本。已有实例可以继续使用旧端口和参数，显式升级通过一次画布编辑迁移兼容参数并处理失效连线。调度器在私有运行图中展开子图和嵌套映射，保留内部 ID、实例归属与标题路径。内部引用、容器投递、范围、环限和失败步骤重试使用这张运行图。[选择与升级](../packages/flowspace/src/core/composites.ts) · [版本存储](../packages/flowspace/src/host/compositeService.ts) · [Host 展开](../packages/flowspace/src/host/expandComposites.ts)
+
+**C2。** `flowspace/script` 提供动态端口、卡片代码编辑与检查器权限表单。Host 在独立 `script_grants` 表保存代码与规范化权限的 SHA-256 指纹。审批入口校验所审阅的指纹，普通画布编辑不能写入授权。运行中未授权的请求进入真人待办。脚本与沙箱包共用 QuickJS worker 池、能力桥、输入解包、输出校验和污点标记。导出的包带原始模块、入口适配、权限清单及 QuickJS 离线自测，首次启用需要审阅。状态和账号从新包的独立作用域开始。[脚本与授权](../packages/flowspace/src/host/packs/scriptService.ts) · [执行与导出](../packages/flowspace/src/host/packs/packService.ts) · [作者指南](pack-authoring.md)
+
+### 验证结果
+
+| 门禁 | 退出码 | 结果 |
+| --- | ---: | --- |
+| `pnpm build:full`、`pnpm build` | 0 | 完整重建 Typert Remote、Host、SDK 与客户端，再通过日常构建。 |
+| `pnpm check` | 0 | Host/Client 类型检查通过。24 个快速测试文件，392 通过，0 失败，0 跳过。 |
+| `pnpm test:smoke` | 0 | 已发布 rc.3 的 initial、restored 两阶段通过，11 条 PASS，0 失败。 |
+| `pnpm test:heavy` | 0 | 4 个真实进程测试文件，19 通过，0 失败，0 跳过。 |
+| 导出目录的 `node --test self.test.mjs` | 0 | 1/1 通过。在 QuickJS 内链接真实入口，并以固定输入验证入口适配与上下文契约。 |
+| `pnpm dev:mock` 与浏览器走查 | 130（完成后主动停止） | 两轮真实 Host 走查，页面未捕获异常与控制台错误均为 0。 |
+| `git diff --check`、暂存区检查 | 0 | 提交文本为 LF，`pnpm-lock.yaml` 无差异。 |
+
+### 浏览器走查
+
+1. 从分组检查器保存 v1，确认原分组与子节点仍在。从目录放置一个实例，撤销后实例消失，重做后恢复。将提升参数从 `hello` 改为 `Locked v1`，实测撤销、重做分别恢复这两个值。
+2. 发布移除该参数的 v2。原实例继续显示 v1，运行时间线显示 `Studio greeting › Greeting source` 和 `Locked v1`。显式升级后撤销，原参数值恢复；重做后回到 v2。
+3. 重启 Host 后从磁盘新增 v3。检查器自动提示升级。同一实例先按 v2 运行得到 `hello`，显式升级后运行得到 `Disk v3`。
+4. 在脚本检查器编辑代码并申请变量读取，保存、确认并运行。随后从卡片修改代码，再运行时进入统一待办，人工批准后继续。冷启动保留了相同代码的有效授权。在面板审阅导出包的变量读取权限，启用并放置包节点，产出与原脚本相同的 `Studio output`。
+5. 两轮均核对过实际注册的 worktree 内工作区。已停止 `3237` 端口的服务，逐文件核对并删除两个导出包和含三个版本的组合目录。记录在 `.local/stage-c-{build,check,smoke,heavy,standalone}.log`，走查截图在 `output/playwright/stage-c-export.png`。

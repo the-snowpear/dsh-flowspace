@@ -120,6 +120,8 @@ function indexRuns(runs: FlowspaceRun[]) {
     for (const step of run.steps) {
       append(steps, step.nodeId, step);
       latestRun.set(step.nodeId, run);
+      const owner = run.graph.compositeOwners?.[step.nodeId]?.instanceId;
+      if (owner) { append(steps,owner,step); latestRun.set(owner,run); }
       if (step.state === "awaiting") {
         // Cards show the first pending step of the newest applicable run.
         if (awaiting.get(step.nodeId)?.run !== run) awaiting.set(step.nodeId, { run, step });
@@ -139,6 +141,8 @@ function indexRuns(runs: FlowspaceRun[]) {
         if (!waitingByEdge.has(token.edgeId)) waitingByEdge.set(token.edgeId, gate);
         const target = edges?.get(token.edgeId)?.target;
         if (target) append(waiting, target, gate);
+        const owner = target && run.graph.compositeOwners?.[target]?.instanceId;
+        if (owner) append(waiting,owner,gate);
       }
     }
   }
@@ -171,9 +175,13 @@ function indexSnapshot(snapshot: FlowspaceSnapshot | null) {
   for (const node of snapshot?.document.nodes ?? []) {
     const item = live.get(node.id);
     const hasHistory = (item?.seq ?? -1) >= 0 || Boolean(item?.output?.trim());
+    const run = history.latestRun.get(node.id);
+    const inner = run?.graph.compositeOwners && node.flowType?.startsWith("flowspace/composite.")
+      ? new Set([...new Map(run.steps.filter(s => run.graph.compositeOwners?.[s.nodeId]?.instanceId === node.id).map(s => [s.nodeId,s.state])).values()]) : undefined;
+    const innerState = inner && (["error","awaiting","running","settling","queued","interrupted","aborted","completed","skipped"] as const).find(state => inner.has(state));
     const status = history.waiting.has(node.id) ? "waiting" : item?.pendingInput.length ? "input"
       : item?.running ? "running" : node.runMode === "bypass" ? "bypassed"
-      : history.steps.get(node.id)?.at(-1)?.state ?? (node.sessionId && hasHistory ? "completed" : "draft");
+      : innerState ?? history.steps.get(node.id)?.at(-1)?.state ?? (node.sessionId && hasHistory ? "completed" : "draft");
     statuses.set(node.id, status);
   }
   return { ...history, live, statuses, nodeDiagnostics, edgeDiagnostics,

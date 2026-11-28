@@ -66,6 +66,10 @@ import { createDraftPersistence } from "./draftPersistence.ts";
 export { sanitizeDocumentForWire };
 
 export interface CanvasBridge {
+  saveComposite(request: import("../core/composites.ts").SaveCompositeRequest): Promise<string>;
+  reviewScript(request: { nodeId: string }): Promise<{ hash: string; required: boolean; approved: boolean }>;
+  approveScript(request: { nodeId: string; hash: string }): Promise<void>;
+  exportScriptAsPack(request: { nodeId: string; workspace: string; id: string; title: string; description?: string }): Promise<void>;
   useSnapshot(): FlowspaceSnapshot | null;
   useValue<T>(read: (snapshot: FlowspaceSnapshot | null) => T): T;
   connect(): () => void;
@@ -296,6 +300,11 @@ export class FlowClient implements CanvasBridge {
   async createPack(request: import("../sdk/index.ts").CreatePackRequest): Promise<void> {
     value(await this.ctx.remote.flowspace.createPack(request));
   }
+
+  async saveComposite(request: import("../core/composites.ts").SaveCompositeRequest) { return value(await this.ctx.remote.flowspace.saveComposite(request)); }
+  async reviewScript(request: { nodeId: string }) { return value(await this.ctx.remote.flowspace.reviewScript(request)); }
+  async approveScript(request: { nodeId: string; hash: string }) { value(await this.ctx.remote.flowspace.approveScript(request)); }
+  async exportScriptAsPack(request: { nodeId: string; workspace: string; id: string; title: string; description?: string }) { value(await this.ctx.remote.flowspace.exportScriptAsPack(request)); }
   async trustPack(request: { packId: string; devMode?: boolean }): Promise<void> {
     value(await this.ctx.remote.flowspace.trustPack(request));
   }

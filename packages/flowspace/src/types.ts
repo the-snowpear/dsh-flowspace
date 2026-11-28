@@ -1,5 +1,10 @@
 import type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope } from "./sdk/index.ts";
 export type { MessageLink, MessageState, MessageEndpoint, MessageEnvelope };
+export interface CompositePort { nodeId: string; portId: string; role: PortSpec["role"]; direction: PortSpec["direction"]; name: string }
+export interface CompositeParam { nodeId: string; field: string; name: string }
+export interface SaveCompositeRequest { id: string; title: string; description: string; workspace?: string; expectedVersion: number;
+  nodeIds: string[]; ports: CompositePort[]; params: CompositeParam[] }
+export interface ExportScriptRequest { nodeId: string; workspace: string; id: string; title: string; description?: string }
 import type { AgentReferenceSlot, GraphDiagnostic, NodeTriggerPolicy, PortSpec, SlotManifestEntry, ValueDataType } from "./sdk/index.ts";
 export type { GraphDiagnostic } from "./sdk/index.ts";
 export type { ConnectionAccountRecord } from "./sdk/index.ts";
@@ -984,7 +989,7 @@ export interface RunStep {
   sourcePorts?: string[];
   routes?: string[];
   portOutputs?: Record<string, ContextSnapshot>;
-  executionApproval?: { hash: string; approved: boolean; reason: "agent-authored" | "tainted" };
+  executionApproval?: { hash: string; approved: boolean; reason: "agent-authored" | "tainted" | "script" };
   triggerValues?: JsonObject;
   slotManifest?: SlotManifestEntry[];
   createdAt: number;
@@ -1138,7 +1143,8 @@ export interface FlowspaceRun {
   pausedBy?: "user" | "agent" | "budget";
   roots: string[];
   participants: string[];
-  graph: { nodes: FlowNode[]; edges: FlowEdge[]; loopLimits?: Record<string, number> };
+  graph: { nodes: FlowNode[]; edges: FlowEdge[]; loopLimits?: Record<string, number>;
+    compositeOwners?: Record<string, { instanceId: string; path: string[] }>; containerRevision?: number };
   listLimit?: number;
   steps: RunStep[];
   tokens: FlowToken[];
@@ -1460,6 +1466,7 @@ export type PendingItem = {
 );
 
 export interface FlowspaceSnapshot {
+  scriptReviews?: Record<string,{ hash: string; required: boolean; approved: boolean }>;
   taintedSessionIds?: string[];
   webFetchedSessionIds?: string[];
   document: FlowspaceDocument;

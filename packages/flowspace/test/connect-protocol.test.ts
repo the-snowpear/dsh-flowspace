@@ -29,7 +29,7 @@ function pack(): PackManifest {
 }
 
 test("all 27 original built-ins plus loadout have template-backed ports and defined empty-config behavior", () => {
-  const builtins = listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/"));
+  const builtins = listDescriptors().filter((descriptor) => descriptor.flowType.startsWith("flowspace/") && descriptor.flowType !== "flowspace/script");
   assert.equal(builtins.length, 28);
   for (const descriptor of builtins) {
     assert.ok(descriptor.portTemplates?.length, descriptor.flowType);

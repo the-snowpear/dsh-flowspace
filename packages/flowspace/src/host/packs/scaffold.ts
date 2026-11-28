@@ -40,9 +40,13 @@ export async function isStockScaffold(pack: ScannedPack): Promise<boolean> {
 /** Only create descendants of an existing workspace. Never traverse a redirected packs parent. */
 export async function scaffoldPack(input: CreatePackRequest, workspaceRoots: readonly string[]): Promise<string> {
   const request = requestSchema.parse(input);
+  return writeWorkspacePack(request, workspaceRoots, await templateFiles(request));
+}
+
+export async function writeWorkspacePack(request: Pick<CreatePackRequest, "workspace" | "id">, workspaceRoots: readonly string[], files: Record<string, string>): Promise<string> {
+  if (!scaffoldIdValid(request.id)) throw new Error("Invalid or reserved pack directory ID");
   if (!workspaceRoots.some(root => resolve(root) === resolve(request.workspace))) throw new Error("Unknown workspace");
   const root = await realpath(request.workspace);
-  const files = await templateFiles(request);
   let parent = root;
   for (const component of [".flowspace", "packs"]) {
     parent = join(parent, component);

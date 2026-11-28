@@ -109,6 +109,7 @@ export class EventRouter {
     content?: string,
   ): Promise<void> {
     const origin = run.graph.nodes.find((node) => node.id === event.nodeId);
+    if (!canAdvanceOnly(run,edge)) return;
     const target = run.graph.nodes.find((node) => node.id === edge.target);
     const step = run.steps.find((s) => s.id === event.stepId);
     if (
@@ -258,3 +259,4 @@ export function isNativeEventSubscribed(
 }
 
 export type EventNode = FlowNode;
+import { canAdvanceOnly } from "./graph.ts";

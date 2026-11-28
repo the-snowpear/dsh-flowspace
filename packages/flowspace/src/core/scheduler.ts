@@ -127,9 +127,8 @@ export class Scheduler {
     return { visible: access.visible };
   }
 
-  private rejectAgentGateBypass(plan: { roots: string[]; hardBoundaryScope?: string[] }, invocation: InvocationContext | undefined): void {
+  private rejectAgentGateBypass(plan: { roots: string[]; hardBoundaryScope?: string[] }, invocation: InvocationContext | undefined, doc = this.store.document()): void {
     if (!invocation || invocation.kind !== "agent") return;
-    const doc = this.store.document();
     const links = doc.edges.filter((edge) => edge.kind === "continuation");
     const access = this.agentAccess(invocation);
     const hardBoundary = plan.hardBoundaryScope
@@ -193,7 +192,7 @@ export class Scheduler {
       ...run.participants,
       ...run.steps.map((step) => step.nodeId),
     ]);
-    if ([...affected].some((id) => !access.visible.has(id))) {
+    if ([...affected].some((id) => !access.visible.has(run.graph.compositeOwners?.[id]?.instanceId ?? id))) {
       throw new Error("目标运行超出操作员作用域");
     }
     return access.visible;
@@ -216,9 +215,9 @@ export class Scheduler {
     roots: string[],
     invocation: InvocationContext | undefined,
     hardBoundaryScope?: Iterable<string>,
+    doc = this.store.document(),
   ): void {
     if (!invocation || invocation.kind !== "agent") return;
-    const doc = this.store.document();
     const boundary = hardBoundaryScope ? new Set(hardBoundaryScope) : undefined;
     const reachable = reachableWithEvents(roots, doc.edges, doc.nodes)
       .filter((id) => !boundary || boundary.has(id));
@@ -434,7 +433,7 @@ export class Scheduler {
         scope = scope ? [...new Set(scope.filter((id) => permitted.has(id)))] : [...permitted];
       }
       const run = this.create(plan.roots, scope, "canvas", customTitle, invocation, hardBoundaryScope, undefined, effectiveKind === "only");
-      if (access) run.participants = run.participants.filter((id) => access.visible.has(id));
+      if (access) run.participants = run.participants.filter((id) => access.visible.has(run.graph.compositeOwners?.[id]?.instanceId ?? id));
       await this.store.changed();
 
       for (const id of run.roots) {
@@ -681,18 +680,23 @@ export class Scheduler {
   async rerunFailed(runId: string, invocation?: InvocationContext): Promise<FlowspaceRun> {
     return this.transact(async () => {
       const prev = this.requireRun(runId);
-      const access = this.validateRunBoundary(prev, invocation);
+      const visible = this.validateRunBoundary(prev, invocation);
+      const canvas = this.store.document();
       const latestByNode = new Map<string, RunStep>();
       for (const step of prev.steps) latestByNode.set(step.nodeId, step);
-      const failedRoots = [...latestByNode.entries()]
+      const failed = [...latestByNode.entries()]
         .filter(([, step]) =>
           ["error", "aborted", "interrupted"].includes(step.state),
         )
-        .map(([nodeId]) => nodeId)
+        .map(([nodeId]) => nodeId);
+      const owners = failed.some(id => prev.graph.compositeOwners?.[id]) ? prev.graph.compositeOwners : undefined;
+      const liveNodes = new Map(canvas.nodes.map(n => [n.id,n]));
+      const frozenGraph = owners && { ...prev.graph, nodes: prev.graph.nodes.flatMap(n => owners[n.id] ? [n] : liveNodes.get(n.id) ?? []) };
+      const doc = frozenGraph ? { ...canvas, ...frozenGraph } : canvas;
+      const access = visible && new Set(doc.nodes.filter(n => visible.has(owners?.[n.id]?.instanceId ?? n.id)).map(n => n.id));
+      const failedRoots = failed
         .filter((nodeId) =>
-          this.store
-            .document()
-            .nodes.some((n) => n.id === nodeId && (isExecutable(n) ||
+          doc.nodes.some((n) => n.id === nodeId && (isExecutable(n) ||
               latestByNode.get(nodeId)?.triggerValues !== undefined && nodeFaces(n).includes("manual"))),
         );
       if (access && failedRoots.some((id) => !access.has(id))) {
@@ -702,12 +706,11 @@ export class Scheduler {
       if (failedRoots.some((id) => activeNodes.has(id))) {
         throw new Error("失败节点仍在运行中，不能并发重跑");
       }
-      this.validateSelfReachability(failedRoots, invocation, access);
-      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : undefined }, invocation);
+      this.validateSelfReachability(failedRoots, invocation, access,doc);
+      this.rejectAgentGateBypass({ roots: failedRoots, hardBoundaryScope: access ? [...access] : undefined }, invocation,doc);
       if (!failedRoots.length) {
         throw new Error("该次运行没有可重跑的失败或中断节点");
       }
-      const doc = this.store.document();
       const reachableFailed = reachable(failedRoots, doc.edges, doc.nodes);
       const scope = prev.scope
         ? [...new Set([...prev.scope, ...reachableFailed])]
@@ -718,7 +721,7 @@ export class Scheduler {
       const boundedRunScope = access
         ? (scope ? scope.filter((id) => access.has(id)) : [...access])
         : scope;
-      const run = this.create(failedRoots, boundedRunScope, "canvas", undefined, invocation, boundedScope);
+      const run = this.create(failedRoots, boundedRunScope, "canvas", undefined, invocation, boundedScope,undefined,!!prev.singleNodeOnly,frozenGraph);
       if (access) run.participants = run.participants.filter((id) => access.has(id));
       run.notes.push(`自运行 ${prev.title} 局部重跑失败节点及下游`);
       await this.store.changed();
@@ -765,8 +768,10 @@ export class Scheduler {
     hardBoundaryScope?: string[] | null,
     allocatedRunId?: string,
     singleNodeOnly = false,
+    frozenGraph?: FlowspaceRun["graph"],
   ): FlowspaceRun {
-    const doc = this.store.document();
+    const canvas = this.store.document();
+    const doc = frozenGraph ? { ...canvas, ...frozenGraph } : canvas;
     const participants = singleNodeOnly
       ? [...roots]
       : reachableWithEvents(roots, doc.edges, doc.nodes)
@@ -802,7 +807,7 @@ export class Scheduler {
       ...(hardBoundaryScope !== undefined && hardBoundaryScope !== null ? { hardBoundaryScope: [...hardBoundaryScope] } : {}),
       roots,
       participants: singleNodeOnly ? [...roots] : reachable(roots, doc.edges, doc.nodes),
-      graph: structuredClone({
+      graph: structuredClone(frozenGraph ?? {
         nodes: doc.nodes,
         edges: doc.edges,
         ...(doc.loopLimits ? { loopLimits: doc.loopLimits } : {}),
@@ -814,6 +819,17 @@ export class Scheduler {
       notes: [],
       deliverables: [],
     };
+    if (!frozenGraph) this.store.expandRun?.(run,participants);
+    if (run.graph.compositeOwners) {
+      const included = new Set(participants);
+      const expanded = run.graph.nodes.filter(n => included.has(n.id) || Object.hasOwn(run.graph.compositeOwners!, n.id));
+      this.store.validateRun?.(run.graph,expanded.map(n => n.id));
+      if (invocation?.kind === "agent") {
+        const expandedDocument = { ...doc,...run.graph };
+        this.validateSelfReachability(run.roots,invocation,run.hardBoundaryScope ?? undefined,expandedDocument);
+        this.rejectAgentGateBypass({roots:run.roots,hardBoundaryScope:run.hardBoundaryScope ?? undefined},invocation,expandedDocument);
+      }
+    }
     for (const node of run.graph.nodes) {
       if (node.flowType !== "flowspace/fanout") continue;
       const inputs = run.graph.edges.filter(
@@ -2036,11 +2052,14 @@ export class Scheduler {
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
       const pendingSentUpdates: { edge: ReferenceEdge; version: string }[] = [];
+      const owners = run.graph.compositeOwners;
+      const usesComposite = owners && (owners[node.id] || run.graph.edges.some(e => e.kind === "reference" && e.target === node.id && owners[e.source]));
+      const referenceGraph = usesComposite ? { ...liveDoc, edges: run.graph.edges, nodes: [...liveDoc.nodes, ...run.graph.nodes.filter(n => owners[n.id])] } : liveDoc;
       const references = reminder ? [] : node.kind === "agent"
-        ? expandAgentReferences(liveDoc, nodeId).map(entry => ({ edge: entry.edge, source: entry.source }))
-        : liveDoc.edges
+        ? expandAgentReferences(referenceGraph, nodeId).map(entry => ({ edge: entry.edge, source: entry.source }))
+        : referenceGraph.edges
             .filter((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.target === nodeId)
-            .map(edge => ({ edge, source: liveDoc.nodes.find(source => source.id === edge.source) }));
+            .map(edge => ({ edge, source: referenceGraph.nodes.find(source => source.id === edge.source) }));
       for (const { edge, source } of references) {
         if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
         const referencePort = edge.targetPort ?? connectionPort(liveNode ?? node, "reference", "in")?.id ?? "ref";
@@ -2059,7 +2078,7 @@ export class Scheduler {
           source.flowType === "flowspace/variable" &&
           this.store.variableReference?.(run, step, source);
         const fanoutInput = node.flowType === "flowspace/fanout"
-          ? staticFanoutContent({ nodes: liveDoc.nodes, edges: [edge], settings: liveDoc.settings }, nodeId)
+          ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge], settings: liveDoc.settings }, nodeId)
           : undefined;
         if (fanoutInput?.items && references.length > 1) {
           fanoutInput.items = fanoutInput.items.map(item => ({ ...item, key: JSON.stringify([edge.id, item.key]) }));
@@ -2068,13 +2087,13 @@ export class Scheduler {
           variable ||
           (source.kind === "agent"
             ? await this.runtime.capture(source, edge.mode ?? "conclusion")
-            : await this.runtime.reference(source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge, liveNode ?? node, run.listLimit));
+            : await this.runtime.reference(source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge, liveNode ?? node, run.listLimit, usesComposite ? referenceGraph : undefined));
         if (captured.referenceKind === "board-card" && captured.missing)
           continue;
         const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
         edge.currentVersion = version;
         if (source.kind === "display") {
-          const replaced = liveDoc.edges.find(candidate => candidate.kind === "reference" && candidate.target === source.id)?.source;
+          const replaced = referenceGraph.edges.find(candidate => candidate.kind === "reference" && candidate.target === source.id)?.source;
           if (step.sourcePorts) {
             step.sourcePorts = step.sourcePorts.filter(
               (_, i) => step.sources[i].sourceNodeId !== replaced,

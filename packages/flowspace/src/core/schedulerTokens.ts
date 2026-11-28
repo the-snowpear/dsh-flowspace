@@ -206,9 +206,8 @@ export async function emitDownstreamTokens(
   omit?: Set<string>,
 ): Promise<void> {
   // A3: "only" runs record results normally without advancing any downstream tokens.
-  if (run.singleNodeOnly) return;
   const outgoing = activeEdges(run.graph.edges).filter(
-    (edge) => edge.source === sourceNode.id,
+    (edge) => edge.source === sourceNode.id && canAdvanceOnly(run,edge),
   );
   if (planGateActive && outgoing.length) {
     addNoteOnce(
@@ -255,10 +254,9 @@ export function forwardThroughBypass(
   cycleEdges: Set<string>,
   armDelay: (run: FlowspaceRun, token: FlowToken) => void,
 ): void {
-  if (run.singleNodeOnly) return;
   addNoteOnce(run, `${node.title}：已旁路透传上游上下文`);
   for (const edge of activeEdges(run.graph.edges).filter(
-    (candidate) => candidate.source === node.id,
+    (candidate) => candidate.source === node.id && canAdvanceOnly(run,candidate),
   )) {
     const target = run.graph.nodes.find((entry) => entry.id === edge.target);
     if (!target || target.runMode === "off" ||
@@ -368,3 +366,4 @@ export function settleRun(run: FlowspaceRun): void {
     run.state = "completed";
   }
 }
+import { canAdvanceOnly } from "./graph.ts";

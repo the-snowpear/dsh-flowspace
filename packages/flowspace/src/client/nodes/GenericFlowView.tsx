@@ -6,14 +6,14 @@ import { FlowShell } from "./FlowShell.tsx";
 import type { NodeViewProps } from "./types.ts";
 
 export function GenericFlowCompact({ node, run }: NodeViewProps) {
-  const latest = run?.steps.findLast((step) => step.nodeId === node.id);
+  const latest = run?.steps.findLast((step) => step.nodeId === node.id || run.graph.compositeOwners?.[step.nodeId]?.instanceId === node.id);
   return <span className="compact-overview-detail">{latest?.error || latest?.output || flowTitle(node.flowType)}</span>;
 }
 
 /** A pack supplies metadata and output; the canvas retains the same card and port geometry. */
 export function GenericFlowFull(props: NodeViewProps) {
   const { node, run } = props;
-  const latest = run?.steps.findLast((step) => step.nodeId === node.id);
+  const latest = run?.steps.findLast((step) => step.nodeId === node.id || run.graph.compositeOwners?.[step.nodeId]?.instanceId === node.id);
   const inputs = portsOf(node).filter((port) => port.direction === "in");
   const description = latest?.error || flowDescription(node.flowType) || flowTitle(node.flowType);
   return <FlowShell {...props} lead={<span className={latest?.error ? "fs-generic-error" : undefined}>{description}</span>}>

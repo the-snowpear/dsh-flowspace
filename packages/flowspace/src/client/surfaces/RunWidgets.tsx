@@ -30,7 +30,8 @@ export function summarizeRunSteps(
   ].filter(id => {
     const node = nodes.get(id);
     return node && !node.removed && !isFanoutMaster(run.graph, node) &&
-      (node.kind === "agent" || (dataFlow && node.kind === "flow"));
+      (node.kind === "agent" || (node.kind === "flow" && (dataFlow || node.flowType === "flowspace/script" ||
+        !!run.graph.compositeOwners?.[id] || descriptorOf(node.flowType)?.manifest?.faces.includes("run"))));
   });
 
   const stepItems = participantIds.map((nodeId) => {
