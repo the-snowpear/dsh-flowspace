@@ -1000,6 +1000,37 @@ import { z as z7 } from "zod";
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
+  explain_reason_loop_cap: ["\u8FBE\u5230\u5FAA\u73AF\u8F6E\u6570\u4E0A\u9650\uFF0C\u7B49\u5F85\u51B3\u5B9A\u662F\u5426\u52A0\u8F6E", "Loop limit reached; decide whether to add a round"],
+  explain_reason_plan_wait: ["\u7B49\u5F85\u786E\u8BA4\u8BA1\u5212\u540E\u7EE7\u7EED\u63A8\u8FDB", "Waiting for plan approval before continuing"],
+  explain_reason_edge_wait: ["\u7B49\u5F85\u4EBA\u5DE5\u653E\u884C\u4E0A\u6E38\u7ED3\u679C", "Waiting for approval to release upstream results"],
+  explain_reason_human_wait: ["\u7B49\u5F85\u4EBA\u5DE5\u586B\u5199\u6216\u9009\u62E9", "Waiting for human input or selection"],
+  explain_reason_execution_approval: ["\u7B49\u5F85\u786E\u8BA4\u64CD\u4F5C\u6267\u884C", "Waiting for operation approval"],
+  explain_reason_check_limit: ["\u6536\u5C3E\u68C0\u67E5\u5DF2\u8FBE\u4E0A\u9650\uFF0C\u7B49\u5F85\u4EBA\u5DE5\u51B3\u5B9A", "Final checks reached the limit; waiting for a decision"],
+  explain_reason_breakpoint: ["\u547D\u4E2D\u65AD\u70B9\uFF0C\u7B49\u5F85\u7EE7\u7EED\u6216\u5355\u6B65", "Breakpoint reached; resume or step to continue"],
+  explain_reason_budget: ["\u8D85\u51FA\u8FD0\u884C\u9884\u7B97\uFF08{detail}\uFF09", "Run budget exceeded ({detail})"],
+  explain_reason_watch_wait: ["\u7B49\u5F85\u76D1\u542C\u5524\u9192\u786E\u8BA4", "Waiting for approval to resume the watcher"],
+  explain_reason_native_approval: ["\u4F1A\u8BDD\u6709\u5F85\u5904\u7406\u7684\u539F\u751F\u5BA1\u6279", "The session has pending native approvals"],
+  explain_reason_emission_missing: ["\u7F3A\u5C11\u7ED3\u6784\u5316\u4EA7\u51FA\uFF0C\u53EF\u50AC\u4FC3\u8865\u5168", "Structured output is missing; request completion"],
+  explain_reason_message_wait: ["\u6709\u5F85\u653E\u884C\u7684\u6D88\u606F", "Messages are waiting for release"],
+  explain_reason_trigger_wait: ["\u89E6\u53D1\u5668\u6709 {count} \u6761\u79EF\u538B\u4E8B\u4EF6", "The trigger has {count} queued events"],
+  explain_reason_run_mode_off: ["\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u4E0D\u53C2\u4E0E\u300D\uFF0C\u4E0A\u6E38\u5B8C\u6210\u65F6\u4E0D\u4F1A\u81EA\u52A8\u8FD0\u884C", "Participation is off; upstream completion will not start this node"],
+  explain_reason_run_mode_bypass: ["\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u900F\u4F20\u8DF3\u8FC7\u300D\uFF0C\u5230\u8FBE\u65F6\u4F1A\u76F4\u63A5\u900F\u4F20\u4E0A\u6E38\u7ED3\u679C", "Bypass mode forwards upstream results without executing"],
+  explain_reason_run_mode_confirm: ["\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u6267\u884C\u524D\u786E\u8BA4\u300D\uFF0C\u4E0A\u6E38\u5230\u8FBE\u65F6\u9700\u4EBA\u5DE5\u653E\u884C", "Confirm mode requires approval when upstream results arrive"],
+  explain_reason_out_of_scope: ["\u5728 {title} \u5904\u5230\u8FBE\u8303\u56F4\u8FB9\u754C\uFF0C\u53EF\u4ECE\u8FD9\u91CC\u7EE7\u7EED", "Scope boundary reached at {title}; continue from here"],
+  explain_reason_upstream_error: ["\u4E0A\u6E38\u300C{names}\u300D\u51FA\u9519\u6216\u5DF2\u4E2D\u65AD", "Upstream nodes failed or were interrupted: {names}"],
+  explain_reason_upstream_skipped: ["\u4E0A\u6E38\u300C{names}\u300D\u5DF2\u8DF3\u8FC7", "Upstream nodes were skipped: {names}"],
+  explain_reason_waiting_inputs: ["\u7B49\u5F85\u4E0A\u6E38\u300C{names}\u300D\u5B8C\u6210", "Waiting for upstream nodes: {names}"],
+  explain_reason_trigger_disabled: ["\u89E6\u53D1\u5668\u5F53\u524D\u5DF2\u505C\u7528", "The trigger is disabled"],
+  explain_reason_automatic_triggers_off: ["\u81EA\u52A8\u89E6\u53D1\u603B\u95F8\u672A\u5F00\u542F", "Automatic triggers are off"],
+  explain_reason_edge_confirm: ["\u5165\u7EBF\u8BBE\u7F6E\u4E3A\u300C\u7B49\u5F85\u786E\u8BA4\u300D\uFF0C\u4E0A\u6E38\u5230\u8FBE\u65F6\u9700\u4EBA\u5DE5\u653E\u884C", "The incoming connection requires approval when upstream results arrive"],
+  explain_reason_plan_gate: ["\u5DF2\u5F00\u542F\u8BA1\u5212\u6A21\u5F0F\uFF0C\u5B8C\u6210\u540E\u9700\u786E\u8BA4\u8BA1\u5212\u518D\u63A8\u8FDB\u4E0B\u6E38", "Plan mode is enabled; approve the plan before continuing downstream"],
+  explain_reason_native_chat_triggers_off: ["\u539F\u751F\u5BF9\u8BDD\u89E6\u53D1\u672A\u5F00\u542F\uFF0C\u5728\u5BF9\u8BDD\u5185\u53D1\u6D88\u606F\u4E0D\u4F1A\u81EA\u52A8\u63A8\u8FDB\u4E0B\u6E38", "Native chat triggers are off; chat messages will not advance downstream nodes"],
+  explain_reason_no_prompt: ["\u5C1A\u672A\u586B\u5199\u8282\u70B9\u6307\u4EE4\u6216\u672C\u6B21\u53D1\u9001\u8349\u7A3F", "No node instruction or draft has been entered"],
+  explain_reason_rerun_update: ["\u91CD\u8DD1\u7B56\u7565\u4E3A\u300C\u8F93\u5165\u6216\u6307\u4EE4\u53D8\u5316\u65F6\u300D\uFF0C\u65E0\u53D8\u5316\u65F6\u81EA\u52A8\u8DF3\u8FC7", "Rerun on input or instruction changes; skip when unchanged"],
+  explain_reason_rerun_change: ["\u91CD\u8DD1\u7B56\u7565\u4E3A\u300C\u4EC5\u4E0A\u6E38\u53D8\u5316\u65F6\u300D\uFF0C\u65E0\u65B0\u4E0A\u6E38\u8F93\u5165\u65F6\u81EA\u52A8\u8DF3\u8FC7", "Rerun on upstream changes; skip without new upstream input"],
+  explain_reason_rerun_skipped: ["\u672C\u6B21\u6267\u884C\u5DF2\u8DF3\u8FC7", "This execution was skipped"],
+  explain_reason_graph_diagnostic: ["\u8282\u70B9\u6216\u8FDE\u7EBF\u914D\u7F6E\u9700\u8981\u4FEE\u6B63", "Node or connection configuration needs attention"],
+  explain_reason_missing_pack: ["\u8282\u70B9\u5305\u672A\u5B89\u88C5\u3001\u672A\u542F\u7528\u6216\u672A\u83B7\u4FE1\u4EFB\uFF08{type}\uFF09", "Node pack is missing, disabled or untrusted ({type})"],
   script_node: ["\u811A\u672C", "Script"],
   script_description: ["\u5728 QuickJS \u6C99\u7BB1\u4E2D\u8FD0\u884C JavaScript", "Run JavaScript in QuickJS"],
   script_export: ["\u5347\u7EA7\u4E3A\u8282\u70B9\u5305", "Export as node pack"],
@@ -1356,6 +1387,11 @@ var dict = {
   ctrl_audit_ok: ["\u6210\u529F", "Succeeded"],
   ctrl_audit_failed: ["\u5931\u8D25", "Failed"],
   ctrl_history: ["\u5BFC\u6F14\u4FEE\u6539\u5386\u53F2", "Director edit history"],
+  ctrl_audit_empty: ["\u8FD8\u6CA1\u6709 Agent \u63A7\u5236\u8BB0\u5F55", "No agent control activity yet"],
+  ctrl_audit_empty_hint: [
+    "\u5BFC\u6F14 Agent \u4FEE\u6539\u753B\u5E03\u3001\u6267\u884C Agent \u4EE3\u7B54\u6216\u653E\u884C\u65F6\uFF0C\u6BCF\u4E00\u6B65\u90FD\u4F1A\u8BB0\u5728\u8FD9\u91CC\u3002",
+    "Director edits and operator answers or releases are logged here, one entry per action."
+  ],
   ctrl_revert_batch: ["\u64A4\u56DE\u6B64\u6279\u6B21", "Revert batch"],
   ctrl_reverted: ["\u5DF2\u64A4\u56DE", "Reverted"],
   ctrl_superseded: ["\u5DF2\u88AB\u7528\u6237\u4FEE\u6539\u8986\u76D6", "Superseded by user edit"],
@@ -1656,6 +1692,9 @@ var dict = {
   showWorkspace: ["\u5728\u753B\u5E03\u663E\u793A", "Show on canvas"],
   hideWorkspace: ["\u4ECE\u753B\u5E03\u9690\u85CF", "Hide from canvas"],
   searchNodes: ["\u641C\u7D22\u8282\u70B9", "Search nodes"],
+  selectFilter: ["\u7B5B\u9009\u9009\u9879\u2026", "Filter options\u2026"],
+  selectNoMatch: ["\u6CA1\u6709\u5339\u914D\u7684\u9009\u9879", "No matching options"],
+  selectNone: ["\u672A\u9009\u62E9", "None selected"],
   commandSearch: [
     "\u641C\u7D22\u8282\u70B9\u3001\u6587\u4EF6\u3001\u64CD\u4F5C\u6216\u5DE5\u4F5C\u6D41\u2026",
     "Search nodes, files, actions or workflows\u2026"
@@ -2102,12 +2141,12 @@ var dict = {
   saveNewVersion: ["\u66F4\u65B0\u6A21\u677F\u7248\u672C", "Save new template version"],
   detachTemplate: ["\u89E3\u9664\u6A21\u677F\u5173\u8054", "Detach from template"],
   templateLinked: ["\u6A21\u677F v{version}", "Template v{version}"],
-  workflowLibrary: ["\u5DE5\u4F5C\u6D41\u4E0E\u72B6\u6001\u5E93", "Workflows & snapshots"],
+  workflowLibrary: ["\u5DE5\u4F5C\u6D41\u5E93", "Workflow library"],
   libraryDescription: [
-    "\u4ECE\u6210\u719F\u7684 Agent ComfyUI \u534F\u4F5C\u84DD\u56FE\u8D77\u6B65\uFF0C\u6216\u5C06\u753B\u5E03\u4E0A\u7684\u5DE5\u4F5C\u6D41\u4FDD\u5B58\u4E3A\u53EF\u539F\u5730\u540C\u6B65\u7684\u6A21\u677F\u4E0E\u72B6\u6001\u5FEB\u7167\u3002",
-    "Start from battle-tested Agent ComfyUI blueprints, or save your own syncable templates and state snapshots."
+    "\u4ECE\u5185\u7F6E\u84DD\u56FE\u8D77\u6B65\uFF0C\u6216\u590D\u7528\u4F60\u4FDD\u5B58\u7684\u6A21\u677F\u4E0E\u753B\u5E03\u5FEB\u7167\u3002",
+    "Start from a built-in blueprint, or reuse the templates and canvas snapshots you saved."
   ],
-  builtIn: ["\u5185\u7F6E\u5DE5\u4F5C\u6D41\u84DD\u56FE", "Built-in blueprints"],
+  builtIn: ["\u5185\u7F6E\u84DD\u56FE", "Blueprints"],
   mine: ["\u6211\u7684\u6A21\u677F", "My templates"],
   snapshots: ["\u72B6\u6001\u5FEB\u7167", "Snapshots"],
   useTemplate: ["\u653E\u5165\u753B\u5E03", "Drop on canvas"],
@@ -2201,9 +2240,10 @@ var dict = {
   badgeFork: ["\u5386\u53F2\u5206\u53C9", "Fork A/B"],
   badgeTools: ["\u5DE5\u5177\u534F\u540C", "Tool refs"],
   activityDescription: [
-    "\u6BCF\u6B21\u542F\u52A8\u805A\u5408\u4E3A\u4E00\u5F20\u8FD0\u884C\u603B\u89C8\u5361\uFF1A\u76F4\u89C2\u67E5\u770B\u5B8C\u6210\u8FDB\u5EA6\u3001\u6B65\u9AA4\u8017\u65F6\u4E0E\u7528\u91CF\u3001\u5F53\u524D\u95E8\u63A7\u3001\u4EA4\u4ED8\u4EA7\u7269\u4E0E\u8BE6\u7EC6\u65F6\u95F4\u7EBF\u3002",
-    "One card per workflow launch: completion ring, step telemetry, active gates, presented deliverables and full timeline."
+    "\u6BCF\u6B21\u542F\u52A8\u5BF9\u5E94\u4E00\u6761\u8BB0\u5F55\uFF1A\u6B65\u9AA4\u8FDB\u5EA6\u3001\u7B49\u5F85\u4E2D\u7684\u5173\u5361\u3001\u4EA4\u4ED8\u4EA7\u7269\u548C\u5B8C\u6574\u65F6\u95F4\u7EBF\u3002",
+    "One record per launch: step progress, open gates, deliverables and the full timeline."
   ],
+  runOriginAll: ["\u5168\u90E8", "All"],
   runDockTitle: ["\u5355\u6B21\u8FD0\u884C\u603B\u89C8", "Run overview"],
   allRuns: ["\u5168\u90E8\u8FD0\u884C", "All runs"],
   outputsTab: ["\u7ED3\u679C\u4E0E\u5C55\u793A\u5361", "Outputs & displays"],
@@ -7170,7 +7210,12 @@ var legacyEdge = z19.object({
   }).optional()
 }).passthrough();
 var loopLimitsSchema = z19.record(z19.string(), z19.number().int().positive()).optional();
-var compositeGraphSchema = z19.object({ nodes: z19.array(legacyNode), edges: z19.array(legacyEdge), loopLimits: loopLimitsSchema }).transform((raw) => {
+var compositeGraphSchema = z19.object({
+  nodes: z19.array(legacyNode),
+  edges: z19.array(legacyEdge),
+  loopLimits: loopLimitsSchema,
+  messageLinks: z19.array(z19.unknown()).max(0, "\u7EC4\u5408\u8282\u70B9\u6682\u4E0D\u652F\u6301\u6D88\u606F\u7EBF / Composite nodes do not support message links yet").optional()
+}).transform((raw) => {
   const graph = raw;
   migrateGraph(graph);
   return graph;
@@ -20567,36 +20612,40 @@ function derivePendingItems(input) {
   }
   return items.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 }
+function reasonText(key, textValues) {
+  const textKey = "explain_reason_" + key;
+  return { summary: tFor("zh", textKey, textValues), textKey, ...textValues ? { textValues } : {} };
+}
 function pendingItemToReason(item) {
   switch (item.kind) {
     case "token":
       if (item.gate === "loop-cap") {
-        return { code: "loop_cap", summary: "\u8FBE\u5230\u5FAA\u73AF\u8F6E\u6570\u4E0A\u9650\uFF0C\u7B49\u5F85\u51B3\u5B9A\u662F\u5426\u52A0\u8F6E", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+        return { code: "loop_cap", ...reasonText("loop_cap"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
       }
       if (item.gate === "plan") {
-        return { code: "plan_gate", summary: "\u7B49\u5F85\u786E\u8BA4\u8BA1\u5212\u540E\u7EE7\u7EED\u63A8\u8FDB", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+        return { code: "plan_gate", ...reasonText("plan_wait"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
       }
-      return { code: "edge_confirm", summary: "\u7B49\u5F85\u4EBA\u5DE5\u653E\u884C\u4E0A\u6E38\u7ED3\u679C", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+      return { code: "edge_confirm", ...reasonText("edge_wait"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
     case "human":
-      return { code: "human_wait", summary: item.detail || "\u7B49\u5F85\u4EBA\u5DE5\u586B\u5199\u6216\u9009\u62E9", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "human_wait", ...reasonText("human_wait"), detail: item.detail, severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "execution-approval":
-      return { code: "execution_approval", summary: item.detail || "\u7B49\u5F85\u786E\u8BA4\u64CD\u4F5C\u6267\u884C", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "execution_approval", ...reasonText("execution_approval"), detail: item.detail, severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "check":
-      return { code: "check_limit", summary: "\u6536\u5C3E\u68C0\u67E5\u5DF2\u8FBE\u4E0A\u9650\uFF0C\u7B49\u5F85\u4EBA\u5DE5\u51B3\u5B9A", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "check_limit", ...reasonText("check_limit"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "debug":
-      return { code: "breakpoint", summary: "\u547D\u4E2D\u65AD\u70B9\uFF0C\u7B49\u5F85\u7EE7\u7EED\u6216\u5355\u6B65", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "breakpoint", ...reasonText("breakpoint"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "budget":
-      return { code: "budget", summary: `\u8D85\u51FA\u8FD0\u884C\u9884\u7B97\uFF08${item.detail}\uFF09`, severity: "blocked", runId: item.runId, pendingItemId: item.id };
+      return { code: "budget", ...reasonText("budget", { detail: item.detail }), severity: "blocked", runId: item.runId, pendingItemId: item.id };
     case "watch":
-      return { code: "watch_wait", summary: "\u7B49\u5F85\u76D1\u542C\u5524\u9192\u786E\u8BA4", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "watch_wait", ...reasonText("watch_wait"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "native-approval":
-      return { code: "native_approval", summary: "\u4F1A\u8BDD\u6709\u5F85\u5904\u7406\u7684\u539F\u751F\u5BA1\u6279", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "native_approval", ...reasonText("native_approval"), detail: item.detail, severity: "waiting", pendingItemId: item.id };
     case "emission":
-      return { code: "emission_missing", summary: "\u7F3A\u5C11\u7ED3\u6784\u5316\u4EA7\u51FA\uFF0C\u53EF\u50AC\u4FC3\u8865\u5168", severity: "error", runId: item.runId, pendingItemId: item.id };
+      return { code: "emission_missing", ...reasonText("emission_missing"), severity: "error", runId: item.runId, pendingItemId: item.id };
     case "message":
-      return { code: "message_wait", summary: "\u6709\u5F85\u653E\u884C\u7684\u6D88\u606F", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "message_wait", ...reasonText("message_wait"), detail: item.detail, severity: "waiting", pendingItemId: item.id };
     case "trigger":
-      return { code: "trigger_wait", summary: `\u89E6\u53D1\u5668\u6709 ${item.queuedCount} \u6761\u79EF\u538B\u4E8B\u4EF6`, detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "trigger_wait", ...reasonText("trigger_wait", { count: item.queuedCount }), detail: item.detail, severity: "waiting", pendingItemId: item.id };
   }
 }
 var SURFACE_CODES = /* @__PURE__ */ new Set([
@@ -20631,7 +20680,7 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
   const reasons = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (reason) => {
-    const key = `${reason.code}:${reason.pendingItemId ?? ""}:${reason.edgeId ?? ""}:${reason.summary}`;
+    const key = `${reason.code}:${reason.pendingItemId ?? ""}:${reason.edgeId ?? ""}:${reason.summary}:${reason.detail ?? ""}`;
     if (seen.has(key)) return;
     seen.add(key);
     reasons.push(reason);
@@ -20643,7 +20692,8 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
     if (diag.nodeId === nodeId || diag.edgeId && touchedEdgeIds.has(diag.edgeId)) {
       push({
         code: diag.code === "flow_missing_pack" ? "missing_pack" : "graph_diagnostic",
-        summary: diag.message,
+        ...reasonText(diag.code === "flow_missing_pack" ? "missing_pack" : "graph_diagnostic", { type: node2.flowType ?? "" }),
+        detail: diag.message,
         severity: "error",
         ...diag.edgeId ? { edgeId: diag.edgeId } : {}
       });
@@ -20654,11 +20704,11 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
   }
   if (isExecutable(node2)) {
     if (node2.runMode === "off") {
-      push({ code: "run_mode_off", summary: "\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u4E0D\u53C2\u4E0E\u300D\uFF0C\u4E0A\u6E38\u5B8C\u6210\u65F6\u4E0D\u4F1A\u81EA\u52A8\u8FD0\u884C", severity: "blocked" });
+      push({ code: "run_mode_off", ...reasonText("run_mode_off"), severity: "blocked" });
     } else if (node2.runMode === "bypass") {
-      push({ code: "run_mode_bypass", summary: "\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u900F\u4F20\u8DF3\u8FC7\u300D\uFF0C\u5230\u8FBE\u65F6\u4F1A\u76F4\u63A5\u900F\u4F20\u4E0A\u6E38\u7ED3\u679C", severity: "info" });
+      push({ code: "run_mode_bypass", ...reasonText("run_mode_bypass"), severity: "info" });
     } else if (node2.runMode === "confirm" && !reasons.some((r) => r.code === "edge_confirm")) {
-      push({ code: "run_mode_confirm", summary: "\u53C2\u4E0E\u6A21\u5F0F\u4E3A\u300C\u6267\u884C\u524D\u786E\u8BA4\u300D\uFF0C\u4E0A\u6E38\u5230\u8FBE\u65F6\u9700\u4EBA\u5DE5\u653E\u884C", severity: "info" });
+      push({ code: "run_mode_confirm", ...reasonText("run_mode_confirm"), severity: "info" });
     }
   }
   const activeRun = [...sources.runs].toReversed().find(
@@ -20671,7 +20721,7 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
   if (latestRun) {
     const boundaryNote = latestRun.notes.findLast((note) => note.includes(`\u5728 ${node2.title} \u5904\u5230\u8FBE\u8303\u56F4\u8FB9\u754C`));
     if (boundaryNote) {
-      push({ code: "out_of_scope", summary: boundaryNote, severity: "info", runId: latestRun.id });
+      push({ code: "out_of_scope", ...reasonText("out_of_scope", { title: node2.title }), severity: "info", runId: latestRun.id });
     } else {
       const boundary = latestRun.hardBoundaryScope ?? latestRun.scope;
       if (boundary && !boundary.includes(nodeId)) {
@@ -20681,7 +20731,7 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
         if (reachedFromUpstream) {
           push({
             code: "out_of_scope",
-            summary: `\u5728 ${node2.title} \u5904\u5230\u8FBE\u8303\u56F4\u8FB9\u754C\uFF0C\u53EF\u4ECE\u8FD9\u91CC\u7EE7\u7EED`,
+            ...reasonText("out_of_scope", { title: node2.title }),
             severity: "info",
             runId: latestRun.id
           });
@@ -20689,7 +20739,7 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
       }
     }
     if (latestStep?.state === "skipped" && latestStep.error) {
-      push({ code: "rerun_unchanged", summary: latestStep.error, severity: "info", runId: latestRun.id });
+      push({ code: "rerun_unchanged", ...reasonText("rerun_skipped"), detail: latestStep.error, severity: "info", runId: latestRun.id });
     }
   }
   if (activeRun && isExecutable(node2) && node2.runMode !== "off") {
@@ -20721,46 +20771,46 @@ function explainNodeWithItems(sources, nodeId, allPending, diagnostics = []) {
           }
         }
         if (errorNames.length) {
-          push({ code: "upstream_error", summary: `\u4E0A\u6E38\u300C${[...new Set(errorNames)].join("\u3001")}\u300D\u51FA\u9519\u6216\u5DF2\u4E2D\u65AD`, severity: "error", runId: activeRun.id });
+          push({ code: "upstream_error", ...reasonText("upstream_error", { names: [...new Set(errorNames)].join(", ") }), severity: "error", runId: activeRun.id });
         }
         if (skippedNames.length) {
-          push({ code: "upstream_skipped", summary: `\u4E0A\u6E38\u300C${[...new Set(skippedNames)].join("\u3001")}\u300D\u5DF2\u8DF3\u8FC7`, severity: "blocked", runId: activeRun.id });
+          push({ code: "upstream_skipped", ...reasonText("upstream_skipped", { names: [...new Set(skippedNames)].join(", ") }), severity: "blocked", runId: activeRun.id });
         }
         if (pendingNames.length) {
-          push({ code: "waiting_inputs", summary: `\u7B49\u5F85\u4E0A\u6E38\u300C${[...new Set(pendingNames)].join("\u3001")}\u300D\u5B8C\u6210`, severity: "waiting", runId: activeRun.id });
+          push({ code: "waiting_inputs", ...reasonText("waiting_inputs", { names: [...new Set(pendingNames)].join(", ") }), severity: "waiting", runId: activeRun.id });
         }
       }
     }
   }
   if (isTriggerNode(node2)) {
     if (!node2.trigger?.enabled) {
-      push({ code: "trigger_disabled", summary: "\u89E6\u53D1\u5668\u5F53\u524D\u5DF2\u505C\u7528", severity: "blocked" });
+      push({ code: "trigger_disabled", ...reasonText("trigger_disabled"), severity: "blocked" });
     } else if (!doc.settings.automaticTriggers) {
-      push({ code: "automatic_triggers_off", summary: "\u81EA\u52A8\u89E6\u53D1\u603B\u95F8\u672A\u5F00\u542F", severity: "blocked" });
+      push({ code: "automatic_triggers_off", ...reasonText("automatic_triggers_off"), severity: "blocked" });
     }
   }
   const confirmEdges = doc.edges.filter(
     (e) => e.kind === "continuation" && e.target === nodeId && e.trigger === "confirm"
   );
   if (confirmEdges.length && !reasons.some((r) => r.code === "edge_confirm" || r.code === "run_mode_confirm")) {
-    push({ code: "edge_confirm", summary: "\u5165\u7EBF\u8BBE\u7F6E\u4E3A\u300C\u7B49\u5F85\u786E\u8BA4\u300D\uFF0C\u4E0A\u6E38\u5230\u8FBE\u65F6\u9700\u4EBA\u5DE5\u653E\u884C", severity: "info", edgeId: confirmEdges[0].id });
+    push({ code: "edge_confirm", ...reasonText("edge_confirm"), severity: "info", edgeId: confirmEdges[0].id });
   }
   if (node2.kind === "agent") {
     if (node2.planMode && !reasons.some((r) => r.code === "plan_gate")) {
-      push({ code: "plan_gate", summary: "\u5DF2\u5F00\u542F\u8BA1\u5212\u6A21\u5F0F\uFF0C\u5B8C\u6210\u540E\u9700\u786E\u8BA4\u8BA1\u5212\u518D\u63A8\u8FDB\u4E0B\u6E38", severity: "info" });
+      push({ code: "plan_gate", ...reasonText("plan_gate"), severity: "info" });
     }
     const nativeEnabled = node2.nativeTrigger === "enabled" || node2.nativeTrigger === "inherit" && doc.settings.nativeChatTriggers;
     if (!nativeEnabled) {
-      push({ code: "native_chat_triggers_off", summary: "\u539F\u751F\u5BF9\u8BDD\u89E6\u53D1\u672A\u5F00\u542F\uFF0C\u5728\u5BF9\u8BDD\u5185\u53D1\u6D88\u606F\u4E0D\u4F1A\u81EA\u52A8\u63A8\u8FDB\u4E0B\u6E38", severity: "info" });
+      push({ code: "native_chat_triggers_off", ...reasonText("native_chat_triggers_off"), severity: "info" });
     }
     const hasIncomingCont = doc.edges.some((e) => e.kind === "continuation" && e.target === nodeId);
     if (!node2.instruction.trim() && !node2.draft.trim() && !hasIncomingCont && node2.canvasRole !== "director") {
-      push({ code: "no_prompt", summary: "\u5C1A\u672A\u586B\u5199\u8282\u70B9\u6307\u4EE4\u6216\u672C\u6B21\u53D1\u9001\u8349\u7A3F", severity: "info" });
+      push({ code: "no_prompt", ...reasonText("no_prompt"), severity: "info" });
     }
     if (node2.lastSubmittedTask && (node2.rerun ?? "change") !== "always" && !reasons.some((r) => r.code === "rerun_unchanged")) {
       push({
         code: "rerun_unchanged",
-        summary: node2.rerun === "update" ? "\u91CD\u8DD1\u7B56\u7565\u4E3A\u300C\u8F93\u5165\u6216\u6307\u4EE4\u53D8\u5316\u65F6\u300D\uFF0C\u65E0\u53D8\u5316\u65F6\u81EA\u52A8\u8DF3\u8FC7" : "\u91CD\u8DD1\u7B56\u7565\u4E3A\u300C\u4EC5\u4E0A\u6E38\u53D8\u5316\u65F6\u300D\uFF0C\u65E0\u65B0\u4E0A\u6E38\u8F93\u5165\u65F6\u81EA\u52A8\u8DF3\u8FC7",
+        ...reasonText(node2.rerun === "update" ? "rerun_update" : "rerun_change"),
         severity: "info"
       });
     }
@@ -20789,7 +20839,7 @@ function deriveNodeExplanations(sources, diagnostics = []) {
       (r.code !== "edge_confirm" && r.code !== "plan_gate" || r.severity === "waiting")
     );
     if (primary) {
-      out[node2.id] = { headline: primary.summary, count: explanation.reasons.length, severity: primary.severity };
+      out[node2.id] = { headline: primary.summary, textKey: primary.textKey, textValues: primary.textValues, count: explanation.reasons.length, severity: primary.severity };
     }
   }
   return out;
@@ -21642,33 +21692,21 @@ var DshRuntime = class {
   }
   async syncLiveAgentConfig(node2, sessionId, opts = {}) {
     const targetDir = node2.worktreePath || node2.cwd;
-    const needsWorkdirSet = !opts.isFork && Boolean(
-      targetDir && opts.workspacePath && !sameFsPath(targetDir, opts.workspacePath)
-    );
+    const needsWorkdirSet = Boolean(targetDir && (node2.sessionId || opts.isFork || opts.workspacePath && !sameFsPath(targetDir, opts.workspacePath)));
     const hasPlanPreference = node2.planMode !== void 0;
     const laneModel = node2.generatedBy ? node2.teamModel : void 0;
     if (!needsWorkdirSet && !hasPlanPreference && !laneModel) return;
-    const agent = await resolveAgentOptional(this.ctx, sessionId);
-    if (!agent) return;
+    const agent = await resolveAgentOrThrow(this.ctx, sessionId);
     if (laneModel) agent.model.select(laneModel);
     if (needsWorkdirSet && targetDir) {
       const wd = getWorkingDirectory(this.ctx);
-      if (wd) {
-        await wd.set(agent, targetDir).catch((err) => {
-          this.ctx.logger.warn(
-            "FlowSpace worktree workingDirectory.set failed: %s",
-            err
-          );
-        });
-      }
+      if (!wd) throw new Error("\u65E0\u6CD5\u8BBE\u7F6E\u6267\u884C\u76EE\u5F55\uFF1AworkingDirectory \u670D\u52A1\u4E0D\u53EF\u7528 / Working directory service unavailable");
+      await wd.set(agent, targetDir);
     }
     if (hasPlanPreference) {
       const pm = getPlanMode(this.ctx);
-      try {
-        pm?.set?.(agent, Boolean(node2.planMode));
-      } catch (err) {
-        this.ctx.logger.warn("FlowSpace planMode.set failed: %s", err);
-      }
+      if (!pm?.set) throw new Error("\u65E0\u6CD5\u8BBE\u7F6E\u8BA1\u5212\u6A21\u5F0F\uFF1AplanMode \u670D\u52A1\u4E0D\u53EF\u7528 / Plan mode service unavailable");
+      await pm.set(agent, Boolean(node2.planMode));
     }
   }
   async ensure(node2, fork, sessionTitle) {
@@ -27317,6 +27355,8 @@ function selectedCompositeNodes(graph, ids) {
   }
   const result = graph.nodes.filter((n) => selected.has(n.id));
   if (!result.length) throw new Error("\u8BF7\u9009\u62E9\u8282\u70B9 / Select nodes first");
+  if (graph.messageLinks?.some((link2) => selected.has(link2.a.nodeId) || selected.has(link2.b.nodeId)))
+    throw new Error("\u7EC4\u5408\u8282\u70B9\u6682\u4E0D\u652F\u6301\u6D88\u606F\u7EBF\uFF0C\u8BF7\u5148\u79FB\u9664\u9009\u533A\u76F8\u5173\u7684\u6D88\u606F\u7EBF / Composite nodes do not support message links yet; remove links touching the selection first");
   const reasons = [];
   for (const n of result) {
     const pair = n.fanout ?? nodes.get(n.parentId ?? "")?.fanout;

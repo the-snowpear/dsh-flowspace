@@ -68,14 +68,14 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 
 ## 可扩展节点包、Agent 插槽与消息线
 
-- 组合节点的选区校验、端口和参数映射、版本升级在 [composites.ts](../packages/flowspace/src/core/composites.ts)。[CompositeService](../packages/flowspace/src/host/compositeService.ts) 保存并发现版本，调度器通过 [expandComposites.ts](../packages/flowspace/src/host/expandComposites.ts) 展开冻结运行图。实例化、存储、调度及嵌套回归见 [packs-catalog.test.ts](../packages/flowspace/test/packs-catalog.test.ts) 和 [scheduler.test.ts](../packages/flowspace/test/scheduler.test.ts)。
+- 组合节点的选区校验（消息线关联选区明确拒绝）、端口和参数映射、版本升级在 [composites.ts](../packages/flowspace/src/core/composites.ts)。[CompositeService](../packages/flowspace/src/host/compositeService.ts) 保存并发现版本，调度器通过 [expandComposites.ts](../packages/flowspace/src/host/expandComposites.ts) 展开冻结运行图。实例化、存储、调度及嵌套回归见 [packs-catalog.test.ts](../packages/flowspace/test/packs-catalog.test.ts) 和 [scheduler.test.ts](../packages/flowspace/test/scheduler.test.ts)。
 - 内联脚本由 [script.ts](../packages/flowspace/src/core/nodes/script.ts) 描述，[ScriptView.tsx](../packages/flowspace/src/client/nodes/ScriptView.tsx) 编辑。[scriptService.ts](../packages/flowspace/src/host/packs/scriptService.ts) 处理指纹与导出，`PackService.scriptExecutor` 共用现有沙箱和权限桥。组合定义与脚本导出使用 [AuthorNodeDialog.tsx](../packages/flowspace/src/client/surfaces/AuthorNodeDialog.tsx)。[作者操作指南](pack-authoring.md)
 
 - 编写第一个节点包、接入 Gmail、排查游标或权限问题，见[节点包作者指南](pack-authoring.md)和[可执行示例包](../examples/packs/)。`pnpm pack:new` 与面板「新建节点包」共用[模板生成器](../packages/flowspace/src/host/packs/scaffold.ts)和[随插件发布的模板](../packages/flowspace/scaffolds/)。[CLI 入口](../scripts/pack-new.mjs) · [阶段 B 验收记录](architecture-followup-progress.md)
 - 节点包协议、清单与端口：`src/sdk/index.ts`、`src/core/nodes/catalog.ts`、`portTemplates.ts`；内置端口和连线契约见 [connect-protocol.test.ts](../packages/flowspace/test/connect-protocol.test.ts)。
 - Host 扫描和信任：`src/host/packs/packScanner.ts`、`trustStore.ts`、`packService.ts`；沙箱 `sandboxRunner.ts`，进程 `processSupervisor.ts`、`nodeRunner.ts`、`pythonRunner.ts`、`handleStore.ts`。Python引导在 `python/py_runner.py`，构建输出 `lib/sdk.*`、`lib/sandbox-worker.js`、`lib/node-pack-runner.js`。
 - Agent身份/背景/技能/收尾：`src/host/agentSlots.ts`、`slotSources.ts`、`promptPreview.ts`；装备包展开 `src/core/agentSlots.ts`。
-- 消息线：文档使用独立 `messageLinks`；Host独立域 `flowspace_messages`，源码 `src/host/messages/`；客户端手势统一在 `canvas/useCanvasGestures.ts` / `pointerTracker.ts`，几何与 Worker 派生在 `useMessageWireScene.ts` / `messageLinkScene.ts`，检查器在 `surfaces/InspectorMessageLinkSection.tsx`。与 DSH 原生团队消息保持独立。
+- 消息线：文档使用独立 `messageLinks`；Host独立域 `flowspace_messages`，源码 `src/host/messages/`；客户端手势统一在 `canvas/useCanvasGestures.ts` / `pointerTracker.ts`，几何与 Worker 派生在 `useMessageWireScene.ts` / `messageLinkScene.ts`，检查器在 `surfaces/InspectorMessageLinkSection.tsx`。与 DSH 原生团队消息保持独立。模板同步保留同端点线的身份和本地投递配置，新增线默认停用；回归覆盖消息授权、历史及冷恢复。
 - 外部连接和触发器：`src/host/connections.ts`、`triggerRuntime.ts`，运行态独立域 `flowspace_triggers`；凭据留在原生 Credentials Grant。
 - 不可信内容保护：`src/core/untrusted.ts`、`src/host/taintGuard.ts`、`executionGate.ts`，网络边界 `src/host/packs/http.ts`。
 - 双层沙箱微件：`src/client/nodes/SandboxWidgetView.tsx`、`widgetProtocol.ts`、`widgetPool.ts`；独立浏览器验证 `scripts/widget-security.mjs`。

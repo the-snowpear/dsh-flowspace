@@ -7,7 +7,7 @@ import type { CanvasBridge } from "../bridge.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
 import { PromptPreview } from "../surfaces/PromptPreview.tsx";
-import { agentAssembly, agentSlotPreviewKey, agentSlots, editableAgentSlots, reorderSlotEdges, slotAccepts, slotEdges, slotIcons,
+import { agentAssembly, agentSlotPreviewKey, editableAgentSlots, reorderSlotEdges, slotAccepts, slotEdges, slotIcons,
   slotReferenceReady, slotReferenceRestricted, type AgentSlotLayout } from "./agentSlotLayout.ts";
 import type { ConnectingState, EditDocFn } from "./canvasTypes.ts";
 
@@ -54,7 +54,8 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
     pull(event, edge);
   };
   const disconnect = (edgeId: string) => edit(document => { document.edges = document.edges.filter(item => item.id !== edgeId); });
-  const slotRows = (loadout ? editableAgentSlots : agentSlots).map(slot => {
+  // The panel is the reference port expanded; continuation wires keep their own port and are not listed here.
+  const slotRows = editableAgentSlots.map(slot => {
     const edges = slotEdges(doc, node.id, slot);
     const tokens = edges.reduce((sum, edge) => sum + (preview?.sections.find(section => section.edgeId === edge.id)?.tokens
       ?? Math.ceil(((edge.kind === "reference" ? edge.snapshotText : undefined) ?? nodes.get(edge.source)?.text ?? "").length / 4)), 0);
@@ -125,18 +126,15 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
           </ul>
         </section>}
         {slotRows.map(({ slot, edges, tokens }) => {
-          const editable = editableAgentSlots.includes(slot);
-          const accepting = editable && (!sourceIds.length || sourceIds.some(id => {
+          const accepting = !sourceIds.length || sourceIds.some(id => {
             const source = nodes.get(id); return source && slotAccepts(source, slot, connecting?.anchor.sourcePort);
-          }));
+          });
           const dropping = sourceIds.length > 0;
-          const meta = edges.length ? (slot === "task" ? "" : t("agent_slot_tokens", { count: tokens }))
-            : dropping && accepting ? t("agent_slot_empty") : !editable ? t(slot === "task" ? "agent_slot_task_hint" : "agent_slot_later") : "";
+          const meta = edges.length ? t("agent_slot_tokens", { count: tokens }) : dropping && accepting ? t("agent_slot_empty") : "";
           const directEdges = edges.filter(edge => doc.edges.includes(edge));
-          return <section key={slot} className={["fs-agent-slot", "slot-" + slot, edges.length ? "is-filled" : "is-empty", !editable && "is-readonly",
+          return <section key={slot} className={["fs-agent-slot", "slot-" + slot, edges.length ? "is-filled" : "is-empty",
             dropping && (accepting ? "is-available" : "is-unavailable"), connecting?.snappedTarget?.slot === slot && "is-drop-target"].filter(Boolean).join(" ")}
-            data-node-id={node.id} data-agent-slot={editable ? slot : undefined}
-            data-port-direction={editable ? "in" : undefined} data-port-kind={editable ? "reference" : undefined} data-port-id={editable ? "in" : undefined}>
+            data-node-id={node.id} data-agent-slot={slot} data-port-direction="in" data-port-kind="reference" data-port-id="in">
             <div className="fs-agent-slot-heading">
               {socket}
               <Icon name={slotIcons[slot]} />
@@ -150,8 +148,7 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
               const reference = assembly.references.find(reference => reference.edge.id === edge.id);
               const inherited = !!reference?.via.length;
               const refEdge = edge.kind === "reference" ? edge : undefined;
-              const editableEdge = editable && !inherited && !!refEdge;
-              const pullable = !inherited && (editable || slot === "task");
+              const editableEdge = !inherited && !!refEdge;
               const directIndex = directEdges.findIndex(item => item.id === edge.id);
               const warning = slot === "identity" && source.kind === "agent";
               const diagnostic = snapshot?.diagnostics?.find(item => item.edgeId === edge.id || item.edgeId === reference?.originEdgeId);
@@ -160,10 +157,9 @@ export function AgentSlotPanel({ layout, doc, snapshot, bridge, connecting, edit
               const state = diagnostic ? "error" : restricted ? "restricted" : ready ? "ready" : "pending";
               const stateLabel = t(diagnostic ? "flow_graph_repair" : restricted ? "loadout_read_only" : ready ? "agent_slot_ready" : "agent_slot_pending");
               const pinned = slot === "context" && refEdge?.slotPin === "turn";
-              return <li className={["fs-agent-slot-source", warning && "is-warning", inherited && "is-inherited", pullable && "is-pullable", pulled === edge.id && "is-dragging"].filter(Boolean).join(" ")}
-                key={edge.id} data-reference-edge={edge.id} data-reference-slot={slot} onPointerDown={pullable ? pullFrom(edge) : undefined}>
-                {slot === "task" ? <i className="fs-slot-state is-link" aria-hidden="true" />
-                  : <i className={"fs-slot-state is-" + state} role="img" aria-label={stateLabel} title={diagnostic?.message || (restricted ? t("loadout_read_only_hint") : stateLabel)} />}
+              return <li className={["fs-agent-slot-source", warning && "is-warning", inherited && "is-inherited", editableEdge && "is-pullable", pulled === edge.id && "is-dragging"].filter(Boolean).join(" ")}
+                key={edge.id} data-reference-edge={edge.id} data-reference-slot={slot} onPointerDown={editableEdge ? pullFrom(edge) : undefined}>
+                <i className={"fs-slot-state is-" + state} role="img" aria-label={stateLabel} title={diagnostic?.message || (restricted ? t("loadout_read_only_hint") : stateLabel)} />
                 <button type="button" className="fs-slot-source-title" title={warning ? t("agent_slot_agent_identity") : source.title}
                   onClick={() => inspect(reference?.originEdgeId ?? edge.id)}>{refEdge?.slotLabel || source.title}</button>
                 {inherited && <span className="fs-slot-origin" title={reference!.via.map(id => nodes.get(id)?.title).join(" → ")}>

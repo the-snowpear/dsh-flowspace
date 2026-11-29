@@ -21,7 +21,7 @@ import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
 import { type ScannedPack, permissionsHash, scanPackDirectory, PackScanner } from "../src/host/packs/packScanner.ts";
 import { type TrustedPackRecord, PackTrustStore, trustedPackSchema, permissionsExpanded } from "../src/host/packs/trustStore.ts";
 import { packNodeOutputs, type PackValueBoundary } from "../src/host/packs/values.ts";
-import { checkDocument, documentSchema, packStateAccess } from "../src/host/storage.ts";
+import { checkDocument, compositeGraphSchema, documentSchema, packStateAccess } from "../src/host/storage.ts";
 import { createHostState } from "../src/host/state.ts";
 import { loadInitialHostState } from "../src/host/documentService.ts";
 import { join, resolve, dirname } from "node:path";
@@ -39,7 +39,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { scaffoldPack, isStockScaffold } from "../src/host/packs/scaffold.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { CompositeService } from "../src/host/compositeService.ts";
-import { compositeCandidates, latestComposite, upgradeComposite } from "../src/core/composites.ts";
+import { captureComposite, compositeCandidates, latestComposite, upgradeComposite } from "../src/core/composites.ts";
 import { nodeCreateCatalog, wireCreateEntries, compatibleCreateEntries } from "../src/client/nodeCreateCatalog.ts";
 import { memoryTable } from "./trigger-fixture.ts";
 import { ScriptGrants } from "../src/host/packs/scriptService.ts";
@@ -164,6 +164,34 @@ test("composite definitions keep portable versions, catalog visibility and rever
   await store.reload();
   assert.match(String(errors.at(-1)), /Immutable composite/);
   assert.equal(store.definitions.get(v1)!.graph.nodes.find((n) => n.id === text.id)!.config!.value, "first");
+});
+
+test("composite authoring rejects message-linked selections at preview and Host save boundaries", async t => {
+  const pack = parsePackManifest(mutation((_pack, node) => {
+    node.faces = ["run", "message"]; node.messagePort = { send: true, receive: true };
+  }));
+  t.after(registerPackManifest(pack));
+  const doc = emptyDocument(), group = newNode("group", 0, 0);
+  const a = newFlowNode("spec-packs/relay", 0, 0), b = newFlowNode("spec-packs/relay", 400, 0);
+  a.parentId = b.parentId = group.id;
+  doc.nodes = [group, a, b];
+  doc.messageLinks = [{ id: "channel", a: { nodeId: a.id, portId: "message" }, b: { nodeId: b.id, portId: "message" },
+    direction: "both", enabled: false, delivery: { a: { whenBusy: "next-step", whenIdle: "hold" }, b: { whenBusy: "next-step", whenIdle: "hold" } },
+    limits: { maxHops: 8, perMinute: 20 } }];
+  assert.deepEqual(checkDocument(doc, { mode: "edit" }), []);
+  assert.throws(() => compositeGraphSchema.parse(doc), /Composite nodes do not support message links/);
+  const request = { id: "linked", title: "Linked", description: "", expectedVersion: 0, nodeIds: [group.id], ports: [], params: [] };
+  const before = structuredClone(doc), store = new CompositeService(() => [], memoryTable<string>(), () => {});
+  t.after(() => store.dispose());
+  for (const ids of [[group.id], [a.id], [a.id, b.id]]) {
+    assert.throws(() => compositeCandidates(doc, ids), /Composite nodes do not support message links/);
+    assert.throws(() => captureComposite(doc, { ...request, nodeIds: ids }), /Composite nodes do not support message links/);
+  }
+  await assert.rejects(store.save(doc, request), /Composite nodes do not support message links/);
+  assert.deepEqual(doc, before);
+  assert.equal(store.definitions.size, 0);
+  const unrelated = newFlowNode("flowspace/constant", 800, 0); doc.nodes.push(unrelated);
+  assert.doesNotThrow(() => compositeCandidates(doc, [unrelated.id]));
 });
 
 test("inline QuickJS scripts enforce reviewed bytes, share sandbox capabilities and export equivalent fresh packs", async (t) => {

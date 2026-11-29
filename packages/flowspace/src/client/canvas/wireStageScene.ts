@@ -123,7 +123,8 @@ export function useStageGuides(props: StageSceneProps) {
         messageObstacles: prefs.wireRouting === "avoid" ? cache.obstacles.all() : undefined,
         entry: { path, extent: wire.extent }, ...messageLinkMarkers(wire.link.direction),
         pulseAt: wire.pulseAt,
-        ink: messageLinkInk({ broken: wire.broken, held: wire.held, enabled: wire.link.enabled, selected: selection.messageLink === wire.link.id }) });
+        ink: messageLinkInk({ broken: wire.broken, held: wire.held, enabled: wire.link.enabled, inflight: wire.inflight,
+          direction: wire.link.direction, selected: selection.messageLink === wire.link.id }) });
     }
     for (const link of childTree.links) {
       const path = staffPath(link.from, link.to);

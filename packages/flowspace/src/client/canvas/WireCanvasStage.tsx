@@ -13,7 +13,8 @@ import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore, type CanvasInteractionStore, type HoverSnapshot } from "./interactionStore.ts";
 import { WireImageCache, type WireImage } from "./wireImageCache.ts";
 import { previewDragWire, usePausedDragRouting } from "./layers/dragWires.tsx";
-import { readWirePalette, wireInk, wireStrokeColors, type WireInk, type WirePalette } from "./wireCanvasPalette.ts";
+import { MESSAGE_COMET, MESSAGE_FLOW, MESSAGE_FLOW_BOTH, isMessageAnimation, readWirePalette, wireInk, wireStrokeColors,
+  type WireInk, type WirePalette } from "./wireCanvasPalette.ts";
 import { useStageGuides, type StageGuide, type StageSceneProps } from "./wireStageScene.ts";
 
 type StageProps = StageSceneProps & Pick<CanvasWorldProps,
@@ -34,6 +35,7 @@ interface Stroke {
   edgeId?: string;
   guideId?: string;
   guide?: boolean;
+  messageId?: string;
   phase?: number;
   expires?: number;
 }
@@ -85,14 +87,31 @@ function translatedGuide(guide: StageGuide, store: CanvasInteractionStore): Stro
 }
 
 function sameInk(a: WireInk, b: WireInk) {
-  return a.color === b.color && a.alpha === b.alpha && a.width === b.width &&
+  return a.color === b.color && a.alpha === b.alpha && a.width === b.width && a.glow === b.glow &&
     a.animation === b.animation && a.dash.join() === b.dash.join();
+}
+
+const pathLengths = new WeakMap<object, number>();
+function pathLength(entry: Stroke["entry"]) {
+  let length = pathLengths.get(entry);
+  if (length === undefined) { length = sampleWirePath(entry.path).at(-1)?.distance ?? 0; pathLengths.set(entry, length); }
+  return length;
+}
+
+/** A slim notched arrowhead for message channels; other guides keep their solid triangle. */
+function arrowHead(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, message: boolean) {
+  ctx.beginPath();
+  if (message) { ctx.moveTo(1, 0); ctx.lineTo(-7, -4); ctx.lineTo(-4.6, 0); ctx.lineTo(-7, 4); }
+  else { ctx.moveTo(0, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-7, 3.5); }
+  ctx.closePath();
+  ctx.fill();
 }
 
 class WireSurface {
   private props!: StageProps;
   private guides: StageGuide[] = [];
   private palette!: WirePalette;
+  private glowScale = 1;
   private theme?: string;
   private colors = new Map<string, number[]>();
   private strokes: Stroke[] = [];
@@ -153,7 +172,9 @@ class WireSurface {
     if (!previous || previous.wireLayouts !== props.wireLayouts) props.wireScene.cache.setHitWires(props.wireLayouts);
     if (this.theme !== props.displayedTheme) {
       this.theme = props.displayedTheme;
-      this.palette = readWirePalette(this.canvas.closest(".fs-root") ?? this.canvas);
+      const root = this.canvas.closest(".fs-root") ?? this.canvas;
+      this.palette = readWirePalette(root);
+      this.glowScale = Number.parseFloat(getComputedStyle(root).getPropertyValue("--glow")) || 1;
       this.colors.clear();
     }
     if (!previous || previous.selection !== props.selection || previous.wireLayouts !== props.wireLayouts) {
@@ -208,7 +229,7 @@ class WireSurface {
       let phase = this.pulsePhases.get(pulseKey);
       if (phase === undefined) { phase = (perfNow - (now - guide.pulseAt) - this.epoch) / 1000; this.pulsePhases.set(pulseKey, phase); }
       pulses.push({ entry: guide.pulsePath ? { path: guide.pulsePath, extent: guide.entry.extent } : guide.entry, dx: 0, dy: 0,
-        expires: guide.pulseAt + 1600, phase, ink: { color: "message", width: 2.5, alpha: 1, dash: [], animation: 5 } });
+        expires: guide.pulseAt + 1600, phase, ink: { color: "message", width: 2.5, alpha: 1, dash: [], animation: MESSAGE_COMET } });
     }
     for (const key of this.pulsePhases.keys()) if (!activePulseKeys.has(key)) this.pulsePhases.delete(key);
     const key = Number(props.lod);
@@ -374,6 +395,10 @@ class WireSurface {
       const active = ink.animation === 0;
       const alpha = edgeId && this.dimmed() && !this.focused(edgeId) ? 0.22 : 1;
       const { base: color, light } = wireStrokeColors(ink, this.palette, edgeId !== undefined && edgeId === this.hoverEdge);
+      if (isMessageAnimation(ink.animation)) {
+        const halo = ink.animation === MESSAGE_COMET ? 0.62 : 0.4;
+        return [{ mesh, light: this.color(light, ink.animation === MESSAGE_COMET ? 1 : 0.9), glow: this.color(color, halo * this.glowScale) }];
+      }
       const scale = Math.min(1, ink.alpha / 0.45);
       return [{ mesh, light: this.color(active ? light : color, scale * alpha),
         glow: this.color(color, (active ? 0.16 * scale : 0.2 * Math.min(1, ink.alpha / 0.75)) * alpha) }];
@@ -416,9 +441,24 @@ class WireSurface {
     const hovered = stroke.edgeId !== undefined && stroke.edgeId === this.hoverEdge;
     const { base: baseColor, light } = wireStrokeColors(ink, palette, hovered);
     ctx.strokeStyle = baseColor;
+    if (now === undefined && ink.glow) {
+      // Two soft passes read as a luminous channel without a blur filter.
+      ctx.setLineDash([]);
+      ctx.lineWidth = ink.width + 7;
+      ctx.globalAlpha = ink.alpha * 0.06 * ink.glow * this.glowScale;
+      ctx.stroke(path);
+      ctx.lineWidth = ink.width + 2.6;
+      ctx.globalAlpha = ink.alpha * 0.13 * ink.glow * this.glowScale;
+      ctx.stroke(path);
+    }
     ctx.lineWidth = ink.width;
     ctx.globalAlpha = ink.alpha;
     this.applyDash(ink.dash, zoom);
+    if (now !== undefined && isMessageAnimation(ink.animation)) {
+      this.messageFrame(stroke, now / 1000, light);
+      ctx.restore();
+      return;
+    }
     if (now !== undefined) {
       const seconds = now / 1000;
       ctx.lineCap = "round";
@@ -461,11 +501,13 @@ class WireSurface {
       const a = points[last - 1]?.point, b = points[last]?.point;
       ctx.setLineDash([]);
       ctx.fillStyle = baseColor;
+      const message = !!stroke.messageId;
+      if (message) ctx.globalAlpha = Math.min(1, ink.alpha + 0.12);
       if (stroke.arrow && a && b) {
         ctx.save();
         ctx.translate(b.x, b.y);
         ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-7, 3.5); ctx.closePath(); ctx.fill();
+        arrowHead(ctx, message);
         ctx.restore();
       } else if (stroke.dots && b) {
         ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill();
@@ -475,11 +517,50 @@ class WireSurface {
         if (start && next) {
           ctx.translate(start.x, start.y);
           ctx.rotate(Math.atan2(start.y - next.y, start.x - next.x));
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-7, 3.5); ctx.closePath(); ctx.fill();
+          arrowHead(ctx, message);
         }
       }
     }
     ctx.restore();
+  }
+
+  /** Canvas2D fallback for the message shader kinds; mirrors the WebGL timing. */
+  private messageFrame(stroke: Stroke, seconds: number, light: string) {
+    const { ctx } = this;
+    const { entry, ink } = stroke;
+    const path = cachedPath2D(entry.cached ?? entry)!;
+    const length = pathLength(entry);
+    if (!length) return;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = light;
+    if (ink.animation === MESSAGE_COMET) {
+      const progress = (seconds - stroke.phase!) / 1.6;
+      const fade = Math.max(0, Math.min(1, progress / 0.05, (1 - progress) / 0.14));
+      if (fade <= 0) return;
+      const tail = 120, head = progress * (length + tail);
+      for (const [span, width, alpha] of [[tail, 7, 0.1 * this.glowScale], [tail * 0.6, 3.4, 0.3], [24, 2.2, 1]]) {
+        ctx.lineWidth = width;
+        ctx.globalAlpha = alpha * fade;
+        ctx.setLineDash([span, length + tail * 2]);
+        ctx.lineDashOffset = span - head;
+        ctx.stroke(path);
+      }
+      return;
+    }
+    const both = ink.animation === MESSAGE_FLOW_BOTH, period = both ? 72 : 54, speed = both ? 30 : 34;
+    for (const sign of both ? [1, -1] : [1]) {
+      const offset = -sign * seconds * speed + (sign < 0 ? period / 2 : 0);
+      ctx.setLineDash([10, period - 10]);
+      ctx.lineWidth = 6;
+      ctx.globalAlpha = 0.14 * this.glowScale;
+      ctx.lineDashOffset = offset + 3;
+      ctx.stroke(path);
+      ctx.setLineDash([4, period - 4]);
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.9;
+      ctx.lineDashOffset = offset;
+      ctx.stroke(path);
+    }
   }
 
   private applyDash(dash: number[], zoom: number) {
@@ -669,7 +750,10 @@ class WireSurface {
     if (this.hoverStaff) for (const guide of this.guides) {
       if (this.hoverStaff !== `staff:${guide.staffId}` && this.hoverStaff !== `message:${guide.messageId}`) continue;
       const stroke = translatedGuide(guide, this.store);
-      if (this.visible(stroke, area)) this.stroke({ ...stroke, ink: { ...stroke.ink, color: guide.messageId ? "message" : "team", width: 2.4, alpha: 1, dash: [] } });
+      if (!this.visible(stroke, area)) continue;
+      this.stroke({ ...stroke, ink: guide.messageId
+        ? { ...stroke.ink, width: 2.2, alpha: 1, dash: [], glow: 1.8 }
+        : { ...stroke.ink, color: "team", width: 2.4, alpha: 1, dash: [] } });
     }
   }
 

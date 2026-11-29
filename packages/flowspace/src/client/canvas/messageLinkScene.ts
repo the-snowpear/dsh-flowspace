@@ -28,6 +28,8 @@ export interface MessageWireLayout {
   label: { x: number; y: number };
   broken: boolean;
   held: number;
+  /** Messages archived or accepted but not yet confirmed by the receiver. */
+  inflight: number;
   pulseAt?: number;
   pulseBack?: boolean;
 }
@@ -112,6 +114,7 @@ export function buildMessageWires(doc: FlowspaceDocument, snapshot: FlowspaceSna
       .toSorted((a, b) => b.updatedAt - a.updatedAt)[0];
     return [{ link, from, to, sourceId: fromBox.id, targetId: toBox.id, path, extent: pathExtent(path), label: mid,
       broken: broken.has(link.id), held: summary?.counts.held ?? 0,
+      inflight: (summary?.counts.pending ?? 0) + (summary?.counts.accepted ?? 0),
       pulseAt: latest?.updatedAt, pulseBack: latest?.from.nodeId === link.b.nodeId }];
   });
 }

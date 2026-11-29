@@ -1006,7 +1006,7 @@ export function useCanvasGestures({
         const ids =
           socket.dataset.proxyNodes?.split(",") ??
           (socket.dataset.nodeId ? [socket.dataset.nodeId] : []);
-        const snappedTarget = match(
+        let snappedTarget = match(
           ids,
           socket.dataset.portId,
           socket.title || nodesById.get(ids[0])?.title || "",
@@ -1014,6 +1014,15 @@ export function useCanvasGestures({
             ? (socket.dataset.agentSlot as import("../../sdk/index.ts").AgentReferenceSlot)
             : undefined,
         );
+        // Over an open slot panel the preview plugs into the slot's own socket, where the pointer is,
+        // rather than jumping across the panel to the agent port. The committed wire still ends at the port.
+        const slotSocket = snappedTarget?.slot && socket.querySelector<HTMLElement>(".fs-slot-socket");
+        if (snappedTarget && slotSocket) {
+          const rect = slotSocket.getBoundingClientRect();
+          const center = toWorld(currentDoc.viewport, vpRect, rect.left + rect.width / 2, rect.top + rect.height / 2);
+          snappedTarget = { ...snappedTarget, point: { ...snappedTarget.point, x: center.x, y: center.y },
+            label: `${snappedTarget.label} · ${t("agent_slot_" + snappedTarget.slot)}` };
+        }
         return {
           current: snappedTarget?.point ?? current,
           snappedTarget,

@@ -1,3 +1,4 @@
+import { tFor } from "../core/i18n.ts";
 import { isExecutable } from "../core/nodes/registry.ts";
 import { isTriggerNode, nodeCapabilities } from "../core/nodes/policy.ts";
 import type {
@@ -228,36 +229,41 @@ export function derivePendingItems(input: PendingItemSources): PendingItem[] {
   return items.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 }
 
+function reasonText(key: string, textValues?: Record<string, string | number>) {
+  const textKey = "explain_reason_" + key;
+  return { summary: tFor("zh", textKey, textValues), textKey, ...(textValues ? { textValues } : {}) };
+}
+
 function pendingItemToReason(item: PendingItem): NodeExplanationReason {
   switch (item.kind) {
     case "token":
       if (item.gate === "loop-cap") {
-        return { code: "loop_cap", summary: "达到循环轮数上限，等待决定是否加轮", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+        return { code: "loop_cap", ...reasonText("loop_cap"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
       }
       if (item.gate === "plan") {
-        return { code: "plan_gate", summary: "等待确认计划后继续推进", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+        return { code: "plan_gate", ...reasonText("plan_wait"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
       }
-      return { code: "edge_confirm", summary: "等待人工放行上游结果", detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
+      return { code: "edge_confirm", ...reasonText("edge_wait"), detail: item.title, severity: "waiting", edgeId: item.edgeId, runId: item.runId, pendingItemId: item.id };
     case "human":
-      return { code: "human_wait", summary: item.detail || "等待人工填写或选择", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "human_wait", ...reasonText("human_wait"), detail: item.detail, severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "execution-approval":
-      return { code: "execution_approval", summary: item.detail || "等待确认操作执行", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "execution_approval", ...reasonText("execution_approval"), detail: item.detail, severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "check":
-      return { code: "check_limit", summary: "收尾检查已达上限，等待人工决定", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "check_limit", ...reasonText("check_limit"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "debug":
-      return { code: "breakpoint", summary: "命中断点，等待继续或单步", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "breakpoint", ...reasonText("breakpoint"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "budget":
-      return { code: "budget", summary: `超出运行预算（${item.detail}）`, severity: "blocked", runId: item.runId, pendingItemId: item.id };
+      return { code: "budget", ...reasonText("budget", { detail: item.detail }), severity: "blocked", runId: item.runId, pendingItemId: item.id };
     case "watch":
-      return { code: "watch_wait", summary: "等待监听唤醒确认", severity: "waiting", runId: item.runId, pendingItemId: item.id };
+      return { code: "watch_wait", ...reasonText("watch_wait"), severity: "waiting", runId: item.runId, pendingItemId: item.id };
     case "native-approval":
-      return { code: "native_approval", summary: "会话有待处理的原生审批", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "native_approval", ...reasonText("native_approval"), detail: item.detail, severity: "waiting", pendingItemId: item.id };
     case "emission":
-      return { code: "emission_missing", summary: "缺少结构化产出，可催促补全", severity: "error", runId: item.runId, pendingItemId: item.id };
+      return { code: "emission_missing", ...reasonText("emission_missing"), severity: "error", runId: item.runId, pendingItemId: item.id };
     case "message":
-      return { code: "message_wait", summary: "有待放行的消息", detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "message_wait", ...reasonText("message_wait"), detail: item.detail, severity: "waiting", pendingItemId: item.id };
     case "trigger":
-      return { code: "trigger_wait", summary: `触发器有 ${item.queuedCount} 条积压事件`, detail: item.detail, severity: "waiting", pendingItemId: item.id };
+      return { code: "trigger_wait", ...reasonText("trigger_wait", { count: item.queuedCount }), detail: item.detail, severity: "waiting", pendingItemId: item.id };
   }
 }
 
@@ -300,7 +306,7 @@ function explainNodeWithItems(
   const reasons: NodeExplanationReason[] = [];
   const seen = new Set<string>();
   const push = (reason: NodeExplanationReason) => {
-    const key = `${reason.code}:${reason.pendingItemId ?? ""}:${reason.edgeId ?? ""}:${reason.summary}`;
+    const key = `${reason.code}:${reason.pendingItemId ?? ""}:${reason.edgeId ?? ""}:${reason.summary}:${reason.detail ?? ""}`;
     if (seen.has(key)) return;
     seen.add(key);
     reasons.push(reason);
@@ -314,7 +320,8 @@ function explainNodeWithItems(
     if (diag.nodeId === nodeId || (diag.edgeId && touchedEdgeIds.has(diag.edgeId))) {
       push({
         code: diag.code === "flow_missing_pack" ? "missing_pack" : "graph_diagnostic",
-        summary: diag.message,
+        ...reasonText(diag.code === "flow_missing_pack" ? "missing_pack" : "graph_diagnostic", { type: node.flowType ?? "" }),
+        detail: diag.message,
         severity: "error",
         ...(diag.edgeId ? { edgeId: diag.edgeId } : {}),
       });
@@ -329,11 +336,11 @@ function explainNodeWithItems(
   // 3. Node runMode
   if (isExecutable(node)) {
     if (node.runMode === "off") {
-      push({ code: "run_mode_off", summary: "参与模式为「不参与」，上游完成时不会自动运行", severity: "blocked" });
+      push({ code: "run_mode_off", ...reasonText("run_mode_off"), severity: "blocked" });
     } else if (node.runMode === "bypass") {
-      push({ code: "run_mode_bypass", summary: "参与模式为「透传跳过」，到达时会直接透传上游结果", severity: "info" });
+      push({ code: "run_mode_bypass", ...reasonText("run_mode_bypass"), severity: "info" });
     } else if (node.runMode === "confirm" && !reasons.some((r) => r.code === "edge_confirm")) {
-      push({ code: "run_mode_confirm", summary: "参与模式为「执行前确认」，上游到达时需人工放行", severity: "info" });
+      push({ code: "run_mode_confirm", ...reasonText("run_mode_confirm"), severity: "info" });
     }
   }
 
@@ -349,7 +356,7 @@ function explainNodeWithItems(
   if (latestRun) {
     const boundaryNote = latestRun.notes.findLast((note) => note.includes(`在 ${node.title} 处到达范围边界`));
     if (boundaryNote) {
-      push({ code: "out_of_scope", summary: boundaryNote, severity: "info", runId: latestRun.id });
+      push({ code: "out_of_scope", ...reasonText("out_of_scope", { title: node.title }), severity: "info", runId: latestRun.id });
     } else {
       const boundary = latestRun.hardBoundaryScope ?? latestRun.scope;
       if (boundary && !boundary.includes(nodeId)) {
@@ -362,7 +369,7 @@ function explainNodeWithItems(
         if (reachedFromUpstream) {
           push({
             code: "out_of_scope",
-            summary: `在 ${node.title} 处到达范围边界，可从这里继续`,
+            ...reasonText("out_of_scope", { title: node.title }),
             severity: "info",
             runId: latestRun.id,
           });
@@ -370,7 +377,7 @@ function explainNodeWithItems(
       }
     }
     if (latestStep?.state === "skipped" && latestStep.error) {
-      push({ code: "rerun_unchanged", summary: latestStep.error, severity: "info", runId: latestRun.id });
+      push({ code: "rerun_unchanged", ...reasonText("rerun_skipped"), detail: latestStep.error, severity: "info", runId: latestRun.id });
     }
   }
 
@@ -403,13 +410,13 @@ function explainNodeWithItems(
           }
         }
         if (errorNames.length) {
-          push({ code: "upstream_error", summary: `上游「${[...new Set(errorNames)].join("、")}」出错或已中断`, severity: "error", runId: activeRun.id });
+          push({ code: "upstream_error", ...reasonText("upstream_error", { names: [...new Set(errorNames)].join(", ") }), severity: "error", runId: activeRun.id });
         }
         if (skippedNames.length) {
-          push({ code: "upstream_skipped", summary: `上游「${[...new Set(skippedNames)].join("、")}」已跳过`, severity: "blocked", runId: activeRun.id });
+          push({ code: "upstream_skipped", ...reasonText("upstream_skipped", { names: [...new Set(skippedNames)].join(", ") }), severity: "blocked", runId: activeRun.id });
         }
         if (pendingNames.length) {
-          push({ code: "waiting_inputs", summary: `等待上游「${[...new Set(pendingNames)].join("、")}」完成`, severity: "waiting", runId: activeRun.id });
+          push({ code: "waiting_inputs", ...reasonText("waiting_inputs", { names: [...new Set(pendingNames)].join(", ") }), severity: "waiting", runId: activeRun.id });
         }
       }
     }
@@ -418,9 +425,9 @@ function explainNodeWithItems(
   // 5. Trigger node status
   if (isTriggerNode(node)) {
     if (!node.trigger?.enabled) {
-      push({ code: "trigger_disabled", summary: "触发器当前已停用", severity: "blocked" });
+      push({ code: "trigger_disabled", ...reasonText("trigger_disabled"), severity: "blocked" });
     } else if (!doc.settings.automaticTriggers) {
-      push({ code: "automatic_triggers_off", summary: "自动触发总闸未开启", severity: "blocked" });
+      push({ code: "automatic_triggers_off", ...reasonText("automatic_triggers_off"), severity: "blocked" });
     }
   }
 
@@ -429,29 +436,27 @@ function explainNodeWithItems(
     (e) => e.kind === "continuation" && e.target === nodeId && e.trigger === "confirm",
   );
   if (confirmEdges.length && !reasons.some((r) => r.code === "edge_confirm" || r.code === "run_mode_confirm")) {
-    push({ code: "edge_confirm", summary: "入线设置为「等待确认」，上游到达时需人工放行", severity: "info", edgeId: confirmEdges[0].id });
+    push({ code: "edge_confirm", ...reasonText("edge_confirm"), severity: "info", edgeId: confirmEdges[0].id });
   }
 
   if (node.kind === "agent") {
     if (node.planMode && !reasons.some((r) => r.code === "plan_gate")) {
-      push({ code: "plan_gate", summary: "已开启计划模式，完成后需确认计划再推进下游", severity: "info" });
+      push({ code: "plan_gate", ...reasonText("plan_gate"), severity: "info" });
     }
     const nativeEnabled =
       node.nativeTrigger === "enabled" ||
       (node.nativeTrigger === "inherit" && doc.settings.nativeChatTriggers);
     if (!nativeEnabled) {
-      push({ code: "native_chat_triggers_off", summary: "原生对话触发未开启，在对话内发消息不会自动推进下游", severity: "info" });
+      push({ code: "native_chat_triggers_off", ...reasonText("native_chat_triggers_off"), severity: "info" });
     }
     const hasIncomingCont = doc.edges.some((e) => e.kind === "continuation" && e.target === nodeId);
     if (!node.instruction.trim() && !node.draft.trim() && !hasIncomingCont && node.canvasRole !== "director") {
-      push({ code: "no_prompt", summary: "尚未填写节点指令或本次发送草稿", severity: "info" });
+      push({ code: "no_prompt", ...reasonText("no_prompt"), severity: "info" });
     }
     if (node.lastSubmittedTask && (node.rerun ?? "change") !== "always" && !reasons.some((r) => r.code === "rerun_unchanged")) {
       push({
         code: "rerun_unchanged",
-        summary: node.rerun === "update"
-          ? "重跑策略为「输入或指令变化时」，无变化时自动跳过"
-          : "重跑策略为「仅上游变化时」，无新上游输入时自动跳过",
+        ...reasonText(node.rerun === "update" ? "rerun_update" : "rerun_change"),
         severity: "info",
       });
     }
@@ -493,7 +498,7 @@ export function deriveNodeExplanations(
         ((r.code !== "edge_confirm" && r.code !== "plan_gate") || r.severity === "waiting"),
     );
     if (primary) {
-      out[node.id] = { headline: primary.summary, count: explanation.reasons.length, severity: primary.severity };
+      out[node.id] = { headline: primary.summary, textKey: primary.textKey, textValues: primary.textValues, count: explanation.reasons.length, severity: primary.severity };
     }
   }
   return out;

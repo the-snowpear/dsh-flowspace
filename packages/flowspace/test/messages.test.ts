@@ -6,7 +6,7 @@ import { type MessageEndpoint, type MessageLink, type MessageEnvelope, type Mess
 import { type MessageLink as messageDocumentMessageLink, type FlowspaceDocument, type FlowNode } from "../src/types.ts";
 import { documentSchema, checkDocument, messageLinkSchema } from "../src/host/storage.ts";
 import { reachable, launchPlan, graphOrder } from "../src/core/graph.ts";
-import { buildSnapshot } from "../src/core/templates.ts";
+import { buildSnapshot, captureTemplate, instantiateTemplate, synchronizeTemplate } from "../src/core/templates.ts";
 import { createHostState } from "../src/host/state.ts";
 import { DirectorService } from "../src/host/directorService.ts";
 import { DshAgentAdapter } from "../src/host/messages/dshAgentAdapter.ts";
@@ -14,6 +14,7 @@ import { DomainFacility, type Domain } from "@deepseek-ai/dsh-storage-domain";
 import { flowspaceMessagesDomain, MessageStore } from "../src/host/messages/messageStore.ts";
 import { MessageAdapterRegistry } from "../src/host/messages/adapterRegistry.ts";
 import { MessageService } from "../src/host/messages/messageService.ts";
+import { MESSAGE_FLOW, MESSAGE_FLOW_BOTH, messageLinkInk } from "../src/client/canvas/wireCanvasPalette.ts";
 
 const endpoint = (nodeId: string): MessageEndpoint => ({ nodeId, portId: "message" });
 
@@ -171,6 +172,60 @@ test("durable sends deduplicate by client ID and preserve per-line sequence with
   assert.deepEqual((await f.service.history("link")).messages.map(message => message.seq), [2, 1]);
 });
 
+test("template synchronization preserves live channels, grants and pending history across restart", async t => {
+  const f = await messageServiceFixture(t), sourceGroup = newNode("group", 0, 0);
+  f.a.parentId = f.b.parentId = sourceGroup.id; f.doc.nodes.push(sourceGroup);
+  const template = captureTemplate(f.doc, sourceGroup.id, "Messaging", "");
+  f.doc.nodes = []; f.doc.messageLinks = [];
+  const group = instantiateTemplate(f.doc, template, 100, 100, "Messaging");
+  const channel = f.doc.messageLinks![0];
+  const a = f.doc.nodes.find(n => n.id === channel.a.nodeId)!, b = f.doc.nodes.find(n => n.id === channel.b.nodeId)!;
+  a.sessionId = "session-a"; b.sessionId = "session-b";
+  channel.enabled = true; channel.delivery.b.whenIdle = "wake"; channel.title = "Local channel";
+  await f.service.setGrant(channel.id, b.id, { allowWake: true });
+  f.doc.settings.automaticTriggers = false;
+  const sent = await f.service.send(channel.a, { to: b.id, parts: [{ type: "text", text: "keep me" }], clientMessageId: "pending" });
+  await f.service.tick();
+  const before = structuredClone(channel), grants = structuredClone(f.store.grants());
+  for (const keepTasks of [true, false]) {
+    synchronizeTemplate(f.doc, group.id, template, keepTasks);
+    await f.service.syncLinks();
+    assert.deepEqual(f.doc.messageLinks, [before]);
+    assert.deepEqual(f.store.grants(), grants);
+    assert.equal(f.store.get(sent.id)?.envelope.state, "held");
+    assert.equal((await f.service.history(channel.id)).messages[0].id, sent.id);
+  }
+  await f.service.dispose();
+  const store = await f.native.reopen(), restored = new MessageService({ ...f.dependencies, store });
+  t.after(() => restored.dispose());
+  await restored.start();
+  assert.equal(store.get(sent.id)?.envelope.state, "held");
+  assert.deepEqual(store.grants(), grants);
+  await restored.release(sent.id); await restored.tick();
+  assert.equal(store.get(sent.id)?.envelope.state, "delivered");
+  assert.equal(f.received.length, 1);
+});
+
+test("template channel additions start disabled while removal cancels only the removed channel", async t => {
+  const f = await messageServiceFixture(t), group = newNode("group", 0, 0);
+  f.a.parentId = f.b.parentId = group.id; f.doc.nodes.push(group);
+  f.a.templateSlotId = f.a.id; f.b.templateSlotId = f.b.id;
+  const template = captureTemplate(f.doc, group.id, "Messaging", "");
+  const oldId = f.doc.messageLinks![0].id;
+  f.doc.settings.automaticTriggers = false;
+  const sent = await f.send("removed channel", "removed"); await f.service.tick();
+  const third = structuredClone(template.nodes[1]); third.id = third.templateSlotId = "third";
+  template.nodes.push(third);
+  template.messageLinks![0].b.nodeId = third.id;
+  synchronizeTemplate(f.doc, group.id, template, true);
+  await f.service.syncLinks();
+  const added = f.doc.messageLinks![0];
+  assert.notEqual(added.id, oldId);
+  assert.equal(added.enabled, false);
+  assert.equal(added.delivery.b.whenIdle, "hold");
+  assert.equal(f.store.get(sent.id)?.envelope.state, "cancelled");
+});
+
 test("startup never wakes pending idle endpoints while explicit release wakes only that message", async t => {
   const f = await messageServiceFixture(t); f.availability.set(f.b.id, "ready");
   const message = await f.send("wait", "wait"); await f.service.tick(); assert.equal(f.received.length, 0);
@@ -242,4 +297,16 @@ test("a link removed during transport is cancelled durably and the accepted mess
   assert.equal(f.store.get(sent.id)?.envelope.state, "cancelled");
   assert.equal(signal?.aborted, true);
   assert.ok(f.withdrawn.includes(sent.id));
+});
+
+test("message wires animate only while carrying traffic, with selection remaining a static highlight", () => {
+  const base = { broken: false, held: 0, enabled: true, selected: false };
+  assert.equal(messageLinkInk(base).animation, undefined);
+  assert.equal(messageLinkInk({ ...base, inflight: 2, direction: "a-to-b" }).animation, MESSAGE_FLOW);
+  assert.equal(messageLinkInk({ ...base, selected: true, direction: "both" }).animation, undefined);
+  assert.equal(messageLinkInk({ ...base, inflight: 1, direction: "both" }).animation, MESSAGE_FLOW_BOTH);
+  assert.equal(messageLinkInk({ ...base, selected: true, enabled: false }).animation, undefined);
+  assert.equal(messageLinkInk({ ...base, inflight: 1, broken: true }).animation, undefined);
+  assert.equal(messageLinkInk({ ...base, held: 1 }).color, "amber");
+  assert.equal(messageLinkInk({ ...base, enabled: false }).glow, 0);
 });

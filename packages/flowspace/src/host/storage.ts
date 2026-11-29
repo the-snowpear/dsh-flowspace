@@ -581,7 +581,9 @@ const legacyEdge = z.object({
 }).passthrough();
 
 const loopLimitsSchema = z.record(z.string(), z.number().int().positive()).optional();
-export const compositeGraphSchema = z.object({ nodes: z.array(legacyNode), edges: z.array(legacyEdge), loopLimits: loopLimitsSchema }).transform(raw => {
+export const compositeGraphSchema = z.object({ nodes: z.array(legacyNode), edges: z.array(legacyEdge), loopLimits: loopLimitsSchema,
+  messageLinks: z.array(z.unknown()).max(0, "组合节点暂不支持消息线 / Composite nodes do not support message links yet").optional(),
+}).transform(raw => {
   const graph = raw as unknown as import("../core/composites.ts").CompositeGraph;
   migrateGraph(graph);
   return graph;

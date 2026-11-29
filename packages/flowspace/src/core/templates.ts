@@ -1628,7 +1628,16 @@ export function synchronizeTemplate(
 
   if (doc.messageLinks || template.messageLinks) {
     const keep = (doc.messageLinks ?? []).filter(link => !(mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId)));
-    doc.messageLinks = [...keep, ...cloneMessageLinks(template.messageLinks, slotToNodeId, { x: group.x, y: group.y })];
+    const internal = (doc.messageLinks ?? []).filter(link => mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId));
+    const synced = (template.messageLinks ?? []).flatMap(link => {
+      const a = slotToNodeId.get(link.a.nodeId), b = slotToNodeId.get(link.b.nodeId);
+      // A live channel belongs to its endpoints, including its local delivery
+      // policy, grants and message history. Template sync must not recreate it.
+      const previous = internal.find(old =>
+        (old.a.nodeId === a && old.b.nodeId === b) || (old.a.nodeId === b && old.b.nodeId === a));
+      return previous ? [previous] : cloneMessageLinks([link], slotToNodeId, { x: group.x, y: group.y });
+    });
+    doc.messageLinks = [...keep, ...synced];
   }
   group.ports = remapGroupPorts(template.ports, slotToNodeId, group.ports, keepTasks);
 }

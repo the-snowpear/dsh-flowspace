@@ -42,7 +42,7 @@
 ## Core Thesis
 
 > [!NOTE]
-> **Documentation Status**: This README sets up the visual framework, SVG diagrams, and verified workflow commands. Sections marked with `TODO` are structured placeholders reserved for upcoming walkthroughs, recordings, and best-practice recipes.
+> **Version scope**: Targets DSH `0.2.2-rc.3`. See the [project index](docs/ai-index.md) for current architecture, feature entry points and validation commands; historical plans record earlier stages.
 
 <table>
 <tr>
@@ -51,7 +51,7 @@
 ### ◈ Persistent Native Sessions
 Every Agent card binds to an ordinary, long-lived **DSH Session** rather than a disposable job wrapper. Expanding any node embeds DSH's native `conversation.content` UI—preserving model selection, permissions, attachments, tool output, and interactive approvals.
 
-<sub>`TODO` · Add real-world multi-turn session + canvas co-editing examples</sub>
+<sub>Continue a conversation inside its card, then reference its conclusion downstream. The same session remains available in native chat.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -59,7 +59,7 @@ Every Agent card binds to an ordinary, long-lived **DSH Session** rather than a 
 ### ◆ Decoupled Context &amp; Execution
 Context delivery and workflow dispatch are strictly separated: **circular footer ports** inject read-only context without ever triggering runs, while **45° diamond header ports** advance serial, parallel, join, and bounded-loop workflows.
 
-<sub>`TODO` · Add annotated multi-agent workflow pattern recipes</sub>
+<sub>Instantiate parallel/join, fanout/merge or team templates from Workflows, then inspect each step and pending item in Activity.</sub>
 
 </td>
 <td width="33%" valign="top">
@@ -67,7 +67,7 @@ Context delivery and workflow dispatch are strictly separated: **circular footer
 ### ● Host-Owned Orchestration
 The workflow scheduler lives entirely in the **DSH Host**. Navigating away from the FlowSpace panel never interrupts active runs, and canvas undo/redo history is cleanly isolated from runtime execution so Undo never replays a prompt.
 
-<sub>`TODO` · Add operational notes on background runs and restart recovery</sub>
+<sub>Host restart restores saved state and request confirmation. Interrupted work requires a rerun decision; completed requests are not replayed.</sub>
 
 </td>
 </tr>
@@ -111,7 +111,7 @@ The workflow scheduler lives entirely in the **DSH Host**. Navigating away from 
    - **Cancel Run**: Cancels only the tasks owned by that workflow run. After a Host shutdown or plugin reload, interrupted runs require explicit human continuation and never auto-replay.
 4. **Drafts &amp; Persistence**: Task presets feed automated continuations; input drafts stage the next manual send. Canvas documents persist in the `flowspace` DSH storage domain (`v1`) with JSON import/export. Deleting a canvas node never deletes its underlying DSH Session.
 
-> `TODO`: Add an annotated Inspector configuration reference table here.
+> Select a node for participation, instructions, rerun policy and “Why not running”; select a continuation for context and confirmation, or a message link for direction, delivery and grants. See the [pack authoring guide](docs/pack-authoring.md) for extensions.
 
 </details>
 
@@ -209,12 +209,12 @@ pnpm dev:mock     # Default port 3191 (model name: FlowSpace integration fixture
 > `dev:mock` runs the full DSH session, queue, event, and storage stack against a deterministic model fixture prefixed with `【测试模型】`—ideal for zero-cost UI and scheduler iteration.
 
 <details>
-<summary><code>TODO</code> · Troubleshooting &amp; FAQ (Placeholder)</summary>
+<summary>Troubleshooting &amp; FAQ</summary>
 
 <br />
 
-- **Q1: How do I export or share a canvas graph?** — _To be documented (JSON import/export in canvas settings)_
-- **Q2: How are interrupted runs handled after restarting DSH?** — _To be documented (log inspection &amp; manual continuation)_
+- **Q1: How do I export or share a canvas graph?** — Use canvas settings for canvas JSON and Workflows for template JSON. Message links in new instances start disabled and require fresh wake grants. Synchronizing an existing template instance preserves same-endpoint channels and their history.
+- **Q2: How are interrupted runs handled after restarting DSH?** — Inspect restored runs and pending items in Activity before rerunning or releasing interrupted work. Completed requests are not replayed; recovery does not transparently resume an interrupted provider request.
 
 </details>
 
@@ -263,14 +263,14 @@ pnpm exec tsx scripts/real-smoke.ts   # Live-model smoke test: parallel -> join 
 
 ### Scope &amp; Roadmap
 
-- [x] Single persistent infinite canvas, editable starter examples, and JSON import/export
-- [x] Persistent DSH Session binding, embedded native conversation &amp; approvals, and native chat header badge
-- [x] Diamond continuation wires (`Auto` / `Confirm` / bounded loops) &amp; circular reference wires (`Conclusion` / `foldSurface` snapshot / file path / history fork)
-- [x] Basic two-level groups, bilingual UI (Chinese / English), and DSH dark/light theme sync
-- [ ] `Roadmap` · Summary handoff &amp; template version synchronization
-- [ ] `Roadmap` · Editable composite group ports &amp; richer floating windows
-- [ ] `Roadmap` · Automatic Git worktree management, Team messaging &amp; multi-host collaboration
-- [ ] `TODO` · _Add upcoming milestone details here_
+- [x] Persistent canvas, layout/grouping/undo, low-zoom overview, workflow library and snapshots
+- [x] Native Session/Conversation/approval, Agent slots, conclusion/session snapshots and node session forks
+- [x] Host scheduling, confirmations/loops/retry/budgets/breakpoints, fanout lanes and restart recovery
+- [x] Native Team delegation, Director/Operator/Watch and durable independent message links
+- [x] Pack SDK, QuickJS/Node/Python, widgets, composite nodes, inline scripts and scaffolding
+- [x] Template synchronization, Git/worktree/Changes structure, English/Chinese and theme switching
+
+Current limits: composite selections touching message links are rejected. Terminal cards provide screen snapshots and a native terminal entry point; live embedded terminals remain future work. Handoff is out of scope. Internal composite messaging, live terminals and multi-Host collaboration are future candidates without a release date. Clean-machine installation, real-model behavior and prolonged load still require separate acceptance.
 
 ### Further Reading
 

@@ -60,6 +60,41 @@ void main() {
     float aa = max(0.5 * fwidth(arc.y), 0.001);
     float glow = 1.0 - smoothstep(-aa, aa, distanceToEdge);
     glowAlpha = glow * halo.a * (0.7 + 0.3 * cos(t * 6.283185 / 2.6));
+  } else if (timing.z > 5.5 && timing.z < 6.5) {
+    // Message delivery: a bright head with a tapering luminous tail.
+    float p = t / 1.6;
+    float fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.86, 1.0, p));
+    float tail = 120.0;
+    float behind = p * (timing.y + tail) - arc.x;
+    float r = abs(arc.y);
+    float aa = max(0.5 * fwidth(arc.y), 0.001);
+    float trail = behind >= 0.0 && behind <= tail ? pow(1.0 - behind / tail, 2.4) : 0.0;
+    float spark = exp(-(behind * behind + arc.y * arc.y) / 9.0);
+    float core = 1.0 - smoothstep(1.15 - aa, 1.15 + aa, r);
+    lightAlpha = clamp(core * trail + spark, 0.0, 1.0) * bright.a * fade;
+    glowAlpha = clamp(exp(-r * r / 10.0) * trail + exp(-(behind * behind + arc.y * arc.y) / 42.0), 0.0, 1.0) * halo.a * fade;
+  } else if (timing.z > 6.5) {
+    // Ambient message flow: soft glints that ease in and out at both ports.
+    float r = abs(arc.y);
+    float aa = max(0.5 * fwidth(arc.y), 0.001);
+    float ends = smoothstep(0.0, 18.0, arc.x) * smoothstep(0.0, 18.0, timing.y - arc.x);
+    float core = 1.0 - smoothstep(0.95 - aa, 0.95 + aa, r);
+    float spread = exp(-r * r / 9.0);
+    float along = 0.0;
+    float wide = 0.0;
+    if (timing.z < 7.5) {
+      float s = mod(arc.x - t * 34.0, 54.0);
+      float d = min(s, 54.0 - s);
+      along = exp(-d * d / 26.0);
+      wide = exp(-d * d / 110.0);
+    } else {
+      float s = mod(arc.x - t * 30.0, 72.0), u = mod(arc.x + t * 30.0 + 36.0, 72.0);
+      float d = min(s, 72.0 - s), e = min(u, 72.0 - u);
+      along = max(exp(-d * d / 26.0), exp(-e * e / 26.0));
+      wide = max(exp(-d * d / 110.0), exp(-e * e / 110.0));
+    }
+    lightAlpha = core * along * bright.a * ends;
+    glowAlpha = spread * wide * halo.a * ends;
   } else {
     float lifetime = timing.z < 4.5 ? 1.8 : 1.4;
     float direction = timing.z < 4.5 ? 1.0 : -1.0;

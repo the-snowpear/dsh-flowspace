@@ -217,40 +217,27 @@ export class DshRuntime implements RuntimeAdapter {
     opts: { isFork?: boolean; workspacePath?: string } = {},
   ): Promise<void> {
     const targetDir = node.worktreePath || node.cwd;
-    const needsWorkdirSet =
-      !opts.isFork &&
-      Boolean(
-        targetDir &&
-          opts.workspacePath &&
-          !sameFsPath(targetDir, opts.workspacePath),
-      );
+    // Existing and forked sessions may still point at a different directory.
+    // Fresh sessions created with cwd already start in the requested directory.
+    const needsWorkdirSet = Boolean(targetDir && (node.sessionId || opts.isFork ||
+      (opts.workspacePath && !sameFsPath(targetDir, opts.workspacePath))));
     const hasPlanPreference = node.planMode !== undefined;
     const laneModel = node.generatedBy ? node.teamModel : undefined;
     if (!needsWorkdirSet && !hasPlanPreference && !laneModel) return;
 
-    const agent = await resolveAgentOptional(this.ctx, sessionId);
-    if (!agent) return;
+    const agent = await resolveAgentOrThrow(this.ctx, sessionId);
     if (laneModel) agent.model.select(laneModel as Parameters<typeof agent.model.select>[0]);
 
     if (needsWorkdirSet && targetDir) {
       const wd = getWorkingDirectory(this.ctx);
-      if (wd) {
-        await wd.set(agent, targetDir).catch((err) => {
-          this.ctx.logger.warn(
-            "FlowSpace worktree workingDirectory.set failed: %s",
-            err,
-          );
-        });
-      }
+      if (!wd) throw new Error("无法设置执行目录：workingDirectory 服务不可用 / Working directory service unavailable");
+      await wd.set(agent, targetDir);
     }
 
     if (hasPlanPreference) {
       const pm = getPlanMode(this.ctx);
-      try {
-        pm?.set?.(agent, Boolean(node.planMode));
-      } catch (err) {
-        this.ctx.logger.warn("FlowSpace planMode.set failed: %s", err);
-      }
+      if (!pm?.set) throw new Error("无法设置计划模式：planMode 服务不可用 / Plan mode service unavailable");
+      await pm.set(agent, Boolean(node.planMode));
     }
   }
 

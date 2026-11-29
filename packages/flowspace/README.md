@@ -10,6 +10,10 @@ Install with `dsh plugin --profile web add <path-to-tarball>`. Back up profile c
 
 File reference nodes pass paths for the agent to read with its normal tools. Session references capture user/assistant text and compaction summaries, excluding tools and reasoning. Forks inherit conversation history at an exact event boundary and retain the original workspace.
 
-This initial release includes a single persistent canvas, basic two-level groups, editable examples, JSON import/export and Chinese/English UI. Template version synchronization, floating windows, editable composite ports and automatic worktree management are planned separately.
+The plugin includes a persistent canvas with low-zoom overview, workflow templates and synchronization, snapshots, floating cards, Git/worktree/Changes views, fanout lanes, native Team delegation and Director/Operator/Watch controls. Node packs support QuickJS, Node and Python execution, widgets and scaffolding. Composite nodes and inline script export are available, with Chinese/English UI.
 
-MIT. The client bundles React Flow (MIT), Lucide (ISC) and their transitive code dependencies; React and the DSH UI runtime are shared with the host.
+Independent message links have durable delivery and restart confirmation. New template instances start with disabled links; synchronization preserves existing same-endpoint channels, delivery settings and history. Composite selections touching message links are currently rejected explicitly. Terminal cards provide screen snapshots and a native terminal entry point; live embedded terminals remain future work. Summary Handoff is out of scope.
+
+Required execution-directory and explicit plan-mode configuration must succeed before the Host sends a prompt. Interrupted provider requests require a user rerun decision; completed requests are not replayed.
+
+MIT. Client UI primitives and icons are first-party; React and the DSH UI runtime are shared with the host. See `THIRD_PARTY_NOTICES.md` for generated bundle notices and `package.json` for runtime dependencies.

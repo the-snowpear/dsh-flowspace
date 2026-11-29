@@ -1343,6 +1343,8 @@ const dsh_flowspace_flowspace_explainNode_result$schema = () => (dsh_flowspace_f
   'reasons': z.array(z.object({
   'code': z.union([z.literal("run_mode_off"), z.literal("run_mode_bypass"), z.literal("run_mode_confirm"), z.literal("waiting_inputs"), z.literal("edge_confirm"), z.literal("plan_gate"), z.literal("loop_cap"), z.literal("breakpoint"), z.literal("budget"), z.literal("human_wait"), z.literal("execution_approval"), z.literal("check_limit"), z.literal("native_approval"), z.literal("emission_missing"), z.literal("watch_wait"), z.literal("message_wait"), z.literal("trigger_wait"), z.literal("trigger_disabled"), z.literal("automatic_triggers_off"), z.literal("native_chat_triggers_off"), z.literal("no_prompt"), z.literal("rerun_unchanged"), z.literal("upstream_skipped"), z.literal("upstream_error"), z.literal("out_of_scope"), z.literal("missing_pack"), z.literal("graph_diagnostic")]),
   'summary': z.string(),
+  'textKey': z.union([z.undefined(), z.string()]).optional().describe('Authored UI copy; summary remains available to non-UI consumers.'),
+  'textValues': z.union([z.undefined(), z.record(z.string(), z.union([z.string(), z.number()]))]).optional(),
   'detail': z.union([z.undefined(), z.string()]).optional(),
   'severity': z.union([z.literal("error"), z.literal("waiting"), z.literal("blocked"), z.literal("info")]),
   'edgeId': z.union([z.undefined(), z.string()]).optional(),
@@ -4029,6 +4031,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
 })])),
   'nodeExplanations': z.union([z.undefined(), z.record(z.string(), z.object({
   'headline': z.string(),
+  'textKey': z.union([z.undefined(), z.string()]).optional(),
+  'textValues': z.union([z.undefined(), z.record(z.string(), z.union([z.string(), z.number()]))]).optional(),
   'count': z.number(),
   'severity': z.union([z.literal("error"), z.literal("waiting"), z.literal("blocked"), z.literal("info")]),
 }))]).optional(),
@@ -17965,6 +17969,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
 })])),
   'nodeExplanations': z.union([z.undefined(), z.record(z.string(), z.object({
   'headline': z.string(),
+  'textKey': z.union([z.undefined(), z.string()]).optional(),
+  'textValues': z.union([z.undefined(), z.record(z.string(), z.union([z.string(), z.number()]))]).optional(),
   'count': z.number(),
   'severity': z.union([z.literal("error"), z.literal("waiting"), z.literal("blocked"), z.literal("info")]),
 }))]).optional(),
@@ -23878,7 +23884,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#NodeExplanation',
         create: dsh_flowspace_flowspace_explainNode_result$schema,
-        jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"state":{"type":"string","enum":["idle","running","error","waiting","blocked","off","bypass"]},"headline":{"type":"string"},"reasons":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["run_mode_off","run_mode_bypass","run_mode_confirm","waiting_inputs","edge_confirm","plan_gate","loop_cap","breakpoint","budget","human_wait","execution_approval","check_limit","native_approval","emission_missing","watch_wait","message_wait","trigger_wait","trigger_disabled","automatic_triggers_off","native_chat_triggers_off","no_prompt","rerun_unchanged","upstream_skipped","upstream_error","out_of_scope","missing_pack","graph_diagnostic"]},"summary":{"type":"string"},"detail":{"type":"string"},"severity":{"type":"string","enum":["error","waiting","blocked","info"]},"edgeId":{"type":"string"},"runId":{"type":"string"},"pendingItemId":{"type":"string"}},"required":["code","summary","severity"],"additionalProperties":true}}},"required":["nodeId","state","reasons"],"additionalProperties":true},
+        jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
       sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1359,"column":3},
     },

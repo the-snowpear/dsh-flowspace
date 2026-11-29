@@ -1,7 +1,7 @@
 import { memo, useSyncExternalStore } from "react";
 import type { CanvasWorldProps } from "../canvasWorldTypes.ts";
 import { bounds, clamp, collapsedAncestor, groupBox, MOTION, nodeBox, zoomAt, type Box } from "../../geometry.ts";
-import { t } from "../../i18n.ts";
+import { getLanguage, subscribeLanguage, t } from "../../i18n.ts";
 import { Icon } from "../../icons.tsx";
 import { MiniMapNodes } from "../../MiniMapNodes.tsx";
 import { useCanvasInteractionStore } from "../interactionStore.ts";
@@ -49,6 +49,7 @@ type CanvasHudLayerProps = Pick<CanvasWorldProps,
 >;
 
 export const CanvasHudLayer = memo(function CanvasHudLayer(props: CanvasHudLayerProps) {
+  useSyncExternalStore(subscribeLanguage, getLanguage);
   const {
     doc,
     docRef,

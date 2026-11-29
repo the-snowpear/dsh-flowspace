@@ -26,4 +26,4 @@ P2 对应 E12–E20、E29–E30、E49–E52。验收流程从一段文本开始�
 
 2026-11-21 已完成 P2.1 至 P2.7。最终构建、Host 与客户端类型检查，以及 211 项单元和契约测试通过。发布版 DSH 的 32 项集成检查通过，覆盖原生输出工具、泳道并发、冷重启、文件变更和内置模板。模型响应用确定性 Mock 验证。
 
-工作树内的 `output/playwright/P2-verification.md` 汇总各任务的截图和总计划第 3.10 节自检。模板与原生集成验收分别见 [content-template-checks.ts](../scripts/content-template-checks.ts) 和 [integration.ts](../scripts/integration.ts)。
+工作树内的 `output/playwright/P2-verification.md` 汇总各任务的截图和总计划第 3.10 节自检。模板与原生集成验收分别见 [content-emission.test.ts](../packages/flowspace/test/content-emission.test.ts)（原 `content-template-checks.ts` 已归入领域测试） 和 [integration.ts](../scripts/integration.ts)。

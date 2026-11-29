@@ -82,7 +82,7 @@ export function agentSlotLayout(doc: FlowspaceDocument, nodeId: string, progress
   if (lod || !node || !hasSlotPanel(node) || !isVisible(node)) return null;
   const point = endpoint(doc, nodeId, "reference", "in", false, expanded);
   // The gap leaves room for the visible cable that runs from the panel's bus into the port.
-  const width = 204, height = 420, gap = 16;
+  const width = 184, height = 420, gap = 10;
   const viewLeft = -doc.viewport.x / doc.viewport.zoom, viewTop = -doc.viewport.y / doc.viewport.zoom;
   const left = point.x - width - gap;
   const x = left < viewLeft + 12 ? point.x + point.box.w + gap : left;

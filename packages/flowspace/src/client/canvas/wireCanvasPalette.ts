@@ -19,6 +19,7 @@ export interface WirePalette {
   display: string;
   structure: string;
   message: string;
+  messageBright: string;
   msgOut: string;
   msgBack: string;
   text: string;
@@ -46,6 +47,8 @@ export function readWirePalette(root: Element): WirePalette {
     capPending: color("--cap-pending", "#94a3b8"), capSent: color("--glyph", "#64748b"), capUpdated: color("--cap-updated", "#f59e0b"),
     capAlways: color("--cap-always", accent), display: color("--k-display", "#06b6d4"), structure,
     message: color("--teal", "#14b8a6"),
+    // Light themes dim --glow; a paler core would vanish against the bright canvas there.
+    messageBright: `color-mix(in oklab, ${color("--teal", "#14b8a6")} ${(Number.parseFloat(color("--glow", "1")) || 1) < 1 ? 80 : 52}%, white)`,
     msgOut: color("--m-f", accent), msgBack: color("--m-b", "#22c55e"), text: color("--text", "#f5f7fa"),
     team: color("--team-ink", "#8b5cf6"), child: color("--k-sub", "#06b6d4"), surface: color("--surface", "#1c1f26"),
     eventError: color("--evt-error", "#ef4444"), eventWaiting: color("--evt-wait", "#f59e0b"), eventDone: color("--evt-done", "#22c55e"),
@@ -57,7 +60,19 @@ export interface WireInk {
   width: number;
   alpha: number;
   dash: number[];
+  /**
+   * Animation kinds: 0 active flow, 1/2 beads, 3 breathing, 4/5 pulses,
+   * 6 message delivery comet, 7 message flow, 8 two-way message flow.
+   */
   animation?: number;
+  /** Soft luminous underlay painted beneath the stroke, as a multiple of the base halo. */
+  glow?: number;
+}
+
+/** Message animation kinds share the brighter message palette and a stronger halo. */
+export const MESSAGE_COMET = 6, MESSAGE_FLOW = 7, MESSAGE_FLOW_BOTH = 8;
+export function isMessageAnimation(kind: number | undefined) {
+  return kind !== undefined && kind >= MESSAGE_COMET && kind <= MESSAGE_FLOW_BOTH;
 }
 
 export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">): WireInk {
@@ -95,15 +110,26 @@ export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">)
 /** Both renderers use this projection so active error/team wires retain their own hue. */
 export function wireStrokeColors(ink: WireInk, palette: WirePalette, hovered = false): { base: string; light: string } {
   const base = hovered ? palette.accent : palette[ink.color];
+  if (!hovered && ink.color === "message" && isMessageAnimation(ink.animation)) return { base, light: palette.messageBright };
   return { base, light: !hovered && ink.color === "running" ? palette.runningBright : base };
 }
 
 export function nativeExchangeInk(): WireInk {
   return { color: "team", width: 1.6, alpha: 0.85, dash: [0.01, 5.5], animation: 2 };
 }
-export function messageLinkInk({ broken, held, enabled, selected }: { broken: boolean; held: number; enabled: boolean; selected: boolean }): WireInk {
-  return { color: broken || held ? "amber" : "message", width: selected ? 2.5 : 1.6,
-    alpha: enabled ? .85 : .35, dash: broken ? [3, 5] : enabled ? [8, 4] : [3, 6] };
+/**
+ * Message links read as a luminous channel: a soft glow track under rounded dashes.
+ * Only in-flight links carry a slow light flow; selection highlights the track.
+ */
+export function messageLinkInk({ broken, held, enabled, selected, inflight = 0, direction = "both" }: {
+  broken: boolean; held: number; enabled: boolean; selected: boolean; inflight?: number; direction?: MessageLink["direction"];
+}): WireInk {
+  const flowing = enabled && !broken && inflight > 0;
+  return { color: broken || held ? "amber" : "message", width: selected ? 2.2 : 1.5,
+    alpha: enabled ? selected ? 1 : .82 : .32,
+    dash: broken ? [2.5, 5] : enabled ? [7, 5] : [1.5, 6],
+    glow: !enabled ? 0 : selected ? 1.6 : broken ? .5 : 1,
+    animation: flowing ? direction === "both" ? MESSAGE_FLOW_BOTH : MESSAGE_FLOW : undefined };
 }
 export function messageLinkMarkers(direction: MessageLink["direction"]): { arrow: boolean; startArrow: boolean } {
   return { arrow: true, startArrow: direction === "both" };

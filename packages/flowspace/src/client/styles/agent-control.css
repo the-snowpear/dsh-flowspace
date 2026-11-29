@@ -801,8 +801,6 @@
 .fs-root .fs-agent-slot.slot-tool { --slot-color: var(--amber); }
 .fs-root .fs-agent-slot.slot-check { --slot-color: var(--green); }
 .fs-root .fs-agent-slot.slot-loadout { --slot-color: var(--accent); }
-.fs-root .fs-agent-slot.slot-task { --slot-color: var(--text-2); margin-top: 5px; }
-.fs-root .fs-agent-slot.slot-task::before { content: ""; position: absolute; inset: -3px 4px auto 10px; border-top: 1px dashed var(--border-strong); }
 
 .fs-root .fs-agent-slot-heading { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 6px 0 13px; }
 .fs-root .fs-agent-slot-heading > .ic { flex-shrink: 0; width: 11px; height: 11px; color: var(--text-faint); transition: color var(--dur-fast) var(--ease); }
@@ -812,7 +810,6 @@
 .fs-root .fs-agent-slot.is-filled .fs-agent-slot-heading > .ic { color: var(--slot-color); }
 .fs-root .fs-agent-slot.is-filled .fs-agent-slot-heading strong { color: var(--text); }
 .fs-root .fs-agent-slot.is-empty .fs-agent-slot-heading strong { color: var(--text-3); font-weight: 450; }
-.fs-root .fs-agent-slot.is-readonly .fs-agent-slot-heading small { font-family: inherit; color: var(--text-faint); }
 
 /* Socket: a port punched into the panel's left border, drawn like the canvas reference ports. */
 .fs-root .fs-slot-socket {
@@ -823,7 +820,6 @@
 }
 .fs-root .fs-slot-socket > i { width: 5px; height: 5px; border-radius: 50%; --dsw-corner-shape: round; background: var(--slot-color); scale: 0; transition: scale var(--dur) var(--ease-spring); }
 .fs-root .fs-slot-socket::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; --dsw-corner-shape: round; border: 1.5px solid var(--slot-color); opacity: 0; pointer-events: none; }
-.fs-root .fs-agent-slot.slot-task .fs-slot-socket, .fs-root .fs-agent-slot.slot-task .fs-slot-socket > i { border-radius: 3px; }
 /* Plugged: solid socket plus a cable stub arriving from outside the panel. */
 .fs-root .fs-agent-slot.is-filled .fs-slot-socket { box-shadow: inset 0 0 0 1.5px var(--slot-color), 0 0 0 2px var(--surface); }
 .fs-root .fs-agent-slot.is-filled .fs-slot-socket > i { scale: 1; }
@@ -831,7 +827,7 @@
   content: ""; position: absolute; left: calc(-1 * var(--slot-rail) + 4px); width: calc(var(--slot-rail) - 10px); top: 50%; height: 1.5px; margin-top: -.75px; border-radius: 1px;
   background: linear-gradient(to right, transparent, var(--slot-color));
 }
-.fs-root .fs-agent-slot:not(.is-readonly):hover .fs-slot-socket { scale: 1.18; box-shadow: inset 0 0 0 1.5px var(--slot-color), 0 0 0 2px var(--surface); }
+.fs-root .fs-agent-slot:hover .fs-slot-socket { scale: 1.18; box-shadow: inset 0 0 0 1.5px var(--slot-color), 0 0 0 2px var(--surface); }
 
 /* Wire drag: accepting sockets open up and pulse, the snapped one locks in. */
 .fs-root .fs-agent-slots[data-wiring] .fs-agent-slot.is-available .fs-slot-socket { scale: 1.2; box-shadow: inset 0 0 0 1.5px var(--slot-color), 0 0 0 2px var(--surface); }
@@ -867,7 +863,6 @@
 .fs-root .fs-slot-state.is-pending { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--amber); }
 .fs-root .fs-slot-state.is-error { background: var(--red); box-shadow: 0 0 0 2px color-mix(in oklab, var(--red) 20%, transparent); }
 .fs-root .fs-slot-state.is-restricted { border-radius: 1.5px; background: var(--amber); }
-.fs-root .fs-slot-state.is-link { border-radius: 1.5px; background: var(--slot-color); }
 .fs-root .fs-slot-source-title {
   min-width: 0; flex: 1; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 10.5px;
   text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;

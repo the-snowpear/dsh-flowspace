@@ -442,6 +442,52 @@ async function settled(scheduler: Scheduler) {
   await scheduler.transact(async () => {});
 }
 
+test("required session configuration failures stop dispatch and leave the draft retryable", async t => {
+  for (const failure of ["directory", "directory-service", "plan", "plan-service", "agent"] as const) {
+    const f = fixture(1), node = f.doc.nodes[0];
+    t.after(() => f.scheduler.dispose());
+    node.workspaceId = "workspace"; node.worktreePath = "C:/isolated";
+    node.planMode = true;
+    let prompts = 0;
+    const runtime = new DshRuntime({
+      workspaceRegistry: { list: () => [{ id: "workspace", path: "C:/main" }] },
+      sessionController: {
+        create: async () => ({ sessionId: "session" }), rename: async () => {},
+        resolveAgent: async () => failure === "agent" ? { error: "unavailable" } : { agent: { id: "session" } },
+        prompt: async () => { prompts++; },
+      },
+      get: (name: string) => name === "workingDirectory" ? failure === "directory-service" ? undefined : {
+        set: async () => { if (failure === "directory") throw new Error("directory denied"); return "C:/isolated"; },
+      } : name === "planMode" ? failure === "plan-service" ? undefined : {
+        set: async () => { if (failure === "plan") throw new Error("plan denied"); },
+      } : undefined,
+    } as never, () => node, { wantsTeam: () => false } as never, new Map(), memoryTable());
+    f.runtime.ensure = runtime.ensure.bind(runtime);
+    f.runtime.send = runtime.send.bind(runtime);
+    const run = await f.scheduler.start({ kind: "only", nodeIds: [node.id] });
+    await settled(f.scheduler);
+    assert.equal(prompts, 0, failure);
+    assert.equal(run.steps[0].state, "error", failure);
+    assert.ok(run.steps[0].error, failure);
+    assert.equal(node.draft, "task 0", failure);
+    assert.equal(node.lastSubmittedTask, undefined, failure);
+  }
+});
+
+test("existing and forked sessions apply the explicit directory before they can send", async () => {
+  const node = newNode("agent", 0, 0); node.cwd = "C:/isolated"; node.planMode = undefined;
+  const directories: string[] = [];
+  const runtime = new DshRuntime({
+    sessionController: { fork: async () => ({ sessionId: "forked" }), rename: async () => {},
+      resolveAgent: async () => ({ agent: {} }) },
+    get: (name: string) => name === "workingDirectory" ? { set: async (_: unknown, path: string) => { directories.push(path); return path; } } : undefined,
+  } as never, () => node, { wantsTeam: () => false } as never, new Map(), memoryTable());
+  assert.equal(await runtime.ensure(node, { sourceSessionId: "source" } as ContextSnapshot), "forked");
+  node.sessionId = "existing";
+  assert.equal(await runtime.ensure(node), "existing");
+  assert.deepEqual(directories, ["C:/isolated", "C:/isolated"]);
+});
+
 test("restart restores both human deadlines and expired delay tokens without replaying an agent or executor", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 7000 });
   const f = judgeFixture(t, 4, async () => ({

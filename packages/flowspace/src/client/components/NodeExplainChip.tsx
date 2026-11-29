@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { FlowspaceSnapshot, NodeExplanation, PendingItem } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
-import { t } from "../i18n.ts";
+import { explanationText, getLanguage, subscribeLanguage, t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 
 function translateOrRaw(key: string): string {
@@ -22,6 +22,7 @@ export function NodeExplainChip({
   compact?: boolean;
   onError?: (err: unknown) => void;
 }) {
+  useSyncExternalStore(subscribeLanguage, getLanguage);
   const summary = snapshot?.nodeExplanations?.[nodeId];
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -62,7 +63,7 @@ export function NodeExplainChip({
         onClick={toggle}
       >
         <Icon name={summary.severity === "blocked" ? "priorityUrgent" : summary.severity === "waiting" ? "pause" : "eye"} />
-        <span className="fs-explain-headline user-content">{summary.headline}</span>
+        <span className="fs-explain-headline user-content">{explanationText(summary)}</span>
         {summary.count > 1 && <small>+{summary.count - 1}</small>}
       </button>
       {open && (
@@ -82,7 +83,7 @@ export function NodeExplainChip({
                 const directActions = pending?.actions.filter((a) => a.mode !== "human-input" && a.mode !== "debug-input") ?? [];
                 return (
                   <li key={`${reason.code}-${idx}`} className={`severity-${reason.severity}`}>
-                    <div className="fs-explain-reason-title user-content">{reason.summary}</div>
+                    <div className="fs-explain-reason-title user-content">{explanationText(reason)}</div>
                     {reason.detail && <small className="muted user-content">{reason.detail}</small>}
                     {pending && directActions.length > 0 && (
                       <div className="button-row fs-explain-actions">
@@ -124,6 +125,7 @@ export function InspectorExplainSection({
   snapshot: FlowspaceSnapshot | null;
   bridge: CanvasBridge;
 }) {
+  useSyncExternalStore(subscribeLanguage, getLanguage);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<NodeExplanation | null>(null);
@@ -155,7 +157,7 @@ export function InspectorExplainSection({
         onClick={inspect}
       >
         <Icon name={summary?.severity === "blocked" ? "priorityUrgent" : summary?.severity === "waiting" ? "pause" : "eye"} />
-        <span>{summary ? summary.headline : t("explainWhyNotRun")}</span>
+        <span>{summary ? explanationText(summary) : t("explainWhyNotRun")}</span>
       </button>
       {open && (
         <div className="fs-explain-panel">
@@ -170,7 +172,7 @@ export function InspectorExplainSection({
                 const directActions = pending?.actions.filter((a) => a.mode !== "human-input" && a.mode !== "debug-input") ?? [];
                 return (
                   <li key={`${reason.code}-${idx}`} className={`severity-${reason.severity}`}>
-                    <div className="fs-explain-reason-title user-content">{reason.summary}</div>
+                    <div className="fs-explain-reason-title user-content">{explanationText(reason)}</div>
                     {reason.detail && <small className="muted user-content">{reason.detail}</small>}
                     {pending && directActions.length > 0 && (
                       <div className="button-row fs-explain-actions">

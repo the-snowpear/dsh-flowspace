@@ -1,6 +1,6 @@
 import { terminalExec } from "./nodes/operations.ts";
 import { z } from "zod";
-import type { FlowNode, FlowEdge, JsonObject, JsonValue } from "../types.ts";
+import type { FlowNode, FlowEdge, JsonObject, JsonValue, MessageLink } from "../types.ts";
 import type { ManifestNodeDecl, PortSpec } from "../sdk/index.ts";
 import { allNodePorts, connectionPort, canConnect } from "./connect.ts";
 import { descriptorOf, isExecutable, listDescriptors, portsOf } from "./nodes/registry.ts";
@@ -13,6 +13,8 @@ export interface CompositeGraph {
   edges: FlowEdge[];
   loopLimits?: Record<string, number>;
 }
+/** Selection input may contain channels that the stored composite cannot represent. */
+export type CompositeSelectionGraph = CompositeGraph & { messageLinks?: MessageLink[] };
 import type { CompositePort, CompositeParam, SaveCompositeRequest } from "../types.ts";
 export type { CompositePort, CompositeParam, SaveCompositeRequest };
 export interface CompositeDefinition {
@@ -32,7 +34,7 @@ export function latestComposite(id: string) {
     .sort((a, b) => b.version - a.version)[0];
 }
 
-export function selectedCompositeNodes(graph: CompositeGraph, ids: string[]): FlowNode[] {
+export function selectedCompositeNodes(graph: CompositeSelectionGraph, ids: string[]): FlowNode[] {
   const selected = new Set(ids),
     nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   for (const id of selected) {
@@ -42,6 +44,8 @@ export function selectedCompositeNodes(graph: CompositeGraph, ids: string[]): Fl
   }
   const result = graph.nodes.filter((n) => selected.has(n.id));
   if (!result.length) throw new Error("请选择节点 / Select nodes first");
+  if (graph.messageLinks?.some(link => selected.has(link.a.nodeId) || selected.has(link.b.nodeId)))
+    throw new Error("组合节点暂不支持消息线，请先移除选区相关的消息线 / Composite nodes do not support message links yet; remove links touching the selection first");
   const reasons: string[] = [];
   for (const n of result) {
     const pair = n.fanout ?? nodes.get(n.parentId ?? "")?.fanout;
@@ -70,7 +74,7 @@ export function selectedCompositeNodes(graph: CompositeGraph, ids: string[]): Fl
   return result;
 }
 
-export function compositeCandidates(graph: CompositeGraph, ids: string[], includeConnected = false) {
+export function compositeCandidates(graph: CompositeSelectionGraph, ids: string[], includeConnected = false) {
   const nodes = selectedCompositeNodes(graph, ids),
     selected = new Set(nodes.map((n) => n.id));
   const ports: CompositePort[] = [],
@@ -113,7 +117,7 @@ export function compositeCandidates(graph: CompositeGraph, ids: string[], includ
 }
 
 export function captureComposite(
-  graph: CompositeGraph,
+  graph: CompositeSelectionGraph,
   request: SaveCompositeRequest,
   fromDisk = false,
 ): CompositeDefinition {

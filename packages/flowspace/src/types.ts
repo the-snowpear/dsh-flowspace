@@ -1435,6 +1435,9 @@ export type NodeExplanationCode =
 export interface NodeExplanationReason {
   code: NodeExplanationCode;
   summary: string;
+  /** Authored UI copy; summary remains available to non-UI consumers. */
+  textKey?: string;
+  textValues?: Record<string, string | number>;
   detail?: string;
   severity: "info" | "waiting" | "blocked" | "error";
   edgeId?: string;
@@ -1451,6 +1454,8 @@ export interface NodeExplanation {
 
 export interface NodeExplanationSummary {
   headline: string;
+  textKey?: string;
+  textValues?: Record<string, string | number>;
   count: number;
   severity: NodeExplanationReason["severity"];
 }

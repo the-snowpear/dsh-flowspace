@@ -8,7 +8,7 @@
 
 - **视觉主张（Visual Thesis）**：安静的石墨色工作面、清晰的排版与克制的紫色强调色；关系图与工作现场本身就是首要视觉，不叠加装饰性背景渐变与无关插画。
 - **内容组织（Content Plan）**：DSH 主导航（对话 / 画布并列）→ 画布与聚焦工作流 → 右侧当前对象检查器 → 底部按单次启动聚合的运行总览。单一主操作按钮负责启动当前所选范围。
-- **交互主张（Interaction Thesis）**：基于 React 18 + `@xyflow/react` 直接操作节点与自定义 SVG 双端口连线；仅在接续真正处于激活/触发阶段时呈现流动动效；展开、避让、检查器与浮窗采用短促确定的过渡阶梯，开启「减弱动效（`L1`）」时保留全部状态信息而零位移闪烁。
+- **交互主张（Interaction Thesis）**：基于 React 18 + 自研视口与 Canvas/Worker 连线层 直接操作节点与自定义 SVG 双端口连线；仅在接续真正处于激活/触发阶段时呈现流动动效；展开、避让、检查器与浮窗采用短促确定的过渡阶梯，开启「减弱动效（`L1`）」时保留全部状态信息而零位移闪烁。
 
 ---
 
@@ -18,7 +18,7 @@
 
 1. **真实项目骨架 + 自由创作区**：默认围绕当前选中项目展示真实结构（分支、worktree 默认收起，按需独立开启；Agent 支持多维视觉筛选），剩余画布空间可自由摆放与创作。
 2. **草稿与会话身份解耦**：在画布上双击即可创建 Agent 草稿，预先编写任务与挂载上下文引用，自动落盘保存；草稿启动后绑定真实 DSH `SessionId`，连线与布局无需重绑。
-3. **两套用户端口 + 一套原生消息线**：**引用口**（圆点细线）只传上下文内容、绝不触发执行；**接续口**（标题栏箭头粗线）只连 Agent 与 Agent，决定谁接在谁后面跑以及传递哪种上下文；另有只读的**消息线**，忠实呈现 DSH 原生 Agent 间通信。
+3. **三类图边与独立消息通道**：`reference` 提供上下文，`continuation` 在兼容的 Agent、Flow 和容器端口间推进执行或投递内容，`event` 传递运行及容器事件。可编辑消息通道单独保存为 `messageLinks`，连接 Agent 或声明 message 面的自定义节点；DSH 原生团队通信另有只读投影。
 4. **多活嵌入式会话与工具协同**：多个 Agent 可同时展开为原生嵌入式对话卡片独立操作、各自审批；并可与文件、原生 Changes、迁移自 OMP Studio 的 Git 窗口、终端、交付产物、便签与看板自由连线。
 5. **组合工作流与双轨保存**：支持最多两层分组嵌套、折叠为带公开双套端口的组合节点、局部启动，并区分保存为**可复用工作流模板**与**当前工作状态快照**。
 
@@ -45,10 +45,10 @@
 | **完整卡单主视图** | 未启动草稿态显示画布任务编辑器；绑定 `SessionId` 后直接挂载原生嵌入式 `conversation.content` 单主视图；当节点存在接续入边时，卡片顶部提供独立可折叠的**「接续指令（上游完成时发送）」**配置条，消除双输入框歧义 |
 | **智能收纳与避让** | 低缩放时自动简化未固定卡片，支持手动固定，**强制保护正在输入与等待审批/提问的卡片**；展开精简卡时仅局部下推被遮挡邻卡并撑大所属分组，收起复位，不重排全图 |
 | **侧挂详情卡** | 可紧挨 Agent 打开详情卡查看消息、工具轨迹或产物；默认复用一张，点击「固定」冻结当时快照后可再拆出新卡用于前后对照 |
-| **两套用户连线** | 系统结构线之外，用户连线严格分两套：**引用口**（圆点细线，输出口 → 单一输入口）只传内容、不触发运行；**接续口**（标题栏箭头粗线，接续出口 → 接续入口）只连 Agent 与 Agent，控制执行顺序与上下文传递 |
+| **图边与消息通道** | `reference` 提供上下文，`continuation` 按端口契约推进 Agent/Flow 或投递容器内容，`event` 传递事件；独立 `messageLinks` 用于消息投递，不参与图调度。 |
 | **只读消息线** | **原生消息的忠实呈现**：当两个 Agent 在 DSH Runtime 中发生原生消息往来（如 `agent-message`、`subagent-settled` 等原生通信事件）时自动出现双股青橙消息线；无端口、不可手拉或删除，原生消息怎么走就怎么画，Host 绝不拦截或伪造 |
-| **接续方式（三种）** | 在接续线上切换：**提及 Agent**（给上游本轮最终结论）、**共享上下文**（给截至触发序号的 `foldSurface` 精简过程记录，**同树与跨会话树均可用**）、**分叉**（调 `sessionController.fork` 复制完整历史创建新会话，仅连未启动草稿）。**不实现「交接（Handoff）」** |
-| **分叉线启动后转换** | 草稿按分叉首次启动后，该接续线自动转为**提及 Agent** 方式，并保留 `createdBy: 'fork'` 来源标记；一个草稿最多一条分叉入边 |
+| **接续内容模式** | 接续边使用 `conclusion`（上游结论）或 `session`（截至触发序号的会话快照）。分叉由目标 Agent 的 `sessionOrigin.fork` 指定，属于节点创建来源。Handoff 不在范围内。 |
+| **会话分叉** | 未绑定 Session 的目标 Agent 在首次启动时调用原生 fork，之后复用已绑定 Session。来源保存在 `sessionOrigin`，不改写接续边为另一种类型。 |
 | **引用入口与 `@` 联动** | 支持拖线、拖消息/划词选区、拖文件及输入框内手敲 `@`；输入框 `@` 指向**画布已有节点**时自动补画/复用可见连线（`@会话` 建不触发的提及接续线，`@文件` 建引用线），`@` 画布外普通文件保持原生行内芯片，不乱生节点 |
 | **展示节点** | `@` 某条消息或划词引出时生成**固定内容**展示节点；从 Agent 输出口直接拉线生成**跟随最新回复**展示节点（节点上可互切）；`deliverables/presented` 交付产物也可一键引出为展示/文件节点 |
 | **胶囊与统一注入** | 引用线落入草稿框与原生 `conversation.composer.dock` 胶囊托盘（主对话与画布互通），支持 `待发` / `已发` / `来源已更新` / `始终带上` 四态（不支持拖入词法树句子中间）；发送时由 Host `agent/pre-step` 统一注入，超过 64 KiB 自动走 `ctx.spillStore` 落盘 |
@@ -73,20 +73,20 @@
 | :--- | :--- | :--- | :--- |
 | **项目（Project）** | `workspaceController` 工作区列表 | 项目名称、根路径/远程标识、运行数与等待数 | —（仅精简结构锚点，提供新建分支/Worktree 与草稿入口） |
 | **分支 / Worktree** | Host Git 服务 + `worktreeProjection` | 分支名、Worktree 目录名、领先/落后计数、未提交改动标记 | 展开即打开绑定该目录的 **Git 面板** |
-| **Agent（顶层会话 / 草稿）** | `CanvasDocument` 草稿 + DSH `Session` | 标题、生命周期阶段、模型徽标、等待原因、草稿首行或最新回复摘要、双套端口 | 未启动：任务草稿编辑器 + 模型/Plan/归属选择 + 胶囊托盘；已启动：原生嵌入式 `conversation.content` + 可折叠接续指令条 + 胶囊托盘 |
+| **Agent（顶层会话 / 草稿）** | `FlowspaceDocument` 草稿 + DSH `Session` | 标题、生命周期阶段、模型徽标、等待原因、草稿首行或最新回复摘要、双套端口 | 未启动：任务草稿编辑器 + 模型/Plan/归属选择 + 胶囊托盘；已启动：原生嵌入式 `conversation.content` + 可折叠接续指令条 + 胶囊托盘 |
 | **子 Agent** | `subagentCatalog` / `listDescendants` | 默认折叠为父 Agent 上的计数徽标；展开后显示名称、角色、状态、模型 | 只读/可控原生子会话对话视图 |
 | **Git 节点** | **迁移自 OMP Studio Git 模块**（Host `ctx.subprocess`） | 当前分支、`ahead/behind`、Working/Staged 变更数、最近提交摘要 | 迁移 `GitQuickCard`（中卡）与 `GitWorkbench` / `GitStatusPanel` / `GitCommitGraph` / `GitPatch`（大卡/浮窗）：支持查看/暂存/提交/同步及按提交、PR、工作区 Diff 拉出引用线 |
 | **Changes 节点** | **DSH 原生 `dsh-workspace-changes`** | 关联 Agent 轮次号（`Turn #N`）、改动文件总数、`+added / -deleted` 行数 | 读取原生 `/api/changes.summary` 与 `/api/changes.diff` 展示改动文件列表与 Hunk Diff；支持整轮或单文件拉出引用线（连线瞬间固化快照），并可一键在右侧栏打开原生 `changes-review` |
 | **文件节点** | DSH 原生 `workspaceFiles` | 文件/目录名、相对路径、修改状态 | 代码/文本分页预览或目录树列表；支持点击调起右侧栏预览或桌面编辑器打开 |
 | **终端节点** | DSH 原生 `terminalController`（依附 Agent Session） | 关联 Agent 名称、终端标题、运行状态与末尾几行输出 | **一期**：通过 `terminalController.screen()` 读取去转义干净屏幕文本、支持框选或整屏作为引用快照并一键跳转原生终端面板；**二期**：接入 `terminalController.attach` 渲染卡内实时 xterm |
 | **展示节点（Display）** | 消息/划词引出、Agent 输出口拉线、`deliverables/presented` 产物 | 内容前几行摘要、来源标识、`固定 / 跟随最新` 标记 | 完整 Markdown / 代码只读视图，提供「固定快照 ⇄ 跟随最新回复」开关，右侧暴露引用输出口供一对多分发 |
-| **便签（Note）** | `CanvasDocument` | 前几行正文预览与色标 | 可直接编辑的 Markdown / 纯文本便签，暴露引用输出口 |
-| **手写看板（Board）** | `CanvasDocument` | 各列名称与卡片计数 | 多列看板（支持新建、编辑、跨列拖拽、删除卡片）；点选单卡时暴露单卡稳定 ID 引用，未点选时引用整板 |
-| **分组框 / 组合节点** | `CanvasDocument` | 折叠后成为组合节点：标题、色标、成员状态汇总与映射后的公开引用口/接续口 | 展开为自由容器框（最多两层嵌套），支持整组拖动、局部整理与分组启动 |
+| **便签（Note）** | `FlowspaceDocument` | 前几行正文预览与色标 | 可直接编辑的 Markdown / 纯文本便签，暴露引用输出口 |
+| **手写看板（Board）** | `FlowspaceDocument` | 各列名称与卡片计数 | 多列看板（支持新建、编辑、跨列拖拽、删除卡片）；点选单卡时暴露单卡稳定 ID 引用，未点选时引用整板 |
+| **分组框 / 组合节点** | `FlowspaceDocument` | 折叠后成为组合节点：标题、色标、成员状态汇总与映射后的公开引用口/接续口 | 展开为自由容器框（最多两层嵌套），支持整组拖动、局部整理与分组启动 |
 
 > **范围说明**：工具节点中的**网页（Web）节点本阶段不做**，不在添加菜单中提供半成品占位。分组框仅提供视觉组织、组合端口与局部启动边界，**绝不隐式改写内部成员原有的项目、分支、worktree 或工具作用域**。
 
-### 3.2 结构线、两套用户连线、原生消息线与中继点
+### 3.2 结构线、图边、独立消息线与中继点
 
 1. **系统结构线（只读派生）**
    - 层级：Git 项目走 **`项目 → 分支 → worktree → Agent → 子 Agent`** 四级；非 Git 项目走 **`项目 → Agent → 子 Agent`**。
@@ -99,8 +99,8 @@
 3. **接续线（接续出口 → 接续入口，排先后与传上下文）**
    - **端口样式**：位于 Agent 卡片标题栏同一行，左进右出，**箭头形图标 + 粗线**；触发推进期间呈现方向流动光效。
    - **两项线上配置**（点击连线标签或在右侧检查器修改；拖线期间标签自动指针穿透 `pointer-events: none` 以免挡住端口落点 D48）：
-     - **接续方式（3 种）**：`提及 Agent (mention)`、`共享上下文 (share)`、`分叉 (fork)`（详见 §4.4）。
-     - **触发策略（3 种）**：`不触发 (off)`、`自动接续 (auto)`、`等待确认 (confirm)`。
+     - **内容模式（2 种）**：`结论 (conclusion)`、`会话快照 (session)`；分叉在目标节点配置（详见 §4.4）。
+     - **触发策略（2 种）**：`自动接续 (auto)`、`等待确认 (confirm)`；是否参与执行由节点 `runMode` 控制。
    - 接续线拥有独立的运行态（待触发、运行中、等待确认、已完成、边界停靠），不进入引用胶囊托盘。
 
 4. **只读消息线（DSH 原生消息呈现）**
@@ -112,6 +112,13 @@
 5. **连线中继点与低缩放简化**
    - 双击任意引用线或接续线可插入可拖拽、可删除的**中继拐点（Waypoints）**，仅调整走线几何，不改变语义；SVG 命中层随可见画布动态覆盖并留足点击热区（D47）。
    - 画布缩小时自动隐藏静态非关键细线，仅保留结构主干、正在流动的接续线与刚产生新消息的消息股；选中某个节点时高亮其全部关联连线并淡化其余线条。
+
+5. **独立消息线（可编辑）**
+   - 文档字段 `messageLinks` 与 `FlowEdge` 分离，支持 Agent 和声明 message 面的节点间双向或单向通信。检查器配置忙碌/空闲投递、速率、跳数及启停。
+   - Host `MessageService` 负责去重、授权、持久投递和冷启动确认；消息存于独立 `flowspace_messages` 域，不充当调度边。
+   - 复制和模板实例化产生的新线默认停用、空闲保留；模板同步保留端点相同既有线的 ID、本地配置、授权和历史，删除或换端点按正常删除语义取消待投递消息。
+   - 选中仅高亮，待投递/投递中才显示通道流动。原生通信投影与这些用户通道分别呈现。
+
 
 ### 3.3 Agent 卡片内部结构、渐进缩放与避让保护
 
@@ -230,15 +237,15 @@
 
 **超长内容自动落盘（D36）**：当单条文本快照或当次累计注入文本超过 **64 KiB UTF-8** 时，FlowSpace 自动调用 DSH 原生 **`ctx.spillStore.saveText({ owner: targetSessionId, content, suggestedName })`** 将完整内容写入目标 Session 专属存储，并在 `<canvas-reference>` 中替换为落盘文件定位符与按需分段读取说明。
 
-### 4.4 Agent 连 Agent：三种接续方式的精确行为
+### 4.4 接续内容与会话分叉
 
-| 接续方式 | 下游收到什么 | DSH `0.2.2-rc.3` 执行路径 | 可用范围与约束 |
-| :--- | :--- | :--- | :--- |
-| **提及 Agent (`mention`)**（默认） | 上游 A 在触发回合（截至 `atSeq`）的最终 Assistant 文本结论 | Host 从 `sessionQuery` 提取 `[0..atSeq]` 内最后一轮完成回复，封装为 `<upstream-conclusion>` 连同下游存稿发入 `sessionController.prompt` | **全范围可用**（已启动会话、未启动草稿、同树或跨顶层会话树完全一致） |
-| **共享上下文 (`share`)** | 上游 A 截至 `atSeq` 的精简对话过程快照 | Host 对 A 的 `[0..atSeq]` 事件前缀执行与 `dsh-session-reference` 同构的 `foldSurface`（保留 User/Assistant 正文与 `compact-checkpoint`，剔除工具调用噪音；超 64 KiB 走 `spillStore`） | **全范围可用**（取消原 OMP 跨会话树置灰限制；界面明确展示其为截至触发回合的过程记录快照） |
-| **分叉 (`fork`)** | 完整继承上游 A 截至 `atSeq` 的全部会话历史，并派生为新会话 | Host 调用原生 `sessionController.fork({ sessionId: A, atSeq })` 获得新 `SessionId` 绑定至草稿 B，随后将 B 的存稿作为分叉后首条消息发出 | **仅允许连向未启动草稿**；每个草稿最多 **1 条**分叉入边，归属强制跟随上游 A；**B 启动后该线自动转为 `mention` 并保留 `createdBy: 'fork'` 标记** |
+| 配置 | 下游收到什么 | DSH 执行路径 | 约束 |
+| --- | --- | --- | --- |
+| 结论（`conclusion`） | 上游触发回合的最终结论 | Host 在指定序号提取并通过原生 prompt 注入 | 可用于已有会话与草稿 |
+| 会话快照（`session`） | 截至指定序号的精简过程记录 | Host 调用 `foldSurface`；超长内容经 spill 保存 | 同树、跨树均可；不是持续共享的可变会话 |
+| 节点来源（`sessionOrigin.fork`） | 继承来源会话截至指定序号的历史 | 首次启动调用 `sessionController.fork`，绑定后复用 Session | 仅未绑定目标创建分叉；来源是节点字段，不是边模式 |
 
-> **明确排除项**：本设计**不提供「交接（Handoff）」接续方式**，避免调用 `compaction` 污染源会话或额外消耗一次摘要模型往返；需要轻量摘要时用 `mention`，需要推理脉络时用 `share`，需要完整工具与上下文现场时用 `fork`。
+Handoff 不在范围内。旧 `mention/share/fork` 边由 [migrate.ts](../packages/flowspace/src/core/migrate.ts) 归一到当前模型。
 
 ---
 
@@ -253,7 +260,7 @@
    - **第一优先级（显式指定 / 结构连入）**：用户从某个项目/分支/worktree 节点操作菜单新建，或在草稿检查器/卡片头中手动指定了目标归属；
    - **第二优先级（当前选中项继承）**：若未手动指定，检查创建动作发生前画布上的当前选中对象（双击空白创建时保留第一次点击前的选中状态）：若选中了某个 `worktree`、`分支` 或 `项目`，直接挂入该对象；若选中的是另一个 `Agent`，则继承该 Agent 所在的 `worktree / 分支 / 项目`；
    - **第三优先级（落点空间就近）**：若画布当前无选中对象，则计算新草稿落点坐标到可见 `worktree / 分支 / 项目` 结构节点的几何距离，自动挂入最近的结构节点（画布没有任何其他项目时挂入当前活动工作区）；
-   - **分叉覆盖规则**：一旦向草稿连入 `fork` 接续线，草稿归属锁定为跟随分叉上游 Agent 的项目与工作目录。
+   - **分叉覆盖规则**：设置草稿的 `sessionOrigin.fork` 后，从来源会话建立分叉；显式执行目录必须成功应用后才能派发任务。
 
 ### 5.2 启动时的 Worktree 绑定与安全切分支
 
@@ -275,116 +282,21 @@
 
 ## 6. 数据契约与持久化分层
 
-### 6.1 可编辑画布文档（`CanvasDocument`）
+### 6.1 可编辑画布文档（`FlowspaceDocument`）
 
-结构节点（项目、分支、worktree、已存在 Session、子 Agent）与消息线从实时读模型动态派生；`CanvasDocument` 仅持久化用户布局、草稿、工具作用域、分组和两套用户连线：
+当前文档版本为 `1`。完整契约以 [types.ts](../packages/flowspace/src/types.ts)、[storage.ts](../packages/flowspace/src/host/storage.ts) 和 [migrate.ts](../packages/flowspace/src/core/migrate.ts) 为准，避免在设计稿复制另一套失真的类型定义。
 
-```ts
-export type CanvasDocument = {
-  version: 2;
-  viewport: { x: number; y: number; zoom: number };
-  visibleProjects: string[];
-  filter: "auto" | "running" | "3d" | "7d" | "all";
-  structureVisibility: { branches: boolean; worktrees: boolean };
+- `nodes` 保存 Agent/Flow/资源/分组等编辑信息，Session 绑定在节点 `sessionId`，任务区分 `instruction` 和 `draft`。
+- `edges` 是 `reference | continuation | event` 判别联合；`messageLinks` 独立保存消息端点、方向、投递策略和布局，不参与图调度。
+- `viewport`、节点位置与 `settings`、循环限制等属于编辑态；项目、分支和 worktree 的可视结构由 Host 读模型与布局派生。
+- `FlowspaceRun` 持有冻结运行图、步骤与令牌。Undo 只编辑文档，不重放 prompt；Host 恢复时确认已有请求，已完成请求不会重发，中断任务由用户选择重跑。
+- 文档、模板和快照均覆盖消息线；消息历史与授权由独立域持久化。模板同步保留同端点通道，新实例不继承启用和唤醒授权。
 
-  placements: Record<string, {
-    x: number;
-    y: number;
-    width?: number;
-    height?: number;
-    form?: "compact" | "full" | "window";
-    pinned?: boolean;
-    subAgentsExpanded?: boolean;
-  }>;
-
-  nodes: Array<{
-    id: string;
-    kind: "agent" | "git" | "changes" | "file" | "terminal" | "display" | "note" | "board";
-    title?: string;
-    customTitle?: boolean;
-    /** 归属作用域（workspaceId / branch / worktreePath / sessionId），分组移动不改写它 */
-    affiliation?: {
-      workspaceId: string;
-      branch?: string;
-      worktreePath?: string;
-    };
-    payload: unknown;
-  }>;
-
-  /** 画布节点 ID 与真实 DSH SessionId 解耦：草稿启动后写入 sessionId，连线无需重绑 */
-  agentBindings: Record<string, {
-    sessionId?: string;
-    model?: string;
-    planMode?: boolean;
-    nativeChatContinuation?: boolean;
-  }>;
-
-  /** 未启动草稿文本与下游节点的独立「接续指令」存稿分开保存 */
-  agentDrafts: Record<string, {
-    initialPrompt: string;
-    continuationPrompt?: string;
-  }>;
-
-  runPolicy: Record<string, {
-    participate: "global" | "manual" | "paused";
-    rerun: "on-new-input" | "on-source-update" | "always";
-  }>;
-
-  groups: Array<{
-    id: string;
-    title: string;
-    dictKey?: string;
-    color: string;
-    members: string[];
-    parentGroupId?: string; // 限制最多两层嵌套
-    collapsed: boolean;
-    exposedPorts?: Array<{
-      id: string;
-      kind: "reference-in" | "reference-out" | "continuation-in" | "continuation-out";
-      label: string;
-      hidden?: boolean;
-      targets: Array<{ nodeId: string; port?: string }>;
-    }>;
-    templateLink?: {
-      templateId: string;
-      templateVersion: number;
-      slotMap: Record<string, string>; // templateSlotId -> 实例 nodeId（支撑 R1 原地同步）
-    };
-  }>;
-
-  /** 引用线：输出口 → 输入口（绝不触发运行） */
-  references: Array<{
-    id: string;
-    from: {
-      nodeId: string;
-      itemKey?: string; // 如看板 cardId、Git commit oid、Changes 文件索引
-      snapshot?: { text?: string; spillPath?: string; capturedAt: string; fingerprint: string };
-    };
-    toNodeId: string;
-    always: boolean;
-    sentState?: { sentAt: string; fingerprint: string };
-    waypoints?: Array<{ x: number; y: number }>;
-  }>;
-
-  /** 接续线：接续出口 → 接续入口（只连 Agent 与 Agent，共三种方式） */
-  continuations: Array<{
-    id: string;
-    fromNodeId: string;
-    toNodeId: string;
-    mode: "mention" | "share" | "fork";
-    trigger: "off" | "auto" | "confirm";
-    createdBy?: "fork"; // 分叉草稿首次启动后 mode 自动转为 mention，此处保留来源
-    maxRounds?: number; // 成环轮数上限，默认 3
-    waypoints?: Array<{ x: number; y: number }>;
-  }>;
-};
-```
-
-### 6.2 `storageDomain` 四表职责隔离
+### 6.2 `storageDomain` 核心表与独立域
 
 通过 `@deepseek-ai/dsh-storage-domain` 在 `flowspace` 域下分表持久化，避免单文件膨胀：
-1. **`documents`**：保存 `CanvasDocument`（编辑变更防抖合并落盘，离开视图立即冲刷 D23；本地维护纯编辑 Undo/Redo 历史栈，撤销绝不触碰运行态 D33）。
-2. **`runs`**：保存 Host 调度器的 `FlowSpaceRunRecord`（每次启动的 `runId`、范围边界、各环线已跑轮数、汇合等待表、已固化的 `atSeq` 接续载荷令牌、边界停靠与待确认项、关联的 `deliverables/presented` 产物索引及步骤时间线）。
+1. **`documents`**：保存 `FlowspaceDocument`（编辑变更防抖合并落盘，离开视图立即冲刷 D23；本地维护纯编辑 Undo/Redo 历史栈，撤销绝不触碰运行态 D33）。
+2. **`runs`**：保存 Host 调度器的 `FlowspaceRun`（每次启动的 `runId`、范围边界、各环线已跑轮数、汇合等待表、已固化的 `atSeq` 接续载荷令牌、边界停靠与待确认项、关联的 `deliverables/presented` 产物索引及步骤时间线）。
 3. **`templates`**：保存可复用工作流模板及版本号（含内置双语字典键模板与用户自定义模板）。
 4. **`snapshots`**：保存「当前工作状态快照」元数据、缩略摘要统计（草稿数、中断数、待确认数、近期产物）与恢复负载。
 
@@ -406,12 +318,12 @@ export type CanvasDocument = {
 
 | 原 OMP 风险编号与问题 | DSH `0.2.2-rc.3` 解决方案与定稿结论 |
 | :--- | :--- |
-| **1. 跨会话树引用与共享上下文不通** | DSH 同 Host `sessionQuery` 可按精确 `[0..atSeq]` 读取任意会话日志；`mention` 与 `share`（`foldSurface`）在同树与跨树下 100% 统一可用，无需置灰；`fork` 原生支持 `atSeq`；`handoff` 已决定不做 |
+| **1. 跨会话树引用与共享上下文不通** | DSH 同 Host `sessionQuery` 可按精确 `[0..atSeq]` 读取任意会话日志；`conclusion` 与 `session`（`foldSurface`）在同树与跨树下 100% 统一可用，无需置灰；`fork` 原生支持 `atSeq`；`handoff` 已决定不做 |
 | **2. 回合正常结束信号与防重触发** | `requestId → user/message.source.rpcId → agent/inbox/claimed → turn/end (TurnEndReason)` 形成闭环，仅 `completed` 推进；Host 幂等消费事件序号，杜绝全局启动与接续双触发 |
 | **3. 调度生命周期与 Plan/审批挂起** | Plan 与工具审批均在原生同一 Open Turn 内挂起（`pendingInteraction`），保留原 `runId` 与范围边界；会话归档灰化保留节点，永久删除会话时清理绑定连接 |
 | **4. 草稿指定不了归属且不落盘** | `sessionController.create({ workspaceId })` + `workingDirectory.set(worktreePath)` 原生支持任意归属；草稿持久化在 `storageDomain` 的 `documents` 表 |
 | **5. 工作状态恢复边界** | 快照恢复明确将原在途任务标为「已中断」，展示恢复前摘要预览（R10），不伪造进行中的网络流 |
-| **6. 自由缩放与活卡片测量** | 采用 `@xyflow/react` 视口变换 + 浮层 Portal 脱离缩放 + 展开卡滚轮事件隔离，已通过真实嵌入式 `conversation.content` 多卡并行与 Playwright 验证 |
+| **6. 自由缩放与活卡片测量** | 采用自研视口变换与 Canvas/Worker 连线层 + 浮层 Portal 脱离缩放 + 展开卡滚轮事件隔离，已通过真实嵌入式 `conversation.content` 多卡并行与 Playwright 验证 |
 | **7. 网页节点原生视图脱离缩放** | 本阶段明确**不做网页节点**，彻底规避 `WebContentsView` 与跨域 `iframe` 复杂度 |
 | **8. 超长引用与工作目录可读性** | 超过 64 KiB 自动写入目标会话专属 `ctx.spillStore.saveText`，本地与远程沙箱均具备一致的读取路径 |
 | **9. 多卡并行订阅规模** | 精简卡仅消费轻量摘要读模型；仅展开为完整卡或浮窗的节点通过 `SessionProvider` retain 完整会话表面，低缩放自动收纳非活跃未固定卡片 |
@@ -422,7 +334,7 @@ export type CanvasDocument = {
 
 ## 8. 分阶段演进状态（已验证交付与后续增强）
 
-对照 [verification.md](verification.md)，设计规范定义的阶段一至阶段三核心能力已全部落地并通过自动化与真机浏览器验证：
+以下为阶段一至阶段三的历史交付记录，不作为当前完整验收声明。当前验证命令与限制见 [AI 索引](ai-index.md)；发版必须针对待发布工作树重新执行门禁：
 
 - **已完成并验证（v0.2 当前版本）**：
   - **插件宿主与多活会话基线**：DSH `0.2.2-rc.3` 插槽接入、石墨深/浅主题、中英即时切换、减弱动效（`L1`）、多张真实嵌入式 `conversation.content` 并行与原生审批接管；

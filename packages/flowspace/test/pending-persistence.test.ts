@@ -12,6 +12,7 @@ import { Scheduler } from "../src/core/scheduler.ts";
 import { createDraftPersistence, reconcileCanvasDrafts } from "../src/client/draftPersistence.ts";
 import { type CanvasBridge } from "../src/client/bridge.ts";
 import { pendingActions } from "../src/client/surfaces/PendingItemsView.tsx";
+import { explanationText, getLanguage, setLanguage } from "../src/client/i18n.ts";
 
 function fakeTable<V>() {
   const data = new Map<string, V>();
@@ -690,6 +691,31 @@ test("explainNode and deriveNodeExplanations share derivePendingItems reasons an
   const summaries = deriveNodeExplanations(f.input, diagnostics);
   assert.equal(summaries[f.target.id]?.severity, "waiting");
   assert.equal(summaries[offNode.id]?.severity, "blocked");
+});
+
+test("runtime explanation contracts localize in the client while preserving authored details", t => {
+  const language = getLanguage(); t.after(() => setLanguage(language));
+  const f = fixture(), node = newNode("agent", 800, 0, "用户标题");
+  f.document.nodes.push(node);
+  const noPrompt = explainNode(f.input, node.id).reasons.find(r => r.code === "no_prompt")!;
+  assert.equal(noPrompt.textKey, "explain_reason_no_prompt");
+  setLanguage("en");
+  assert.match(explanationText(noPrompt), /No node instruction or draft/);
+  setLanguage("zh");
+  assert.equal(explanationText(noPrompt), noPrompt.summary);
+  node.runMode = "off";
+  const summary = deriveNodeExplanations(f.input)[node.id];
+  assert.equal(summary.textKey, "explain_reason_run_mode_off");
+  setLanguage("en"); assert.match(explanationText(summary), /Participation is off/);
+  f.input.triggers = [{ nodeId: node.id, eventId: "event", at: 1, count: 3, summary: "用户事件内容" }];
+  const trigger = explainNode(f.input, node.id).reasons.find(r => r.code === "trigger_wait")!;
+  assert.deepEqual(trigger.textValues, { count: 3 });
+  assert.match(explanationText(trigger), /3 queued events/);
+  assert.equal(trigger.detail, "用户事件内容");
+  assert.equal(explanationText({ code: "human_wait", summary: "用户自定义问题", severity: "waiting" }), "用户自定义问题");
+  const diagnostics = ["Missing input", "Invalid output"].map(message => ({ nodeId: node.id, code: "invalid_config", message }));
+  assert.deepEqual(explainNode(f.input, node.id, diagnostics).reasons.filter(r => r.code === "graph_diagnostic").map(r => r.detail),
+    ["Missing input", "Invalid output"]);
 });
 
 test("Host resolvePending dispatches every PendingItem action kind and rejects stale or invalid actions", async () => {
