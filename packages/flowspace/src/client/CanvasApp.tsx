@@ -30,6 +30,7 @@ import { installHostStyleGuard } from "./hostStyleGuard.ts";
 import { subscribeLanguage, t } from "./i18n.ts";
 import { CanvasPreviewContext } from "./nodes/DataPreview.tsx";
 import type { ExchangePair } from "./sceneWires.ts";
+import type { TeamLibraryFocus } from "./TeamLibrary.tsx";
 import type { SubgraphClipboard } from "./subgraphs.ts";
 import { InspectorPanel } from "./SurfaceViews.tsx";
 import { upgradeComposite } from "../core/composites.ts";
@@ -174,6 +175,12 @@ export function CanvasApp({
   const [libraryTab, setLibraryTab] = useState<
     "patterns" | "mine" | "snapshots" | "teams"
   >("patterns");
+  const [libraryFocus, setLibraryFocus] = useState<TeamLibraryFocus>();
+  const openTeamLibrary = useCallback((focus?: TeamLibraryFocus) => {
+    setLibraryFocus(focus);
+    setLibraryTab("teams");
+    setRouteName("workflows");
+  }, []);
   const [activityTab, setActivityTab] = useState<
     "runs" | "outputs" | "waiting" | "audit"
   >("runs");
@@ -629,7 +636,6 @@ export function CanvasApp({
     bridge,
     viewportRef,
     sessionWireDrop,
-    clipboardRef,
     pendingFocusRef,
     lod,
     keepExpandedIds: scene.keepExpandedIds,
@@ -660,6 +666,7 @@ export function CanvasApp({
     insertFanout: actions.insertFanout,
     handleInstantiateTemplate: actions.handleInstantiateTemplate,
     openTeam,
+    openTeamLibrary,
     launchScope: actions.launchScope,
     runFromHere: actions.runFromHere,
     runOnly: actions.runOnly,
@@ -669,6 +676,8 @@ export function CanvasApp({
     toggleRunMode: actions.toggleRunMode,
     openDetailCard: actions.openDetailCard,
     selectPasteResult: actions.selectPasteResult,
+    copyNodes: actions.copyNodes,
+    trustNote: actions.trustNote,
     toggleNodeForm: actions.toggleNodeForm,
     returnWindow: actions.returnWindow,
     openWindow: actions.openWindow,
@@ -777,6 +786,7 @@ export function CanvasApp({
     openQuickCreate: menus.openQuickCreate,
     copySelection: actions.copySelection,
     pasteClipboard: actions.pasteClipboard,
+    openNoteEditor: actions.openNoteEditor,
     duplicateSelection: actions.duplicateSelection,
     selectAllVisible: actions.selectAllVisible,
     ungroup: actions.ungroup,
@@ -796,12 +806,12 @@ export function CanvasApp({
     const id = pendingFocusRef.current;
     if (!id) return;
     const raf = requestAnimationFrame(() => {
-      const card = rootRef.current?.querySelector<HTMLElement>(
-        `[data-node-card="${CSS.escape(id)}"]`,
-      );
-      const field = card?.querySelector<HTMLTextAreaElement>(
-        "textarea.task-editor, textarea.note-editor",
-      );
+      if (docRef.current.nodes.find((node) => node.id === id)?.kind === "note") {
+        pendingFocusRef.current = null;
+        actions.openNoteEditor(id);
+        return;
+      }
+      const field = rootRef.current?.querySelector<HTMLElement>(`[data-agent-task="${CSS.escape(id)}"]`);
       if (!field) return;
       pendingFocusRef.current = null;
       field.focus({ preventScroll: true });
@@ -898,6 +908,10 @@ export function CanvasApp({
     startInputEdgeDrag: gestures.startInputEdgeDrag,
     revealNode: actions.revealNode,
     inspectEdge: (edgeId: string) => { setSelection({ nodes: [], groups: [], edge: edgeId }); setInspectorOpen(true); },
+    inspectNode: (id: string) => { setSelection({ nodes: [id], groups: [], edge: null }); setInspectorOpen(true); },
+    openNoteEditor: actions.openNoteEditor,
+    trustNote: actions.trustNote,
+    revertChange: actions.revertChange,
     openDetailCard: actions.openDetailCard,
     bindAgentSession: actions.bindAgentSession,
     refreshProjectStructures,
@@ -916,6 +930,7 @@ export function CanvasApp({
     createBoardCompanion: actions.createBoardCompanion,
     openBoardAgentMenu: menus.openBoardAgentMenu,
     openBoardMenu: menus.openBoardMenu,
+    openTeamLibrary,
   });
 
   const movingStaff =
@@ -1204,10 +1219,12 @@ export function CanvasApp({
                   wireLayouts={gestures.wireLayouts}
                   accessoryWires={scene.accessoryWires}
                   exchanges={scene.exchanges}
+                  staffPulses={scene.staffPulses}
                   routingBoxes={scene.routingBoxes}
                   routingBoxesById={scene.routingBoxesById}
                   activeHubLayout={gestures.activeHubLayout}
                   activeAgentSlotLayout={gestures.activeAgentSlotLayout}
+                  activeReferenceLayout={gestures.activeReferenceLayout}
                   staffWires={gestures.staffWires}
                   messageWires={gestures.messageWires}
                   messageDrag={gestures.messageDrag}
@@ -1273,6 +1290,7 @@ export function CanvasApp({
                   teamFocus={teamFocus}
                   libraryTab={libraryTab}
                   setLibraryTab={setLibraryTab}
+                  libraryFocus={libraryFocus}
                   activityTab={activityTab}
                   setActivityTab={setActivityTab}
                   activityRunId={activityRunId}

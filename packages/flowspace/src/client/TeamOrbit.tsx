@@ -213,7 +213,6 @@ export function TeamOrbit({ rows, messages, selectedId, matched, onSelect, onOpe
                   {!isLead && <circle className="fs-orbit-dot" cx={r * 0.74} cy={r * 0.74} r={3.6} />}
                 </g>
                 <text className="fs-orbit-name" y={r + 16} textAnchor="middle">{row.label.length > 16 ? `${row.label.slice(0, 15)}…` : row.label}</text>
-                {row.instance && <text className="fs-orbit-sub" y={r + 29} textAnchor="middle">{row.instance}</text>}
               </g>
             );
           })}

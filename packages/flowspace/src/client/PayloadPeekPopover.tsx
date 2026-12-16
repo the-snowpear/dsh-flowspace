@@ -1,3 +1,4 @@
+import { sameWireEndpoints } from "../core/connect.ts";
 import { containerPermission } from "../core/containers.ts";
 import {
   useEffect,
@@ -6,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { effectiveReferenceSlot, expandAgentReferences } from "../core/agentSlots.ts";
+import { effectiveReferenceSlot, expandAgentReferences, isMessageSlot } from "../core/agentSlots.ts";
 import { isLoadoutNode } from "../core/nodes/loadout.ts";
 import { isVariableNode } from "../core/nodes/policy.ts";
 import { boardContent, resolveBoardReference } from "../core/board.ts";
@@ -94,18 +95,22 @@ export function buildLocalEdgePayloadFallback(
   runId?: string,
   capturedSource?: ContextSnapshot,
 ): EdgePayloadPreviewData {
-  const src = doc.nodes.find((n) => n.id === edge.source);
-  const tgt = doc.nodes.find((n) => n.id === edge.target);
+  const run = runId ? snapshot?.runs.find(run => run.id === runId) : undefined;
+  const graph = run?.graph ?? doc;
+  edge = graph.edges.find(candidate => candidate.id === edge.id) ?? edge;
+  const src = graph.nodes.find(n => n.id === edge.source);
+  const tgt = graph.nodes.find(n => n.id === edge.target);
   const targetTitle = tgt?.title || edge.target;
 
   const candidateRuns = runId
     ? (snapshot?.runs ?? []).filter((r) => r.id === runId)
     : src?.kind === "board" ? [] : (snapshot?.runs ?? []);
   const capturedToken = candidateRuns
-    .flatMap((r) => r.tokens)
-    .findLast((tk) => tk.edgeId === edge.id);
+    .filter(run => run.graph.edges.some(candidate => candidate.id === edge.id && sameWireEndpoints(edge, candidate)))
+    .flatMap(run => run.tokens)
+    .findLast(tk => tk.edgeId === edge.id && !tk.skip);
 
-  const liveResolved = extractNodeText(src, snapshot, edge, doc.settings.listLimit);
+  const liveResolved = edge.kind === "event" ? { text: "" } : extractNodeText(src, snapshot, edge, doc.settings.listLimit);
   const refEdge = edge.kind === "reference" ? edge : undefined;
   const boardItem = src?.kind === "board" && refEdge?.sourceItemKey !== undefined;
   const captured = capturedSource ?? capturedToken?.source;
@@ -116,7 +121,7 @@ export function buildLocalEdgePayloadFallback(
     ? effectiveReferenceSlot(src, refEdge) : undefined;
   let content = captured?.text ?? (boardItem && frozenText === undefined ? liveResolved.text : frozenText ?? liveResolved.text);
   // Offline previews show canvas facts. The Host supplies resolved values, virtual tool names and permissions.
-  if (!captured && frozenText === undefined && src) {
+  if (edge.kind !== "event" && !captured && frozenText === undefined && src) {
     if (isLoadoutNode(src)) {
       const prefix = "loadout:" + JSON.stringify([edge.id]).slice(0, -1);
       const entries = expandAgentReferences(doc, edge.target).filter(entry => entry.edge.id.startsWith(prefix));
@@ -145,7 +150,7 @@ ${JSON.stringify(src.config ?? {}, null, 2)}`;
   const willSpill = byteLength > SPILL_THRESHOLD_BYTES;
 
   const freshness: EdgePayloadPreviewData["freshness"] =
-    slot === "inject"
+    edge.kind === "event" ? captured ? "event_delivered_payload" : "event_waiting_payload" : isMessageSlot(slot)
       ? capsuleStateOf(edge, snapshot?.sourceVersions)
       : capturedToken && !capturedToken.consumed && !capturedToken.dismissed
         ? "pending"
@@ -160,7 +165,7 @@ ${JSON.stringify(src.config ?? {}, null, 2)}`;
   return {
     edgeId: edge.id,
     kind: edge.kind,
-    mode: edge.kind === "continuation" ? edge.mode : (src?.kind ?? "reference"),
+    mode: edge.kind === "event" ? "event" : edge.kind === "continuation" ? edge.mode : (src?.kind ?? "reference"),
     sourceTitle,
     targetTitle,
     sessionId,
@@ -212,7 +217,9 @@ export function PayloadPeekCard({
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copied, setCopied] = useState(false);
-  const srcNode = doc.nodes.find((n) => n.id === edge.source);
+  const graph = (runId && snapshot?.runs.find(run => run.id === runId)?.graph) || doc;
+  edge = graph.edges.find(candidate => candidate.id === edge.id) ?? edge;
+  const srcNode = graph.nodes.find(n => n.id === edge.source);
 
   useEffect(() => {
     const inspect = bridge?.inspectEdgePayload;
@@ -238,13 +245,14 @@ export function PayloadPeekCard({
     return () => {
       active = false;
     };
-  }, [bridge, doc, edge, runId, snapshot?.live, snapshot?.sourceVersions, snapshot?.variables, capturedSource]);
+  }, [bridge, doc, edge, runId, snapshot?.runs, snapshot?.live, snapshot?.sourceVersions, snapshot?.variables, capturedSource]);
 
-  const data = capturedSource ? fallback : remoteData ?? fallback;
+  const frozen = edge.kind === "reference" && (edge.snapshotText !== undefined || edge.snapshotContent !== undefined);
+  const data = capturedSource || frozen && !runId ? fallback : remoteData ?? fallback;
   const modeLabel =
     edge.kind === "continuation"
       ? t(edge.mode)
-      : t(srcNode?.kind ?? "reference");
+      : edge.kind === "event" ? t("flow_evt_wire") : t(edge.snapshotContent || edge.snapshotText !== undefined ? "reference_snapshot" : "reference_live");
   const isLong = data.content.length > 420;
   const shownText =
     expanded || !isLong ? data.content : `${data.content.slice(0, 420)}…`;
@@ -334,12 +342,13 @@ export function PayloadPeekCard({
             {t("flow_list_truncated", { kept: data.itemCount, total: data.originalCount })}
           </span>
         )}
-        <span className={data.willSpill ? "warn" : ""}>
+        {edge.kind !== "event" && <span className={data.willSpill ? "warn" : ""}>
           {t(data.willSpill ? "spillBadge" : "withinInlineLimit")}
-        </span>
+        </span>}
       </div>
 
-      {data.summary && <p className="muted fs-xray-summary" style={{ margin: 0, fontSize: 11.5 }}>{data.summary}</p>}
+      {data.freshness === "event_waiting_payload" && <p className="muted">{t("event_payload_hint")}</p>}
+      {data.freshness !== "event_waiting_payload" && data.summary && <p className="muted fs-xray-summary" style={{ margin: 0, fontSize: 11.5 }}>{data.summary}</p>}
       {loading && !data.content ? (
         <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
           {t("loadingPayload")}

@@ -3,6 +3,7 @@ import type { AgentPromptPreview, FlowNode } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { CanvasDialog } from "../CanvasDialog.tsx";
 import { t } from "../i18n.ts";
+import { isMessageSlot } from "../../core/agentSlots.ts";
 
 export function PromptPreview({ node, bridge, onClose }: { node: FlowNode; bridge: CanvasBridge; onClose: () => void }) {
   const [preview, setPreview] = useState<AgentPromptPreview>();
@@ -28,6 +29,7 @@ export function PromptPreview({ node, bridge, onClose }: { node: FlowNode; bridg
         {!!preview.warnings.length && <ul className="fs-prompt-warnings">{preview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
         {groups.map(group => <section key={group} className="fs-prompt-group">
           <h3>{t(group === "native" ? "agent_prompt_native" : "agent_slot_" + group)}</h3>
+          {group !== "native" && isMessageSlot(group) && <p className="inspector-description">{t("slot_timing_" + group)}</p>}
           {preview.sections.filter(section => (section.slot ?? "native") === group).map(section => <details key={section.id} open={group !== "native"}>
             <summary><span>{section.title}</span><small>{t("agent_slot_tokens", { count: section.tokens })}</small></summary>
             {section.edgeId && <p className="fs-prompt-source">{t("agent_prompt_from_wire")} <code>{section.edgeId}</code></p>}

@@ -1,3 +1,4 @@
+import { reconcileLoadoutReceipts, referenceBindingKey } from "../core/agentSlots.ts";
 import { scriptType } from "../core/nodes/script.ts";
 import { cloneMessageLinks } from "../core/nodeFields.ts";
 import { canonicalJson } from "../core/utils.ts";
@@ -5,7 +6,9 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { mergeResultPort } from "../core/connect.ts";
+import { snapshotPatch } from "../core/display.ts";
 import { migrateDocument, migrateRun } from "../core/migrate.ts";
+import { inheritTaint, isUntrusted } from "../core/untrusted.ts";
 import { rebaseContainerChanges } from "../core/containers.ts";
 import {
   emptyDocument,
@@ -550,13 +553,11 @@ export class DocumentService {
     for (const edge of next.edges) {
       const old = previousEdges.get(edge.id);
       if (edge.kind === "reference") {
-        if (!portable && old?.kind === "reference" && old.loadoutSentVersions) edge.loadoutSentVersions = structuredClone(old.loadoutSentVersions);
+        const same = !portable && old?.kind === "reference" && referenceBindingKey(old) === referenceBindingKey(edge);
+        if (same && old.loadoutSentVersions) edge.loadoutSentVersions = reconcileLoadoutReceipts(previous, next, old, edge);
         else delete edge.loadoutSentVersions;
-        if (old?.kind === "reference" && edge.sentVersion === undefined && old.sentVersion) {
-          edge.sentVersion = old.sentVersion;
-        } else if (edge.sentVersion === "") {
-          delete edge.sentVersion;
-        }
+        if (same && old.sentVersion && edge.sentVersion !== "") edge.sentVersion = old.sentVersion;
+        else delete edge.sentVersion;
       }
       const userChanged = Boolean(old && old.directorRevision !== undefined && structureFingerprint(old) !== structureFingerprint(edge));
       if (!old && !hostDirectorEdgeIds.has(edge.id) && !directorWrite) {
@@ -907,19 +908,32 @@ export class DocumentService {
             ? await runtime.capture(source, "conclusion", request.seq)
             : await runtime.reference(source)
           : undefined;
-      const node = {
+      // A quoted selection or message is an excerpt snapshot; otherwise the card follows unless asked to freeze.
+      const excerpt = request.text !== undefined;
+      const text = request.text ?? captured?.text ?? "";
+      const at = Date.now();
+      const node: FlowNode = {
         ...newNode(
           "display",
           source.x + source.width + 60,
           source.y + 40,
-          source.title + " · 结果",
+          `${source.title} · ${excerpt ? "摘录" : source.kind === "agent" ? "结论" : "内容"}`,
         ),
-        text: request.text ?? captured?.text ?? "",
+        customTitle: excerpt,
+        text,
         sourceSeq: request.seq ?? captured?.seq,
-        fixed: request.fixed,
+        sourceAt: at,
       };
+      const edge = newEdge(source.id, node.id, "reference");
+      if (excerpt || request.fixed) {
+        // A frozen copy keeps the provenance a live read would have had, including a tainted source session.
+        const tainted = captured ? isUntrusted(captured) : source.taint === "untrusted" || runtime.isTaintedSession?.(source.sessionId) === true;
+        const content = tainted ? inheritTaint(captured?.content ?? { dataType: "text" as const, value: text }, { taint: "untrusted" })
+          : captured?.content;
+        Object.assign(edge, snapshotPatch(text, content, { at, ...(excerpt ? { excerpt: true } : {}) }));
+      }
       state.doc.nodes.push(node);
-      state.doc.edges.push(newEdge(source.id, node.id, "reference"));
+      state.doc.edges.push(edge);
       await this.persist();
       return structuredClone(node);
     });

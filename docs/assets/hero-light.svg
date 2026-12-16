@@ -120,7 +120,7 @@
     <rect x="28.8" y="26.8" width="6.5" height="6.5" rx="1.8" transform="rotate(45 32 30)" fill="#7561bd" stroke="#ffffff" stroke-width="1.2" />
 
     <!-- Eyebrow -->
-    <text x="58" y="19" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#7561bd">DEEPSEEK HARNESS &#183; 0.2.2-rc.3</text>
+    <text x="58" y="19" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#7561bd">DEEPSEEK HARNESS &#183; 0.2.2-rc.5</text>
     <text x="58" y="36" class="mono" font-size="10.5" letter-spacing="0.04em" fill="#6e7485">PERSISTENT AGENT CANVAS PLUGIN</text>
 
     <!-- Title -->

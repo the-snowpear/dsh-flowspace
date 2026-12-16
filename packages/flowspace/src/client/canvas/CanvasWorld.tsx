@@ -94,6 +94,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
     wireLayouts,
     accessoryWires,
     exchanges,
+    staffPulses,
     messageWires,
     messageDrag,
     startMessageDrag,
@@ -104,6 +105,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
     routingBoxesById,
     activeHubLayout,
     activeAgentSlotLayout,
+    activeReferenceLayout,
     staffWires,
     staffDrag,
     staffTip,
@@ -258,7 +260,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           doc={doc} snapshot={snapshot} lod={lod} nodesById={nodesById}
           keepExpandedIds={keepExpandedIds} derivedStructure={derivedStructure}
           childTree={childTree} wireScene={wireScene} accessoryWires={accessoryWires}
-          exchanges={exchanges} staffWires={staffWires} prefs={prefs} messageWires={messageWires}
+          exchanges={exchanges} staffWires={staffWires} staffPulses={staffPulses} prefs={prefs} messageWires={messageWires}
           wireLayouts={wireLayouts} vpSize={vpSize} displayedTheme={displayedTheme}
           reducedMotion={reducedMotion} routeName={routeName} selection={selection}
           connecting={connecting} routingBoxes={routingBoxes} routingBoxesById={routingBoxesById}
@@ -351,7 +353,8 @@ export function CanvasWorld(props: CanvasWorldProps) {
                   derivedStructure={derivedStructure}
                   childTree={childTree}
                   activeHubLayout={activeHubLayout}
-                  slotPanelNodeId={activeAgentSlotLayout?.nodeId}
+                  slotPanelNodeId={activeAgentSlotLayout?.nodeId ?? activeReferenceLayout?.nodeId}
+                  slotPanelDirection={activeReferenceLayout?.direction ?? "in"}
                   staffTarget={staffTarget}
                   renderNodeCard={renderNodeCard}
                   createCanvasNode={createCanvasNode}
@@ -364,6 +367,8 @@ export function CanvasWorld(props: CanvasWorldProps) {
                 {/* Edge Pill Tags & Waypoints Layer */}
                 <EdgeTagsLayer
                   activeAgentSlotLayout={activeAgentSlotLayout}
+                  activeReferenceLayout={activeReferenceLayout}
+                  startPortDrag={startPortDrag}
                   edit={edit}
                   doc={doc}
                   bridge={bridge}
@@ -404,6 +409,7 @@ export function CanvasWorld(props: CanvasWorldProps) {
           snapshot={snapshot} nodesById={nodesById} />
         <MarqueeOverlay />
         <OverviewActiveOverlay
+          openInputHub={openInputHub} scheduleCloseInputHub={scheduleCloseInputHub}
           lod={lod} connecting={connecting} nodesById={nodesById} keepExpandedIds={keepExpandedIds}
           snapshot={snapshot} edgeIndex={edgeIndex} selectNode={selectNode} toggleNodeForm={toggleNodeForm}
           launchScope={launchScope} stopNode={stopNode} openNodeContextMenu={openNodeContextMenu}

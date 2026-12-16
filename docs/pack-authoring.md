@@ -1,6 +1,6 @@
 # FlowSpace 节点包作者指南
 
-一个节点包由静态 `pack.json` 和入口模块组成。Host 扫描清单、处理信任并执行节点，画布从目录读取配置表单和端口。本指南对应 DSH `0.2.2-rc.3`、FlowSpace 节点包协议 `1`。[SDK 类型](../packages/flowspace/src/sdk/index.ts) · [清单校验器](../packages/flowspace/src/core/nodes/catalog.ts)
+一个节点包由静态 `pack.json` 和入口模块组成。Host 扫描清单、处理信任并执行节点，画布从目录读取配置表单和端口。本指南对应 DSH `0.2.2-rc.5`、FlowSpace 节点包协议 `1`。[SDK 类型](../packages/flowspace/src/sdk/index.ts) · [清单校验器](../packages/flowspace/src/core/nodes/catalog.ts)
 
 ## 五分钟做一个文本节点
 
@@ -74,7 +74,7 @@ JS 入口默认导出以 `flowType` 为键的对象，每个面是同步或异�
 | `options` | 动态下拉加载选项。`field` 为字段名，`config` 是当前表单值。 | 返回 `{label, value}` 数组，两个字段均为字符串。可以用已授权连接获取选项；未选账号时通常返回空数组。 |
 | `actions` | 微件调用节点已声明的操作。`actionId`、可选 JSON `payload`。 | 对象可含 `configPatch`、`summary`、`data`。Host 拒绝未声明操作；配置补丁走正常编辑校验。进程 RPC 方法名为 `node.action`。 |
 | `message` | 消息线投递到节点。`nodeId` 和 `envelope`（包括 `id`、`from`、`parts` 等）。 | 返回 `status` 为 `accepted`、`deferred` 或 `rejected`；后两者带 `reason`，延迟可带 `retryAfterMs`。用信封 ID 识别重投，文本从 `parts` 读取。常驻消息会话的可用能力见下文。 |
-| `read` | 引用槽需要当前资源值。只有公共请求字段。 | `{type, value}`，可附 `version`、`name`、`description`。同节点指纹缓存 5 秒，调用限时 2 秒；失败的缓存会清除。Host 禁 `llm.complete`、`http.fetch`、`connection.fetch`、`vars.set`、`files.write`。 |
+| `read` | 引用槽读取资源时，Host 将线上的出口 ID 放入可选的 `request.portId`。旧存档可能省略此字段。 | 返回 `{type, value}`，可附 `version`、`name`、`description`。每个节点实例的各个出口独立缓存 5 秒，单次限时 2 秒。具名出口的 `type` 须符合端口声明。 |
 | `check` | Agent 收尾检查。`output` 为待检查值，`round` 为轮次。 | 成功返回 `ok: true`，需修订返回 `ok: false` 并给 `feedback` 字符串。检查受会话轮次和超时限制，污点随反馈传递。 |
 | `migrate` | 已信任节点的存储配置版本低于声明版本。签名 `(request)`，取 `oldConfig` 和 `fromVersion`。 | 返回 `{config}`，通过新 Schema 后才替换配置并更新 `configVersion`。迁移失败记录错误，保留旧值。当前处理文档节点、模板和快照。 |
 
@@ -82,7 +82,7 @@ JS 入口默认导出以 `flowType` 为键的对象，每个面是同步或异�
 
 声明 `needsHuman: true` 和 `run` 后，包可以返回 `awaiting`，其中 `question` 必填。`options` 是允许提交的接续出口 ID，省略时使用 `out`。`fields`、`initial` 使用内置人工表单的字段和值格式。`humanKind` 可选 `approval`、`select`、`form`、`score`、`review`，可以在能力中指定默认值，在单次等待中覆盖。Host 保存问题、选项、初值和步骤归属。恢复后用户可以直接回答原待办。选项走对应分支，提交表单 `out` 得到经过字段校验的答案，审阅表单以 `text` 字段作为审阅后的正文。[实际审稿节点](../examples/packs/editorial/index.mjs) · [待办处理](../packages/flowspace/src/core/humanGate.ts)
 
-`read` 面可为 Agent 提供静态文字、结构化数据和技能。`staticReadable: true` 显式声明这种用途，需要提供 `read` 面。`defaultReferenceSlot` 可指定 `context`、`inject`、`tool`、`check`，拖到具体插槽仍须符合该槽的端口与能力规则。Host 校验快照和来源污点，受污染内容不能进入身份或技能槽。[插槽规则](../packages/flowspace/src/core/agentSlots.ts)
+`read` 面可为 Agent 提供静态文字、结构化数据和技能。`staticReadable: true` 显式声明这种用途，需要提供 `read` 面。`defaultReferenceSlot` 可指定 `context`、`prompt`、`inject`、`tool`、`check`，拖到具体插槽仍须符合该槽的端口与能力规则。`prompt` 将可信文本作为用户消息正文发出，`inject` 将参考附件追加到消息末尾。Host 会检查来源及快照的可信性，身份、技能和消息指令槽均只授予读取权限。[插槽规则](../packages/flowspace/src/core/agentSlots.ts)
 
 ### 编辑、运行与流式投递
 
@@ -137,6 +137,29 @@ JS 入口默认导出以 `flowType` 为键的对象，每个面是同步或异�
 连接声明需要 `type`、`title`，可附 `description`。固定服务在 `hosts` 写 API 主机，凭据请求匹配完整 HTTPS origin。自托管服务用 `allowUserBaseUrl`，用户添加账号时输入无路径/查询/凭据的基地址，保存为该账号的 `boundOrigin`。`api-key` 在 `apiKey` 中指定 `in`（`header` 或 `query`）、`name`、可选 `prefix`；`basic` 由连接界面收取用户名和密码。包仅提交请求路径和账号 ID，Host 校验地址、重定向和路径，附加凭据。
 
 `oauth2-pkce` 在 `oauth2` 声明 `authorizeUrl`、`tokenUrl`、`scopes` 和 `client`。`client` 可为公开的 `clientId` 对象或 `"user-provided"`。Gmail 示例采用后者，允许用户输入可选 Client Secret，并通过 `extraAuthParams` 申请 `access_type=offline` 和 `prompt=consent`。在 Google 项目启用 Gmail API、配置同意屏幕及 OAuth 客户端，再于「管理连接」中填写该客户端并按界面给出的重定向 URI 配置授权。Host 校验一次性 state，以 PKCE S256 换取 Grant，账号表只存元数据。401 经单飞刷新并重试一次，失败时可要求重新授权。429 最多退避三次，优先 `Retry-After`，否则从 500 ms 指数增长，每次限制在 100 ms–30 s。令牌由 DSH 凭据域管理。[连接实现](../packages/flowspace/src/host/connections.ts) · [Gmail 声明](../examples/packs/gmail/pack.json)
+
+## 通过多个引用出口提供资料
+
+假设天气节点声明了 `temp`、`humidity` 和 `advice` 三个 `reference/out` 文本口。Agent 可以把温度、湿度同时连入背景槽，也可以只引用穿衣建议。悬停或聚焦总口可选具体槽位，卡片上方的接续口各自对应一条执行分支。
+
+在触发器设置中启用轮询并将间隔设为 10 秒。让 `poll` 使用清单已授权的天气 API 把新观测写入节点状态，返回空事件数组即可完成刷新。`read` 从本地状态取出指定字段，沿用来源的网络污点。
+
+```js
+async function poll({ config }, ctx) {
+  const { data } = await ctx.http.fetch(config.weatherUrl);
+  await ctx.state.put("node", "weather", {
+    temp: `${data.temperature} °C`, humidity: `${data.humidity}%`, advice: data.advice,
+  });
+  return { events: [] };
+}
+
+async function read({ portId = "temp" }, ctx) {
+  const weather = await ctx.state.get("node", "weather");
+  return { type: "text", value: weather?.[portId] ?? "暂无观测" };
+}
+```
+
+同一出口上的并发读取共享结果。成功写入或删除节点状态、成功执行 `write` 或包重载后，Host 会刷新相应缓存。已有单资料包可继续忽略 `portId`。`read` 可读取状态和已授权资源，网络、模型、写入、消息发送和进程句柄操作应由相应的执行面处理。[天气节点测试夹具](../packages/flowspace/test/fixtures/packs/weather-slots/)
 
 ## 轮询、Webhook 与投递
 

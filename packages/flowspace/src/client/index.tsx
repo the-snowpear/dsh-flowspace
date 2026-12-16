@@ -1,5 +1,5 @@
-import { isInjectReference } from "../core/agentSlots.ts";
-import { getLanguage, subscribeLanguage, t, tr } from "./i18n.ts";
+import { expandAgentReferences, isMessageSlot, markAgentReferenceSent, type ExpandedAgentReference } from "../core/agentSlots.ts";
+import { getLanguage, subscribeLanguage, t } from "./i18n.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-api-remotes/client";
 import type {} from "@deepseek-ai/dsh-api-session-controller/client";
@@ -290,20 +290,28 @@ function FlowspaceComposerDock({
   const sourceVersions = bridge.useValue(value => value?.sourceVersions);
   const node = doc?.nodes.find((n) => n.sessionId === sessionId);
   if (!doc || !node) return null;
-  const incomingRefs = doc.edges.filter(
-    (e): e is import("../types.ts").ReferenceEdge => e.kind === "reference" && e.target === node.id &&
-      !!doc.nodes.find(source => source.id === e.source) && isInjectReference(doc.nodes.find(source => source.id === e.source)!, e),
-  );
-  if (!incomingRefs.length) return null;
+  const incomingRefs = expandAgentReferences(doc, node.id).filter(ref => isMessageSlot(ref.slot));
+  // 「对话也推进下游」 is nativeTrigger: whether a turn finished here continues the canvas (agent.md §4.4).
+  const pushEnabled = node.nativeTrigger === "inherit"
+    ? doc.settings.nativeChatTriggers
+    : node.nativeTrigger === "enabled";
+  const togglePush = () => {
+    const next = structuredClone(doc);
+    const target = next.nodes.find(item => item.id === node.id);
+    if (!target) return;
+    target.nativeTrigger = pushEnabled ? "disabled" : "enabled";
+    void bridge.save(next).catch(() => {});
+  };
 
   /** Shift+click pins (always); right-click re-arms a sent capsule, else toggles pinning (M03). */
-  const toggleCapsule = (edgeId: string, pinOnly: boolean) => {
+  const toggleCapsule = (ref: ExpandedAgentReference, pinOnly: boolean) => {
     const next = structuredClone(doc);
-    const target = next.edges.find((e) => e.id === edgeId);
-    if (!target || target.kind !== "reference") return;
-    if (!pinOnly && target.sentVersion && !target.always) {
-      target.sentVersion = "";
+    if (!pinOnly && ref.edge.sentVersion && !ref.edge.always) {
+      markAgentReferenceSent(next, node.id, ref.edge.id, "");
     } else {
+      if (ref.via.length) return;
+      const target = next.edges.find(e => e.id === ref.edge.id);
+      if (target?.kind !== "reference") return;
       target.always = !target.always;
     }
     void bridge.save(next).catch(() => {});
@@ -311,37 +319,56 @@ function FlowspaceComposerDock({
   const peekEdge = peek && doc.edges.find((e) => e.id === peek.edgeId);
 
   return (
-    <div className="fs-native-dock-tray" aria-label={t("context")}>
-      {incomingRefs.map((refEdge) => {
-        const src = doc.nodes.find((x) => x.id === refEdge.source);
+    <div className="fs-native-dock-tray" aria-label={t("slot_group_message")}>
+      {incomingRefs.map(ref => {
+        const { edge: refEdge, source: src, slot } = ref;
         const state = capsuleStateOf(refEdge, sourceVersions);
         const label = referenceTitle(src, refEdge);
+        const word = state === "always" ? t("agent_card_word_always")
+          : state === "updated" ? t("agent_card_word_updated")
+            : state === "sent" ? t("agent_card_word_sent") : "";
         return (
           <button
             key={refEdge.id}
             type="button"
             className={`fs-dock-capsule fs-dock-${state}`}
-            title={`${label} · ${t(state)} (${t(`${state}Tip`)}) · ${t("dockCapsuleHint")}`}
+            data-reference-slot={slot}
+            title={[label, t("agent_slot_" + slot), t(state), ref.via.length ? t("loadout_edit_hint") : t("dockCapsuleHint")].join(" · ")}
             onClick={(ev) => {
               if (ev.shiftKey) {
-                toggleCapsule(refEdge.id, true);
+                toggleCapsule(ref, true);
                 return;
               }
               const r = ev.currentTarget.getBoundingClientRect();
-              setPeek({ edgeId: refEdge.id, anchor: { x: r.left, y: r.top - 8 } });
+              setPeek({ edgeId: ref.originEdgeId, anchor: { x: r.left, y: r.top - 8 } });
             }}
             onContextMenu={(ev) => {
               ev.preventDefault();
-              toggleCapsule(refEdge.id, false);
+              toggleCapsule(ref, false);
             }}
             onDoubleClick={() => bridge.openCanvas(refEdge.source)}
           >
-            <span className="fs-dock-dot" />
+            <i className="fs-dock-mark" data-slot={slot} aria-hidden="true">
+              <Icon name={slot === "prompt" ? "sendTask" : "quote"} size={11} />
+            </i>
             <span className="fs-dock-label">{label}</span>
-            {refEdge.always && <Icon name="pin" size={10} />}
+            {word && <span className="fs-dock-word">{word}</span>}
           </button>
         );
       })}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={pushEnabled}
+        className="fs-dock-push"
+        title={node.nativeTrigger === "inherit"
+          ? t("agent_card_push_downstream_inherit", { state: t(pushEnabled ? "enabled" : "disabled") })
+          : t("nativeTriggerLabel")}
+        onClick={togglePush}
+      >
+        <span>{t("agent_card_push_downstream")}</span>
+        <i className="fs-dock-switch" aria-hidden="true" />
+      </button>
       {peek && peekEdge && (
         /* The native composer sits outside .fs-root; this box-less host scopes FlowSpace tokens. */
         <div
@@ -377,7 +404,6 @@ function ChatBadge({
 }) {
   useSyncExternalStore(subscribeLanguage, getLanguage);
   const node = bridge.useValue(value => value?.document.nodes.find(item => item.sessionId === sessionId));
-  const nativeChatTriggers = bridge.useValue(value => value?.document.settings.nativeChatTriggers);
   const [selectedText, setSelectedText] = useState("");
   useEffect(() => {
     const onSelectionChange = () => {
@@ -390,20 +416,16 @@ function ChatBadge({
   }, []);
 
   if (!node) return null;
-  const enabled =
-    node.nativeTrigger === "inherit"
-      ? nativeChatTriggers
-      : node.nativeTrigger === "enabled";
+  // Whether chat advances the canvas lives on the composer's switch; the header only leads back to the card.
   return (
     <span className="fs-chat-actions">
       <button
-        className={"fs-chat-badge " + (enabled ? "on" : "")}
+        className="fs-chat-badge"
         onClick={() => bridge.openCanvas(node.id)}
-        title={tr("在 FlowSpace 中查看和设置接续")}
+        title={t("agent_card_view_on_canvas")}
       >
         <Icon name="canvas" size={13} />
-        {tr("接续")}
-        {enabled ? tr("开启") : tr("关闭")}
+        {t("agent_card_view_on_canvas")}
       </button>
       {selectedText && (
         <button

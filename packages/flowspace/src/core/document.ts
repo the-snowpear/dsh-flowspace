@@ -75,16 +75,23 @@ export const DEFAULT_NODE_FULL_SIZE: Record<FlowNode["kind"], [number, number]> 
   agent: [312, 392],
   note: [276, 200],
   file: [300, 286],
-  display: [300, 252],
+  display: [320, 280],
   group: [1152, 474],
   board: [580, 380],
   detail: [340, 362],
   git: [420, 410],
   changes: [360, 340],
   terminal: [380, 320],
-  role: [260, 336],
+  role: [280, 288],
   flow: DEFAULT_FLOW_SIZE.full,
 };
+
+/**
+ * Cards made on the canvas open at these sizes: an Agent so its task box and two-column assembly fit
+ * (docs/node-cards/agent.md §4.10), a note so about seven lines show (docs/node-cards/note.md §4.12).
+ * The kind default above stays the minimum, so existing cards, templates and generated layouts keep their geometry.
+ */
+export const CREATED_CARD_SIZE: Partial<Record<FlowNode["kind"], [number, number]>> = { agent: [360, 560], note: [300, 240] };
 
 export function boardSummaryText(
   columns: BoardColumn[],
@@ -157,7 +164,7 @@ export function newNode(
       title ??
       {
         agent: "新 Agent",
-        note: "便签",
+        note: locale === "en" ? "Note" : "便签",
         file: "文件引用",
         display: "展示结果",
         group: "工作流",
@@ -187,7 +194,8 @@ export function newNode(
     nativeTrigger: "inherit",
     runMode: "auto",
     text: columns ? boardSummaryText(columns) : "",
-    fixed: kind !== "detail",
+    // A display follows its source; its snapshot lives on the input wire.
+    fixed: kind !== "detail" && kind !== "display",
     collapsed: false,
     ...(isCustomTitle ? { customTitle: true } : {}),
     ...(kind === "agent"

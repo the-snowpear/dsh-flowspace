@@ -1,16 +1,17 @@
-import type { FlowNode, FlowspaceSnapshot, NativeAgentMessage, TeamMemberView, TeamModel, TeamSlotView, TeamTaskView } from "../types.ts";
+import type { FlowNode, FlowspaceSnapshot, NativeAgentMessage, TeamMemberView, TeamModel, TeamRuntimeBrief, TeamSlotView, TeamTaskView } from "../types.ts";
 import type { SigilTone } from "./TeamControls.tsx";
 import { t } from "./i18n.ts";
-import { slotIdFor, staffNodes } from "../core/team.ts";
+import { inlineRoleDescription, roleLabel, slotIdFor, staffNodes } from "../core/team.ts";
 
 /** One face in the team room: the lead, a member, or a slot nobody fills yet. */
 export interface CrewRow {
   id: string;
   kind: "lead" | "member" | "vacant";
+  /** A member reads "审校员 1" (see `memberName`). */
   label: string;
   /** Sigil seed: a member's native name (its first instance equals the slot ID). */
   seed: string;
-  /** Shown when one slot has several members. */
+  /** A member's native name, for tooltips and the member's details. */
   instance?: string;
   model?: TeamModel;
   tone: SigilTone;
@@ -52,27 +53,78 @@ export function leadTone(status: string): SigilTone {
 }
 
 /**
- * Slots a team will run with before its lead exists: the library blueprint's
- * slots, then each wired role node. Mirrors the Host's roster derivation.
+ * The lead model the next round runs with: the blueprint's or the canvas
+ * lead's own, else the model the lead is bound to now. Undefined until known.
+ */
+export function nextLeadModel(lead: FlowNode, snapshot: FlowspaceSnapshot | null): TeamModel | undefined {
+  const blueprint = snapshot?.teamBlueprints?.find((team) => team.id === lead.teamRef?.teamId);
+  return blueprint?.lead.model ?? lead.teamConfig?.model ?? (lead.sessionId ? snapshot?.teams?.[lead.sessionId]?.leadModel : undefined);
+}
+
+/**
+ * Slots the team's next round runs with: the library blueprint's slots, then
+ * each wired role node. Mirrors the Host's roster, so a card can tell when an
+ * edit still waits for the next round. A model nobody knows yet is empty.
  */
 export function draftSlots(node: FlowNode, nodes: readonly FlowNode[], snapshot: FlowspaceSnapshot | null): TeamSlotView[] {
   const roles = snapshot?.roles ?? [];
   const blueprint = snapshot?.teamBlueprints?.find((team) => team.id === node.teamRef?.teamId);
+  const leadModel = nextLeadModel(node, snapshot);
   const slots = (blueprint?.slots ?? []).flatMap((slot): TeamSlotView[] => {
     const role = roles.find((role) => role.id === slot.roleId);
-    return role ? [{ ...slot, roleTitle: role.title, model: slot.model ?? role.model, maxInstances: slot.maxInstances ?? 1 }] : [];
+    return role ? [{ ...slot, roleTitle: role.title, description: role.description, persona: role.persona,
+      model: slot.model ?? role.model, maxInstances: slot.maxInstances ?? 1 }] : [];
   });
   const taken = new Set(slots.map((slot) => slot.slotId));
   for (const staff of staffNodes(nodes, node.id)) {
     const role = staff.roleRef ? roles.find((role) => role.id === staff.roleRef) : undefined;
-    const label = staff.title.trim() || t("teamRoleUntitled");
+    const label = roleLabel(staff);
     const slotId = staff.slotId && !taken.has(staff.slotId) ? staff.slotId : slotIdFor(label, taken);
     taken.add(slotId);
-    const model = staff.teamModel ?? role?.model;
+    // An inline role without a model of its own follows the lead.
+    const model = staff.teamModel ?? role?.model ?? leadModel;
     slots.push({ slotId, label, roleTitle: role?.title ?? label, maxInstances: staff.maxInstances ?? 1, nodeId: staff.id,
+      description: role?.description ?? inlineRoleDescription(staff, label), persona: role?.persona ?? staff.text,
       model: model ?? { provider: "", model: "" } });
   }
   return slots;
+}
+
+const sameModel = (a: TeamModel, b: TeamModel) =>
+  a.provider === b.provider && a.model === b.model && (a.reasoningEffort ?? "") === (b.reasoningEffort ?? "");
+
+/** The next round's slot differs from the one the lead runs with now. */
+export function slotChanged(next: TeamSlotView, current: TeamSlotView): boolean {
+  return next.label !== current.label || next.description !== current.description || next.persona !== current.persona ||
+    next.maxInstances !== current.maxInstances || !sameModel(next.model, current.model);
+}
+
+/** "审校员 1": the slot's name and the member's number in it. Members outside the roster keep their native label. */
+export function memberName(member: TeamMemberView, slots: readonly TeamSlotView[]): string {
+  const slot = member.slotId === null ? undefined : slots.find((slot) => slot.slotId === member.slotId);
+  return slot && member.ordinal ? `${slot.label} ${member.ordinal}` : member.label;
+}
+
+/** Display names of every member of the running teams, keyed by session. */
+export function memberNames(teams: Record<string, TeamRuntimeBrief> | undefined): Map<string, string> {
+  return new Map(Object.values(teams ?? {}).flatMap((team) =>
+    team.members.map((member) => [member.sessionId, memberName(member, team.slots)] as const)));
+}
+
+/**
+ * One row per seat of a slot: members that hold one, in delegation order, then
+ * empty seats (undefined), then members delegated under an earlier configuration.
+ */
+export function roleSeats(members: readonly TeamMemberView[], maxInstances: number): (TeamMemberView | undefined)[] {
+  const order = (a: TeamMemberView, b: TeamMemberView) => (a.ordinal ?? 0) - (b.ordinal ?? 0);
+  const seated = members.filter((member) => !member.stale).sort(order);
+  const vacant = Array.from({ length: Math.max(0, maxInstances - seated.length) }, () => undefined);
+  return [...seated, ...vacant, ...members.filter((member) => member.stale).sort(order)];
+}
+
+/** The task a member works on now, from the team board. */
+export function memberTask(member: TeamMemberView, tasks: readonly TeamTaskView[]): TeamTaskView | undefined {
+  return tasks.find((task) => task.status === "in_progress" && (task.ownerId === member.sessionId || task.ownerName === member.name));
 }
 
 export function buildCrew(node: FlowNode, snapshot: FlowspaceSnapshot | null, status: string,
@@ -113,11 +165,11 @@ export function buildCrew(node: FlowNode, snapshot: FlowspaceSnapshot | null, st
     group: tone === "running" ? "running" : "idle", status: t(status), slotId: null,
     messages: talk.get(leadId) ?? 0, ...taskFacts(owned(leadId)),
   });
-  const memberRow = (member: TeamMemberView, slot: TeamSlotView | undefined, twin: boolean): CrewRow => {
+  const memberRow = (member: TeamMemberView, slot: TeamSlotView | undefined): CrewRow => {
     const running = member.activity === "running";
     return {
-      id: member.sessionId, kind: "member", label: member.label, seed: member.name, model: memberModel(member) ?? slot?.model,
-      ...(twin ? { instance: member.name } : {}),
+      id: member.sessionId, kind: "member", label: memberName(member, slots), seed: member.name, instance: member.name,
+      model: memberModel(member) ?? slot?.model,
       tone: running ? "running" : "idle", group: running ? "running" : "idle",
       status: t(running ? "running" : "teamIdle"), slotId: member.slotId,
       slotLabel: slot?.label, roleTitle: slot?.roleTitle, maxInstances: slot?.maxInstances,
@@ -134,10 +186,10 @@ export function buildCrew(node: FlowNode, snapshot: FlowspaceSnapshot | null, st
         roleTitle: slot.roleTitle, maxInstances: slot.maxInstances, messages: 0, tasks: { done: 0, total: 0 },
       });
     }
-    for (const member of occupants) rows.push(memberRow(member, slot, occupants.length > 1));
+    for (const member of occupants) rows.push(memberRow(member, slot));
   }
   for (const member of members) {
-    if (member.slotId === null || !slots.some((slot) => slot.slotId === member.slotId)) rows.push(memberRow(member, undefined, false));
+    if (member.slotId === null || !slots.some((slot) => slot.slotId === member.slotId)) rows.push(memberRow(member, undefined));
   }
   return { rows, messages, slots, members, tasks, runtime, blueprint, leadModel, leadId };
 }

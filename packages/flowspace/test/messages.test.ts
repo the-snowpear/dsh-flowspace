@@ -310,3 +310,25 @@ test("message wires animate only while carrying traffic, with selection remainin
   assert.equal(messageLinkInk({ ...base, held: 1 }).color, "amber");
   assert.equal(messageLinkInk({ ...base, enabled: false }).glow, 0);
 });
+
+test("template sync claims matching message ports once, including reversed endpoints", () => {
+  const { doc, a, b } = fixture(), group = newNode("group", 0, 0);
+  a.parentId = b.parentId = group.id; doc.nodes.push(group);
+  const template = captureTemplate(doc, group.id, "Ports", "");
+  doc.nodes = []; doc.edges = []; doc.messageLinks = [];
+  const instance = instantiateTemplate(doc, template, 0, 0, "Ports");
+  const original = doc.messageLinks[0]; original.enabled = true;
+  const link = template.messageLinks![0];
+  template.messageLinks = [{ ...link, a: link.b, b: link.a }, { ...link, id: "same-endpoints" }];
+  synchronizeTemplate(doc, instance.id, template, true);
+  assert.deepEqual(doc.messageLinks[0], original);
+  assert.deepEqual(doc.messageLinks.map(link => link.enabled), [true, false]);
+  assert.equal(new Set(doc.messageLinks.map(link => link.id)).size, 2);
+  // A stale port from an incompatible definition must not transfer its local grant or history.
+  Object.assign(original.a, { portId: "retired" });
+  doc.messageLinks = [original];
+  template.messageLinks = [link];
+  synchronizeTemplate(doc, instance.id, template, true);
+  assert.notEqual(doc.messageLinks[0].id, original.id);
+  assert.equal(doc.messageLinks[0].enabled, false);
+});

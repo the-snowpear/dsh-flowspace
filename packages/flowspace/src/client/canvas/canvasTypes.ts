@@ -12,6 +12,7 @@ import type {
   StartRequest,
 } from "../../types.ts";
 import type { Box } from "../geometry.ts";
+import type { TeamLibraryFocus } from "../TeamLibrary.tsx";
 import type { MenuItem } from "../ui/ContextMenu.tsx";
 
 /** keepHub: the drag starts inside an open slot panel, which stays open so the wire can land on a sibling slot. */
@@ -128,8 +129,15 @@ export interface CardActionHandlers {
   startInputEdgeDrag: (ev: PointerEvent, edge: FlowEdge, options?: InputEdgeDragOptions) => void;
   revealNode: (id: string) => void;
   inspectEdge: (edgeId: string) => void;
+  inspectNode: (id: string) => void;
+  /** Unfolds a note if needed and puts the caret into it. */
+  openNoteEditor: (id: string) => void;
+  /** The user vouches for a note that holds outside content. */
+  trustNote: (id: string) => void;
+  revertChange: (changeId: string) => void;
   openDetailCard: (sourceNodeId: string) => void;
-  bindAgentSession: (node: FlowNode) => void;
+  /** Creates the card's native session; settles once it is bound or the error is reported. */
+  bindAgentSession: (node: FlowNode) => Promise<void>;
   refreshProjectStructures: () => void;
   openAnchoredMenu: (anchor: AnchorTarget, items: MenuItem[]) => void;
   extractDisplayFrom: (sourceId: string, text?: string, seq?: number, fixed?: boolean) => void;
@@ -138,7 +146,7 @@ export interface CardActionHandlers {
   stopNode: (id: string) => void;
   returnWindow: (id: string) => void;
   openWindow: (id: string) => void;
-  openInputHub: (nodeId: string, kind: FlowEdge["kind"]) => void;
+  openInputHub: (nodeId: string, kind: FlowEdge["kind"], direction?: "in" | "out", portId?: string) => void;
   scheduleCloseInputHub: (delay?: number) => void;
   startMessageDrag: (event: PointerEvent, nodeId: string) => void;
   startStaffDrag: (ev: PointerEvent, from: { roleId?: string; teamId?: string }) => void;
@@ -146,4 +154,6 @@ export interface CardActionHandlers {
   createBoardCompanion: (boardId: string, cardId: string, kind: "agent" | "note") => void;
   openBoardAgentMenu: (boardId: string, cardId: string, anchor: HTMLElement) => void;
   openBoardMenu: (anchor: HTMLElement, items: MenuItem[]) => void;
+  /** Shows the team library, optionally opened on one role or blueprint. */
+  openTeamLibrary: (focus?: TeamLibraryFocus) => void;
 }

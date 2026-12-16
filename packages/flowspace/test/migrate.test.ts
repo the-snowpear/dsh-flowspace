@@ -151,9 +151,10 @@ function card(source: FlowNode, options: Partial<FlowNode> = {}): FlowNode {
     text: "captured output", sourceSeq: 17, ...options };
 }
 
-test("display migration is deterministic and idempotent while preserving fixed and pinned captures", () => {
+test("display migration is deterministic and idempotent and moves fixed captures onto their input wire", () => {
   const source = { ...newNode("agent", 0, 0), sessionId: "source-session" };
-  const displays = [card(source), card(source, { fixed: true }), card(source, { pinned: true })];
+  const fixed = card(source, { fixed: true }), pinned = card(source, { pinned: true });
+  const displays = [card(source), fixed, pinned];
   const detail = { ...newNode("detail", 400, 300), sourceNodeId: source.id, sourceSeq: 9, text: "detail capture" };
   const original = { nodes: [source, ...displays, detail], edges: [] };
   const first = structuredClone(original), second = structuredClone(original);
@@ -164,16 +165,40 @@ test("display migration is deterministic and idempotent while preserving fixed a
   for (const display of displays) {
     const migrated = first.nodes.find(node => node.id === display.id)!;
     const { sourceNodeId: _legacySource, ...presentation } = display;
-    assert.deepEqual(migrated, presentation);
+    assert.deepEqual(migrated, { ...presentation, fixed: false }, "pinning stays a layout choice; the card itself no longer freezes");
     assert.equal(first.edges.filter(edge => edge.target === display.id).length, 1);
     const edge = first.edges.find(edge => edge.target === display.id)!;
     assert.deepEqual([edge.kind, edge.source, edge.target], ["reference", source.id, display.id]);
+    assert.equal(edge.kind === "reference" ? edge.snapshotText : undefined, display === fixed ? "captured output" : undefined);
   }
   assert.deepEqual(first.nodes.find(node => node.id === detail.id), detail, "details retain their accessory relationship");
   const migrated = structuredClone(first);
   migrateGraph(first);
   assert.deepEqual(first, migrated);
   assert.doesNotThrow(() => checkGraph(first, { mode: "load" }));
+});
+
+test("a fixed display keeps its version on the input wire, follows when empty and stays a detached copy without one", () => {
+  const source = { ...newNode("note", 0, 0), text: "current note" };
+  const tainted = { ...card(source, { fixed: true }), taint: "untrusted" as const, sourceNodeId: undefined };
+  const empty = { ...card(source, { fixed: true, text: "" }), sourceNodeId: undefined };
+  const frozen = { ...card(source, { fixed: true, text: "card copy" }), sourceNodeId: undefined };
+  const detached = { ...card(source, { fixed: true, text: "orphan copy" }), sourceNodeId: undefined };
+  const frozenWire = { ...newEdge(source.id, frozen.id, "reference"), snapshotText: "wire copy", snapshotMeta: { at: 3, turn: 2 } };
+  const graph = { nodes: [source, tainted, empty, frozen, detached],
+    edges: [newEdge(source.id, tainted.id, "reference"), newEdge(source.id, empty.id, "reference"), frozenWire] };
+  migrateGraph(graph);
+  const input = (id: string) => graph.edges.find(edge => edge.target === id)!;
+  assert.deepEqual(input(tainted.id), { ...input(tainted.id), snapshotText: "captured output",
+    snapshotContent: { dataType: "text", value: "captured output", taint: "untrusted" } });
+  assert.equal(input(empty.id).kind === "reference" && input(empty.id).snapshotText, undefined, "an empty fixed card follows its source");
+  assert.deepEqual(input(frozen.id), frozenWire, "an existing wire snapshot wins over the card's own copy");
+  assert.equal(detached.text, "orphan copy");
+  assert.ok(graph.nodes.every(node => node.kind !== "display" || node.fixed === false));
+  const once = structuredClone(graph);
+  migrateGraph(graph);
+  assert.deepEqual(graph, once);
+  assert.doesNotThrow(() => checkGraph(graph, { mode: "load" }));
 });
 
 test("cold loading migrates display wires in document, templates, snapshots and run graphs without rewriting history", async () => {
@@ -200,6 +225,8 @@ test("cold loading migrates display wires in document, templates, snapshots and 
     assert.deepEqual([graph.edges[0].source, graph.edges[0].target, graph.edges[0].kind], [source.id, display.id, "reference"]);
     assert.equal(graph.nodes.find(node => node.id === display.id)?.sourceNodeId, undefined);
     assert.equal(graph.nodes.find(node => node.id === display.id)?.sourceSeq, 17);
+    assert.equal(graph.nodes.find(node => node.id === display.id)?.fixed, false);
+    assert.equal(graph.edges[0].kind === "reference" ? graph.edges[0].snapshotText : undefined, "captured output");
   }
   assert.deepEqual(state.runs[0].steps, originalRun.steps);
   assert.deepEqual(state.runs[0].tokens, originalRun.tokens);

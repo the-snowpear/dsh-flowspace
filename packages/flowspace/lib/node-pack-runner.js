@@ -153,7 +153,9 @@ async function dispatch(method, params) {
   const id = String(params.callId), controller = new AbortController();
   calls.set(id, controller);
   try {
-    const value = await handler(params, makeContext(params, controller.signal));
+    const context = makeContext(params, controller.signal);
+    if (face === "read") Reflect.deleteProperty(context, "handles");
+    const value = await handler(params, context);
     if (face === "run" && value && typeof value === "object" && Symbol.asyncIterator in value) {
       const iterator = value[Symbol.asyncIterator]();
       let last = null;

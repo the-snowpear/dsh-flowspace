@@ -1,6 +1,9 @@
+import { edgeAtInputPort } from "../../core/geometry.ts";
 import { Select } from "../ui/Select.tsx";
 import { terminalExec, gitExec } from "../../core/nodes/operations.ts";
 import { agentAssembly, hasSlotPanel } from "./agentSlotLayout.ts";
+import { referencePortId } from "./nodeReferenceSlots.ts";
+import type { PortSpec } from "../../core/nodes/types.ts";
 import { MessagePortButton } from "./MessagePortButton.tsx";
 import { messagePortOf } from "../../core/messages.ts";
 import type { MessageDragState } from "./canvasTypes.ts";
@@ -24,7 +27,7 @@ import type {
   WorkspaceFilePreview,
   WorkspaceStructureBrief,
 } from "../../types.ts";
-import { connectionPort } from "../../core/connect.ts";
+import { connectionPort, occupiedGrowPort } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
 import { hasStatusPort, isTriggerNode, triggerKind } from "../../core/nodes/policy.ts";
 import { descriptorOf, isExecutable, portsOf } from "../../core/nodes/registry.ts";
@@ -41,8 +44,10 @@ import { FlowCountdown } from "../nodes/index.ts";
 import { Breakpoint } from "../nodes/PlayViews.tsx";
 import { runtimeIndex } from "../sceneModel.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
+import { rowChildren } from "../childTree.ts";
+import { roleCardModel, roleProblem, roleStateText, type RoleState } from "../roleCard.ts";
 import { staffHover } from "../TeamCanvas.tsx";
-import { AvatarStack, hueStyle, ModelChip, TeamAvatar } from "../TeamControls.tsx";
+import { AvatarStack, hueStyle, ModelChip, TeamAvatar, type SigilTone } from "../TeamControls.tsx";
 import { draftSlots } from "../teamCrew.ts";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
 import {
@@ -56,7 +61,12 @@ import type {
   ConnectingState,
   ConnectSession,
 } from "./canvasTypes.ts";
-import { AgentNodeBody } from "./cards/AgentNodeBody.tsx";
+import { AgentElapsed, AgentNodeBody } from "./cards/AgentNodeBody.tsx";
+import { displayHeading } from "./cards/DisplayNodeBody.tsx";
+import { displayInputEdge } from "../../core/display.ts";
+import { agentTaskLaunch } from "./agentCardModel.ts";
+import { referenceTitle } from "../../core/document.ts";
+import { hasPendingPrompt } from "../../core/agentSlots.ts";
 import {
   renderBasicNodeFullBody,
   renderNodeCompactBody,
@@ -65,6 +75,10 @@ import { CardBody, type CardRenderer, type CardUiState } from "./ViewportCard.ts
 import type { CanvasInteractionStore } from "./interactionStore.ts";
 
 const directorAnimationSeen = new Set<string>();
+
+const ROLE_TONE: Record<RoleState, SigilTone> = {
+  working: "running", blocked: "failed", loose: "idle", ready: "ready", vacant: "ready", idle: "ready",
+};
 
 export interface UseNodeCardRendererOptions {
   doc: FlowspaceDocument;
@@ -184,6 +198,7 @@ export function useNodeCardRenderer({
         scheduleCloseInputHub,
         startStaffDrag,
         startMessageDrag,
+        launchScope,
       } = cardActions;
 
       const diagnostics = runtime.nodeDiagnostics.get(node.id);
@@ -250,7 +265,11 @@ export function useNodeCardRenderer({
         !node.customTitle &&
         (node.title === "任务看板" || node.title === "Task board")
           ? t("newBoard")
-          : node.title;
+          : node.kind === "display"
+            ? displayHeading(node, docRef.current)
+            : node.title;
+
+      const roleCard = node.kind === "role" ? roleCardModel(node, crewNodes, snapshot, modelRoutes) : undefined;
 
       let style: React.CSSProperties | undefined;
       if (placement === "window" && node.window) {
@@ -280,15 +299,7 @@ export function useNodeCardRenderer({
           height: box.h,
         };
       }
-      if (node.kind === "role") {
-        style = {
-          ...style,
-          ...hueStyle(
-            node.teamModel ??
-              snapshot?.roles?.find((role) => role.id === node.roleRef)?.model,
-          ),
-        };
-      }
+      if (roleCard) style = { ...style, ...hueStyle(roleCard.model) };
       if (directorAnimated && !doc.settings.reducedMotion) {
         style = { ...style, "--director-layer-delay": `${Math.min(directorLayer, 24) * 70}ms` } as React.CSSProperties;
       }
@@ -318,6 +329,7 @@ export function useNodeCardRenderer({
         direction: "in" | "out",
         portId: string = direction,
         label?: string,
+        slots?: PortSpec[],
       ) => {
         const center = portY(
           node,
@@ -337,17 +349,21 @@ export function useNodeCardRenderer({
           box.h,
           direction,
         );
-        if (socketY !== center) return null;
+        if (kind !== "reference" && socketY !== center) return null;
         const input = direction === "in";
         const errorPort = node.kind === "agent" && kind === "continuation" && !input && portId === "error";
         const writePort = input && kind === "continuation" && isContainer(node);
         const edges =
           (input ? edgeIndex.incoming : edgeIndex.outgoing).get(node.id) ?? [];
-        const atPort = edges.filter(
-          (edge) =>
-            edge.kind === kind &&
-            ((input ? edge.targetPort : edge.sourcePort) ?? direction) ===
-              portId,
+        const atPort = edges.filter((edge) =>
+          input
+            ? (kind === "reference" && slots
+                ? edge.kind === "reference"
+                : kind === "reference"
+                  ? edge.kind === "reference" && referencePortId(edge, node, "in") === portId
+                  : edgeAtInputPort(node, edge, kind, portId))
+            : edge.kind === kind &&
+              (slots || (kind === "reference" ? referencePortId(edge, node, "out") : edge.sourcePort ?? direction) === portId),
         );
         const incoming = input
           ? atPort.filter((edge) =>
@@ -356,7 +372,8 @@ export function useNodeCardRenderer({
           : [];
         const lastEdge = incoming.at(-1);
         const multi = incoming.length > 1;
-        const slotPanel = hasSlotPanel(node) && input && kind === "reference" && placement === "canvas";
+        const slotPanel = !!slots || hasSlotPanel(node) && input && kind === "reference" && placement === "canvas";
+        const panelOpen = slotPanel && ui?.hubKind === kind && ui.hubDirection === direction;
         const linked =
           atPort.length > 0 ||
           (kind === "reference" &&
@@ -367,14 +384,14 @@ export function useNodeCardRenderer({
         const target =
           connectSession &&
           direction === dragDirection &&
-          (available(kind, portId) ||
+          ((slots ? slots.some(port => available(kind, port.id)) : available(kind, portId)) ||
             (input && kind === "continuation" && available("event", portId)));
         const name =
           (writePort ? t("flow_write_input") : label) ??
           (kind === "reference"
             ? t(input ? "refInput" : "refOutput")
             : t(input ? "contInput" : "contOutput"));
-        const type = connectionPort(node, kind, direction, portId)?.dataType;
+        const type = !slots && connectionPort(node, kind, direction, portId)?.dataType;
         const portName = type ? `${name} · ${t("flow_data_" + type)}` : name;
         const title = lastEdge
           ? `${portName} (${incoming.length}) · ${t("dragInputTip")}`
@@ -385,6 +402,7 @@ export function useNodeCardRenderer({
             key={`${kind}-${direction}-${portId}`}
             data-node-id={node.id}
             data-port-id={portId}
+            data-ref-hub={slots ? "" : undefined}
             data-port-kind={kind}
             data-port-direction={direction}
             data-edge-id={!multi && lastEdge ? lastEdge.id : undefined}
@@ -397,7 +415,7 @@ export function useNodeCardRenderer({
               linked && "is-linked",
               lastEdge && !connectSession && "is-draggable-in",
               multi && "is-multi",
-              (multi || slotPanel) && ui?.hubKind === kind && "is-hub-open",
+              (panelOpen || multi && !slotPanel && ui?.hubKind === kind && ui.hubPortId === portId) && "is-hub-open",
               slotPanel && "is-slot-port",
               fromHere &&
                 connectSession?.kind === kind &&
@@ -408,14 +426,15 @@ export function useNodeCardRenderer({
                     : connectSession.anchor.sourcePort) ?? direction) &&
                 "is-dragging-origin",
               target && "port-target",
-              target && ui?.snapPortId === portId && "is-snap-locked",
+              target && (slots ? slots.some(port => port.id === ui?.snapPortId) : ui?.snapPortId === portId) && "is-snap-locked",
             ]
               .filter(Boolean)
               .join(" ")}
             style={{ "--port-y": `${socketY}px` } as React.CSSProperties}
             title={title}
             aria-label={title}
-            onFocus={() => { if (slotPanel) openInputHub(node.id, kind); }}
+            aria-expanded={slotPanel ? panelOpen : undefined}
+            onFocus={() => { if (slotPanel) openInputHub(node.id, kind, direction, portId); }}
             onBlur={event => {
               if (slotPanel && !(event.relatedTarget instanceof Element && event.relatedTarget.closest(`[data-agent-slot-panel="${node.id}"]`))) scheduleCloseInputHub();
             }}
@@ -423,16 +442,16 @@ export function useNodeCardRenderer({
               if (!slotPanel) return;
               if (event.key === "Escape") { event.stopPropagation(); scheduleCloseInputHub(0); }
               if (event.key === "ArrowRight" || event.key === "Enter" || event.key === " ") {
-                event.preventDefault(); event.stopPropagation(); openInputHub(node.id, kind);
-                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent-slot-panel="${node.id}"] button`)?.focus());
+                event.preventDefault(); event.stopPropagation(); openInputHub(node.id, kind, direction, portId);
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent-slot-panel="${CSS.escape(node.id)}"] :is([tabindex="0"],button)`)?.focus());
               }
             }}
             onPointerEnter={() => {
-              if (slotPanel) { openInputHub(node.id, kind); return; }
+              if (slotPanel && !connectingRef.current) { openInputHub(node.id, kind, direction, portId); return; }
               if (connectingRef.current || isDraggingRef.current ||
                 interactionStore.getDrag() || interactionStore.getMarquee() || !lastEdge)
                 return;
-              if (multi) openInputHub(node.id, kind);
+              if (multi && kind !== "reference") openInputHub(node.id, kind, "in", portId);
               else setHoveredEdgeId(lastEdge.id);
             }}
             onPointerLeave={event => {
@@ -444,7 +463,7 @@ export function useNodeCardRenderer({
                 setHoveredEdgeId((prev) => (prev === lastEdge.id ? null : prev));
             }}
             onPointerDown={(ev) => {
-              if (input && lastEdge) startInputEdgeDrag(ev, lastEdge);
+              if (input && lastEdge && !slots) startInputEdgeDrag(ev, lastEdge);
               else if (connectionPort(node, kind, direction, portId)) {
                 startPortDrag(
                   ev,
@@ -461,7 +480,7 @@ export function useNodeCardRenderer({
             {errorPort ? <svg className="fs-agent-error-mark" viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="10" cy="10" r="3" />
               <path d="M10 6v5 M10 13h.01" />
-            </svg> : writePort ? <Icon name="edit" /> : multi ? (
+            </svg> : slots ? <><PortMark kind={kind} />{atPort.length > 0 && <small className="fs-ref-port-count">{atPort.length}</small>}</> : writePort ? <Icon name="edit" /> : multi ? (
               <span className="port-multi-count">{incoming.length}</span>
             ) : (
               <PortMark kind={kind} />
@@ -505,15 +524,44 @@ export function useNodeCardRenderer({
         (e) => e.kind === "reference" && e.target === node.id && !!nodesById.get(e.source),
       );
       const hasForkInbound = Boolean(node.sessionOrigin?.fork);
-      const hasActiveInboundContinuation = incoming.some(
-        (e) => e.kind === "continuation" && e.target === node.id,
-      );
       const executable = isExecutable(node);
       const subtypeGroup = node.kind === "flow" ? subtypeGroupOf(node.flowType) : undefined;
 
       const roleText = node.roleLabel
         ? dictRoleLabel(node.roleLabel)
         : undefined;
+      // Full Agent header (agent.md §4.2): line one carries title, status and the main action; line two says who it is.
+      // Port offsets in portY are fixed: line one centres on the continuation ports, line two on the error port.
+      const agentFull = node.kind === "agent" && !compact;
+      const agentReferences = node.kind === "agent" && incomingRefs.length ? agentAssembly(doc, node.id).references : [];
+      const identityRef = agentReferences.find((reference) => reference.slot === "identity");
+      const identityName = identityRef ? referenceTitle(identityRef.source, identityRef.edge).trim() : "";
+      const controlRoleLabel = node.canvasRole
+        ? t(node.canvasRole === "operator" ? "control_operator" : "control_director")
+        : "";
+      const agentSubtitle = [identityName, roleText, controlRoleLabel !== heading ? controlRoleLabel : ""]
+        .filter(Boolean)
+        .join(" · ");
+      const headerState = waitingGates.length ? "waiting" : state;
+      const activeStep = nodeSteps.findLast((step) => step.state === "running" || step.state === "settling");
+      const runningSince = state === "running" || state === "settling"
+        ? activeStep?.startedAt ?? activeStep?.createdAt
+        : undefined;
+      const queuedCount = node.kind === "agent" ? nodeSteps.filter((step) => step.state === "queued").length : 0;
+      // ▶ sends the task; with neither a task nor a pending prompt message it points at the task box instead.
+      const runAgent = () => {
+        const current = docRef.current.nodes.find((item) => item.id === node.id) ?? node;
+        const pendingPrompt = hasPendingPrompt(docRef.current, agentAssembly(docRef.current, node.id).references, snapshot?.sourceVersions);
+        if (!current.instruction.trim() && !pendingPrompt) {
+          editNode(node.id, { tab: "task" });
+          showToast(t("agent_card_need_task"));
+          requestAnimationFrame(() => requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>(`[data-agent-task="${CSS.escape(node.id)}"]`)?.focus()));
+          return;
+        }
+        editNode(node.id, { tab: "conversation" });
+        launchScope(agentTaskLaunch(current, "single"));
+      };
       const isTeam = isTeamNode(node, staffed);
       const team = node.sessionId
         ? snapshot?.teams?.[node.sessionId]
@@ -531,56 +579,23 @@ export function useNodeCardRenderer({
         ? team?.slots ?? draftSlots(node, crewNodes, snapshot)
         : [];
       const teamSlotCount = t("teamSlotCount", { count: teamSlots.length });
-      const teamStack = teamSlots.map((slot) => ({
-        key: slot.slotId,
-        label: slot.label,
-        model: slot.model.model ? slot.model : undefined,
-      }));
-      const staffOwner =
-        node.kind === "role" && node.staffOf
-          ? nodesById.get(node.staffOf)
-          : undefined;
-      const staffTeam = isTeamNode(staffOwner, staffed)
-        ? staffOwner
-        : undefined;
-      const staffRuntime = staffTeam?.sessionId
-        ? snapshot?.teams?.[staffTeam.sessionId]
-        : undefined;
-      const staffSlot = staffRuntime?.slots.find(
-        (slot) => slot.nodeId === node.id,
-      )?.slotId;
-      const roleRunning =
-        !!staffSlot &&
-        !!staffRuntime?.members.some(
-          (member) =>
-            member.slotId === staffSlot && member.activity === "running",
-        );
-      const roleMembers =
-        staffRuntime?.members.filter((member) => member.nodeId === node.id) ??
-        [];
-      const openRoleMember = (sessionId: string) => {
+      const teamStack = teamSlots.map((slot) => {
+        const staff = slot.nodeId ? nodesById.get(slot.nodeId) : undefined;
+        return {
+          key: slot.slotId,
+          label: slot.label,
+          model: slot.model.model ? slot.model : undefined,
+          warn: !!staff && !!roleProblem(staff, snapshot, modelRoutes),
+        };
+      });
+      const openRoleMember = (sessionId?: string) => {
         if (node.staffOf) openTeam(node.staffOf, sessionId);
       };
-      // Native children that hang in this agent's own row: everything but members shown on role nodes.
-      const onRole = new Set(
-        team?.members.flatMap((member) =>
-          member.nodeId && nodesById.get(member.nodeId)?.staffOf === node.id
-            ? [member.sessionId]
-            : [],
-        ),
-      );
-      const rowChildren =
+      const roleWorking = roleCard?.state === "working";
+      // Native children that hang in this agent's own row; members in a slot show on their role card or Crew tab.
+      const childCount =
         node.kind === "agent" && node.sessionId
-          ? new Set(
-              [
-                ...(snapshot?.subagents ?? [])
-                  .filter((sub) => sub.parentSessionId === node.sessionId)
-                  .map((sub) => sub.sessionId),
-                ...(team?.members
-                  .filter((member) => member.depth === 1)
-                  .map((member) => member.sessionId) ?? []),
-              ].filter((id) => !onRole.has(id)),
-            ).size
+          ? rowChildren(node.sessionId, snapshot?.subagents ?? [], team).length
           : 0;
 
       const renderCompactBody = () =>
@@ -598,9 +613,7 @@ export function useNodeCardRenderer({
           isTeam,
           team,
           completedTasks,
-          staffTeam,
-          roleMembers,
-          openRoleMember,
+          roleCard,
           emissionReminder: emissionReminder(true),
           reportError,
         });
@@ -611,7 +624,7 @@ export function useNodeCardRenderer({
             <AgentNodeBody
               node={node}
               placement={placement}
-              docSettings={doc.settings}
+              doc={doc}
               snapshot={snapshot}
               nodesById={nodesById}
               crewNodes={crewNodes}
@@ -625,14 +638,19 @@ export function useNodeCardRenderer({
               nodeSteps={nodeSteps}
               waitingGates={waitingGates}
               incomingRefs={incomingRefs}
-              references={incomingRefs.length ? agentAssembly(doc, node.id).references : []}
+              references={agentReferences}
+              incomingEdges={incoming}
+              diagnostics={diagnostics}
+              edgeDiagnostics={runtime.edgeDiagnostics}
+              runAgent={runAgent}
+              breakpointView={breakpoint ? <Breakpoint run={breakpoint.run} step={breakpoint.step} bridge={bridge} /> : null}
+              setHoveredEdgeId={setHoveredEdgeId}
               hasForkInbound={hasForkInbound}
-              hasActiveInboundContinuation={hasActiveInboundContinuation}
               latestOutput={latestOutput}
               isTeam={isTeam}
               staffed={staffed}
               teamSlots={teamSlots}
-              rowChildren={rowChildren}
+              rowChildren={childCount}
               modelRoutes={modelRoutes}
               ui={ui}
               emissionReminder={emissionReminder(false)}
@@ -659,9 +677,7 @@ export function useNodeCardRenderer({
           flowRun,
           bridge,
           cardActions,
-          staffTeam,
-          roleRunning,
-          roleMembers,
+          roleCard,
           openRoleMember,
           modelRoutes,
           workspaceFilesList,
@@ -671,7 +687,6 @@ export function useNodeCardRenderer({
           setFormModal,
           setFileInputDrafts,
           setFileModal,
-          setEditingNodeId,
         });
       };
 
@@ -693,7 +708,7 @@ export function useNodeCardRenderer({
           type="button"
           className="fs-staff-socket"
           data-staff-role={node.id}
-          data-staffed={staffTeam ? "" : undefined}
+          data-staffed={roleCard?.lead ? "" : undefined}
           data-staff-id={node.id}
           title={t("teamStaffSocket")}
           aria-label={t("teamStaffSocket")}
@@ -718,7 +733,7 @@ export function useNodeCardRenderer({
           }
           data-staff-snap={ui?.staffSnapped ? "" : undefined}
           data-children={
-            rowChildren > 0 && node.subAgentsExpanded !== false
+            childCount > 0 && node.subAgentsExpanded !== false
               ? ""
               : undefined
           }
@@ -731,7 +746,7 @@ export function useNodeCardRenderer({
             `node-${node.kind}`,
             node.kind === "flow" && "fsx-motion",
             isTeam ? "node-team" : "",
-            roleRunning ? "is-role-running" : "",
+            roleWorking ? "is-role-running" : "",
             compact ? "compact" : "full",
             placement === "window" ? "floating-window" : "",
             placement === "conversation" ? "conversation-agent" : "",
@@ -803,13 +818,16 @@ export function useNodeCardRenderer({
             ev.preventDefault();
             ev.stopPropagation();
             const selText = window.getSelection()?.toString().trim();
-            if (selText && node.kind === "agent") {
+            if (selText && (node.kind === "agent" || node.kind === "display")) {
+              // A selection quoted from a display is still an excerpt of the display's own source.
+              const quoteSource = node.kind === "display"
+                ? displayInputEdge(docRef.current, node.id)?.source ?? node.id : node.id;
               openAnchoredMenu({ x: ev.clientX, y: ev.clientY }, [
                 {
                   label: t("quoteSelection"),
                   icon: "quote",
                   fn: () =>
-                    extractDisplayFrom(node.id, selText, live?.seq, true),
+                    extractDisplayFrom(quoteSource, selText, node.kind === "agent" ? live?.seq : undefined, true),
                 },
               ]);
               return;
@@ -849,28 +867,28 @@ export function useNodeCardRenderer({
               >
                 <Icon name="team" />
               </button>
-            ) : node.kind === "role" ? (
+            ) : roleCard ? (
               <span className="node-avatar fs-role-avatar">
                 <TeamAvatar
                   label={node.title}
-                  seed={staffSlot ?? node.slotId ?? node.title}
-                  model={
-                    node.teamModel ??
-                    snapshot?.roles?.find((role) => role.id === node.roleRef)
-                      ?.model
-                  }
+                  seed={node.slotId ?? node.title}
+                  model={roleCard.model}
                   size="sm"
-                  tone={
-                    roleRunning ? "running" : staffTeam ? "ready" : "idle"
-                  }
-                  active={roleRunning}
+                  tone={ROLE_TONE[roleCard.state]}
+                  active={roleWorking}
                 />
               </span>
             ) : (
               <span
                 className={`node-avatar ${node.kind === "agent" ? "agent-avatar" : ""}`}
+                data-identity={identityName ? "" : undefined}
+                title={identityName || undefined}
               >
-                <Icon name={node.canvasRole === "director" ? "lead" : kindIconName(node.kind, node.flowType)} />
+                {identityName ? (
+                  <b className="fs-agent-initial" aria-hidden="true">{Array.from(identityName)[0]}</b>
+                ) : (
+                  <Icon name={node.canvasRole === "director" ? "lead" : kindIconName(node.kind, node.flowType)} />
+                )}
               </span>
             )}
             <div className="node-heading">
@@ -897,7 +915,49 @@ export function useNodeCardRenderer({
                   {compact && laneItem ? laneItem : heading}
                 </strong>
               )}
-              {waitingWatch ? (
+              {agentFull ? (
+                <span className="fs-agent-subtitle">
+                  {isTeam ? (
+                    <small className="fs-team-node-summary">
+                      <span title={teamSlotCount}>
+                        {teamStack.length > 0 && <AvatarStack items={teamStack} max={4} />}
+                        {teamSlotCount}
+                      </span>
+                      {teamModel && <span><ModelChip model={teamModel} quiet /></span>}
+                    </small>
+                  ) : (
+                    <span className="fs-agent-subtitle-text" title={agentSubtitle || undefined}>
+                      {agentSubtitle || t("agent_card_identity_none")}
+                    </span>
+                  )}
+                  {laneItem && <span className="fs-agent-flag" title={laneItem}>{laneItem}</span>}
+                  {waitingWatch && (
+                    <span className="fs-watch-waiting-capsule" title={waitingWatch.summary}>
+                      {t("ctrl_watch_wait_targets", { count: waitingWatch.targetRunIds.length })}
+                      {waitingWatch.resumeRequired && awaiting && (
+                        <button
+                          type="button"
+                          className="fs-watch-resume-button"
+                          onClick={() => bridge.resumeWatchedStep(awaiting.run.id, awaiting.step.id).catch(reportError)}
+                        >
+                          {t("ctrl_resume_watch")}
+                        </button>
+                      )}
+                    </span>
+                  )}
+                  {node.sessionId && runtime.taintedSessions.has(node.sessionId) && (
+                    <span className="fs-agent-flag is-warn" title={t("flow_taint_session_hint")}>{t("flow_taint_badge")}</span>
+                  )}
+                  {!!diagnostics?.length && (
+                    <span className="fs-agent-flag is-danger" title={diagnostics.map((item) => item.message).join("\n")}>
+                      {t("flow_graph_repair")}
+                    </span>
+                  )}
+                  {(node.runMode === "bypass" || node.runMode === "off") && (
+                    <span className="fs-agent-flag" title={t(`runMode_${node.runMode}_hint`)}>{t(`runMode_${node.runMode}`)}</span>
+                  )}
+                </span>
+              ) : waitingWatch ? (
                 <span className="fs-watch-waiting-capsule" title={waitingWatch.summary}>
                   {t("ctrl_watch_wait_targets", { count: waitingWatch.targetRunIds.length })}
                   {waitingWatch.resumeRequired && awaiting && (
@@ -914,9 +974,7 @@ export function useNodeCardRenderer({
                 <small title={laneItem}>{laneItem}</small>
               ) : waitingHuman?.deadline !== undefined ? (
                 <FlowCountdown deadline={waitingHuman.deadline} />
-              ) : node.kind === "role" ? (
-                !compact && <small>{t("role")}</small>
-              ) : isTeam ? (
+              ) : node.kind === "role" ? null : isTeam ? (
                 !(team && compact) && (
                   <small className="fs-team-node-summary">
                     <span title={teamSlotCount}>
@@ -935,16 +993,25 @@ export function useNodeCardRenderer({
               ) : (
                 !compact && roleText && <small>{roleText}</small>
               )}
-              {node.canvasRole && !compact &&
+              {node.canvasRole && !compact && !agentFull &&
                 heading !== t(node.canvasRole === "operator" ? "control_operator" : "control_director") && (
                 <small className={`fs-control-role-badge fs-control-role-${node.canvasRole}`}>
                   {t(node.canvasRole === "operator" ? "control_operator" : "control_director")}
                 </small>
               )}
             </div>
-            {node.kind === "agent" && node.sessionId && runtime.taintedSessions.has(node.sessionId) &&
+            {roleCard && roleStateText(roleCard) && (
+              <span className="fs-role-state" data-state={roleCard.state}>{roleStateText(roleCard)}</span>
+            )}
+            {compact && node.kind === "agent" && (
+              <span className={`fs-agent-state status status-${headerState}`}>
+                <i />
+                <span>{t(headerState)}</span>
+              </span>
+            )}
+            {!agentFull && node.kind === "agent" && node.sessionId && runtime.taintedSessions.has(node.sessionId) &&
               <span className="fs-taint-badge" title={t("flow_taint_session_hint")}>{t("flow_taint_badge")}</span>}
-            {!!diagnostics?.length && <span className="fs-repair-badge" title={diagnostics.map(item => item.message).join("\n")}>
+            {!agentFull && !!diagnostics?.length && <span className="fs-repair-badge" title={diagnostics.map(item => item.message).join("\n")}>
               {t("flow_graph_repair")}
             </span>}
             {recentOperatorActivity && (
@@ -970,7 +1037,7 @@ export function useNodeCardRenderer({
                 {t("flow_skipped")}
               </span>
             )}
-            {executable &&
+            {executable && !agentFull &&
               (node.runMode === "bypass" || node.runMode === "off") && (
                 <span
                   className={`node-run-mode-badge ${node.runMode === "bypass" ? "is-bypassed" : "is-off"}`}
@@ -980,8 +1047,19 @@ export function useNodeCardRenderer({
                 </span>
               )}
             <div className="node-actions">
+              {agentFull && (
+                <span
+                  className={`fs-agent-state status status-${headerState}`}
+                  title={queuedCount ? t("agent_card_queue", { count: queuedCount }) : undefined}
+                >
+                  <i />
+                  <span>{t(headerState)}</span>
+                  {runningSince !== undefined && <AgentElapsed since={runningSince} />}
+                  {queuedCount > 0 && <small className="fs-agent-queue">+{queuedCount}</small>}
+                </span>
+              )}
               {node.kind === "agent" &&
-                (state === "running" || state === "settling") && (
+                (state === "running" || state === "settling") ? (
                   <button
                     type="button"
                     className="icon-button node-stop-button"
@@ -994,7 +1072,20 @@ export function useNodeCardRenderer({
                   >
                     <Icon name="stop" />
                   </button>
-                )}
+                ) : agentFull && placement !== "conversation" ? (
+                  <button
+                    type="button"
+                    className="icon-button fs-agent-run"
+                    title={t("agent_card_run")}
+                    aria-label={t("agent_card_run")}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      runAgent();
+                    }}
+                  >
+                    <Icon name="play" />
+                  </button>
+                ) : null}
               {placement === "window" ? (
                 <>
                   <button
@@ -1026,7 +1117,7 @@ export function useNodeCardRenderer({
                     <Icon name="fit" />
                   </button>
                 </>
-              ) : (
+              ) : agentFull || (node.kind === "note" && !compact) ? null : (
                 <>
                   <button
                     type="button"
@@ -1099,7 +1190,7 @@ export function useNodeCardRenderer({
               onError={reportError}
             />
           )}
-          {breakpoint && !compact && (
+          {breakpoint && !compact && node.kind !== "agent" && (
             <Breakpoint
               run={breakpoint.run}
               step={breakpoint.step}
@@ -1134,17 +1225,14 @@ export function useNodeCardRenderer({
             node.kind !== "detail" &&
             node.kind !== "role" && (
               <>
-                {node.kind === "flow" &&
-                  portsOf(node).map(
-                    (port) =>
-                      (port.role !== "event" || node.flowType?.startsWith("flowspace/composite.")) &&
-                      renderPort(
-                        port.role,
-                        port.direction,
-                        port.id,
-                        labelOf(port),
-                      ),
-                  )}
+                {node.kind === "flow" && (["in", "out"] as const).map(side => {
+                  const ports = portsOf(node).filter(port => port.direction === side);
+                  const refs = ports.filter(port => port.role === "reference");
+                  const first = refs.find(port => !occupiedGrowPort(node, port, { edges: docRef.current.edges })) ?? refs[0];
+                  return [ports.filter(port => port.role === "continuation" || port.role === "event" && node.flowType?.startsWith("flowspace/composite."))
+                    .map(port => renderPort(port.role, side, port.id, labelOf(port))), first && renderPort("reference", side, first.id,
+                      refs.length === 1 ? labelOf(first) : undefined, refs.length > 1 ? refs : undefined)];
+                })}
                 {node.kind !== "flow" &&
                   connectionPort(node, "continuation", "in") &&
                   renderPort("continuation", "in")}

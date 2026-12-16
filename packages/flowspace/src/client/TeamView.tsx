@@ -378,8 +378,7 @@ function CrewList({ rows, matched, selectedId, query, onSelect, onOpen }: {
             variant={row.kind === "lead" ? "lead" : row.kind === "vacant" ? "vacant" : "member"} tone={row.tone} />
           <span className="fs-card-id">
             <span className="fs-card-name">
-              <strong className="user-content"><Mark text={row.label} query={query} /></strong>
-              {row.instance && <span className="fs-team-instance">{row.instance}</span>}
+              <strong className="user-content" title={row.instance}><Mark text={row.label} query={query} /></strong>
               {row.outside && <span className="fs-team-tag" data-tone="warn">{t("teamOutsideRoster")}</span>}
             </span>
             <span className="fs-card-model">
@@ -512,7 +511,7 @@ function Overview({ row, rows, tasks, leadId, onSelect }: {
             <button type="button" onClick={() => onSelect(item.id)} style={hueStyle(item.model)}>
               <TeamAvatar size="xs" label={item.label} seed={item.seed} model={item.model} tone={item.tone}
                 variant={item.kind === "vacant" ? "vacant" : "member"} />
-              <span className="user-content">{item.label}</span>{item.instance && <small>{item.instance}</small>}
+              <span className="user-content" title={item.instance}>{item.label}</span>
               <span className="fs-status" data-tone={item.tone}><i aria-hidden="true" /><span>{item.status}</span></span>
             </button>
           </li>)}

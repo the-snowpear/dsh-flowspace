@@ -78,14 +78,8 @@ export type PortCondition = {
 };
 
 /** Agent 引用线插槽（第 1.7 节）。"inject" 即现有的引用注入，与第 1.6 节消息线无关；"task" 只用于面板展示接续线，不写入引用线 */
-export type AgentReferenceSlot =
-  | "identity"
-  | "context"
-  | "inject"
-  | "skill"
-  | "tool"
-  | "check"
-  | "task";
+export const agentReferenceSlots = ["identity", "skill", "context", "prompt", "inject", "tool", "check"] as const;
+export type AgentReferenceSlot = (typeof agentReferenceSlots)[number];
 
 export const readOnlyFaces = ["fingerprint", "needs", "onConnect", "onConfigChange", "define"] as const;
 export type ReadOnlyFace = typeof readOnlyFaces[number];
@@ -202,7 +196,7 @@ export type HumanKind = "approval" | "select" | "form" | "score" | "review";
 export interface NodeCapabilities {
   humanKind?: HumanKind;
   staticReadable?: boolean;
-  defaultReferenceSlot?: "context" | "inject" | "tool" | "check";
+  defaultReferenceSlot?: "context" | "prompt" | "inject" | "tool" | "check";
   /** Built-in scheduler semantics. */
   accumulates?: boolean;
   eventSink?: boolean;
@@ -513,7 +507,7 @@ export interface AgentSlotPolicy {
 
 export interface SlotManifestEntry {
   edgeId: string;
-  slot: Exclude<AgentReferenceSlot, "task">;
+  slot: AgentReferenceSlot;
   version: string;
   hash: string;
   bytes: number;
@@ -572,7 +566,10 @@ export interface NodeToolRequest<Config extends JsonObject = JsonObject> extends
   args: JsonObject;
 }
 export interface NodeToolResult { content: string; structured?: JsonValue; }
-export type NodeReadRequest<Config extends JsonObject = JsonObject> = NodeCallRequest<Config>;
+export interface NodeReadRequest<Config extends JsonObject = JsonObject> extends NodeCallRequest<Config> {
+  /** The reference outlet selected by this wire. Older wires may omit the port ID. */
+  portId?: string;
+}
 export interface NodeReadResult {
   type: ValueDataType;
   value: NodeValue;
@@ -723,7 +720,12 @@ export interface PackContext {
     get<T = unknown>(token: HandleToken): T;
   };
 }
-export type PackReadContext = Omit<PackContext, "llm" | "http" | "connection">;
+export type PackReadContext = Omit<PackContext, "llm" | "http" | "connection" | "handles" | "state" | "vars" | "files" | "messages"> & {
+  state: Pick<PackContext["state"], "get">;
+  vars: Pick<PackContext["vars"], "get">;
+  files: Omit<PackContext["files"], "write">;
+  messages: Pick<PackContext["messages"], "peers">;
+};
 export interface PackMessageSessionContext {
   log: PackContext["log"];
   messages: PackContext["messages"] & { setAvailability(availability: MessageAvailability): Promise<void>; };

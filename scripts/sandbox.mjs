@@ -124,7 +124,7 @@ Usage:
         pnpm sandbox:plugin add ./some-plugin-0.1.0.tgz
         pnpm sandbox:plugin add some-dsh-plugin
         pnpm sandbox:plugin remove some-dsh-plugin
-        pnpm sandbox:plugin allow-version pkg@1.0.0 --dsh-version 0.2.2-rc.3 --accept-risk
+        pnpm sandbox:plugin allow-version pkg@1.0.0 --dsh-version 0.2.2-rc.5 --accept-risk
 
   pnpm sandbox:sync-auth [--force] [--mock] [--sandbox <name>]
       One-way copy ~/.dsh/.credentials.yaml into the isolated sandbox so real

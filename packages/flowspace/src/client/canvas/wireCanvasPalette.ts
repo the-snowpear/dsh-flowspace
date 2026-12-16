@@ -86,11 +86,11 @@ export function wireInk({ edge, evState }: Pick<WireLayout, "edge" | "evState">)
   }
   if (edge.kind === "reference") {
     const colors: Record<string, keyof WirePalette> = { sent: "capSent", updated: "capUpdated", always: "capAlways",
-      "slot-identity": "violet", "slot-skill": "violet", "slot-context": "context", "slot-tool": "amber", "slot-check": "green", loadout: "accent" };
-    const color = colors[evState] ?? "capPending";
-    return { color, width: evState === "loadout" ? 1.8 : 1.3, alpha: evState === "updated" || evState.startsWith("slot-") || evState === "loadout" ? 0.8 : 0.6,
-      dash: evState === "loadout" ? [8, 3, 2, 3] : [5, 4],
-      animation: evState === "pending" || evState === "updated" ? 2 : undefined };
+      "slot-identity": "violet", "slot-skill": "violet", "slot-context": "context", "slot-tool": "amber", "slot-check": "green", loadout: "accent", writable: "amber" };
+    const color = colors[evState] ?? (edge.slot === "prompt" && evState === "pending" ? "accent" : "capPending");
+    const active = ["loadout", "writable", "slot-tool", "slot-check"].includes(evState);
+    return { color, width: active ? 2.2 : 1.25, alpha: active ? 0.92 : 0.62,
+      dash: active ? [8, 3, 2, 3] : [4, 5], animation: evState === "updated" ? 2 : undefined };
   }
   const ink: WireInk = { color: "flow", width: 1.8, alpha: 1,
     dash: edge.trigger === "confirm" ? [8, 5] : [] };

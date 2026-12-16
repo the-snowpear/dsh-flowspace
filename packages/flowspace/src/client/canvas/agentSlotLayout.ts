@@ -1,18 +1,19 @@
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
+import { isUntrusted } from "../../core/untrusted.ts";
 import { hasSideEffects } from "../../core/nodes/policy.ts";
 import { connectionPort } from "../../core/connect.ts";
-import { canPlugSlot, expandAgentReferences, type ExpandedAgentReference } from "../../core/agentSlots.ts";
-import type { AgentReferenceSlot } from "../../sdk/index.ts";
+import { canPlugSlot, expandAgentReferences, isMessageSlot, type ExpandedAgentReference } from "../../core/agentSlots.ts";
+import { agentReferenceSlots, type AgentReferenceSlot } from "../../sdk/index.ts";
 import type { AgentPromptPreview, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot } from "../../types.ts";
-import { endpoint, type Box } from "../geometry.ts";
+import { clamp, type Box } from "../geometry.ts";
 
-export const agentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check", "task"];
-export const editableAgentSlots: readonly AgentReferenceSlot[] = ["identity", "context", "inject", "skill", "tool", "check"];
+export const editableAgentSlots: readonly AgentReferenceSlot[] = agentReferenceSlots;
 export const hasSlotPanel = (node: FlowNode | undefined): boolean => node?.kind === "agent" || !!node && isLoadoutNode(node);
 export const slotIcons: Record<AgentReferenceSlot, string> = {
-  identity: "person", context: "file", inject: "chat", skill: "star", tool: "bolt", check: "check", task: "play",
+  identity: "person", skill: "star", context: "file", prompt: "sendTask", inject: "quote", tool: "bolt", check: "check",
 };
 export interface AgentSlotLayout {
+  scale: number;
   nodeId: string;
   progress: number;
   portPoint: { x: number; y: number };
@@ -51,15 +52,15 @@ export function slotReferenceReady(reference: ExpandedAgentReference, preview: A
   if (preview?.sections.some(section => section.edgeId === edge.id)) return true;
   // Tools and checks are runtime registrations, not system-prompt paragraphs.
   if (slot === "tool" || slot === "check") return slotAccepts(source, slot, edge.sourcePort);
-  if (slot === "inject") return true;
+  if (isMessageSlot(slot)) return true;
   return false;
 }
 export function slotReferenceRestricted(reference: ExpandedAgentReference): boolean {
+  if (reference.slot === "prompt") return isUntrusted([reference.source, reference.edge.snapshotContent]);
   return reference.slot === "tool" && !!reference.edge.readOnlyOverride && hasSideEffects(reference.source);
 }
 export function slotEdges(doc: FlowspaceDocument, nodeId: string, slot: AgentReferenceSlot): FlowEdge[] {
-  return slot === "task" ? doc.edges.filter(edge => edge.target === nodeId && edge.kind === "continuation")
-    : agentAssembly(doc, nodeId).references.filter(reference => reference.slot === slot).map(reference => reference.edge);
+  return agentAssembly(doc, nodeId).references.filter(reference => reference.slot === slot).map(reference => reference.edge);
 }
 export function slotAccepts(source: FlowNode, slot: AgentReferenceSlot, sourcePort?: string): boolean {
   return editableAgentSlots.includes(slot) && canPlugSlot(source, slot, {
@@ -75,23 +76,18 @@ export function reorderSlotEdges(doc: FlowspaceDocument, nodeId: string, slot: A
   ordered.splice(index < 0 ? ordered.length : index, 0, moved);
   ordered.forEach((edge, order) => { if (edge.kind === "reference") edge.slotOrder = order; });
 }
-/** The float never changes document geometry or the actual reference endpoint. */
-export function agentSlotLayout(doc: FlowspaceDocument, nodeId: string, progress: number, lod: boolean,
-  isVisible: (node: FlowNode | undefined) => boolean, expanded?: Set<string>): AgentSlotLayout | null {
-  const node = doc.nodes.find(node => node.id === nodeId);
-  if (lod || !node || !hasSlotPanel(node) || !isVisible(node)) return null;
-  const point = endpoint(doc, nodeId, "reference", "in", false, expanded);
-  // The gap leaves room for the visible cable that runs from the panel's bus into the port.
-  const width = 184, height = 420, gap = 10;
-  const viewLeft = -doc.viewport.x / doc.viewport.zoom, viewTop = -doc.viewport.y / doc.viewport.zoom;
-  const left = point.x - width - gap;
-  const x = left < viewLeft + 12 ? point.x + point.box.w + gap : left;
-  const y = Math.max(viewTop + 12, point.y - 22);
-  const panelBox = { x, y, w: width, h: height };
-  const gapLeft = Math.min(point.x, x + (x < point.x ? width : 0));
-  const gapRight = Math.max(point.x, x + (x < point.x ? width : 0));
-  // The corridor only bridges the gap near the port, so it never blocks canvas space beside a short panel.
-  const corridorTop = Math.min(y, point.y - 16);
-  return { nodeId, progress, portPoint: { x: point.x, y: point.y }, panelBox,
-    corridorBox: { x: gapLeft - 6, y: corridorTop, w: gapRight - gapLeft + 12, h: Math.max(point.y + 72 - corridorTop, 96) } };
+/** Position the floating panel in world coordinates while keeping its hub available for quick drags. */
+export function sideSlotLayout(nodeId: string, direction: "in" | "out", progress: number, point: { x: number; y: number },
+  viewport: Box, size: { w: number; h: number }, scale: number): AgentSlotLayout {
+  const gap = 16 * scale, margin = 8 * scale;
+  const width = Math.min(size.w * scale, viewport.w - 2 * margin);
+  const height = Math.min(size.h * scale, viewport.h - 2 * margin);
+  const leftRoom = point.x - viewport.x, rightRoom = viewport.x + viewport.w - point.x;
+  const left = direction === "in" ? leftRoom >= width + gap || leftRoom > rightRoom : rightRoom < width + gap && leftRoom > rightRoom;
+  const x = clamp(left ? point.x - width - gap : point.x + gap, viewport.x + margin, viewport.x + viewport.w - width - margin);
+  const y = clamp(point.y - 22 * scale, viewport.y + margin, viewport.y + viewport.h - height - margin);
+  const busX = left ? x + width : x;
+  const socketEdge = point.x + (left ? -8 : 8) * scale;
+  return { nodeId, progress, scale, portPoint: point, panelBox: { x, y, w: width, h: height },
+    corridorBox: { x: Math.min(socketEdge, busX), y: point.y - gap, w: Math.abs(socketEdge - busX), h: 2 * gap } };
 }

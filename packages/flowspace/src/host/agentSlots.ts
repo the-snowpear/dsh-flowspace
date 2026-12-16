@@ -4,6 +4,7 @@ import type {} from "@deepseek-ai/dsh-skill";
 import type { AgentCheckRecord, ContextSnapshot, FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
 import type { SlotManifestEntry } from "../sdk/index.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
+import { frontMatterField, splitFrontMatter } from "../core/note.ts";
 import { isUntrusted, wrapUntrustedData } from "../core/untrusted.ts";
 import type { UserMessage } from "@deepseek-ai/dsh-llm";
 
@@ -92,15 +93,10 @@ declare module "@deepseek-ai/dsh-llm" {
   }
 }
 
-function skillMetadata(text: string): { name?: string; description?: string; content: string } {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
-  if (!match) return { content: text };
-  const fields: Record<string, string> = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const field = /^(name|description):\s*(.*?)\s*$/.exec(line);
-    if (field) fields[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2");
-  }
-  return { ...fields, content: text.slice(match[0].length) };
+/** Markdown skills carry `name` and `description` in front matter. */
+export function skillMetadata(text: string): { name?: string; description?: string; content: string } {
+  const { header, body } = splitFrontMatter(text);
+  return { name: frontMatterField(header, "name"), description: frontMatterField(header, "description"), content: body };
 }
 
 function xmlAttribute(value: string): string {

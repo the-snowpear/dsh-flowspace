@@ -15,7 +15,7 @@ import type {
   DataPreviewRequest,
   DirectorFocus,
   DebugStepRequest,
-  EdgePayloadPreview,
+  EdgePayloadPreview, ReferenceSnapshot, DisplayRefresh,
   ExtendLoopRequest,
   FlowNode,
   FlowspaceDocument,
@@ -99,6 +99,8 @@ export interface CanvasBridge {
   agentPromptPreview(request: { nodeId: string }): Promise<AgentPromptPreview>;
   save(doc: FlowspaceDocument): Promise<FlowspaceDocument>;
   revertContainerChange(id: string): Promise<void>;
+  /** Clears the external-content mark of a note, for exactly the text the user read. */
+  trustNote(request: { nodeId: string; text: string }): Promise<void>;
   writeVariable(request: WriteVariableRequest): Promise<void>;
   launchTrigger(nodeId: string, values: JsonObject): Promise<FlowspaceRun>;
   debugStep(request: DebugStepRequest): Promise<void>;
@@ -125,6 +127,8 @@ export interface CanvasBridge {
   interceptHumanProposal(runId: string, stepId: string): Promise<void>;
   remindEmission(runId: string, stepId: string): Promise<void>;
   restoreSnapshot(snapshotId: string): Promise<FlowspaceDocument>;
+  readReferenceSnapshot(req: { edgeId: string }): Promise<ReferenceSnapshot>;
+  refreshDisplay(req: { nodeId: string; read?: boolean }): Promise<DisplayRefresh>;
   inspectEdgePayload(req: InspectEdgeRequest): Promise<EdgePayloadPreview>;
   previewData(req: DataPreviewRequest, signal?: AbortSignal): Promise<DataPreview>;
   bind(req: BindRequest): Promise<FlowNode>;
@@ -186,6 +190,8 @@ export class FlowClient implements CanvasBridge {
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private disposed = false;
   private draftSavers = new Map<string, () => Promise<void>>();
+  /** Unsent card drafts a freshly bound session starts its native composer with, by node id. */
+  private draftSeeds = new Map<string, string>();
   constructor(private ctx: Context) {
     setLanguage(ctx.locale.getLocale().active);
     ctx.effect(() =>
@@ -346,6 +352,9 @@ export class FlowClient implements CanvasBridge {
   async revertContainerChange(id: string): Promise<void> {
     value(await this.ctx.remote.flowspace.revertContainerChange(id));
   }
+  async trustNote(request: { nodeId: string; text: string }): Promise<void> {
+    value(await this.ctx.remote.flowspace.trustNote(request));
+  }
   async writeVariable(request: WriteVariableRequest): Promise<void> {
     value(await this.ctx.remote.flowspace.writeVariable(request));
   }
@@ -480,6 +489,13 @@ export class FlowClient implements CanvasBridge {
   async remindEmission(runId: string, stepId: string): Promise<void> {
     value(await this.ctx.remote.flowspace.remindEmission({ runId, stepId }));
   }
+  async readReferenceSnapshot(req: { edgeId: string }): Promise<ReferenceSnapshot> {
+    return value(await this.ctx.remote.flowspace.readReferenceSnapshot(req));
+  }
+  async refreshDisplay(req: { nodeId: string; read?: boolean }): Promise<DisplayRefresh> {
+    return value(await this.ctx.remote.flowspace.refreshDisplay(req));
+  }
+
   async inspectEdgePayload(
     req: InspectEdgeRequest,
   ): Promise<EdgePayloadPreview> {
@@ -489,7 +505,9 @@ export class FlowClient implements CanvasBridge {
     return value(await this.ctx.remote.flowspace.previewData(req, signal));
   }
   async bind(req: BindRequest): Promise<FlowNode> {
-    return value(await this.ctx.remote.flowspace.bind(req));
+    const node = value(await this.ctx.remote.flowspace.bind(req));
+    if (node.draft.trim()) this.draftSeeds.set(node.id, node.draft);
+    return node;
   }
   async display(req: SourceRequest): Promise<FlowNode> {
     return value(await this.ctx.remote.flowspace.display(req));
@@ -591,6 +609,9 @@ export class FlowClient implements CanvasBridge {
   }
   watchDraft(actx: Context, nodeId: string): () => void {
     const input = this.ctx.conversation.input.for(actx);
+    const seed = this.draftSeeds.get(nodeId);
+    this.draftSeeds.delete(nodeId);
+    if (seed && !input.state.getSnapshot().draft.trim()) input.setDraft(seed);
     const node = this.hostSnapshot?.document.nodes.find(node => node.id === nodeId);
     const persist = createDraftPersistence(nodeId, node ? { draft: node.draft,
       docRevision: this.hostSnapshot?.document.docRevision ?? 0 } : undefined,
@@ -667,5 +688,6 @@ export class FlowClient implements CanvasBridge {
     active?.dispose();
     this.listeners.clear();
     this.draftSavers.clear();
+    this.draftSeeds.clear();
   }
 }

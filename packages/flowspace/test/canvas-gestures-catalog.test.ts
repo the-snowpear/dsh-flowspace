@@ -1,10 +1,36 @@
+import { computeInputHubLayout, endpoint, edgeAtInputPort } from "../src/core/geometry.ts";
 import test, { type TestContext } from "node:test";
 import * as React from "react";
 import { type PointerSession, PointerTracker } from "../src/client/canvas/pointerTracker.ts";
 import assert from "node:assert/strict";
-import { emptyDocument, newNode } from "../src/core/document.ts";
-import { nodeCreateCatalog, filterCreateCatalog } from "../src/client/nodeCreateCatalog.ts";
+import { emptyDocument, newNode, newEdge, newFlowNode } from "../src/core/document.ts";
+import { hasReferencePanel, referencePanelLayout } from "../src/client/canvas/nodeReferenceSlots.ts";
+import { droppedWireEnds, connectCanvasNodes } from "../src/client/canvas/canvasGraphOps.ts";
+import { nodeCreateCatalog, filterCreateCatalog, wireCreateEntries } from "../src/client/nodeCreateCatalog.ts";
 import { listDescriptors } from "../src/core/nodes/registry.ts";
+
+test("named reference drawers flip at the viewport edge and commit the chosen sockets in either drag direction", () => {
+  const doc = emptyDocument(), source = newFlowNode("test/weather", 0, 0), target = newFlowNode("test/receiver", 500, 0);
+  doc.nodes = [source, target];
+  source.resolvedPorts = ["temperature", "advice"].map(id => ({ id, direction: "out", role: "reference", dataType: "text" }));
+  target.resolvedPorts = [{ id: "one", direction: "in", role: "reference", dataType: "text" }];
+  const viewport = { x: 0, y: 0, w: 1000, h: 600 };
+  assert.equal(hasReferencePanel(target, "in"), false);
+  assert.equal(referencePanelLayout(target, "in", 1, {x: 500, y: 350}, viewport, 0), null);
+  target.resolvedPorts.push({ ...target.resolvedPorts[0], id: "two" });
+  for (const [node, direction] of [[source, "out"], [target, "in"]] as const) {
+    assert.equal(hasReferencePanel(node, direction), true);
+    for (const x of [12, 500, 988]) {
+      const panel = referencePanelLayout(node, direction, 1, { x, y: 590 }, viewport, 4)!;
+      assert.equal(panel.panelBox.x < x, x === 988 || x === 500 && direction === "in");
+      assert.ok(panel.panelBox.y + panel.panelBox.h <= viewport.h);
+      assert.ok(x < panel.corridorBox.x || x > panel.corridorBox.x + panel.corridorBox.w, "the corridor leaves the hub draggable");
+    }
+  }
+  connectCanvasNodes(doc, [source.id], [target.id], "reference", droppedWireEnds({ sourcePort: "advice" }, "two"));
+  connectCanvasNodes(doc, [source.id], [target.id], "reference", droppedWireEnds({ direction: "in", targetPort: "one" }, "temperature"));
+  assert.deepEqual(doc.edges.map(e => [e.sourcePort, e.targetPort]), [["advice", "two"], ["temperature", "one"]]);
+});
 
 class Pointer extends Event {
   readonly pointerId: number;
@@ -183,4 +209,23 @@ test("filterCreateCatalog keeps 4 grouped families on empty query and directly m
     const matches = filterCreateCatalog(catalog, query);
     assert.ok(matches.some((entry) => entry.id === expectedId), `search "${query}" directly surfaces ${expectedId}`);
   }
+});
+
+test("a named input expands only its own wires and retains shared event identities", () => {
+  const doc = emptyDocument(), a = newNode("agent", 0, 0), b = newNode("agent", 0, 400), target = newFlowNode("flowspace/script", 400, 0);
+  target.config = { ...target.config, inputs: ["left", "right"].map(id => ({ id, dataType: "text" })) };
+  doc.nodes = [a, b, target];
+  const event = { ...newEdge(a.id, target.id, "event"), targetPort: "left" };
+  const left = { ...newEdge(b.id, target.id, "continuation"), targetPort: "left" };
+  doc.edges = [event, left, { ...newEdge(b.id, target.id, "continuation"), targetPort: "right" }];
+  const params = { doc, nodeId: target.id, kind: "continuation" as const, progress: 1 };
+  const hub = computeInputHubLayout({ ...params, portId: "left" })!;
+  assert.deepEqual(hub.portPoint, endpoint(doc, target.id, "continuation", "in", false, undefined, undefined, "left"));
+  assert.deepEqual(new Set(hub.satellites.map(sat => sat.edge)), new Set([left, event]));
+  assert.equal(computeInputHubLayout({ ...params, portId: "right" }), null);
+  assert.equal(edgeAtInputPort({ ...target, flowType: "flowspace/composite.demo" }, event, "continuation", "left"), false);
+  assert.equal(edgeAtInputPort({ ...target, flowType: "flowspace/composite.demo" }, event, "event", "left"), true);
+  const catalog = nodeCreateCatalog(doc);
+  assert.ok(wireCreateEntries(catalog, { portKind: "event", direction: "out", sourceNode: a }).some(entry => entry.selection.action === "create-node" && entry.selection.flowType === "flowspace/script"));
+  assert.equal(wireCreateEntries(catalog, { portKind: "continuation", direction: "out", sourceNode: target }).some(entry => entry.id === "cont-out-fork"), false);
 });

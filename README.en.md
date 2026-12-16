@@ -9,14 +9,14 @@
 <br />
 
 <p>
-  <a href="./docs/capabilities.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-dsh-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-dsh-light.svg" /><img alt="DSH 0.2.2-rc.3" src="./docs/assets/badge-dsh-dark.svg" height="24" /></picture></a>&nbsp;
+  <a href="./docs/capabilities.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-dsh-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-dsh-light.svg" /><img alt="DSH 0.2.2-rc.5" src="./docs/assets/badge-dsh-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-node-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-node-light.svg" /><img alt="Node.js >= 24.9" src="./docs/assets/badge-node-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="#architecture"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-scheduler-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-scheduler-light.svg" /><img alt="Scheduler: Host-Owned" src="./docs/assets/badge-scheduler-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="./packages/flowspace/LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-license-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-license-light.svg" /><img alt="License: MIT" src="./docs/assets/badge-license-dark.svg" height="24" /></picture></a>
 </p>
 
 <p>
-  <strong>Persistent Agent Infinite Canvas &amp; Host-Owned Visual Workflows for DeepSeek Harness <code>0.2.2-rc.3</code></strong><br />
+  <strong>Persistent Agent Infinite Canvas &amp; Host-Owned Visual Workflows for DeepSeek Harness <code>0.2.2-rc.5</code></strong><br />
   <sub>Real multi-turn DSH Sessions · Reference wires supply context · Continuation wires drive execution · Page-switch safe</sub>
 </p>
 
@@ -42,7 +42,7 @@
 ## Core Thesis
 
 > [!NOTE]
-> **Version scope**: Targets DSH `0.2.2-rc.3`. See the [project index](docs/ai-index.md) for current architecture, feature entry points and validation commands; historical plans record earlier stages.
+> **Version scope**: Targets DSH `0.2.2-rc.5`. See the [project index](docs/ai-index.md) for current architecture, feature entry points and validation commands; historical plans record earlier stages.
 
 <table>
 <tr>
@@ -162,11 +162,11 @@ The workflow scheduler lives entirely in the **DSH Host**. Navigating away from 
 
 ## Quick Start
 
-> **Prerequisites**: Node.js `>= 24.9.0`, `pnpm@11`, targeting `@deepseek-ai/dsh@0.2.2-rc.3`.
+> **Prerequisites**: Node.js `>= 24.9.0`, `pnpm@11`, targeting `@deepseek-ai/dsh@0.2.2-rc.5`.
 
 ### Option A: Install into an Existing DSH Profile
 
-Update DSH to `0.2.2-rc.3`, pack the plugin tarball, and run the profile-safe installer:
+Update DSH to `0.2.2-rc.5`, pack the plugin tarball, and run the profile-safe installer:
 
 ```bash
 pnpm pack:plugin
@@ -181,7 +181,7 @@ node scripts/install.mjs --profile web
 
 ```bash
 # Manual install (back up your profile first)
-dsh plugin --profile web add /absolute/path/to/dsh-flowspace-0.1.0.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-flowspace-0.2.0.tgz
 
 # Uninstall (existing DSH Sessions and stored canvas documents are preserved)
 dsh plugin --profile web remove dsh-flowspace
@@ -241,7 +241,7 @@ pnpm dev:mock     # Default port 3191 (model name: FlowSpace integration fixture
 | [`packages/flowspace/src/client`](./packages/flowspace/src/client) | React Flow canvas, DSH UI `slots` registration, and embedded `conversation.content` session cards | Rendering never drives execution; document edits never replay runs |
 
 > [!IMPORTANT]
-> **Build-Time Protocol Note**: The Typert `0.2.2-rc.3` code generator natively scans workspace-internal protocol declarations only. [`scripts/build.mjs`](./scripts/build.mjs) emits a build-only shim under `.local/build-tools` so published npm protocol declarations resolve cleanly—**neither the installed DSH host nor the runtime plugin applies any patches**.
+> **Build-Time Protocol Note**: The Typert `0.2.2-rc.5` code generator natively scans workspace-internal protocol declarations only. [`scripts/build.mjs`](./scripts/build.mjs) emits a build-only shim under `.local/build-tools` so published npm protocol declarations resolve cleanly—**neither the installed DSH host nor the runtime plugin applies any patches**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/divider-dark.svg" />
@@ -255,7 +255,7 @@ pnpm dev:mock     # Default port 3191 (model name: FlowSpace integration fixture
 
 ```bash
 pnpm check                            # Plugin build + Host/Client typecheck + scheduler unit tests
-pnpm test:integration                 # Full rc.3 Host + deterministic fixture integration test
+pnpm test:integration                 # Full rc.5 Host + deterministic fixture integration test
 pnpm exec tsx scripts/real-smoke.ts   # Live-model smoke test: parallel -> join -> serial (consumes tokens)
 ```
 
@@ -275,7 +275,7 @@ Current limits: composite selections touching message links are rejected. Termin
 ### Further Reading
 
 - **Visual &amp; Interaction Thesis**: [`docs/design.md`](./docs/design.md)
-- **DSH `0.2.2-rc.3` Integration Notes**: [`docs/capabilities.md`](./docs/capabilities.md)
+- **DSH `0.2.2-rc.5` Integration Notes**: [`docs/capabilities.md`](./docs/capabilities.md)
 - **Verification Report**: [`docs/verification.md`](./docs/verification.md)
 
 <picture>
@@ -288,7 +288,7 @@ Current limits: composite selections touching message links are rejected. Termin
   <sub>
     Released under the <a href="./packages/flowspace/LICENSE">MIT License</a> ·
     Third-party notices in <a href="./packages/flowspace/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a><br />
-    Built for DeepSeek Harness <code>0.2.2-rc.3</code>
+    Built for DeepSeek Harness <code>0.2.2-rc.5</code>
   </sub>
 </div>
 

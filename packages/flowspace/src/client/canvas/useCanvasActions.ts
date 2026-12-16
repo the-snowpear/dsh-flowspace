@@ -1,3 +1,4 @@
+import { deliveryChange, readOnlyContainerSlot, rebaseContainerChanges, referenceSlotChange } from "../../core/containers.ts";
 import { isTriggerNode } from "../../core/nodes/policy.ts";
 import {
   useCallback,
@@ -35,8 +36,8 @@ import {
   resolveBoardReference,
   type BoardEdit,
 } from "../../core/board.ts";
-import { rebaseContainerChanges } from "../../core/containers.ts";
 import {
+  CREATED_CARD_SIZE,
   boardSummaryText,
   deriveDraftTitle,
   members,
@@ -44,6 +45,9 @@ import {
   newNode,
   workflowNodes,
 } from "../../core/document.ts";
+import { noteTextPatch } from "../../core/note.ts";
+import { agentTaskLaunch } from "./agentCardModel.ts";
+import { editNote } from "./noteState.ts";
 import { canInsertFanout, createFanoutPair } from "../../core/fanout.ts";
 import { setCycleMaxRounds as applyCycleMaxRounds } from "../../core/graph.ts";
 import { isExecutable } from "../../core/nodes/registry.ts";
@@ -105,7 +109,7 @@ import {
   type RouteId,
   type WireEnds,
 } from "./canvasGraphOps.ts";
-import type { EditDocFn, SelectionState } from "./canvasTypes.ts";
+import type { EditDocFn, EditOptions, SelectionState } from "./canvasTypes.ts";
 
 export interface UseCanvasActionsOptions {
   rootRef: RefObject<HTMLDivElement>;
@@ -468,8 +472,9 @@ export function useCanvasActions({
   );
 
   const editNode = useCallback(
-    (id: string, changes: Partial<FlowNode>) => {
-      const textOnly = Object.keys(changes).every((k) =>
+    (id: string, changes: Partial<FlowNode>, { remember, delay }: EditOptions = {}) => {
+      // Typing opens no undo step of its own unless the caller says where one starts.
+      const keep = remember ?? !Object.keys(changes).every((k) =>
         ["draft", "instruction", "text"].includes(k),
       );
       if (
@@ -481,13 +486,13 @@ export function useCanvasActions({
         const prev = docRef.current;
         const index = prev.nodes.findIndex((node) => node.id === id);
         if (index === -1) return;
-        if (!textOnly) {
+        if (keep) {
           setHistory((h) => [...h.slice(-39), prev]);
           setFuture([]);
         }
         const nodes = prev.nodes.slice();
         nodes[index] = { ...nodes[index], ...changes };
-        commitEdit({ ...prev, nodes });
+        commitEdit({ ...prev, nodes }, delay);
         return;
       }
       edit(
@@ -498,22 +503,57 @@ export function useCanvasActions({
           Object.assign(n, changes);
           reflowCanvasItem(d, n, previous);
         },
-        { remember: !textOnly },
+        { remember: keep, delay },
       );
     },
     [docRef, setHistory, setFuture, edit, commitEdit],
   );
 
+  const openNoteEditor = useCallback(
+    (id: string) => {
+      const note = docRef.current.nodes.find((node) => node.id === id);
+      if (note?.kind !== "note" || replayLocked.current) return;
+      if (!note.expanded) editNode(id, { expanded: true });
+      editNote(id);
+    },
+    [docRef, replayLocked, editNode],
+  );
+
+  const trustNote = useCallback(
+    (id: string) => {
+      const text = docRef.current.nodes.find((node) => node.id === id)?.text;
+      if (text === undefined) return;
+      // The Host vouches for the text it holds, so edits still on their way go first.
+      void flush()
+        .then(() => bridge.trustNote({ nodeId: id, text }))
+        .then(() => showToast(t("note_trusted")))
+        .catch(reportError);
+    },
+    [docRef, flush, bridge, showToast, reportError],
+  );
+
+  const revertChange = useCallback(
+    (changeId: string) => {
+      void bridge.revertContainerChange(changeId).catch(reportError);
+    },
+    [bridge, reportError],
+  );
+
   const editEdge = useCallback(
     (id: string, changes: import("./canvasTypes.ts").EdgePatch) => {
+      const edge = docRef.current.edges.find(item => item.id === id);
+      if (edge?.kind === "reference" && "slot" in changes && readOnlyContainerSlot(changes.slot) && edge.permission && edge.permission !== "read")
+        showToast(t("slot_write_revoked"));
       edit((d) => {
-        const e = d.edges.find((x) => x.id === id);
-        if (e) {
-          Object.assign(e, changes);
-        }
+        const e = d.edges.find(x => x.id === id);
+        if (!e) return;
+        if (e.kind === "reference" && "slot" in changes) Object.assign(e, referenceSlotChange(e, changes.slot));
+        const nodeOf = (nodeId: string) => d.nodes.find(node => node.id === nodeId);
+        if (changes.target) Object.assign(e, deliveryChange(e, nodeOf(e.target), nodeOf(changes.target)));
+        Object.assign(e, changes);
       });
     },
-    [edit],
+    [edit, docRef, showToast],
   );
 
   const setCycleMaxRounds = useCallback(
@@ -681,10 +721,12 @@ export function useCanvasActions({
       );
       const x = Math.round((pt.x - 140) / 12) * 12;
       const y = Math.round((pt.y - 70) / 12) * 12;
+      const size = CREATED_CARD_SIZE[kind];
       const created: FlowNode = {
         ...(extra?.flowType
           ? newFlowNode(extra.flowType, x, y, getLanguage())
           : newNode(kind, x, y, undefined, getLanguage())),
+        ...(size ? { width: size[0], height: size[1] } : {}),
         ...(kind === "agent"
           ? {
               workspaceId: aff.workspaceId,
@@ -980,13 +1022,23 @@ export function useCanvasActions({
     [setSelection],
   );
 
-  const copySelection = useCallback((): boolean => {
-    const clip = serializeSubgraphClipboard(docRef.current, selectionIds());
+  /** What the last copied cards put on the system clipboard; anything else there was copied later. */
+  const copiedText = useRef<string | undefined>(undefined);
+
+  const copyNodes = useCallback((ids: string[]): boolean => {
+    const clip = serializeSubgraphClipboard(docRef.current, ids);
     if (!clip) return false;
     clipboardRef.current = clip;
+    copiedText.current = undefined;
+    const [first, ...others] = clip.nodes;
+    const text = (first.kind === "note" && !others.length ? first.text : clip.nodes.map((node) => node.title).join("\n"))
+      .replaceAll("\r\n", "\n");
+    void navigator.clipboard?.writeText(text).then(() => { copiedText.current = text; }, () => {});
     showToast(t("copySelection"));
     return true;
-  }, [docRef, clipboardRef, selectionIds, showToast]);
+  }, [docRef, clipboardRef, showToast]);
+
+  const copySelection = useCallback(() => copyNodes(selectionIds()), [copyNodes, selectionIds]);
 
   const cursorWorldPoint = useCallback(():
     | { x: number; y: number }
@@ -1006,9 +1058,22 @@ export function useCanvasActions({
     return toWorld(docRef.current.viewport, rect, ptr.x, ptr.y);
   }, [viewportRef, pointerRef, docRef]);
 
-  const pasteClipboard = useCallback((): boolean => {
+  const pasteNote = useCallback((text: string): boolean => {
+    if (!text.trim()) return false;
+    const point = cursorWorldPoint();
+    const note = createCanvasNode("note", point, undefined, false, {
+      patch: noteTextPatch({ title: "", text: "" }, text, t("nodeKind_note")),
+    });
+    if (!point) revealNode(note.id);
+    return true;
+  }, [cursorWorldPoint, createCanvasNode, revealNode]);
+
+  /** Pastes whatever was copied last: cards, or text from anywhere as a new note. */
+  const pasteClipboard = useCallback((systemText: string): boolean => {
+    const text = systemText.replaceAll("\r\n", "\n");
     const clip = clipboardRef.current;
-    if (!clip?.nodes.length) return false;
+    const textIsNewer = text !== "" && copiedText.current !== undefined && text !== copiedText.current;
+    if (!clip?.nodes.length || textIsNewer) return pasteNote(text);
     const anchor = cursorWorldPoint();
     let res: ReturnType<typeof pasteSubgraphClipboard> | null = null;
     edit((d) => {
@@ -1023,7 +1088,7 @@ export function useCanvasActions({
     }
     showToast(t("pasteSelection"));
     return true;
-  }, [clipboardRef, cursorWorldPoint, edit, selectPasteResult, showToast]);
+  }, [clipboardRef, cursorWorldPoint, edit, pasteNote, selectPasteResult, showToast]);
 
   const duplicateSelection = useCallback((): boolean => {
     const ids = selectionIds();
@@ -1240,8 +1305,8 @@ export function useCanvasActions({
   );
 
   const bindAgentSession = useCallback(
-    (node: FlowNode) => {
-      void (async () => {
+    (node: FlowNode): Promise<void> =>
+      (async () => {
         await flush();
         const bound = await bridge.bind({
           nodeId: node.id,
@@ -1254,8 +1319,7 @@ export function useCanvasActions({
           expanded: true,
           tab: "conversation",
         });
-      })().catch(reportError);
-    },
+      })().catch(reportError),
     [
       flush,
       bridge,
@@ -1340,13 +1404,20 @@ export function useCanvasActions({
     [bridge, reportError],
   );
 
+  // Running one card sends its task; an unsent chat draft stays in the composer (agent.md §4.1).
   const runFromHere = useCallback(
-    (nodeId: string) => launchScope({ kind: "single", nodeIds: [nodeId] }),
-    [launchScope],
+    (nodeId: string) => {
+      const node = docRef.current.nodes.find((item) => item.id === nodeId);
+      launchScope(node ? agentTaskLaunch(node, "single") : { kind: "single", nodeIds: [nodeId] });
+    },
+    [docRef, launchScope],
   );
   const runOnly = useCallback(
-    (nodeId: string) => launchScope({ kind: "only", nodeIds: [nodeId] }),
-    [launchScope],
+    (nodeId: string) => {
+      const node = docRef.current.nodes.find((item) => item.id === nodeId);
+      launchScope(node ? agentTaskLaunch(node, "only") : { kind: "only", nodeIds: [nodeId] });
+    },
+    [docRef, launchScope],
   );
   const runToHere = useCallback(
     (nodeId: string) => launchScope({ kind: "to-node", nodeIds: [nodeId] }),
@@ -1837,6 +1908,9 @@ export function useCanvasActions({
     editBoard,
     editNode,
     editEdge,
+    openNoteEditor,
+    trustNote,
+    revertChange,
     setCycleMaxRounds,
     toggleNodeForm,
     openWindow,
@@ -1851,6 +1925,7 @@ export function useCanvasActions({
     arrangeTopology,
     tidyLabel,
     selectPasteResult,
+    copyNodes,
     copySelection,
     pasteClipboard,
     duplicateSelection,

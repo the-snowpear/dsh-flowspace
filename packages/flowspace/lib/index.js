@@ -714,13 +714,7 @@ function builtinPortsOf(node2) {
   return builtinSpecOf(node2.kind)?.ports(node2) ?? [];
 }
 
-// packages/flowspace/src/sdk/index.ts
-var readOnlyFaces = ["fingerprint", "needs", "onConnect", "onConfigChange", "define"];
-
-// packages/flowspace/src/core/nodes/catalog.ts
-import { z as z15 } from "zod";
-
-// packages/flowspace/src/core/nodes/judge/ai.ts
+// packages/flowspace/src/core/nodes/operations.ts
 import { z as z4 } from "zod";
 
 // packages/flowspace/src/core/nodes/portTemplates.ts
@@ -850,13 +844,108 @@ function withPortTemplates(descriptor) {
   ) };
 }
 
+// packages/flowspace/src/core/nodes/operations.ts
+var gitActions = [
+  "init",
+  "stage",
+  "unstage",
+  "stageAll",
+  "unstageAll",
+  "discard",
+  "commit",
+  "createBranch",
+  "checkoutBranch",
+  "fetch",
+  "pull",
+  "push",
+  "createWorktree",
+  "removeWorktree"
+];
+var operationParameter = z4.object({
+  name: z4.string().trim().min(1),
+  source: z4.enum(["fixed", "template", "upstream", "model", "human"]).default("fixed"),
+  value: z4.string().default("")
+});
+var common = z4.object({
+  cwd: z4.string().default(""),
+  parameters: z4.array(operationParameter).default([]),
+  timeoutSec: z4.number().min(1).max(3600).default(60),
+  provider: z4.string().default(""),
+  model: z4.string().default(""),
+  approved: z4.array(z4.string()).default([]),
+  retryUpstream: z4.boolean().default(false)
+});
+var terminalOperation = common.extend({
+  program: z4.string().default(""),
+  mode: z4.enum(["once", "interactive"]).default("once"),
+  outputMode: z4.enum(["text", "lines"]).default("text"),
+  terminalId: z4.string().default(""),
+  readyPattern: z4.string().default(""),
+  sandbox: z4.boolean().default(false)
+});
+var gitOperation = common.extend({ action: z4.enum(gitActions).default("stage") });
+function operationPorts(terminal = false) {
+  return [
+    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
+    { kind: "fixed", id: "ref", direction: "in", role: "reference", dataType: "text" },
+    { kind: "fixed", id: "out", direction: "out", role: "reference", dataType: "text", purpose: "tool", labelKey: "flow_exec_tool" },
+    {
+      kind: "fixed",
+      id: "out",
+      direction: "out",
+      role: "continuation",
+      dataType: "text",
+      labelKey: "flow_exec_success",
+      ...terminal ? { typeCases: [{ when: { field: "outputMode", eq: "lines" }, dataType: "list" }] } : {}
+    },
+    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" }
+  ];
+}
+var terminalExec = withPortTemplates({
+  ...judgeBase,
+  operationKind: "terminal",
+  flowType: "flowspace/exec-terminal",
+  family: "exec",
+  icon: "term",
+  titleKey: "flow_exec_terminal",
+  descKey: "flow_exec_terminal_desc",
+  configSchema: terminalOperation,
+  defaultConfig: terminalOperation.parse({}),
+  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
+  faces: ["run", "tool"],
+  portTemplates: operationPorts(true)
+});
+var gitExec = withPortTemplates({
+  ...judgeBase,
+  operationKind: "git",
+  flowType: "flowspace/exec-git",
+  family: "exec",
+  icon: "git",
+  titleKey: "flow_exec_git",
+  descKey: "flow_exec_git_desc",
+  configSchema: gitOperation,
+  defaultConfig: gitOperation.parse({}),
+  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
+  faces: ["run", "tool"],
+  portTemplates: operationPorts()
+});
+var isOperation = (flowType) => flowType === terminalExec.flowType || flowType === gitExec.flowType;
+
+// packages/flowspace/src/sdk/index.ts
+var agentReferenceSlots = ["identity", "skill", "context", "prompt", "inject", "tool", "check"];
+var readOnlyFaces = ["fingerprint", "needs", "onConnect", "onConfigChange", "define"];
+
+// packages/flowspace/src/core/nodes/catalog.ts
+import { z as z15 } from "zod";
+
 // packages/flowspace/src/core/nodes/judge/ai.ts
-var schema = z4.object({
-  provider: z4.string(),
-  model: z4.string(),
-  instruction: z4.string(),
-  branches: z4.array(branchSchema.extend({ description: z4.string() })).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D"),
-  lowConfidence: z4.object({ threshold: z4.number().min(0).max(1), branch: z4.string() }).optional()
+import { z as z5 } from "zod";
+var schema = z5.object({
+  provider: z5.string(),
+  model: z5.string(),
+  instruction: z5.string(),
+  branches: z5.array(branchSchema.extend({ description: z5.string() })).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D"),
+  lowConfidence: z5.object({ threshold: z5.number().min(0).max(1), branch: z5.string() }).optional()
 }).refine(({ branches, lowConfidence }) => !lowConfidence || branches.some((branch) => branch.id === lowConfidence.branch), {
   path: ["lowConfidence", "branch"],
   message: "\u4F4E\u7F6E\u4FE1\u5EA6\u51FA\u53E3\u5FC5\u987B\u6307\u5411\u73B0\u6709\u5206\u652F"
@@ -876,13 +965,13 @@ var ai = withPortTemplates({
 });
 
 // packages/flowspace/src/core/nodes/judge/code.ts
-import { z as z5 } from "zod";
-var codeScript = z5.object({
-  source: z5.string().min(1),
-  timeoutMs: z5.number().int().min(100).max(5e3).default(1e3)
+import { z as z6 } from "zod";
+var codeScript = z6.object({
+  source: z6.string().min(1),
+  timeoutMs: z6.number().int().min(100).max(5e3).default(1e3)
 });
 var schema2 = codeScript.extend({
-  branches: z5.array(branchSchema).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D")
+  branches: z6.array(branchSchema).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D")
 });
 var code = withPortTemplates({
   ...judgeBase,
@@ -901,12 +990,12 @@ var code = withPortTemplates({
 });
 
 // packages/flowspace/src/core/nodes/judge/condition.ts
-import { z as z6 } from "zod";
-var conditionRule = z6.object({
-  field: z6.enum(["text", "json"]),
-  path: z6.string().optional(),
-  op: z6.enum(["contains", "not-contains", "regex", "equals", "empty", "gt", "lt"]),
-  value: z6.string().optional()
+import { z as z7 } from "zod";
+var conditionRule = z7.object({
+  field: z7.enum(["text", "json"]),
+  path: z7.string().optional(),
+  op: z7.enum(["contains", "not-contains", "regex", "equals", "empty", "gt", "lt"]),
+  value: z7.string().optional()
 }).superRefine(({ op, value }, ctx) => {
   if (op === "empty") return;
   if (value && /\{\{\s*var\./u.test(value)) return;
@@ -923,10 +1012,10 @@ var conditionRule = z6.object({
   }
   if (message) ctx.addIssue({ code: "custom", path: ["value"], message });
 });
-var schema3 = z6.object({
-  branches: z6.array(branchSchema.extend({
-    match: z6.enum(["all", "any"]),
-    rules: z6.array(conditionRule).min(1)
+var schema3 = z7.object({
+  branches: z7.array(branchSchema.extend({
+    match: z7.enum(["all", "any"]),
+    rules: z7.array(conditionRule).min(1)
   })).min(1).refine(uniqueIds, "\u5206\u652F ID \u91CD\u590D")
 });
 function fieldAt(root, path = "") {
@@ -996,7 +1085,7 @@ var condition = withPortTemplates({
 });
 
 // packages/flowspace/src/core/nodes/judge/human.ts
-import { z as z7 } from "zod";
+import { z as z8 } from "zod";
 
 // packages/flowspace/src/core/i18n.ts
 var dict = {
@@ -1260,19 +1349,38 @@ var dict = {
   "packs_repr_spill": ["\u843D\u76D8\u5185\u5BB9", "Spilled content"],
   "packs_repr_handle": ["\u8FDB\u7A0B\u53E5\u67C4", "Process handle"],
   "packs_converter_lossy": ["\u6709\u635F", "Lossy"],
+  single_value_input_hint: ["\u6B64\u7AEF\u53E3\u6BCF\u6B21\u63A5\u6536\u4E00\u4EFD\u503C\u3002\u4E92\u65A5\u5206\u652F\u53EF\u4EE5\u5171\u7528\u6B64\u53E3\uFF0C\u5E76\u884C\u7ED3\u679C\u9700\u8981\u72EC\u7ACB\u8F93\u5165\u7AEF\u53E3\u3002", "This input accepts one value per step. Exclusive branches can share it. Parallel results need separate inputs."],
+  flow_single_value_port: ["\u6B64\u7AEF\u53E3\u6BCF\u6B21\u53EA\u63A5\u6536\u4E00\u4EFD\u503C\u3002\u591A\u8DEF\u8F93\u5165\u8BF7\u4F7F\u7528\u72EC\u7ACB\u7AEF\u53E3\u6216 grow \u7AEF\u53E3\u3002", "This port accepts one value at a time. Use separate inputs or a grow port for multiple sources."],
+  slot_group_persona: ["\u8BBE\u5B9A", "Persona & skills"],
+  slot_group_reference: ["\u53C2\u8003", "Context"],
+  slot_group_message: ["\u5BF9\u8BDD\u6D88\u606F", "Dialog messages"],
+  slot_group_capabilities: ["\u80FD\u529B\u4E0E\u9A8C\u6536", "Capabilities & checks"],
+  slot_timing_context: ["\u59CB\u7EC8\u751F\u6548", "Always active"],
+  slot_timing_prompt: ["\u4F5C\u4E3A\u7528\u6237\u6D88\u606F\u53D1\u51FA", "Sent as user message"],
+  slot_timing_inject: ["\u968F\u4E0B\u6B21\u6D88\u606F\u4F5C\u4E3A\u9644\u4EF6\u5E26\u5165", "Attached to next message"],
+  slot_write_revoked: ["\u5DF2\u79FB\u5165\u53EA\u8BFB\u69FD\uFF0C\u5199\u6743\u9650\u5DF2\u6536\u56DE", "Moved to a read-only slot. Write access revoked."],
+  slot_read_only: ["\u8EAB\u4EFD\u3001\u6280\u80FD\u548C\u6D88\u606F\u6307\u4EE4\u69FD\u4EC5\u6388\u4E88\u8BFB\u53D6\u6743\u9650", "Identity, skill and prompt message slots grant read access only."],
+  reference_snapshot: ["\u9759\u6001\u5FEB\u7167", "Static snapshot"],
+  reference_live: ["\u5B9E\u65F6\u5F15\u7528", "Live reference"],
+  snapshot_short: ["\u5FEB\u7167", "Snapshot"],
+  reference_freeze_grant_hint: ["\u51BB\u7ED3\u5FEB\u7167\u4F1A\u6536\u56DE\u6B64\u7EBF\u7684\u5199\u6743\u9650\u3002\u5207\u56DE\u5B9E\u65F6\u5F15\u7528\u540E\u53EF\u91CD\u65B0\u6388\u6743\u3002", "Freezing revokes write access on this wire. You can grant it again after switching to live."],
+  reference_freeze: ["\u51BB\u7ED3\u4E3A\u9759\u6001\u5FEB\u7167", "Freeze snapshot"],
+  reference_unfreeze: ["\u5207\u6362\u4E3A\u5B9E\u65F6\u5F15\u7528", "Switch to live"],
+  event_waiting_payload: ["\u7B49\u5F85\u4E8B\u4EF6\u89E6\u53D1", "Awaiting event"],
+  event_delivered_payload: ["\u5DF2\u6355\u83B7\u4E8B\u4EF6", "Captured event"],
+  event_payload_hint: ["\u89E6\u53D1\u540E\u53EF\u67E5\u770B\u6B64\u7EBF\u6295\u9012\u7684\u4E8B\u4EF6\u8BB0\u5F55\u3002", "The delivered event record appears here after it fires."],
   agent_slot_ready: ["\u5DF2\u5C31\u7EEA", "Ready"],
   agent_slot_pending: ["\u5F85\u5C31\u7EEA", "Pending"],
   agent_slots_title: ["Agent \u63D2\u69FD", "Agent slots"],
   agent_slot_identity: ["\u8EAB\u4EFD", "Identity"],
   agent_slot_context: ["\u5E38\u9A7B\u80CC\u666F", "Live context"],
+  agent_slot_prompt: ["\u6D88\u606F\u6307\u4EE4", "Prompt message"],
   agent_slot_inject: ["\u968F\u8BAF\u9644\u4EF6", "Message attachment"],
   agent_slot_skill: ["\u6280\u80FD", "Skills"],
-  agent_slot_tool: ["\u80FD\u529B", "Tools"],
-  agent_slot_check: ["\u6536\u5C3E", "Checks"],
-  agent_slot_task: ["\u4EFB\u52A1", "Task"],
+  agent_slot_tool: ["\u80FD\u529B\uFF08\u5DE5\u5177\uFF09", "Tools"],
+  agent_slot_check: ["\u6536\u5C3E\uFF08\u9A8C\u6536\u89C4\u5219\uFF09", "Checks"],
   agent_slot_empty: ["\u62D6\u5165\u6765\u6E90", "Drop a source"],
   agent_slot_later: ["\u540E\u7EED\u5F00\u653E", "Coming later"],
-  agent_slot_task_hint: ["\u63A5\u7EED\u7EBF", "Continuation"],
   agent_slot_tokens: ["\u7EA6 {count} token", "\u2248 {count} tokens"],
   agent_slot_updates: ["\u672C\u4F1A\u8BDD\u80CC\u666F\u5DF2\u8FFD\u52A0 {count} \u6B21", "Context appended {count} times"],
   agent_slot_disconnect: ["\u65AD\u5F00\u5F15\u7528", "Disconnect reference"],
@@ -1305,13 +1413,82 @@ var dict = {
   agent_prompt_estimate: ["Token \u6570\u4E3A\u4F30\u7B97\uFF1B\u9884\u89C8\u4E0D\u4F1A\u53D1\u9001\u6D88\u606F\u6216\u542F\u52A8\u6A21\u578B\u3002", "Token counts are estimates. Previewing does not send a message or start a model."],
   agent_prompt_empty: ["\u5C1A\u672A\u914D\u7F6E\u63D0\u793A\u8BCD\u7247\u6BB5", "No prompt sections configured"],
   agent_prompt_from_wire: ["\u6765\u6E90\u8FDE\u7EBF", "Source wire"],
+  agent_card_identity_none: ["\u672A\u8BBE\u8EAB\u4EFD", "No identity"],
+  agent_card_run: ["\u8FD0\u884C\uFF1A\u53D1\u9001\u4EFB\u52A1\uFF0C\u8DD1\u5B8C\u7167\u5E38\u63A5\u7EED\u4E0B\u6E38\uFF08Ctrl/\u2318 + Enter\uFF09", "Run: send the task, then continue downstream (Ctrl/\u2318 + Enter)"],
+  agent_card_need_task: ["\u5148\u5199\u4EFB\u52A1\uFF0C\u6216\u63A5\u5165\u6D88\u606F\u6307\u4EE4", "Write a task first, or wire in a prompt message"],
+  agent_card_queue: ["\u6392\u961F {count}", "{count} queued"],
+  agent_card_tab_records: ["\u8BB0\u5F55", "Records"],
+  agent_card_unread: ["\u6709\u65B0\u6D88\u606F", "New messages"],
+  agent_card_repair_hint: ["\u6709\u8FDE\u7EBF\u9700\u8981\u4FEE\u590D", "A wire needs repair"],
+  agent_card_task: ["\u4EFB\u52A1", "Task"],
+  agent_card_task_hint: ["\u70B9 \u25B6\u3001\u4E0A\u6E38\u63A5\u7EED\u6216\u6279\u91CF\u542F\u52A8\u65F6\u53D1\u51FA\u3002\u4E0B\u9762\u7684\u9644\u4EF6\u8DDF\u7740\u4E0B\u4E00\u6761\u6D88\u606F\u8D70\uFF0C\u4E0D\u8BBA\u5B83\u6765\u81EA \u25B6 \u8FD8\u662F\u5BF9\u8BDD\u8F93\u5165\u6846\u3002", "Sent by \u25B6, an upstream continuation or a batch run. The attachments below go out with the next message, whether it comes from \u25B6 or the chat box."],
+  agent_card_task_placeholder: ["\u8FD9\u4E2A Agent \u6BCF\u6B21\u8981\u505A\u4EC0\u4E48\uFF1F\u8F93\u5165 @ \u5F15\u7528\u753B\u5E03\u5185\u5BB9", "What should this agent do each time? Type @ to reference the canvas"],
+  agent_card_task_dirty: ["\u5DF2\u6539\uFF0C\u672A\u53D1\u9001", "Edited, not sent"],
+  agent_card_sent_count: ["\u5DF2\u53D1 {count}", "{count} sent"],
+  agent_card_continuation_conclusion: ["{title} \u7684\u7ED3\u8BBA", "{title}: conclusion"],
+  agent_card_continuation_session: ["{title} \u7684\u4F1A\u8BDD\u5FEB\u7167", "{title}: session snapshot"],
+  agent_card_word_continuation: ["\u63A5\u7EED\u65F6", "On continuation"],
+  agent_card_word_repair: ["\u9700\u4FEE\u590D", "Needs repair"],
+  agent_card_word_restricted: ["\u53D7\u9650", "Restricted"],
+  agent_card_word_always: ["\u5E38\u5E26", "Always"],
+  agent_card_word_updated: ["\u6709\u66F4\u65B0", "Updated"],
+  agent_card_word_sent: ["\u5DF2\u53D1", "Sent"],
+  agent_card_word_identity_append: ["\u8FFD\u52A0\u8EAB\u4EFD", "Appended"],
+  agent_card_word_identity_persona: ["\u66FF\u6362\u4EBA\u8BBE", "Replaces persona"],
+  agent_card_word_identity_exclusive: ["\u72EC\u5360\u63D0\u793A\u8BCD", "Exclusive prompt"],
+  agent_card_word_live: ["\u6BCF\u6B65\u66F4\u65B0", "Each step"],
+  agent_card_word_turn: ["\u672C\u56DE\u5408\u56FA\u5B9A", "Fixed per turn"],
+  agent_card_word_read_write: ["\u8BFB\u5199", "Read-write"],
+  agent_card_word_read_only: ["\u53EA\u8BFB", "Read-only"],
+  agent_card_word_ask: ["\u9700\u786E\u8BA4", "Asks first"],
+  agent_card_word_rounds: ["\u6700\u591A {count} \u8F6E", "Up to {count} rounds"],
+  agent_card_word_snapshot: ["\u5FEB\u7167", "Snapshot"],
+  agent_card_word_from: ["\u6765\u81EA {title}", "From {title}"],
+  agent_card_word_tokens: ["{count}", "{count}"],
+  agent_card_word_edit: ["\u53EF\u6539\u5199", "Can edit"],
+  agent_card_word_edit_ask: ["\u6539\u5199\u9700\u786E\u8BA4", "Asks before editing"],
+  agent_card_assembly: ["\u88C5\u914D", "Assembly"],
+  agent_card_prompt_total: ["\u63D0\u793A\u8BCD {count}", "Prompt {count}"],
+  agent_card_group_setup: ["\u8BBE\u5B9A", "Setup"],
+  agent_card_group_reference: ["\u53C2\u8003", "Context"],
+  agent_card_group_ability: ["\u80FD\u529B", "Abilities"],
+  agent_card_group_loadout: ["\u88C5\u5907", "Loadouts"],
+  agent_card_ghost_setup: ["\uFF0B \u8EAB\u4EFD\u6216\u6280\u80FD", "+ Identity or skill"],
+  agent_card_ghost_reference: ["\uFF0B \u5E38\u9A7B\u80CC\u666F", "+ Live context"],
+  agent_card_ghost_ability: ["\uFF0B \u5DE5\u5177\u6216\u6536\u5C3E", "+ Tool or check"],
+  agent_card_empty_hint: ["\u4E5F\u53EF\u4EE5\u628A\u4FBF\u7B7E\u62D6\u5230\u5DE6\u4FA7\u7AEF\u53E3", "You can also drop a note on the left port"],
+  agent_card_more: ["+{count}", "+{count}"],
+  agent_card_latest: ["\u6700\u8FD1\u7ED3\u8BBA", "Latest conclusion"],
+  agent_card_round_meta: ["\u7B2C {round} \u8F6E \xB7 {time}", "Round {round} \xB7 {time}"],
+  agent_card_activity: ["\u6B63\u5728\u8FDB\u884C", "In progress"],
+  agent_card_activity_waiting: ["\u7B49\u5F85\u8F93\u51FA\u2026", "Waiting for output\u2026"],
+  agent_card_changes: ["\u6539\u52A8 {count}", "{count} changes"],
+  agent_card_subagents: ["\u5B50 Agent {count}", "{count} subagents"],
+  agent_card_tokens: ["{count} tok", "{count} tok"],
+  agent_card_last_tokens: ["\u4E0A\u4E00\u8F6E {count} token", "Last round {count} tokens"],
+  agent_card_canvas_tools_only: ["\u4EC5\u753B\u5E03\u5DE5\u5177", "Canvas tools only"],
+  agent_card_trigger_card: ["\u5728\u5361\u4E0A\u8FD0\u884C", "Run on card"],
+  agent_card_trigger_upstream: ["\u4E0A\u6E38\u300C{title}\u300D\u5B8C\u6210", "After \u201C{title}\u201D"],
+  agent_card_trigger_chat: ["\u5BF9\u8BDD", "Chat"],
+  agent_card_trigger_director: ["\u6307\u6325", "Director"],
+  agent_card_trigger_trigger: ["\u89E6\u53D1\u5668", "Trigger"],
+  agent_card_sent: ["\u53D1\u51FA", "Sent"],
+  agent_card_returned: ["\u4EA4\u51FA", "Returned"],
+  agent_card_outdated: ["\u65E7\u7248", "Earlier version"],
+  agent_card_locate: ["\u5728\u5BF9\u8BDD\u4E2D\u5B9A\u4F4D", "Show in chat"],
+  agent_card_no_rounds: ["\u8FD8\u6CA1\u6709\u8FD0\u884C\u8BB0\u5F55", "No rounds yet"],
+  agent_card_no_task: ["\uFF08\u6CA1\u6709\u4EFB\u52A1\u6587\u672C\uFF09", "(no task text)"],
+  agent_card_more_pending: ["\u8FD8\u6709 {count} \u9879", "{count} more"],
+  agent_card_start_conversation: ["\u5F00\u59CB\u5BF9\u8BDD", "Start conversation"],
+  agent_card_push_downstream: ["\u5BF9\u8BDD\u4E5F\u63A8\u8FDB\u4E0B\u6E38", "Chat advances downstream"],
+  agent_card_push_downstream_inherit: ["\u8DDF\u968F\u5168\u5C40\uFF1A{state}", "Following global: {state}"],
+  agent_card_view_on_canvas: ["\u5728\u753B\u5E03\u4E2D\u67E5\u770B", "View on canvas"],
   flow_slot_agent_reference: ["\u63D2\u69FD\u53EA\u80FD\u7528\u4E8E\u6307\u5411 Agent \u7684\u5F15\u7528\u7EBF", "Slots require a reference wire to an Agent"],
   flow_slot_requires_text: ["\u8BE5\u63D2\u69FD\u9700\u8981\u6587\u672C\u6765\u6E90", "This slot requires a text source"],
   flow_slot_requires_tool: ["\u80FD\u529B\u69FD\u9700\u8981\u5DE5\u5177\u6765\u6E90", "The tools slot requires a tool source"],
   flow_slot_requires_check: ["\u6536\u5C3E\u69FD\u9700\u8981\u68C0\u67E5\u6765\u6E90", "The checks slot requires a check source"],
   flow_slot_requires_skill: ["\u6280\u80FD\u69FD\u9700\u8981\u4FBF\u7B7E\u3001Markdown \u6587\u4EF6\u6216\u53EF\u8BFB\u8282\u70B9", "The skills slot requires a note, Markdown file or readable node"],
-  flow_slot_task_continuation: ["\u4EFB\u52A1\u69FD\u4F7F\u7528\u63A5\u7EED\u7EBF", "The task slot uses continuation wires"],
-  flow_slot_untrusted: ["\u4E0D\u53EF\u4FE1\u5185\u5BB9\u4E0D\u80FD\u653E\u5165\u8EAB\u4EFD\u6216\u6280\u80FD", "Untrusted content cannot be used as identity or a skill"],
+  flow_slot_untrusted: ["\u4E0D\u53EF\u4FE1\u5185\u5BB9\u4E0D\u80FD\u7528\u4F5C\u8EAB\u4EFD\u3001\u6280\u80FD\u6216\u6D88\u606F\u6307\u4EE4", "Untrusted content cannot be used as an identity, skill or prompt message"],
   flow_slot_port_purpose: ["\u7AEF\u53E3\u7528\u9014\u4E0E\u63D2\u69FD\u4E0D\u4E00\u81F4", "The port purpose does not match this slot"],
   flow_trig_policy: ["\u89E6\u53D1\u7B56\u7565", "Trigger policy"],
   flow_trig_poll_interval: ["\u8F6E\u8BE2\u95F4\u9694\uFF08\u79D2\uFF09", "Polling interval in seconds"],
@@ -1320,7 +1497,7 @@ var dict = {
   flow_graph_reconnect_target: ["\u66F4\u6362\u76EE\u6807\u7AEF\u53E3", "Reconnect target"],
   flow_graph_choose_port: ["\u9009\u62E9\u53EF\u7528\u7AEF\u53E3", "Choose an available port"],
   flow_graph_no_port: ["\u6682\u65E0\u517C\u5BB9\u7AEF\u53E3", "No compatible port"],
-  flow_tool_agent_only: ["\u5DE5\u5177\u7AEF\u53E3\u53EA\u80FD\u8FDE\u63A5 Agent", "Tool ports can only connect to an Agent"],
+  flow_tool_agent_only: ["\u5DE5\u5177\u7AEF\u53E3\u53EA\u80FD\u6302\u8F7D\u5230 Agent \u6216\u88C5\u5907\u5305", "Tool ports attach to an Agent or a loadout"],
   flow_check_agent_only: ["\u6536\u5C3E\u68C0\u67E5\u7AEF\u53E3\u53EA\u80FD\u8FDE\u63A5 Agent", "Check ports can only connect to an Agent"],
   flow_graph_repair: ["\u9700\u4FEE\u590D", "Needs repair"],
   flow_graph_disconnected: ["\u65AD\u5F00", "Disconnected"],
@@ -1721,6 +1898,7 @@ var dict = {
   flow_skipped: ["\u5DF2\u8DF3\u8FC7", "Skipped"],
   flow_awaiting: ["\u7B49\u5F85\u56DE\u7B54", "Awaiting answer"],
   flow_data_text: ["\u6587\u672C", "Text"],
+  flow_data_any: ["\u4EFB\u610F\u7C7B\u578B", "Any type"],
   flow_data_list: ["\u5217\u8868", "List"],
   flow_list_limit: ["\u5217\u8868\u6761\u76EE\u4E0A\u9650", "List item limit"],
   flow_list_limit_description: ["\u5217\u8868\u8D85\u8FC7\u4E0A\u9650\u65F6\uFF0C\u6309\u539F\u987A\u5E8F\u4FDD\u7559\u524D\u9762\u7684\u6761\u76EE\u3002", "When a list exceeds this limit, keep its first items in order."],
@@ -1924,7 +2102,7 @@ var dict = {
   nodeKind_agent: ["Agent", "Agent"],
   nodeKind_note: ["\u4FBF\u7B7E", "Note"],
   nodeKind_file: ["\u6587\u4EF6", "Files"],
-  nodeKind_display: ["\u8F93\u51FA", "Output"],
+  nodeKind_display: ["\u5C55\u793A", "Display"],
   nodeKind_board: ["\u770B\u677F", "Board"],
   nodeKind_detail: ["\u6267\u884C", "Run"],
   nodeKind_git: ["Git", "Git"],
@@ -1999,6 +2177,72 @@ var dict = {
   fixed: ["\u56FA\u5B9A\u5185\u5BB9", "Pinned"],
   follow: ["\u8DDF\u968F\u6700\u65B0", "Follow latest"],
   noOutput: ["\u7B49\u5F85\u6765\u6E90\u8F93\u51FA\u2026", "Waiting for source output\u2026"],
+  display_mode_follow: ["\u8DDF\u968F\u6700\u65B0", "Follow latest"],
+  display_mode_snapshot: ["\u5FEB\u7167", "Snapshot"],
+  display_compact_follow: ["\u8DDF\u968F", "Following"],
+  display_save_snapshot: ["\u5B58\u4E3A\u5FEB\u7167", "Save as snapshot"],
+  display_update_snapshot: ["\u66F4\u65B0\u4E3A\u6700\u65B0\u5185\u5BB9", "Update to latest"],
+  display_history: ["\u5386\u53F2\u7ED3\u679C", "Earlier results"],
+  display_outlet_conclusion: ["\u7ED3\u8BBA", "conclusion"],
+  display_outlet_content: ["\u5185\u5BB9", "content"],
+  display_excerpt: ["\u6458\u5F55", "Excerpt"],
+  display_no_output_yet: ["\u8FD8\u6CA1\u6709\u8F93\u51FA", "No output yet"],
+  display_waiting_agent: ["{source} \u8FD9\u4E00\u8F6E\u7ED3\u675F\u540E\uFF0C\u8FD9\u91CC\u663E\u793A\u5B83\u7684\u7ED3\u8BBA", "{source}'s conclusion appears here when its turn ends"],
+  display_waiting: ["{source} \u6709\u8F93\u51FA\u540E\uFF0C\u8FD9\u91CC\u663E\u793A\u5B83\u7684\u5185\u5BB9", "{source}'s content appears here once it has output"],
+  display_unconnected: ["\u628A\u4E00\u4E2A\u8282\u70B9\u7684\u5F15\u7528\u51FA\u53E3\u8FDE\u5230\u5DE6\u4FA7\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u5B83\u7684\u5185\u5BB9", "Connect a node's reference output on the left to show its content here"],
+  display_no_source: ["\u8FD8\u6CA1\u6709\u6765\u6E90", "No source yet"],
+  display_pick_source: ["\u9009\u62E9\u6765\u6E90\u2026", "Choose source\u2026"],
+  display_no_candidates: ["\u753B\u5E03\u4E0A\u6CA1\u6709\u53EF\u5C55\u793A\u7684\u8282\u70B9", "No node on the canvas can be shown"],
+  display_detached: ["\u6765\u6E90\u5DF2\u65AD\u5F00\uFF0C\u5185\u5BB9\u4FDD\u7559", "Source disconnected; content kept"],
+  display_source_newer: ["\u6765\u6E90\u6709\u65B0\u5185\u5BB9", "Source has newer content"],
+  display_failed: ["\u6700\u8FD1\u4E00\u6B21\u5931\u8D25\uFF0C\u663E\u793A\u4E0A\u4E00\u7248", "Last run failed; showing the previous version"],
+  display_untrusted: ["\u542B\u4E0D\u53EF\u4FE1\u5185\u5BB9", "Untrusted content"],
+  display_sends_to: ["\u53D1\u7ED9 {targets}", "Sent to {targets}"],
+  display_replaces_conclusion: ["\u4EE3\u66FF\u539F\u7ED3\u8BBA\u53D1\u7ED9 {targets}", "Stands in for the conclusion \u2192 {targets}"],
+  display_replaces_content: ["\u4EE3\u66FF\u539F\u5185\u5BB9\u53D1\u7ED9 {targets}", "Stands in for the source \u2192 {targets}"],
+  display_replaces_tip: ["{targets} \u4E0D\u518D\u5355\u72EC\u6536\u5230\u300C{source}\u300D\u7684\u8F93\u51FA\uFF0C\u6539\u6536\u8FD9\u5F20\u5361\u663E\u793A\u7684\u7248\u672C", "{targets} receive this card's version instead of {source}'s own output"],
+  display_items: ["{count} \u9879", "{count} items"],
+  display_items_truncated: ["\u524D {shown} \u9879\uFF0C\u5171 {total} \u9879", "First {shown} of {total} items"],
+  display_too_large: ["\u5171 {size}\uFF0C\u5728\u7A97\u53E3\u4E2D\u67E5\u770B\u5168\u6587", "{size} in total; open the window to read it all"],
+  display_read_now: ["\u8BFB\u53D6\u5F53\u524D\u5185\u5BB9", "Read current content"],
+  display_read_hint: ["\u8FD9\u4E2A\u6765\u6E90\u8981\u8FD0\u884C\u6269\u5C55\u5305\u4EE3\u7801\u624D\u80FD\u8BFB\u53D6", "Reading this source runs extension pack code"],
+  display_show_source: ["\u663E\u793A\u6E90\u6587\u672C", "Show source text"],
+  display_show_rendered: ["\u663E\u793A\u6392\u7248\u6548\u679C", "Show formatted"],
+  display_to_note: ["\u8F6C\u4E3A\u4FBF\u7B7E", "Convert to note"],
+  display_to_note_done: ["\u5DF2\u8F6C\u4E3A\u4FBF\u7B7E\uFF0C\u53EF\u4EE5\u7F16\u8F91\u4E86", "Converted to an editable note"],
+  display_empty: ["\u6CA1\u6709\u5185\u5BB9", "No content"],
+  note_empty: ["\u5199\u70B9\u4EC0\u4E48\u3002\u7B2C\u4E00\u884C\u4F1A\u6210\u4E3A\u6807\u9898", "Write something. The first line becomes the title"],
+  note_edit: ["\u7F16\u8F91\u9009\u4E2D\u7684\u4FBF\u7B7E", "Edit the selected note"],
+  note_when: ["\u4F55\u65F6\u4F7F\u7528", "When to use"],
+  note_when_empty: ["\u8FD8\u6CA1\u5199\uFF0CAgent \u53EF\u80FD\u4E0D\u4F1A\u7528", "Not written, so Agents may skip it"],
+  note_uses: ["{count} \u5904\u5728\u7528", "Used in {count} places"],
+  note_use_edit: ["{use}\uFF0C\u53EF\u6539\u5199", "{use}, can edit"],
+  note_use_ask: ["{use}\uFF0C\u6539\u5199\u9700\u786E\u8BA4", "{use}, asks before editing"],
+  note_hint_missing: ["\u53D8\u91CF\u300C{names}\u300D\u4E0D\u5B58\u5728\uFF0CAgent \u4F1A\u8FD0\u884C\u5931\u8D25", "Variable \u201C{names}\u201D does not exist, so Agents will fail"],
+  note_hint_untrusted: ["\u542B\u5916\u90E8\u5185\u5BB9\uFF0C\u4E0D\u80FD\u5F53\u8EAB\u4EFD\u3001\u6280\u80FD\u548C\u6D88\u606F\u6307\u4EE4", "Has outside content, so it cannot be an identity, a skill or a prompt"],
+  note_hint_resolve: ["\u5904\u7406", "Resolve"],
+  note_hint_kept: ["{name} \u4E5F\u6539\u4E86\u6B63\u6587\uFF0C\u4FDD\u7559\u7684\u662F\u4F60\u7684\u7248\u672C", "{name} also changed this note. Your version was kept"],
+  note_hint_view: ["\u67E5\u770B", "View"],
+  note_hint_added: ["{name} \u8FFD\u52A0\u4E86\u4E00\u6BB5", "{name} added a section"],
+  note_hint_added_round: ["{name} \u5728\u7B2C {round} \u8F6E\u8FFD\u52A0\u4E86\u4E00\u6BB5", "{name} added a section in round {round}"],
+  note_hint_changed: ["{name} \u6539\u5199\u4E86\u5168\u6587", "{name} rewrote the note"],
+  note_hint_changed_round: ["{name} \u5728\u7B2C {round} \u8F6E\u6539\u5199\u4E86\u5168\u6587", "{name} rewrote the note in round {round}"],
+  note_view_change: ["\u67E5\u770B\u6539\u52A8", "View change"],
+  note_revert_write: ["\u64A4\u56DE {name} \u7684\u8FD9\u6B21\u5199\u5165", "Revert what {name} wrote"],
+  note_trust: ["\u6211\u68C0\u67E5\u8FC7\u4E86\uFF0C\u6807\u4E3A\u53EF\u4FE1", "I checked it, mark as trusted"],
+  note_trusted: ["\u5DF2\u6807\u4E3A\u53EF\u4FE1", "Marked as trusted"],
+  note_untrusted_mark: ["\u542B\u5916\u90E8\u5185\u5BB9", "Outside content"],
+  note_history: ["\u6539\u52A8\u8BB0\u5F55", "Change history"],
+  note_history_trusted: ["\u6807\u4E3A\u53EF\u4FE1", "marked as trusted"],
+  note_compact_added: ["{name} \u8FFD\u52A0", "{name} added"],
+  note_compact_changed: ["{name} \u6539\u5199", "{name} rewrote"],
+  note_delivery_append: ["\u8FFD\u52A0\u5230\u4FBF\u7B7E", "Add to the note"],
+  note_delivery_replace: ["\u66FF\u6362\u4FBF\u7B7E\u5185\u5BB9", "Replace the note"],
+  note_delivery_append_hint: ["\u6BCF\u6B21\u8FD0\u884C\u5728\u672B\u5C3E\u52A0\u4E00\u6BB5\uFF0C\u6807\u660E\u6765\u81EA\u8C01\u3001\u54EA\u4E00\u8F6E", "Each run adds a section that names its writer and round"],
+  note_delivery_replace_hint: ["\u6BCF\u6B21\u8FD0\u884C\u4F1A\u6362\u6389\u73B0\u6709\u5185\u5BB9", "Each run replaces what is written there"],
+  note_variable_value: ["\u5F53\u524D\u503C\uFF1A{value}", "Current value: {value}"],
+  note_variable_missing: ["\u753B\u5E03\u4E0A\u6CA1\u6709\u8FD9\u4E2A\u53D8\u91CF", "No such variable on this canvas"],
+  note_variables_none: ["\u753B\u5E03\u4E0A\u8FD8\u6CA1\u6709\u53D8\u91CF", "No variables on this canvas yet"],
   pending: ["\u5F85\u53D1", "Pending"],
   sent: ["\u5DF2\u53D1", "Sent"],
   updated: ["\u6765\u6E90\u66F4\u65B0", "Updated"],
@@ -2401,15 +2645,10 @@ var dict = {
     "\u5C06\u6765\u6E90\u4F5C\u4E3A\u53EA\u8BFB\u4E0A\u4E0B\u6587\u80F6\u56CA\u63A5\u5165\u65B0 Agent \u8349\u7A3F",
     "Wires this source into a new draft Agent's reference capsule tray"
   ],
-  qcFollowDisplay: ["\u5F15\u51FA\u5C55\u793A\u5361\uFF08\u8DDF\u968F\u6700\u65B0\uFF09", "Extract Display card (follow latest)"],
+  qcFollowDisplay: ["\u5C55\u793A", "Display"],
   qcFollowDisplayDesc: [
-    "\u6301\u7EED\u540C\u6B65\u6765\u6E90\u6700\u65B0\u8F93\u51FA\uFF0C\u4FBF\u4E8E\u4E00\u5BF9\u591A\u5206\u53D1\u4E0B\u6E38\u5F15\u7528",
-    "Tracks latest source output for 1-to-many reference fan-out"
-  ],
-  qcPinnedDisplay: ["\u5F15\u51FA\u56FA\u5B9A\u5FEB\u7167\u5361\uFF08Pinned\uFF09", "Extract pinned snapshot card"],
-  qcPinnedDisplayDesc: [
-    "\u51BB\u7ED3\u6B64\u523B\u6587\u672C\u5FEB\u7167\uFF0C\u540E\u7EED\u8FD0\u884C\u4E0D\u4F1A\u8986\u76D6",
-    "Freezes current text snapshot for side-by-side comparison"
+    "\u5728\u753B\u5E03\u4E0A\u663E\u793A\u8FD9\u4E2A\u51FA\u53E3\u7684\u6700\u65B0\u5185\u5BB9\uFF0C\u968F\u65F6\u53EF\u4EE5\u5B58\u4E3A\u5FEB\u7167",
+    "Shows this outlet's latest content on the canvas; save a snapshot any time"
   ],
   qcUpstreamAgent: ["\u65B0\u5EFA\u524D\u7F6E\u4E0A\u6E38 Agent", "New upstream starter Agent"],
   qcUpstreamAgentDesc: [
@@ -2462,7 +2701,7 @@ var dict = {
     "\u8BE6\u60C5\u6D6E\u968F\u7EBF\uFF1A\u70B9\u7EBF\u8FDE\u63A5\u8BE6\u60C5\u5361\u4E0E\u6765\u6E90\uFF1B\u5C55\u793A\u5361\u4F7F\u7528\u53EF\u65AD\u5F00\u7684\u771F\u5B9E\u5F15\u7528\u7EBF",
     "Detail tether: dotted lines link detail cards to their source. Display cards use editable reference wires."
   ],
-  legendReferenceSlots: ["\u5F15\u7528\u914D\u8272\uFF1A\u4EBA\u8BBE/\u6280\u80FD\u975B\u7D2B\uFF0C\u80CC\u666F\u9752\u84DD\uFF0C\u5DE5\u5177\u7425\u73C0\uFF0C\u68C0\u67E5\u7FE0\u7EFF\uFF1B\u9644\u4EF6\u4FDD\u7559\u5F85\u53D1/\u5DF2\u53D1/\u66F4\u65B0\u72B6\u6001", "Reference colors: indigo identity/skills, cyan context, amber tools and green checks. Attachments retain pending, sent and updated states."],
+  legendReferenceSlots: ["\u8EAB\u4EFD\u4E0E\u6280\u80FD\u4E3A\u975B\u7D2B\uFF0C\u80CC\u666F\u4E3A\u9752\u84DD\uFF0C\u5DE5\u5177\u4E3A\u7425\u73C0\uFF0C\u68C0\u67E5\u4E3A\u7FE0\u7EFF\u3002\u6D88\u606F\u6307\u4EE4\u548C\u968F\u8BAF\u9644\u4EF6\u6309\u53D1\u9001\u72B6\u6001\u7740\u8272\u3002", "Indigo for identity and skills, cyan for context, amber for tools and green for checks. Prompt messages and attachments use delivery state colors."],
   legendLoadout: ["\u88C5\u5907\u603B\u7EBF\uFF1A\u53CC\u6BB5\u865A\u7EBF\u5C55\u5F00\u5168\u90E8\u88C5\u5907\uFF1B\u5199\u6743\u9650\u3001\u5DE5\u5177\u4E0E\u68C0\u67E5\u4EE5\u77ED\u6807\u63D0\u793A", "Loadout bus: paired dashes expand equipment. Short labels identify write grants, tools and checks."],
   legendError: ["\u9519\u8BEF\u63A5\u7EED\uFF1A\u7EA2\u8272\u5B9E\u7EBF\uFF0C\u4EC5\u5728\u4E0A\u6E38\u5931\u8D25\u5E76\u8D70\u9519\u8BEF\u51FA\u53E3\u65F6\u63A8\u8FDB", "Error continuation: a red solid line advances only when the upstream step takes its error exit."],
   legendEvent: ["\u4E8B\u4EF6\u7EBF\uFF1A\u7EC6\u70B9\u7EBF\u89C2\u6D4B\u8FD0\u884C\u72B6\u6001\u548C\u5BB9\u5668\u53D8\u66F4", "Event: fine dotted lines observe run status and container changes."],
@@ -3039,15 +3278,15 @@ function tFor(locale, key, values) {
 }
 
 // packages/flowspace/src/core/nodes/judge/human.ts
-var schema4 = z7.object({
-  question: z7.string().trim().min(1),
-  options: z7.array(branchSchema).min(1).refine(uniqueIds, "\u9009\u9879 ID \u91CD\u590D"),
-  timeoutSec: z7.number().int().nonnegative().optional(),
-  timeoutAction: z7.enum(["wait", "skip", "default", "timeout-port"]).default("wait"),
-  defaultOption: z7.string().optional(),
-  agentPolicy: z7.object({
-    mode: z7.enum(["allow", "confirm", "human-only"]),
-    allowedNodeIds: z7.array(z7.string()).optional()
+var schema4 = z8.object({
+  question: z8.string().trim().min(1),
+  options: z8.array(branchSchema).min(1).refine(uniqueIds, "\u9009\u9879 ID \u91CD\u590D"),
+  timeoutSec: z8.number().int().nonnegative().optional(),
+  timeoutAction: z8.enum(["wait", "skip", "default", "timeout-port"]).default("wait"),
+  defaultOption: z8.string().optional(),
+  agentPolicy: z8.object({
+    mode: z8.enum(["allow", "confirm", "human-only"]),
+    allowedNodeIds: z8.array(z8.string()).optional()
   }).optional()
 }).superRefine(({ options, timeoutSec, timeoutAction, defaultOption }, ctx) => {
   if (timeoutAction !== "wait" && timeoutSec === void 0)
@@ -3070,10 +3309,10 @@ var human = withPortTemplates({
 var judges = [condition, code, ai, human];
 
 // packages/flowspace/src/core/nodes/fanout.ts
-import { z as z8 } from "zod";
-var fanSchema = z8.object({
-  concurrency: z8.number().int().positive().default(4),
-  followMaster: z8.boolean().default(true)
+import { z as z9 } from "zod";
+var fanSchema = z9.object({
+  concurrency: z9.number().int().positive().default(4),
+  followMaster: z9.boolean().default(true)
 });
 var defaultCondition = {
   match: condition.defaultConfig.branches[0].match,
@@ -3088,24 +3327,24 @@ var defaultAi = {
   failDescription: "FAIL",
   threshold: 0
 };
-var mergeSchema = z8.object({
-  wait: z8.enum(["all", "any", "quorum", "best"]).default("all"),
-  quorum: z8.number().int().positive().default(1),
-  output: z8.enum(["list", "text"]).default("list"),
-  cancelRest: z8.boolean().default(false),
-  scoreBy: z8.enum(["human", "ai"]).default("human"),
-  arena: z8.boolean().default(false),
-  taskTag: z8.string().default(""),
-  sortMode: z8.enum(["off", "condition", "code", "ai"]).default("off"),
-  condition: z8.object({ match: z8.enum(["all", "any"]), rules: z8.array(conditionRule).min(1) }).default(defaultCondition),
+var mergeSchema = z9.object({
+  wait: z9.enum(["all", "any", "quorum", "best"]).default("all"),
+  quorum: z9.number().int().positive().default(1),
+  output: z9.enum(["list", "text"]).default("list"),
+  cancelRest: z9.boolean().default(false),
+  scoreBy: z9.enum(["human", "ai"]).default("human"),
+  arena: z9.boolean().default(false),
+  taskTag: z9.string().default(""),
+  sortMode: z9.enum(["off", "condition", "code", "ai"]).default("off"),
+  condition: z9.object({ match: z9.enum(["all", "any"]), rules: z9.array(conditionRule).min(1) }).default(defaultCondition),
   code: codeScript.default(defaultScript),
-  ai: z8.object({
-    provider: z8.string(),
-    model: z8.string(),
-    instruction: z8.string(),
-    passDescription: z8.string(),
-    failDescription: z8.string(),
-    threshold: z8.number().min(0).max(1)
+  ai: z9.object({
+    provider: z9.string(),
+    model: z9.string(),
+    instruction: z9.string(),
+    passDescription: z9.string(),
+    failDescription: z9.string(),
+    threshold: z9.number().min(0).max(1)
   }).default(defaultAi)
 });
 var fanout = withPortTemplates({
@@ -3164,7 +3403,7 @@ var mergeSort = withPortTemplates({
 });
 
 // packages/flowspace/src/core/nodes/data/descriptors.ts
-import { z as z10 } from "zod";
+import { z as z11 } from "zod";
 
 // packages/flowspace/src/core/nodes/data/text.ts
 function pieces(values) {
@@ -3348,12 +3587,13 @@ function parseValues(config, text) {
 }
 
 // packages/flowspace/src/core/nodes/variables.ts
-import { z as z9 } from "zod";
+import { z as z10 } from "zod";
 var VARIABLE_TYPES = ["text", "number", "boolean", "list", "record"];
 var VARIABLE_SCOPES = ["run", "canvas", "lane"];
 var VARIABLE_OPERATIONS = ["set", "append", "increment", "decrement", "merge"];
 var variableName = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 var variableTemplate = /\{\{\s*var\.([\p{L}_][\p{L}\p{N}_]*)\s*\}\}/gu;
+var variableNames = (text) => [...new Set(Array.from(text.matchAll(variableTemplate), (match) => match[1]))];
 function variableValue(type, input) {
   let value = input;
   if (type === "text") return typeof value === "string" ? value : JSON.stringify(value);
@@ -3364,11 +3604,11 @@ function variableValue(type, input) {
   if (type === "number" && typeof value === "number" && Number.isFinite(value) || type === "boolean" && typeof value === "boolean" || type === "list" && Array.isArray(value) || type === "record" && typeof value === "object" && value !== null && !Array.isArray(value)) return value;
   throw new Error("\u53D8\u91CF\u503C\u4E0E\u5B9A\u4E49\u7684\u7C7B\u578B\u4E0D\u4E00\u81F4");
 }
-var definition = z9.object({
-  name: z9.string().regex(variableName).default("variable"),
-  type: z9.enum(VARIABLE_TYPES).default("text"),
-  scope: z9.enum(VARIABLE_SCOPES).default("run"),
-  initial: z9.string().default("")
+var definition = z10.object({
+  name: z10.string().regex(variableName).default("variable"),
+  type: z10.enum(VARIABLE_TYPES).default("text"),
+  scope: z10.enum(VARIABLE_SCOPES).default("run"),
+  initial: z10.string().default("")
 }).superRefine(({ type, initial }, ctx) => {
   try {
     variableValue(type, initial);
@@ -3376,11 +3616,11 @@ var definition = z9.object({
     ctx.addIssue({ code: "custom", path: ["initial"], message: "\u521D\u59CB\u503C\u4E0E\u53D8\u91CF\u7C7B\u578B\u4E0D\u4E00\u81F4" });
   }
 });
-var assignmentConfig = z9.object({
-  name: z9.string().regex(variableName).default("variable"),
-  operation: z9.enum(VARIABLE_OPERATIONS).default("set"),
-  value: z9.string().default(""),
-  inputValue: z9.boolean().default(true)
+var assignmentConfig = z10.object({
+  name: z10.string().regex(variableName).default("variable"),
+  operation: z10.enum(VARIABLE_OPERATIONS).default("set"),
+  value: z10.string().default(""),
+  inputValue: z10.boolean().default(true)
 });
 var inputPorts = [
   { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
@@ -3433,12 +3673,12 @@ function variableContent(type, value, limit2) {
 }
 
 // packages/flowspace/src/core/nodes/data/descriptors.ts
-var mode = (options) => z10.enum(options).default(options[0]);
-var aiSettings = z10.object({ provider: z10.string(), model: z10.string(), instruction: z10.string() }).default({ provider: "", model: "", instruction: "" });
+var mode = (options) => z11.enum(options).default(options[0]);
+var aiSettings = z11.object({ provider: z11.string(), model: z11.string(), instruction: z11.string() }).default({ provider: "", model: "", instruction: "" });
 var defaultBranch = condition.defaultConfig.branches[0];
-var ruleSettings = z10.object({ match: z10.enum(["all", "any"]), rules: z10.array(conditionRule).min(1) }).default({ match: defaultBranch.match, rules: defaultBranch.rules });
+var ruleSettings = z11.object({ match: z11.enum(["all", "any"]), rules: z11.array(conditionRule).min(1) }).default({ match: defaultBranch.match, rules: defaultBranch.rules });
 var script = (source) => codeScript.default({ source, timeoutMs: 1e3 });
-var itemTemplate = z10.string().default("{{item}}");
+var itemTemplate = z11.string().default("{{item}}");
 function patternError(pattern, ctx) {
   try {
     if (!pattern) throw new Error();
@@ -3458,28 +3698,28 @@ function constantValues(text) {
   if (!text.trim().startsWith("[")) return text.split(/\r\n?|\n/).map((line) => line.trim()).filter(Boolean);
   return JSON.parse(text);
 }
-var split = z10.object({
+var split = z11.object({
   mode: mode(["lines", "delimiter", "regex", "headings", "code-blocks"]),
-  delimiter: z10.string().default(","),
-  pattern: z10.string().default("\\s+")
+  delimiter: z11.string().default(","),
+  pattern: z11.string().default("\\s+")
 }).superRefine((config, ctx) => {
   if (config.mode === "regex") patternError(config.pattern, ctx);
   if (config.mode === "delimiter" && !config.delimiter) ctx.addIssue({ code: "custom", path: ["delimiter"], message: "\u62C6\u5206\u9700\u8981\u975E\u7A7A\u5206\u9694\u7B26" });
 });
-var join = z10.object({ mode: mode(["delimiter", "numbered", "template"]), delimiter: z10.string().default("\n"), template: itemTemplate });
-var extract = z10.object({
+var join = z11.object({ mode: mode(["delimiter", "numbered", "template"]), delimiter: z11.string().default("\n"), template: itemTemplate });
+var extract = z11.object({
   mode: mode(["regex", "json-path", "code-blocks", "heading"]),
-  pattern: z10.string().default("\\S+"),
-  path: z10.string().default("$"),
-  heading: z10.string().default("")
+  pattern: z11.string().default("\\S+"),
+  path: z11.string().default("$"),
+  heading: z11.string().default("")
 }).superRefine((config, ctx) => {
   if (config.mode === "regex") patternError(config.pattern, ctx);
   if (config.mode === "json-path") pathError(config.path, ctx);
   if (config.mode === "heading" && !config.heading.trim()) ctx.addIssue({ code: "custom", path: ["heading"], message: "\u8BF7\u8F93\u5165 Markdown \u6807\u9898" });
 });
-var template = z10.object({
-  inputs: z10.array(z10.string().trim().min(1).regex(/^[^{}]+$/).refine((name) => !["out", "error"].includes(name), "\u8F93\u5165\u540D\u4E0E\u8F93\u51FA\u7AEF\u53E3\u91CD\u540D")).min(1).refine((names) => new Set(names).size === names.length, "\u8F93\u5165\u7AEF\u53E3\u540D\u91CD\u590D").default(["in"]),
-  template: z10.string().default("{{in}}")
+var template = z11.object({
+  inputs: z11.array(z11.string().trim().min(1).regex(/^[^{}]+$/).refine((name) => !["out", "error"].includes(name), "\u8F93\u5165\u540D\u4E0E\u8F93\u51FA\u7AEF\u53E3\u91CD\u540D")).min(1).refine((names) => new Set(names).size === names.length, "\u8F93\u5165\u7AEF\u53E3\u540D\u91CD\u590D").default(["in"]),
+  template: z11.string().default("{{in}}")
 }).superRefine((config, ctx) => {
   for (const token of config.template.replace(variableTemplate, "").matchAll(/\{\{([^{}]+)\}\}/g)) {
     const field = token[1].trim();
@@ -3488,29 +3728,29 @@ var template = z10.object({
     }
   }
 });
-var map = z10.object({
+var map = z11.object({
   mode: mode(["template", "code", "ai"]),
   template: itemTemplate,
   code: script("(input) => input.item"),
   ai: aiSettings
 });
-var filter = z10.object({
+var filter = z11.object({
   mode: mode(["rule", "code", "ai"]),
   condition: ruleSettings,
   code: script("(input) => Boolean(input.item)"),
   ai: aiSettings
 });
-var sort = z10.object({
+var sort = z11.object({
   mode: mode(["field", "rule", "ai"]),
-  path: z10.string().default("$"),
+  path: z11.string().default("$"),
   order: mode(["asc", "desc"]),
   condition: ruleSettings,
   ai: aiSettings
 }).superRefine((config, ctx) => {
   if (config.mode === "field") pathError(config.path, ctx);
 });
-var dedupe = z10.object({ mode: mode(["exact", "normalized", "ai"]), ai: aiSettings });
-var constant = z10.object({ mode: mode(["text", "list"]), value: z10.string().default("") }).superRefine((config, ctx) => {
+var dedupe = z11.object({ mode: mode(["exact", "normalized", "ai"]), ai: aiSettings });
+var constant = z11.object({ mode: mode(["text", "list"]), value: z11.string().default("") }).superRefine((config, ctx) => {
   if (config.mode !== "list" || !config.value.trim().startsWith("[")) return;
   try {
     constantValues(config.value);
@@ -3518,8 +3758,8 @@ var constant = z10.object({ mode: mode(["text", "list"]), value: z10.string().de
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5217\u8868\u5E38\u91CF\u9700\u8981\u6709\u6548\u7684 JSON \u6570\u7EC4\uFF0C\u6216\u6BCF\u884C\u4E00\u4E2A\u6761\u76EE" });
   }
 });
-var accumulate = z10.strictObject({});
-var parse = z10.object({
+var accumulate = z11.strictObject({});
+var parse = z11.object({
   mode: mode(["rule", "code", "ai"]),
   kind: mode(["todos", "paths", "errors", "json", "code-blocks"]),
   code: script("(input) => input.text.split(/\\r?\\n/).filter(Boolean)"),
@@ -3586,94 +3826,6 @@ function dataMode(node2) {
   if (mode2 === "ai" && ["flowspace/map", "flowspace/filter", "flowspace/sort", "flowspace/dedupe", "flowspace/parse"].includes(node2.flowType ?? "")) return "ai";
   return "rule";
 }
-
-// packages/flowspace/src/core/nodes/operations.ts
-import { z as z11 } from "zod";
-var gitActions = [
-  "init",
-  "stage",
-  "unstage",
-  "stageAll",
-  "unstageAll",
-  "discard",
-  "commit",
-  "createBranch",
-  "checkoutBranch",
-  "fetch",
-  "pull",
-  "push",
-  "createWorktree",
-  "removeWorktree"
-];
-var operationParameter = z11.object({
-  name: z11.string().trim().min(1),
-  source: z11.enum(["fixed", "template", "upstream", "model", "human"]).default("fixed"),
-  value: z11.string().default("")
-});
-var common = z11.object({
-  cwd: z11.string().default(""),
-  parameters: z11.array(operationParameter).default([]),
-  timeoutSec: z11.number().min(1).max(3600).default(60),
-  provider: z11.string().default(""),
-  model: z11.string().default(""),
-  approved: z11.array(z11.string()).default([]),
-  retryUpstream: z11.boolean().default(false)
-});
-var terminalOperation = common.extend({
-  program: z11.string().default(""),
-  mode: z11.enum(["once", "interactive"]).default("once"),
-  outputMode: z11.enum(["text", "lines"]).default("text"),
-  terminalId: z11.string().default(""),
-  readyPattern: z11.string().default(""),
-  sandbox: z11.boolean().default(false)
-});
-var gitOperation = common.extend({ action: z11.enum(gitActions).default("stage") });
-function operationPorts(terminal = false) {
-  return [
-    { kind: "fixed", id: "in", direction: "in", role: "continuation", dataType: "text" },
-    { kind: "fixed", id: "ref", direction: "in", role: "reference", dataType: "text" },
-    { kind: "fixed", id: "out", direction: "out", role: "reference", dataType: "text", purpose: "tool", labelKey: "flow_exec_tool" },
-    {
-      kind: "fixed",
-      id: "out",
-      direction: "out",
-      role: "continuation",
-      dataType: "text",
-      labelKey: "flow_exec_success",
-      ...terminal ? { typeCases: [{ when: { field: "outputMode", eq: "lines" }, dataType: "list" }] } : {}
-    },
-    { kind: "fixed", id: "error", direction: "out", role: "continuation", dataType: "text", labelKey: "flow_exec_failure", fixed: "error" }
-  ];
-}
-var terminalExec = withPortTemplates({
-  ...judgeBase,
-  operationKind: "terminal",
-  flowType: "flowspace/exec-terminal",
-  family: "exec",
-  icon: "term",
-  titleKey: "flow_exec_terminal",
-  descKey: "flow_exec_terminal_desc",
-  configSchema: terminalOperation,
-  defaultConfig: terminalOperation.parse({}),
-  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
-  faces: ["run", "tool"],
-  portTemplates: operationPorts(true)
-});
-var gitExec = withPortTemplates({
-  ...judgeBase,
-  operationKind: "git",
-  flowType: "flowspace/exec-git",
-  family: "exec",
-  icon: "git",
-  titleKey: "flow_exec_git",
-  descKey: "flow_exec_git_desc",
-  configSchema: gitOperation,
-  defaultConfig: gitOperation.parse({}),
-  capabilities: { sideEffects: true, exposesAgentTool: true, emitsStatusEvents: true },
-  faces: ["run", "tool"],
-  portTemplates: operationPorts()
-});
-var isOperation = (flowType) => flowType === terminalExec.flowType || flowType === gitExec.flowType;
 
 // packages/flowspace/src/core/nodes/interactions.ts
 import { z as z12 } from "zod";
@@ -3996,7 +4148,7 @@ var portTemplateSchema = z15.discriminatedUnion("kind", [
 var capabilities = z15.strictObject({
   humanKind: z15.enum(["approval", "select", "form", "score", "review"]).optional(),
   staticReadable: z15.boolean().optional(),
-  defaultReferenceSlot: z15.enum(["context", "inject", "tool", "check"]).optional(),
+  defaultReferenceSlot: z15.enum(["context", "prompt", "inject", "tool", "check"]).optional(),
   resourceOnly: z15.boolean().optional(),
   callsModel: z15.boolean().optional(),
   runsCode: z15.boolean().optional(),
@@ -4488,13 +4640,99 @@ function stripConnectionAccounts(node2) {
   node2.config = config;
 }
 
+// packages/flowspace/src/core/markdown.ts
+var FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
+var RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
+var TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+var plainInline = (line) => line.replace(/!?\[([^\]\n]+)\]\([^)\s]+(?:\s+"[^"]*")?\)/g, "$1").replace(/(\*\*|__|~~|`+)/g, "").replace(/(^|[^\w*])[*_](\S(?:[^*_]*?\S)?)[*_](?=[^\w*]|$)/g, "$1$2").trim();
+function plainFirstLine(text) {
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trim();
+    if (!line || FENCE.test(line) || TABLE_RULE.test(line) || RULE.test(line)) continue;
+    const stripped = plainInline(line.replace(/^#{1,6}\s+/, "").replace(/^(>\s?)+/, "").replace(/^([-*+]|\d{1,9}[.)])\s+(\[[ xX]\]\s+)?/, "").replace(/^\|(.*)\|$/, "$1").replace(/\s*\|\s*/g, " \xB7 "));
+    if (stripped) return stripped;
+  }
+  return "";
+}
+
+// packages/flowspace/src/core/note.ts
+var FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+var FIELD = /^[A-Za-z][\w-]*:(?!\/\/)/m;
+function splitFrontMatter(text) {
+  const match = FRONT_MATTER.exec(text);
+  return match && FIELD.test(match[1]) ? { header: match[1], body: text.slice(match[0].length) } : { header: "", body: text };
+}
+function fieldRange(lines2, key) {
+  const start = lines2.findIndex((line) => line.startsWith(key + ":"));
+  if (start < 0) return [lines2.length, lines2.length];
+  let end = start + 1;
+  while (end < lines2.length && /^\s+\S/.test(lines2[end])) end++;
+  return [start, end];
+}
+function frontMatterField(header, key) {
+  const lines2 = header.split(/\r?\n/);
+  const [start, end] = fieldRange(lines2, key);
+  if (start === end) return void 0;
+  const first = lines2[start].slice(key.length + 1).trim().replace(/^[|>][+-]?$/, "");
+  const value = [first, ...lines2.slice(start + 1, end).map((line) => line.trim())].filter(Boolean).join(" ");
+  return value.replace(/^(["'])(.*)\1$/, "$2");
+}
+var SOURCE_LINE = /^— .+ · \d{2}-\d{2} \d{2}:\d{2}$/;
+var isSourceLine = (line) => SOURCE_LINE.test(line.trim());
+function sourceLine({ by, round, at }) {
+  const date = new Date(at);
+  const two = (value) => String(value).padStart(2, "0");
+  const time = `${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  return `\u2014 ${[by.replace(/\s+/g, " ").trim(), ...round ? [`\u7B2C ${round} \u8F6E`] : [], time].join(" \xB7 ")}`;
+}
+function joinNote(text, section) {
+  const added = section.replace(/^(?:[ \t]*\r?\n)+/, "");
+  if (!added) return text;
+  if (!text.trim()) return added;
+  return text + (text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n") + added;
+}
+function appendNote(text, section, source) {
+  return joinNote(text, `${sourceLine(source)}
+${section.trim()}`);
+}
+function noteAddition(before, after) {
+  if (!after.startsWith(before)) return void 0;
+  const added = after.slice(before.length);
+  return !added || !before || before.endsWith("\n") || /^\r?\n/.test(added) ? added : void 0;
+}
+var TITLE_LIMIT = 60;
+var DEFAULT_NOTE_TITLES = /* @__PURE__ */ new Set(["\u4FBF\u7B7E", "Note", ""]);
+function noteTitle(text) {
+  const body = splitFrontMatter(text).body.split(/\r?\n/).filter((line2) => !isSourceLine(line2)).join("\n");
+  const line = [...plainFirstLine(body)];
+  return line.length > TITLE_LIMIT ? line.slice(0, TITLE_LIMIT).join("") + "\u2026" : line.join("");
+}
+function noteTextPatch(node2, text, emptyTitle = "\u4FBF\u7B7E") {
+  const follows = !node2.customTitle && (DEFAULT_NOTE_TITLES.has(node2.title.trim()) || node2.title === noteTitle(node2.text));
+  return follows ? { text, title: noteTitle(text) || emptyTitle } : { text };
+}
+function syncUntitledNote(node2) {
+  if (node2.kind === "note" && !node2.customTitle && DEFAULT_NOTE_TITLES.has(node2.title.trim()))
+    node2.title = noteTitle(node2.text) || node2.title;
+}
+
 // packages/flowspace/src/core/containers.ts
+var DELIVERY_MODES = ["lines", "paragraph", "list", "append", "replace"];
+var defaultDelivery = (target) => target?.kind === "note" ? { mode: "append" } : void 0;
+var appendsToTarget = (target, edge2) => target?.kind === "note" && edge2.kind === "continuation" && edge2.delivery?.mode === "append";
 var isContainer = (node2) => !!node2 && !!nodeCapabilities(node2).writableContainer;
+var writerRound = (run, stepId) => run?.origin === "chat" ? void 0 : run?.steps.find((step) => step.id === stepId)?.iteration;
 function receivesPackWrite(node2, edge2) {
   return isContainer(node2) && nodeFaces(node2).includes("write") && !(edge2.kind === "continuation" && edge2.emitMode === "stream" && nodeCapabilities(node2).acceptsStream && nodeFaces(node2).includes("stream"));
 }
+function readOnlyContainerSlot(slot) {
+  return slot === "identity" || slot === "skill" || slot === "prompt";
+}
+function referenceSlotChange(edge2, slot) {
+  return readOnlyContainerSlot(slot) && (edge2.permission !== void 0 || edge2.ask) ? { slot, permission: void 0, ask: void 0 } : { slot };
+}
 function containerPermission(node2, edge2) {
-  if (edge2.kind !== "reference" || !isContainer(node2) || edge2.snapshotText !== void 0 || edge2.snapshotContent)
+  if (edge2.kind !== "reference" || readOnlyContainerSlot(edge2.slot) || !isContainer(node2) || edge2.snapshotText !== void 0 || edge2.snapshotContent)
     return "read";
   if (edge2.permission === "advance" && node2?.kind !== "board") return "read";
   return edge2.permission ?? "read";
@@ -4518,7 +4756,7 @@ function canvasEntry(node2, itemId) {
 }
 function writeCanvasEntry(node2, itemId, entry) {
   if (node2.kind === "note" && entry?.kind === "note") {
-    node2.text = entry.text;
+    Object.assign(node2, noteTextPatch(node2, entry.text));
     if (entry.taint) node2.taint = entry.taint;
     else delete node2.taint;
     return true;
@@ -4543,7 +4781,11 @@ function writeCanvasEntry(node2, itemId, entry) {
 function mergeEntry(current, change, history) {
   const { before, after } = change;
   if (deepEqual(current, before)) return after;
-  if (current?.kind === "note" && after?.kind === "note") return history ? after : current;
+  if (current?.kind === "note" && before?.kind === "note" && after?.kind === "note") {
+    const added = noteAddition(before.text, after.text);
+    if (added === void 0) return history ? after : current;
+    return added ? inheritTaint({ ...current, text: joinNote(current.text, added) }, after) : current;
+  }
   if (current?.kind !== "board" || before?.kind !== "board") return current;
   if (after === null) return history || deepEqual(current.card, before.card) ? null : current;
   if (after.kind !== "board") return current;
@@ -4578,287 +4820,14 @@ function rebaseContainerChanges(document, changes, history = false) {
   return next;
 }
 
-// packages/flowspace/src/core/agentSlots.ts
-function sourceDescriptor(source, options) {
-  return options.descriptor ?? manifestNodeOf(source.flowType) ?? { faces: nodeFaces(source), capabilities: nodeCapabilities(source) };
+// packages/flowspace/src/core/nodes/outletLayout.ts
+function flowOutletLayout(node2, ports = portsOf(node2)) {
+  const composite = node2.flowType?.startsWith("flowspace/composite.");
+  const execution = ports.filter((port2) => port2.role === "continuation" || composite && port2.role === "event");
+  const rows = execution.filter((port2) => port2.direction === "out"), inputs = execution.filter((port2) => port2.direction === "in");
+  const rowCount = Math.max(rows.length, inputs.length > 1 ? inputs.length : 0);
+  return { rows, inputs, rowCount };
 }
-function canPlugSlot(source, slot, options = {}) {
-  if (slot === "task") return { ok: false, reason: "flow_slot_task_continuation" };
-  const builtin = builtinSpecOf(source.kind);
-  if (builtin && !builtin.ordinaryTextSource) return { ok: false, reason: "flow_slot_requires_text" };
-  if ((slot === "identity" || slot === "skill") && (options.taint === "untrusted" || source.taint === "untrusted"))
-    return { ok: false, reason: "flow_slot_untrusted" };
-  const descriptor = sourceDescriptor(source, options);
-  const faces = descriptor?.faces ?? [];
-  const purpose = options.port?.purpose;
-  if (purpose && slot !== purpose) return { ok: false, reason: "flow_slot_port_purpose" };
-  if (isLoadoutNode(source)) return { ok: true };
-  if (slot === "tool") return isOperation(source.flowType) || purpose === "tool" || faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool === true ? { ok: true } : { ok: false, reason: "flow_slot_requires_tool" };
-  if (slot === "check") return purpose === "check" || faces.includes("check") ? { ok: true } : { ok: false, reason: "flow_slot_requires_check" };
-  if (slot === "skill") {
-    if (source.kind === "note" || faces.includes("read")) return { ok: true };
-    if (source.kind === "file") {
-      const paths2 = extractFileNodePaths(source);
-      if (paths2.length && paths2.every((path) => /\.md$/i.test(path))) return { ok: true };
-    }
-    return { ok: false, reason: "flow_slot_requires_skill" };
-  }
-  if (builtin?.ordinaryTextSource) return { ok: true };
-  if (source.kind === "flow" && !isOperation(source.flowType)) {
-    if (faces.includes("read")) return { ok: true };
-    if (descriptor?.capabilities?.staticReadable && dataMode(source) === "rule") return { ok: true };
-    if (slot === "inject" && options.port?.role === "reference" && options.port.direction === "out" && !purpose)
-      return { ok: true };
-  }
-  return { ok: false, reason: "flow_slot_requires_text" };
-}
-function defaultSlotForSource(source, options = {}) {
-  if (options.port?.purpose) return options.port.purpose;
-  const builtin = builtinSpecOf(source.kind);
-  if (builtin?.defaultReferenceSlot) return builtin.defaultReferenceSlot;
-  const descriptor = sourceDescriptor(source, options);
-  if (isOperation(source.flowType) || descriptor?.faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool)
-    return "tool";
-  return descriptor?.capabilities?.defaultReferenceSlot ?? "inject";
-}
-function effectiveReferenceSlot(source, edge2, options = {}) {
-  if (edge2.kind !== "reference") return "inject";
-  if (edge2.slot) return edge2.slot;
-  const port2 = options.port ?? portsOf(source).find((port3) => port3.role === "reference" && port3.direction === "out" && port3.id === (edge2.sourcePort ?? "out"));
-  if (port2?.purpose) return port2.purpose;
-  if (isOperation(source.flowType)) return "tool";
-  return "inject";
-}
-function isInjectReference(source, edge2) {
-  if (edge2.kind !== "reference") return false;
-  return effectiveReferenceSlot(source, edge2) === "inject";
-}
-function expandAgentReferences(graph, targetId) {
-  const nodes = new Map(graph.nodes.map((node2) => [node2.id, node2]));
-  const sortedInputs = (id) => graph.edges.map((edge2, order) => ({ edge: edge2, order })).filter((entry) => entry.edge.kind === "reference" && entry.edge.target === id).sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
-  const direct = [], equipment = [], seen = /* @__PURE__ */ new Set();
-  const append = (entries, edge2, source, via, path, readOnly) => {
-    const slot = effectiveReferenceSlot(source, edge2);
-    if (slot === "task") throw new Error("\u88C5\u5907\u5305\u4E0D\u80FD\u5305\u542B\u4EFB\u52A1\u63D2\u69FD");
-    const key = JSON.stringify([source.id, slot]);
-    if (seen.has(key)) return;
-    seen.add(key);
-    const virtualId = "loadout:" + JSON.stringify([...path, edge2.id]);
-    const mount = via.length ? graph.edges.find((candidate) => candidate.kind === "reference" && candidate.id === path[0]) : void 0;
-    entries.push({
-      source: inheritTaint(source, ...via.map((id) => nodes.get(id))),
-      slot,
-      originEdgeId: edge2.id,
-      via: [...via],
-      order: 0,
-      edge: via.length ? {
-        ...edge2,
-        id: virtualId,
-        target: targetId,
-        sentVersion: mount?.loadoutSentVersions?.[virtualId],
-        ...readOnly ? { readOnlyOverride: true, permission: "read", ask: false } : {}
-      } : edge2
-    });
-  };
-  const visit = (loadout2, via, path, readOnly) => {
-    if (via.includes(loadout2.id)) throw new Error("\u88C5\u5907\u5305\u5F15\u7528\u5F62\u6210\u5FAA\u73AF");
-    const ancestry = [...via, loadout2.id];
-    if (ancestry.length > 3) throw new Error("\u88C5\u5907\u5305\u6700\u591A\u5D4C\u5957\u4E09\u5C42");
-    const incoming2 = sortedInputs(loadout2.id), local = [];
-    for (const { edge: edge2 } of incoming2) {
-      const source = nodes.get(edge2.source);
-      if (source && !isLoadoutNode(source)) append(local, edge2, source, ancestry, path, readOnly);
-    }
-    for (const { edge: edge2 } of incoming2) {
-      const source = nodes.get(edge2.source);
-      if (source && isLoadoutNode(source)) visit(source, ancestry, [...path, edge2.id], readOnly || edge2.readOnlyOverride === true);
-    }
-    equipment.push(...local);
-  };
-  const incoming = sortedInputs(targetId);
-  for (const { edge: edge2 } of incoming) {
-    const source = nodes.get(edge2.source);
-    if (source && !isLoadoutNode(source)) append(direct, edge2, source, [], [], false);
-  }
-  for (const { edge: edge2 } of incoming) {
-    const source = nodes.get(edge2.source);
-    if (source && isLoadoutNode(source)) visit(source, [], [edge2.id], edge2.readOnlyOverride === true);
-  }
-  return [...equipment, ...direct].map((reference, order) => ({ ...reference, order }));
-}
-function markAgentReferenceSent(graph, targetId, edgeId, version) {
-  const direct = graph.edges.find((edge2) => edge2.kind === "reference" && edge2.id === edgeId);
-  if (direct) {
-    direct.sentVersion = version;
-    direct.currentVersion = version;
-    return;
-  }
-  const reference = expandAgentReferences(graph, targetId).find((reference2) => reference2.edge.id === edgeId);
-  if (!reference?.via.length) return;
-  const mount = graph.edges.find((edge2) => edge2.kind === "reference" && edge2.source === reference.via[0] && edge2.target === targetId && edgeId.startsWith("loadout:" + JSON.stringify([edge2.id]).slice(0, -1)));
-  if (mount) (mount.loadoutSentVersions ??= {})[edgeId] = version;
-}
-function validateLoadouts(graph) {
-  for (const node2 of graph.nodes) if (isLoadoutNode(node2)) {
-    const virtual = { ...node2, id: "loadout-validation:" + node2.id, kind: "agent", flowType: void 0 };
-    const edge2 = { id: virtual.id, source: node2.id, target: virtual.id, kind: "reference", always: true };
-    expandAgentReferences({ nodes: [...graph.nodes, virtual], edges: [...graph.edges, edge2] }, virtual.id);
-  }
-}
-
-// packages/flowspace/src/core/connect.ts
-function allNodePorts(node2) {
-  if (node2.kind === "flow") return portsOf(node2);
-  return builtinPortsOf(node2);
-}
-function connectionPort(node2, role, direction2, portId) {
-  const id = portId ?? direction2;
-  if (role === "event") {
-    if (node2.flowType?.startsWith("flowspace/composite.")) return allNodePorts(node2).find((port2) => port2.role === role && port2.direction === direction2 && port2.id === id);
-    if (direction2 === "out") {
-      const declared = allNodePorts(node2).find((port2) => port2.role === "event" && port2.direction === "out" && port2.id === id);
-      if (declared) return declared;
-      return hasStatusPort(node2) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
-    }
-    return connectionPort(node2, "continuation", "in", portId);
-  }
-  const ports = allNodePorts(node2);
-  const resolvedId = portId ?? (node2.kind === "flow" && role === "reference" && direction2 === "in" && ports.some((port2) => port2.id === "ref" && port2.role === role && port2.direction === direction2) ? "ref" : id);
-  return ports.find((port2) => port2.id === resolvedId && port2.role === role && port2.direction === direction2);
-}
-function structuredInput(target, portId) {
-  const type = connectionPort(target, "continuation", "in", portId)?.dataType;
-  return type === "list" || type === "record" ? type : void 0;
-}
-function supportsEmission(source, target, portId) {
-  if (source.kind === "agent") return !!structuredInput(target, portId);
-  return (source.flowType === scriptType || !!descriptorOf(source.flowType)?.manifest?.faces.some((face) => face === "run" || face === "stream")) && canStreamTo(target, portId);
-}
-function canStreamTo(target, portId) {
-  if (!structuredInput(target, portId) && !(nodeFaces(target).includes("stream") && connectionPort(target, "continuation", "in", portId))) return false;
-  return nodeCapabilities(target).acceptsStream === true;
-}
-function mergeResultPort(config, portId) {
-  if (portId && portId !== "out" && portId !== "pass") return portId;
-  if (config?.sortMode && config.sortMode !== "off") return "pass";
-  return portId === "pass" ? "out" : portId;
-}
-function connectionOutput(source, target, edge2) {
-  const port2 = connectionPort(source, edge2.kind, "out", edge2.sourcePort);
-  if (!port2) return void 0;
-  if (edge2.kind === "reference" && edge2.snapshotContent) return { ...port2, dataType: edge2.snapshotContent.dataType };
-  if (edge2.kind === "reference" && source.kind === "file" && nodeCapabilities(target).acceptsStream && connectionPort(target, "reference", "in", edge2.targetPort)?.dataType === "list")
-    return { ...port2, dataType: "list" };
-  if (edge2.kind === "reference" && source.kind === "board" && edge2.sourceItemKey !== void 0)
-    return { ...port2, dataType: "record" };
-  if (edge2.kind === "continuation" && builtinSpecOf(source.kind)?.negotiatesStructuredOutput && edge2.sourcePort !== "error")
-    return { ...port2, dataType: structuredInput(target, edge2.targetPort) ?? port2.dataType };
-  return port2;
-}
-function matchPortTypes(output, input, options) {
-  const mismatch = { ok: false, reason: "flow_type_mismatch" };
-  if (output.purpose) {
-    return options.kind === "reference" && builtinSpecOf(options.targetKind)?.acceptsAgentSlots ? { ok: true } : { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
-  }
-  if (output.typeGroup || input.typeGroup) {
-    if (output.dataType === "any" && input.dataType === "any") {
-      if (!output.typeGroup || !input.typeGroup) return mismatch;
-      return output.allowedTypes?.some((type) => input.allowedTypes?.includes(type)) ? { ok: true } : mismatch;
-    }
-    if (output.typeGroup && output.dataType === "any") {
-      return input.dataType !== "any" && output.allowedTypes?.includes(input.dataType) ? { ok: true } : mismatch;
-    }
-    if (input.typeGroup && input.dataType === "any") {
-      return output.dataType !== "any" && input.allowedTypes?.includes(output.dataType) ? { ok: true } : mismatch;
-    }
-    return output.dataType === input.dataType ? { ok: true } : mismatch;
-  }
-  const customTarget = isCustomFlowNode({ kind: options.targetKind, flowType: options.targetFlowType });
-  if (!customTarget) {
-    if (output.dataType !== input.dataType) {
-      if (options.kind === "reference") return { ok: true, convert: "text" };
-      if (input.dataType !== "text") return mismatch;
-    }
-    return { ok: true };
-  }
-  if (output.dataType === input.dataType || input.dataType === "any" || options.kind === "continuation" && input.dataType === "signal") return { ok: true };
-  if (input.dataType === "text" && output.dataType !== "any" && (!output.dataType.includes("/") || options.customTypeToText?.(output.dataType))) return { ok: true, convert: "text" };
-  return mismatch;
-}
-function occupiedGrowPort(node2, port2, connection) {
-  const template2 = descriptorOf(node2.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" && entry.role === port2.role && entry.direction === port2.direction && port2.id.startsWith(entry.prefix) && /^(0|[1-9][0-9]*)$/.test(port2.id.slice(entry.prefix.length)));
-  return !!template2 && !!connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === port2.role && (port2.direction === "in" ? edge2.target : edge2.source) === node2.id && ((port2.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? port2.direction) === port2.id);
-}
-function canConnect(connection) {
-  const { source, target, kind, targetPort, sourceItemKey } = connection;
-  if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
-  const sourceSpec = builtinSpecOf(source.kind);
-  const targetSpec = builtinSpecOf(target.kind);
-  const targetAcceptsSlots = Boolean(targetSpec?.acceptsAgentSlots || isLoadoutNode(target));
-  if ((kind === "continuation" || kind === "event") && connection.edges?.some(
-    (edge2) => edge2.id !== connection.edgeId && edge2.source === source.id && edge2.target === target.id && (kind === "continuation" ? edge2.kind === "event" : edge2.kind === "continuation")
-  )) {
-    return { ok: false, reason: "flow_continuation_event_conflict" };
-  }
-  if (isLoadoutNode(source) && (kind !== "reference" || !targetAcceptsSlots))
-    return { ok: false, reason: "flow_slot_agent_reference" };
-  const hasSlotFields = connection.slot !== void 0 || connection.slotOrder !== void 0 || connection.slotLabel !== void 0 || connection.slotPin !== void 0;
-  if (hasSlotFields && (kind !== "reference" || !targetAcceptsSlots))
-    return { ok: false, reason: "flow_slot_agent_reference" };
-  const loadoutMount = kind === "reference" && isLoadoutNode(source) && targetAcceptsSlots;
-  if (connection.readOnlyOverride !== void 0 && !loadoutMount)
-    return { ok: false, reason: "flow_invalid_permission" };
-  const liveReference = kind === "reference" && targetAcceptsSlots && connection.snapshotContent === void 0 && connection.snapshotText === void 0;
-  if (connection.permission !== void 0 && (!liveReference || !isContainer(source)))
-    return { ok: false, reason: "flow_invalid_permission" };
-  if (connection.ask !== void 0 && (!liveReference || !isContainer(source) && !isAgentToolReference(source, connection)))
-    return { ok: false, reason: "flow_invalid_permission" };
-  if (kind === "event") {
-    if (!connectionPort(source, "event", "out", connection.sourcePort) || !connectionPort(target, "event", "in", targetPort) || !nodeCapabilities(target).acceptsEvents)
-      return { ok: false, reason: "flow_evt_target" };
-    if (hasStreamingEvents(connection.event) && nodeCapabilities(target).callsModel)
-      return { ok: false, reason: "flow_evt_model" };
-    return { ok: true };
-  }
-  if (kind === "continuation" && isContainer(target) && connection.mode && connection.mode !== "conclusion")
-    return { ok: false, reason: "flow_invalid_delivery" };
-  if (connection.delivery && (kind !== "continuation" || !isContainer(target)))
-    return { ok: false, reason: "flow_invalid_delivery" };
-  if (sourceSpec?.staffOnly || targetSpec?.staffOnly) return { ok: false, reason: "flow_staff_only" };
-  if (sourceItemKey !== void 0 && (kind !== "reference" || source.kind !== "board" || !findBoardCard(source.columns ?? [], sourceItemKey))) return { ok: false, reason: "flow_invalid_board_card" };
-  const output = connectionOutput(source, target, connection);
-  const input = connectionPort(target, kind, "in", targetPort);
-  if (!output) return { ok: false, reason: "flow_invalid_output" };
-  if (output.purpose && (kind !== "reference" || !targetAcceptsSlots))
-    return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
-  if (!input) return { ok: false, reason: "flow_invalid_input" };
-  if (kind === "reference" && targetSpec?.singleReferenceInput && connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === "reference" && edge2.target === target.id))
-    return { ok: false, reason: "flow_port_occupied" };
-  if (kind === "reference" && targetAcceptsSlots) {
-    const slot = effectiveReferenceSlot(source, connection, { port: output });
-    if (connection.slot !== void 0 || slot !== "inject") {
-      const placement = canPlugSlot(source, slot, { port: output, taint: source.taint });
-      if (!placement.ok) return placement;
-    }
-  }
-  if (output.purpose && (connection.snapshotContent !== void 0 || connection.snapshotText !== void 0))
-    return { ok: false, reason: "flow_tool_snapshot" };
-  if (occupiedGrowPort(source, output, connection) || occupiedGrowPort(target, input, connection))
-    return { ok: false, reason: "flow_port_occupied" };
-  if (customTypeOf(output.dataType)?.representation === "handle" && target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
-    return { ok: false, reason: "flow_handle_pack_only" };
-  if (kind === "reference" && isLoadoutNode(target)) return { ok: true };
-  return matchPortTypes(output, input, {
-    kind,
-    targetKind: target.kind,
-    targetFlowType: target.flowType,
-    customTypeToText: (id) => customTypeOf(id)?.serializableToText === true
-  });
-}
-
-// packages/flowspace/src/host/storage.ts
-import { z as z19 } from "zod";
-import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 
 // packages/flowspace/src/core/document.ts
 function workflowNodes(document) {
@@ -4910,7 +4879,7 @@ var DEFAULT_NODE_FULL_SIZE = {
   agent: [312, 392],
   note: [276, 200],
   file: [300, 286],
-  display: [300, 252],
+  display: [320, 280],
   group: [1152, 474],
   board: [580, 380],
   detail: [340, 362],
@@ -4965,7 +4934,7 @@ function newNode(kind, x, y, title, locale = "zh") {
     kind,
     title: title ?? {
       agent: "\u65B0 Agent",
-      note: "\u4FBF\u7B7E",
+      note: locale === "en" ? "Note" : "\u4FBF\u7B7E",
       file: "\u6587\u4EF6\u5F15\u7528",
       display: "\u5C55\u793A\u7ED3\u679C",
       group: "\u5DE5\u4F5C\u6D41",
@@ -4987,7 +4956,8 @@ function newNode(kind, x, y, title, locale = "zh") {
     nativeTrigger: "inherit",
     runMode: "auto",
     text: columns ? boardSummaryText(columns) : "",
-    fixed: kind !== "detail",
+    // A display follows its source; its snapshot lives on the input wire.
+    fixed: kind !== "detail" && kind !== "display",
     collapsed: false,
     ...isCustomTitle ? { customTitle: true } : {},
     ...kind === "agent" ? { tab: "task", rerun: "change" } : {},
@@ -5049,6 +5019,624 @@ function groupDescendants(doc, groupId) {
     n.id,
     ...n.kind === "group" ? groupDescendants(doc, n.id) : []
   ]);
+}
+
+// packages/flowspace/src/core/geometry.ts
+var clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+var BOARD_MIN_SIZE = [320, 280];
+var COMPACT_SIZE = {
+  agent: [280, 118],
+  note: [276, 98],
+  file: [256, 82],
+  display: [280, 126],
+  board: [280, 112],
+  detail: [280, 112],
+  group: [312, 152],
+  git: [280, 108],
+  changes: [276, 104],
+  terminal: [280, 108],
+  role: [252, 96],
+  flow: DEFAULT_FLOW_SIZE.compact
+};
+var FULL_SIZE = DEFAULT_NODE_FULL_SIZE;
+function capsuleStateOf(edge2, sourceVersions) {
+  if (edge2.kind !== "reference") return "sent";
+  if (edge2.always) return "always";
+  if (!edge2.sentVersion) return "pending";
+  const current = edge2.currentVersion ?? sourceVersions?.[edge2.source];
+  if (current && current !== edge2.sentVersion) return "updated";
+  return "sent";
+}
+function isCompactNode(node2, lod = false, keepExpanded = false) {
+  if (node2.kind === "group") return node2.collapsed;
+  if (!node2.expanded) return true;
+  if (lod && !node2.pinned && !keepExpanded) return true;
+  return false;
+}
+var judgeTypes = /* @__PURE__ */ new Set([...judges.map((judge) => judge.flowType), "flowspace/merge-sort"]);
+var flowRowHeight = 32;
+var flowBottomPadding = 48;
+var branchTop = (_node) => 1 + 48 + 48;
+function judgeHeight(node2, minHeight) {
+  const rows = flowOutletLayout(node2).rowCount;
+  return clamp(Math.max(node2.height ?? 0, branchTop(node2) + rows * flowRowHeight + flowBottomPadding + 1), minHeight, 480);
+}
+function dataCardHeight(node2, lines2, notes, button) {
+  const ports = flowOutletLayout(node2).rowCount;
+  const blocks = Number(lines2 > 0) + notes + Number(button);
+  const preview = (lines2 ? Math.min(6, lines2) * 16 + 18 : 0) + notes * 16 + (button ? 28 : 0) + blocks * 4;
+  return clamp(Math.max(node2.height, branchTop(node2) + ports * flowRowHeight + flowBottomPadding + preview), 200, 480);
+}
+function nodeBox(node2, lod = false, keepExpanded = false, previewHeight) {
+  if (node2.kind === "group") return groupBox(node2);
+  const compact = isCompactNode(node2, lod, keepExpanded);
+  const flowSize = node2.kind === "flow" ? sizeOf(node2, compact) : void 0;
+  if (compact) {
+    const [cw, ch] = flowSize ?? COMPACT_SIZE[node2.kind] ?? [280, 110];
+    const layout = node2.kind === "flow" ? flowOutletLayout(node2) : void 0;
+    const count = layout ? Math.max(layout.inputs.length, layout.rows.length) : 0;
+    return { x: node2.x, y: node2.y, w: cw, h: Math.max(ch, 32 + count * 28), compact: true };
+  }
+  const [fw, fh] = flowSize ?? FULL_SIZE[node2.kind] ?? [320, 280];
+  const inLiveChat = node2.kind === "agent" && Boolean(node2.sessionId) && (node2.tab ?? "task") === "conversation";
+  const minW = node2.kind === "board" ? BOARD_MIN_SIZE[0] : fw;
+  const flow = node2.kind === "flow" ? flowOutletLayout(node2) : void 0;
+  const minH = flow ? Math.max(fh, Math.min(480, branchTop(node2) + flow.rowCount * flowRowHeight + flowBottomPadding + 1)) : inLiveChat ? 490 : node2.kind === "board" ? BOARD_MIN_SIZE[1] : fh;
+  const data = node2.kind === "flow" && descriptorOf(node2.flowType)?.family === "data";
+  const dataHeight = data ? previewHeight ?? dataCardHeight(node2, 6, 1, dataMode(node2) === "ai") : 0;
+  return {
+    x: node2.x,
+    y: node2.y,
+    w: Math.max(node2.width || fw, minW),
+    h: data || previewHeight !== void 0 ? clamp(Math.max(node2.height || fh, dataHeight, previewHeight ?? 0), minH, 480) : node2.flowType && judgeTypes.has(node2.flowType) ? judgeHeight(node2, minH) : Math.max(node2.height || fh, minH),
+    compact: false
+  };
+}
+function groupBox(group, portRows = 2, context) {
+  if (group.collapsed) {
+    return {
+      x: group.x,
+      y: group.y,
+      w: 312,
+      h: 96 + Math.max(1, portRows) * 28,
+      compact: true
+    };
+  }
+  const baseW = Math.max(260, group.width || 850);
+  const baseH = Math.max(180, group.height || 474);
+  if (!context?.doc) {
+    return {
+      x: group.x,
+      y: group.y,
+      w: baseW,
+      h: baseH,
+      compact: false
+    };
+  }
+  return expandedGroupBox(
+    context.doc,
+    group,
+    context.lod ?? false,
+    context.keepExpandedIds
+  );
+}
+function expandedGroupBox(doc, group, lod = false, keepExpandedIds) {
+  if (group.collapsed) {
+    const ports = inferGroupPorts(doc, group).filter((p) => !p.hidden);
+    const rows = Math.max(
+      ports.filter((p) => p.direction === "in").length,
+      ports.filter((p) => p.direction === "out").length
+    );
+    return groupBox(group, rows);
+  }
+  const baseW = Math.max(260, group.width || 850);
+  const baseH = Math.max(180, group.height || 474);
+  const directChildren = doc.nodes.filter((n) => n.parentId === group.id);
+  if (!directChildren.length) {
+    return { x: group.x, y: group.y, w: baseW, h: baseH, compact: false };
+  }
+  const childBoxes = directChildren.map(
+    (child) => child.kind === "group" ? expandedGroupBox(doc, child, lod, keepExpandedIds) : nodeBox(
+      child,
+      lod,
+      Boolean(child.pinned) || Boolean(keepExpandedIds?.has(child.id))
+    )
+  );
+  const maxRight = Math.max(...childBoxes.map((b) => b.x + b.w));
+  const maxBottom = Math.max(...childBoxes.map((b) => b.y + b.h));
+  const pad = 24;
+  return {
+    x: group.x,
+    y: group.y,
+    w: Math.max(baseW, maxRight - group.x + pad),
+    h: Math.max(
+      lod ? 180 : baseH,
+      maxBottom - group.y + pad
+    ),
+    compact: false
+  };
+}
+function inferGroupPorts(doc, group, locale = "zh") {
+  const inside2 = new Set(members(doc, group.id));
+  const inferred = [];
+  for (const kind of ["reference", "continuation"]) {
+    for (const direction2 of ["in", "out"]) {
+      const matching = doc.edges.filter(
+        (e) => e.kind === kind && (direction2 === "in" ? inside2.has(e.target) && !inside2.has(e.source) : inside2.has(e.source) && !inside2.has(e.target))
+      );
+      for (const edge2 of matching) {
+        const nodeId = direction2 === "in" ? edge2.target : edge2.source;
+        const portId = direction2 === "in" ? edge2.targetPort : edge2.sourcePort;
+        const targetNode = doc.nodes.find((n) => n.id === nodeId);
+        if (!targetNode) continue;
+        if (!inferred.some(
+          (p) => p.kind === kind && p.direction === direction2 && (p.portId ?? direction2) === (portId ?? direction2) && p.nodes.includes(nodeId)
+        )) {
+          const port2 = portId && portsOf(targetNode).find((item) => item.id === portId && item.role === kind && item.direction === direction2);
+          inferred.push({
+            id: `${kind}-${direction2}-${nodeId}${portId && portId !== direction2 ? "-" + portId : ""}`,
+            ...portId ? { portId } : {},
+            kind,
+            direction: direction2,
+            name: port2 ? `${targetNode.title} \xB7 ${port2.label === void 0 ? tFor(locale, port2.labelKey ?? port2.id) : localizedText(port2.label, locale)}` : targetNode.title,
+            nodes: [nodeId],
+            hidden: false
+          });
+        }
+      }
+    }
+  }
+  if (group.fanout) {
+    const fan = doc.nodes.find((node2) => node2.id === group.fanout.fanId);
+    const merge = doc.nodes.find((node2) => node2.id === group.fanout.mergeId);
+    const boundary = [fan, merge].flatMap((node2) => !node2 ? [] : portsOf(node2).filter((port2) => port2.role !== "event" && port2.direction === (node2 === fan ? "in" : "out")).map((port2) => ({
+      id: `${node2.id}:${port2.role}:${port2.id}`,
+      kind: port2.role,
+      direction: port2.direction,
+      portId: port2.id,
+      name: port2.label === void 0 ? port2.labelKey ? tFor(locale, port2.labelKey) : node2.title : localizedText(port2.label, locale),
+      nodes: [node2.id],
+      hidden: false
+    })));
+    const realExternal = inferred.filter((port2) => port2.nodes.every((id) => {
+      const node2 = doc.nodes.find((candidate) => candidate.id === id);
+      return node2 && !node2.generatedBy && node2 !== fan && node2 !== merge;
+    }));
+    const valid = [...boundary, ...realExternal];
+    const matches2 = (a, b) => a.kind === b.kind && a.direction === b.direction && (a.portId ?? a.direction) === (b.portId ?? b.direction) && b.nodes.every((id) => a.nodes.includes(id));
+    const customized2 = (group.ports ?? []).filter((port2) => valid.some((real) => matches2(port2, real)));
+    return [...customized2, ...valid.filter((port2) => !customized2.some((custom) => matches2(custom, port2)))];
+  }
+  const agents = doc.nodes.filter(
+    (n) => n.kind === "agent" && inside2.has(n.id)
+  );
+  if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "in")) {
+    const roots = agents.filter(
+      (n) => !doc.edges.some(
+        (e) => e.kind === "continuation" && e.target === n.id && inside2.has(e.source)
+      )
+    );
+    for (const n of roots.length ? roots : [agents[0]]) {
+      inferred.push({
+        id: `continuation-in-${n.id}`,
+        kind: "continuation",
+        direction: "in",
+        name: n.title,
+        nodes: [n.id],
+        hidden: false
+      });
+    }
+  }
+  if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "out")) {
+    const leaves = agents.filter(
+      (n) => !doc.edges.some(
+        (e) => e.kind === "continuation" && e.source === n.id && inside2.has(e.target)
+      )
+    );
+    for (const n of leaves.length ? leaves : [agents[agents.length - 1]]) {
+      inferred.push({
+        id: `continuation-out-${n.id}`,
+        kind: "continuation",
+        direction: "out",
+        name: n.title,
+        nodes: [n.id],
+        hidden: false
+      });
+    }
+  }
+  const customized = group.ports ?? [];
+  const mergedKeys = new Set(
+    customized.filter((p) => p.nodes.length > 1).flatMap((p) => p.nodes.map((id) => `${p.kind}-${p.direction}-${id}`))
+  );
+  return [
+    ...customized,
+    ...inferred.filter(
+      (p) => !customized.some(
+        (c) => c.id === p.id || c.kind === p.kind && c.direction === p.direction && (c.portId ?? c.direction) === (p.portId ?? p.direction) && p.nodes.every((id) => c.nodes.includes(id))
+      ) && !mergedKeys.has(p.id)
+    )
+  ];
+}
+function bezier(x1, y1, x2, y2) {
+  return (x) => {
+    let lo = 0, hi = 1, t = x;
+    const val = (a, b, u) => 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u * u * b + u ** 3;
+    for (let i = 0; i < 16; i++) {
+      const v = val(x1, x2, t);
+      if (v < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return val(y1, y2, t);
+  };
+}
+var easeView = bezier(0.32, 0.72, 0, 1);
+
+// packages/flowspace/src/core/agentSlots.ts
+function sourceDescriptor(source, options) {
+  return options.descriptor ?? manifestNodeOf(source.flowType) ?? { faces: nodeFaces(source), capabilities: nodeCapabilities(source) };
+}
+function canPlugSlot(source, slot, options = {}) {
+  if (!agentReferenceSlots.includes(slot)) return { ok: false, reason: "flow_slot_agent_reference" };
+  const builtin = builtinSpecOf(source.kind);
+  if (builtin && !builtin.ordinaryTextSource) return { ok: false, reason: "flow_slot_requires_text" };
+  if ((slot === "identity" || slot === "skill" || slot === "prompt") && (options.taint === "untrusted" || source.taint === "untrusted"))
+    return { ok: false, reason: "flow_slot_untrusted" };
+  const descriptor = sourceDescriptor(source, options);
+  const faces = descriptor?.faces ?? [];
+  const purpose = options.port?.purpose;
+  if (purpose && slot !== purpose) return { ok: false, reason: "flow_slot_port_purpose" };
+  if (isLoadoutNode(source)) return { ok: true };
+  if (slot === "tool") return isOperation(source.flowType) || purpose === "tool" || faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool === true ? { ok: true } : { ok: false, reason: "flow_slot_requires_tool" };
+  if (slot === "check") return purpose === "check" || faces.includes("check") ? { ok: true } : { ok: false, reason: "flow_slot_requires_check" };
+  if (slot === "skill") {
+    if (source.kind === "note" || faces.includes("read")) return { ok: true };
+    if (source.kind === "file") {
+      const paths2 = extractFileNodePaths(source);
+      if (paths2.length && paths2.every((path) => /\.md$/i.test(path))) return { ok: true };
+    }
+    return { ok: false, reason: "flow_slot_requires_skill" };
+  }
+  if (builtin?.ordinaryTextSource) return { ok: true };
+  if (source.kind === "flow" && !isOperation(source.flowType)) {
+    if (faces.includes("read")) return { ok: true };
+    if (descriptor?.capabilities?.staticReadable && dataMode(source) === "rule") return { ok: true };
+    if (slot === "inject" && options.port?.role === "reference" && options.port.direction === "out" && !purpose)
+      return { ok: true };
+  }
+  return { ok: false, reason: "flow_slot_requires_text" };
+}
+function defaultSlotForSource(source, options = {}) {
+  if (options.port?.purpose) return options.port.purpose;
+  if (options.port && portsOf(source).some((port2) => port2.role === "reference" && port2.direction === "out" && port2.purpose === "tool"))
+    return sourceDescriptor(source, options)?.capabilities?.defaultReferenceSlot ?? "inject";
+  const builtin = builtinSpecOf(source.kind);
+  if (builtin?.defaultReferenceSlot) return builtin.defaultReferenceSlot;
+  const descriptor = sourceDescriptor(source, options);
+  if (isOperation(source.flowType) || descriptor?.faces.includes("tool") || descriptor?.capabilities?.exposesAgentTool)
+    return "tool";
+  return descriptor?.capabilities?.defaultReferenceSlot ?? "inject";
+}
+function effectiveReferenceSlot(source, edge2, options = {}) {
+  if (edge2.kind !== "reference") return "inject";
+  if (edge2.slot) return edge2.slot;
+  const port2 = options.port ?? portsOf(source).find((port3) => port3.role === "reference" && port3.direction === "out" && port3.id === (edge2.sourcePort ?? "out"));
+  if (port2?.purpose) return port2.purpose;
+  if (isOperation(source.flowType)) return "tool";
+  return "inject";
+}
+function isInjectReference(source, edge2) {
+  if (edge2.kind !== "reference") return false;
+  return effectiveReferenceSlot(source, edge2) === "inject";
+}
+function isMessageSlot(slot) {
+  return slot === "prompt" || slot === "inject";
+}
+function displayReplacements(doc, references) {
+  const displays = new Set(references.filter((ref) => ref.source.kind === "display").map((ref) => ref.source.id));
+  if (!displays.size) return /* @__PURE__ */ new Set();
+  return new Set(doc.edges.filter((edge2) => edge2.kind === "reference" && displays.has(edge2.target)).map((edge2) => edge2.source));
+}
+function hasPendingPrompt(doc, references, versions) {
+  const prompts = references.filter((ref) => ref.slot === "prompt");
+  const replaced = displayReplacements(doc, prompts);
+  return prompts.some(({ source, edge: edge2 }) => {
+    if (replaced.has(source.id) || isUntrusted([source, edge2.snapshotContent]) || capsuleStateOf(edge2, versions) === "sent") return false;
+    const text = edge2.snapshotText ?? (source.kind === "note" && !edge2.snapshotContent ? source.text : void 0);
+    return text === void 0 || !!text.trim();
+  });
+}
+function expandAgentReferences(graph, targetId) {
+  const nodes = new Map(graph.nodes.map((node2) => [node2.id, node2]));
+  const sortedInputs = (id) => graph.edges.map((edge2, order) => ({ edge: edge2, order })).filter((entry) => entry.edge.kind === "reference" && entry.edge.target === id).sort((a, b) => (a.edge.slotOrder ?? 0) - (b.edge.slotOrder ?? 0) || a.order - b.order);
+  const direct = [], equipment = [], seen = /* @__PURE__ */ new Set();
+  const append = (entries, edge2, source, via, path, readOnly) => {
+    const slot = effectiveReferenceSlot(source, edge2);
+    const key = JSON.stringify([source.id, edge2.sourcePort ?? "out", slot]);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const virtualId = "loadout:" + JSON.stringify([...path, edge2.id]);
+    const mount = via.length ? graph.edges.find((candidate) => candidate.kind === "reference" && candidate.id === path[0]) : void 0;
+    entries.push({
+      source: inheritTaint(source, ...via.map((id) => nodes.get(id))),
+      slot,
+      originEdgeId: edge2.id,
+      via: [...via],
+      order: 0,
+      edge: via.length ? {
+        ...edge2,
+        id: virtualId,
+        target: targetId,
+        sentVersion: mount?.loadoutSentVersions?.[virtualId],
+        ...readOnly ? { readOnlyOverride: true, permission: "read", ask: false } : {}
+      } : edge2
+    });
+  };
+  const visit = (loadout2, via, path, readOnly) => {
+    if (via.includes(loadout2.id)) throw new Error("\u88C5\u5907\u5305\u5F15\u7528\u5F62\u6210\u5FAA\u73AF");
+    const ancestry = [...via, loadout2.id];
+    if (ancestry.length > 3) throw new Error("\u88C5\u5907\u5305\u6700\u591A\u5D4C\u5957\u4E09\u5C42");
+    const incoming2 = sortedInputs(loadout2.id), local = [];
+    for (const { edge: edge2 } of incoming2) {
+      const source = nodes.get(edge2.source);
+      if (source && !isLoadoutNode(source)) append(local, edge2, source, ancestry, path, readOnly);
+    }
+    for (const { edge: edge2 } of incoming2) {
+      const source = nodes.get(edge2.source);
+      if (source && isLoadoutNode(source)) visit(source, ancestry, [...path, edge2.id], readOnly || edge2.readOnlyOverride === true);
+    }
+    equipment.push(...local);
+  };
+  const incoming = sortedInputs(targetId);
+  for (const { edge: edge2 } of incoming) {
+    const source = nodes.get(edge2.source);
+    if (source && !isLoadoutNode(source)) append(direct, edge2, source, [], [], false);
+  }
+  for (const { edge: edge2 } of incoming) {
+    const source = nodes.get(edge2.source);
+    if (source && isLoadoutNode(source)) visit(source, [], [edge2.id], edge2.readOnlyOverride === true);
+  }
+  return [...equipment, ...direct].map((reference, order) => ({ ...reference, order }));
+}
+function referenceBindingKey(edge2) {
+  return JSON.stringify([edge2.source, edge2.target, edge2.sourcePort ?? "out", edge2.targetPort ?? "in", edge2.sourceItemKey, edge2.slot ?? "inject"]);
+}
+function markAgentReferenceSent(graph, targetId, edgeId, version, binding) {
+  const direct = graph.edges.find((edge2) => edge2.kind === "reference" && edge2.id === edgeId && edge2.target === targetId);
+  if (direct && (!binding || referenceBindingKey(direct) === binding)) {
+    direct.sentVersion = version;
+    direct.currentVersion = version;
+    return;
+  }
+  const reference = expandAgentReferences(graph, targetId).find((reference2) => reference2.edge.id === edgeId);
+  if (!reference?.via.length || binding && referenceBindingKey(reference.edge) !== binding) return;
+  const mount = graph.edges.find((edge2) => edge2.kind === "reference" && edge2.source === reference.via[0] && edge2.target === targetId && edgeId.startsWith("loadout:" + JSON.stringify([edge2.id]).slice(0, -1)));
+  if (mount) (mount.loadoutSentVersions ??= {})[edgeId] = version;
+}
+function reconcileLoadoutReceipts(previous, next, old, mount) {
+  const bindings = new Map(expandAgentReferences(previous, old.target).map((ref) => [ref.edge.id, referenceBindingKey(ref.edge)]));
+  const receipts = {};
+  for (const { edge: edge2 } of expandAgentReferences(next, mount.target)) {
+    const version = old.loadoutSentVersions?.[edge2.id];
+    if (version && mount.loadoutSentVersions?.[edge2.id] !== "" && bindings.get(edge2.id) === referenceBindingKey(edge2))
+      receipts[edge2.id] = version;
+  }
+  return Object.keys(receipts).length ? receipts : void 0;
+}
+function validateLoadouts(graph) {
+  for (const node2 of graph.nodes) if (isLoadoutNode(node2)) {
+    const virtual = { ...node2, id: "loadout-validation:" + node2.id, kind: "agent", flowType: void 0 };
+    const edge2 = { id: virtual.id, source: node2.id, target: virtual.id, kind: "reference", always: true };
+    expandAgentReferences({ nodes: [...graph.nodes, virtual], edges: [...graph.edges, edge2] }, virtual.id);
+  }
+}
+
+// packages/flowspace/src/core/connect.ts
+function allNodePorts(node2) {
+  if (node2.kind === "flow") return portsOf(node2);
+  return builtinPortsOf(node2);
+}
+function connectionPort(node2, role, direction2, portId) {
+  const id = portId ?? direction2;
+  if (role === "event") {
+    if (node2.flowType?.startsWith("flowspace/composite.")) return allNodePorts(node2).find((port2) => port2.role === role && port2.direction === direction2 && port2.id === id);
+    if (direction2 === "out") {
+      const declared = allNodePorts(node2).find((port2) => port2.role === "event" && port2.direction === "out" && port2.id === id);
+      if (declared) return declared;
+      return hasStatusPort(node2) ? { id, role, direction: direction2, dataType: "signal" } : void 0;
+    }
+    return connectionPort(node2, "continuation", "in", portId);
+  }
+  const ports = allNodePorts(node2);
+  const resolvedId = portId ?? (node2.kind === "flow" && role === "reference" && direction2 === "in" && ports.some((port2) => port2.id === "ref" && port2.role === role && port2.direction === direction2) ? "ref" : id);
+  return ports.find((port2) => port2.id === resolvedId && port2.role === role && port2.direction === direction2);
+}
+function sameWireEndpoints(a, b) {
+  return a.kind === b.kind && a.source === b.source && a.target === b.target && (a.sourcePort ?? "out") === (b.sourcePort ?? "out") && (a.targetPort ?? "in") === (b.targetPort ?? "in");
+}
+function structuredInput(target, portId) {
+  const type = connectionPort(target, "continuation", "in", portId)?.dataType;
+  return type === "list" || type === "record" ? type : void 0;
+}
+function supportsEmission(source, target, portId) {
+  if (source.kind === "agent") return !!structuredInput(target, portId);
+  return (source.flowType === scriptType || !!descriptorOf(source.flowType)?.manifest?.faces.some((face) => face === "run" || face === "stream")) && canStreamTo(target, portId);
+}
+function canStreamTo(target, portId) {
+  if (!structuredInput(target, portId) && !(nodeFaces(target).includes("stream") && connectionPort(target, "continuation", "in", portId))) return false;
+  return nodeCapabilities(target).acceptsStream === true;
+}
+function mergeResultPort(config, portId) {
+  if (portId && portId !== "out" && portId !== "pass") return portId;
+  if (config?.sortMode && config.sortMode !== "off") return "pass";
+  return portId === "pass" ? "out" : portId;
+}
+function connectionOutput(source, target, edge2) {
+  const port2 = connectionPort(source, edge2.kind, "out", edge2.sourcePort);
+  if (!port2) return void 0;
+  if (edge2.kind === "event") return { ...port2, dataType: "record" };
+  if (edge2.kind === "reference" && edge2.snapshotContent) return { ...port2, dataType: edge2.snapshotContent.dataType };
+  if (edge2.kind === "reference" && source.kind === "file" && nodeCapabilities(target).acceptsStream && connectionPort(target, "reference", "in", edge2.targetPort)?.dataType === "list")
+    return { ...port2, dataType: "list" };
+  if (edge2.kind === "reference" && source.kind === "board" && edge2.sourceItemKey !== void 0)
+    return { ...port2, dataType: "record" };
+  if (edge2.kind === "continuation" && builtinSpecOf(source.kind)?.negotiatesStructuredOutput && edge2.sourcePort !== "error")
+    return { ...port2, dataType: structuredInput(target, edge2.targetPort) ?? port2.dataType };
+  return port2;
+}
+function matchPortTypes(output, input, options) {
+  const mismatch = { ok: false, reason: "flow_type_mismatch" };
+  if (output.purpose) {
+    return options.kind === "reference" && builtinSpecOf(options.targetKind)?.acceptsAgentSlots ? { ok: true } : { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
+  }
+  if (output.typeGroup || input.typeGroup) {
+    if (output.dataType === "any" && input.dataType === "any") {
+      if (!output.typeGroup || !input.typeGroup) return mismatch;
+      return output.allowedTypes?.some((type) => input.allowedTypes?.includes(type)) ? { ok: true } : mismatch;
+    }
+    if (output.typeGroup && output.dataType === "any") {
+      return input.dataType !== "any" && output.allowedTypes?.includes(input.dataType) ? { ok: true } : mismatch;
+    }
+    if (input.typeGroup && input.dataType === "any") {
+      return output.dataType !== "any" && input.allowedTypes?.includes(output.dataType) ? { ok: true } : mismatch;
+    }
+    return output.dataType === input.dataType ? { ok: true } : mismatch;
+  }
+  const customTarget = options.targetFlowType === scriptType || isCustomFlowNode({ kind: options.targetKind, flowType: options.targetFlowType });
+  if (!customTarget) {
+    if (output.dataType !== input.dataType) {
+      if (options.kind === "reference") return { ok: true, convert: "text" };
+      if (input.dataType !== "text") return mismatch;
+    }
+    return { ok: true };
+  }
+  if (output.dataType === input.dataType || input.dataType === "any" || options.kind === "continuation" && input.dataType === "signal") return { ok: true };
+  if (input.dataType === "text" && output.dataType !== "any" && (!output.dataType.includes("/") || options.customTypeToText?.(output.dataType))) return { ok: true, convert: "text" };
+  return mismatch;
+}
+function singleValueInput(target, kind, portId) {
+  if (target.flowType !== scriptType && !isCustomFlowNode(target)) return false;
+  const type = connectionPort(target, kind, "in", portId)?.dataType;
+  return type === "record" || !!type?.includes("/");
+}
+function occupiedGrowPort(node2, port2, connection) {
+  const template2 = descriptorOf(node2.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" && entry.role === port2.role && entry.direction === port2.direction && port2.id.startsWith(entry.prefix) && /^(0|[1-9][0-9]*)$/.test(port2.id.slice(entry.prefix.length)));
+  return !!template2 && !!connection.edges?.some((edge2) => edge2.id !== connection.edgeId && (edge2.kind === port2.role || port2.direction === "in" && port2.role === "continuation" && edge2.kind === "event" && !node2.flowType?.startsWith("flowspace/composite.")) && (port2.direction === "in" ? edge2.target : edge2.source) === node2.id && ((port2.direction === "in" ? edge2.targetPort : edge2.sourcePort) ?? port2.direction) === port2.id);
+}
+function canConnect(connection) {
+  const { source, target, kind, targetPort, sourceItemKey } = connection;
+  if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
+  const sourceSpec = builtinSpecOf(source.kind);
+  const targetSpec = builtinSpecOf(target.kind);
+  const packInputs = target.flowType === scriptType || isCustomFlowNode(target);
+  const targetAcceptsSlots = Boolean(targetSpec?.acceptsAgentSlots || isLoadoutNode(target));
+  if ((kind === "continuation" || kind === "event") && connection.edges?.some(
+    (edge2) => edge2.id !== connection.edgeId && edge2.source === source.id && edge2.target === target.id && (kind === "continuation" ? edge2.kind === "event" : edge2.kind === "continuation")
+  )) {
+    return { ok: false, reason: "flow_continuation_event_conflict" };
+  }
+  if (kind === "reference" && isOperation(source.flowType) && !targetAcceptsSlots)
+    return { ok: false, reason: "flow_tool_agent_only" };
+  if (isLoadoutNode(source) && (kind !== "reference" || !targetAcceptsSlots))
+    return { ok: false, reason: "flow_slot_agent_reference" };
+  const hasSlotFields = connection.slot !== void 0 || connection.slotOrder !== void 0 || connection.slotLabel !== void 0 || connection.slotPin !== void 0;
+  if (hasSlotFields && (kind !== "reference" || !targetAcceptsSlots))
+    return { ok: false, reason: "flow_slot_agent_reference" };
+  const loadoutMount = kind === "reference" && isLoadoutNode(source) && targetAcceptsSlots;
+  if (connection.readOnlyOverride !== void 0 && !loadoutMount)
+    return { ok: false, reason: "flow_invalid_permission" };
+  const liveReference = kind === "reference" && targetAcceptsSlots && connection.snapshotContent === void 0 && connection.snapshotText === void 0;
+  if (connection.permission !== void 0 && (!liveReference || !isContainer(source)))
+    return { ok: false, reason: "flow_invalid_permission" };
+  if (readOnlyContainerSlot(connection.slot) && (connection.permission && connection.permission !== "read" || connection.ask))
+    return { ok: false, reason: "flow_invalid_permission" };
+  if (connection.ask !== void 0 && (!liveReference || !isContainer(source) && !isAgentToolReference(source, connection)))
+    return { ok: false, reason: "flow_invalid_permission" };
+  if (kind === "event") {
+    const output2 = connectionOutput(source, target, connection);
+    const input2 = connectionPort(target, "event", "in", targetPort);
+    if (!output2 || !input2 || !nodeCapabilities(target).acceptsEvents)
+      return { ok: false, reason: "flow_evt_target" };
+    if (hasStreamingEvents(connection.event) && nodeCapabilities(target).callsModel)
+      return { ok: false, reason: "flow_evt_model" };
+    if (packInputs) {
+      const match2 = matchPortTypes(output2, input2, { kind: "continuation", targetKind: target.kind, targetFlowType: target.flowType });
+      if (!match2.ok) return match2;
+    }
+    if (occupiedGrowPort(target, input2, connection)) return { ok: false, reason: "flow_port_occupied" };
+    return { ok: true };
+  }
+  if (kind === "continuation" && isContainer(target) && connection.mode && connection.mode !== "conclusion")
+    return { ok: false, reason: "flow_invalid_delivery" };
+  if (connection.delivery && (kind !== "continuation" || !isContainer(target)))
+    return { ok: false, reason: "flow_invalid_delivery" };
+  if (sourceSpec?.staffOnly || targetSpec?.staffOnly) return { ok: false, reason: "flow_staff_only" };
+  if (sourceItemKey !== void 0 && (kind !== "reference" || source.kind !== "board" || !findBoardCard(source.columns ?? [], sourceItemKey))) return { ok: false, reason: "flow_invalid_board_card" };
+  const output = connectionOutput(source, target, connection);
+  const input = connectionPort(target, kind, "in", targetPort);
+  if (!output) return { ok: false, reason: "flow_invalid_output" };
+  if (output.purpose && (kind !== "reference" || !targetAcceptsSlots))
+    return { ok: false, reason: output.purpose === "tool" ? "flow_tool_agent_only" : "flow_check_agent_only" };
+  if (!input) return { ok: false, reason: "flow_invalid_input" };
+  if (kind === "reference" && targetSpec?.singleReferenceInput && connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind === "reference" && edge2.target === target.id))
+    return { ok: false, reason: "flow_port_occupied" };
+  if (kind === "reference" && targetAcceptsSlots) {
+    const slot = effectiveReferenceSlot(source, connection, { port: output });
+    if (connection.slot !== void 0 || slot !== "inject") {
+      const placement = canPlugSlot(source, slot, { port: output, taint: isUntrusted(connection.snapshotContent) ? "untrusted" : source.taint });
+      if (!placement.ok) return placement;
+    }
+  }
+  if (output.purpose && (connection.snapshotContent !== void 0 || connection.snapshotText !== void 0))
+    return { ok: false, reason: "flow_tool_snapshot" };
+  if (occupiedGrowPort(source, output, connection) || occupiedGrowPort(target, input, connection))
+    return { ok: false, reason: "flow_port_occupied" };
+  if (customTypeOf(output.dataType)?.representation === "handle" && target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
+    return { ok: false, reason: "flow_handle_pack_only" };
+  if (kind === "reference" && isLoadoutNode(target)) return { ok: true };
+  const match = matchPortTypes(output, input, {
+    kind,
+    targetKind: target.kind,
+    targetFlowType: target.flowType,
+    customTypeToText: (id) => customTypeOf(id)?.serializableToText === true
+  });
+  if (!match.ok) return match;
+  if (singleValueInput(target, kind, targetPort) && connection.edges?.some((edge2) => edge2.id !== connection.edgeId && edge2.kind !== "event" && edge2.target === target.id && (kind === "reference" || edge2.kind === "reference" || edge2.source !== source.id || (edge2.sourcePort ?? "out") === (connection.sourcePort ?? "out")) && connectionPort(target, edge2.kind, "in", edge2.targetPort)?.id === input.id))
+    return { ok: false, reason: "flow_single_value_port" };
+  return match;
+}
+
+// packages/flowspace/src/host/storage.ts
+import { z as z19 } from "zod";
+import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
+
+// packages/flowspace/src/core/display.ts
+function isSnapshotReference(edge2) {
+  return edge2?.kind === "reference" && (edge2.snapshotText !== void 0 || edge2.snapshotContent !== void 0);
+}
+function displayInputEdge(graph, displayId) {
+  return graph.edges.find((edge2) => edge2.kind === "reference" && edge2.target === displayId);
+}
+function snapshotPatch(text, content, meta) {
+  const keep = content && (content.dataType !== "text" || content.taint === "untrusted");
+  return { snapshotTitle: void 0, snapshotText: text, snapshotContent: keep ? content : void 0, snapshotMeta: meta };
+}
+var LIVE_REFERENCE_PATCH = Object.freeze({
+  snapshotTitle: void 0,
+  snapshotText: void 0,
+  snapshotContent: void 0,
+  snapshotMeta: void 0
+});
+function migrateDisplayCards(graph) {
+  for (const node2 of graph.nodes) {
+    if (node2.kind !== "display" || !node2.fixed) continue;
+    const input = displayInputEdge(graph, node2.id);
+    if (input && !isSnapshotReference(input) && node2.text) {
+      input.snapshotText = node2.text;
+      if (node2.taint === "untrusted") input.snapshotContent = { dataType: "text", value: node2.text, taint: "untrusted" };
+    }
+    node2.fixed = false;
+  }
 }
 
 // packages/flowspace/src/core/graph.ts
@@ -5253,13 +5841,14 @@ function launchPlan(doc, request, busy, waiting) {
       bypassedIds.add(n.id);
       return "\u5DF2\u65C1\u8DEF\u900F\u4F20";
     }
-    if (n.kind === "agent" && !n.draft.trim() && !n.instruction.trim()) {
-      return "\u5C1A\u672A\u586B\u5199\u6307\u4EE4\u6216\u6D88\u606F";
-    }
     if (!forceSelf && n.runMode === "confirm") return "\u9700\u786E\u8BA4\u540E\u8FD0\u884C";
-    if (n.kind === "agent" && !forceSelf && !n.draft.trim() && n.lastSubmittedTask === n.instruction && n.rerun !== "always" && !(n.rerun === "update" && expandAgentReferences(doc, n.id).some(
-      ({ edge: e }) => e.kind === "reference" && e.target === n.id && !!doc.nodes.find((source) => source.id === e.source && isInjectReference(source, e)) && (!e.sentVersion || !!e.currentVersion && e.sentVersion !== e.currentVersion)
-    ))) {
+    if (n.kind === "agent" && !request.inputText?.trim() && !n.draft.trim()) {
+      const hasInstruction = !!n.instruction.trim();
+      if (hasInstruction && (forceSelf || n.lastSubmittedTask !== n.instruction || n.rerun === "always")) return "";
+      const references = expandAgentReferences(doc, n.id);
+      if (hasPendingPrompt(doc, references)) return "";
+      if (!hasInstruction) return "\u5C1A\u672A\u586B\u5199\u6307\u4EE4\u6216\u6D88\u606F";
+      if (n.rerun === "update" && references.some(({ slot, edge: edge2 }) => slot === "inject" && capsuleStateOf(edge2) !== "sent")) return "";
       return "\u6CA1\u6709\u65B0\u8F93\u5165";
     }
     return "";
@@ -5378,6 +5967,7 @@ var ALLOWED_EDGE_KEYS = {
     "snapshotTitle",
     "snapshotText",
     "snapshotContent",
+    "snapshotMeta",
     "placedCapsules"
   ]),
   event: /* @__PURE__ */ new Set([
@@ -5407,6 +5997,7 @@ function migrateNode(node2) {
   }
   delete raw.task;
   delete raw.continuationPrompt;
+  syncUntitledNote(node2);
 }
 function normalizeEdgeShape(edge2) {
   const raw = edge2;
@@ -5475,7 +6066,10 @@ function migrateGraph(graph, options = {}) {
       }
     }
   }
-  for (const edge2 of graph.edges) normalizeEdgeShape(edge2);
+  for (const edge2 of graph.edges) {
+    normalizeEdgeShape(edge2);
+    if (options.legacySlotGrants !== false && edge2.kind === "reference" && readOnlyContainerSlot(edge2.slot)) Object.assign(edge2, referenceSlotChange(edge2, edge2.slot));
+  }
   const reconciled = reconcileLoopLimits(graph.nodes, graph.edges, graph.loopLimits);
   if (reconciled) graph.loopLimits = reconciled;
   else delete graph.loopLimits;
@@ -5501,6 +6095,7 @@ function migrateGraph(graph, options = {}) {
     }
     delete node2.sourceNodeId;
   }
+  migrateDisplayCards(graph);
 }
 function migrateRun(run) {
   migrateGraph(run.graph);
@@ -7022,6 +7617,8 @@ var node = z19.object({
   text: z19.string(),
   sourceNodeId: z19.string().optional(),
   sourceSeq: z19.number().optional(),
+  sourceTurn: z19.number().int().nonnegative().optional(),
+  sourceAt: z19.number().finite().optional(),
   fixed: z19.boolean(),
   collapsed: z19.boolean(),
   lastSubmittedTask: z19.string().optional(),
@@ -7094,6 +7691,11 @@ var flowContentSchema = z19.object({
     ctx.addIssue({ code: "custom", path: ["value"], message: "\u5185\u5BB9\u4E0E\u7AEF\u53E3\u7C7B\u578B\u4E0D\u7B26" });
   }
 });
+var snapshotMetaSchema = z19.strictObject({
+  at: z19.number().finite(),
+  turn: z19.number().int().nonnegative().optional(),
+  excerpt: z19.boolean().optional()
+});
 var edgeBaseShape = {
   id: z19.string(),
   source: z19.string(),
@@ -7105,7 +7707,6 @@ var edgeBaseShape = {
   sourcePort: z19.string().optional(),
   targetPort: z19.string().optional(),
   waypoints: z19.array(waypoint).optional(),
-  placedCapsules: z19.array(z19.string()).optional(),
   authoredByDirectorNodeId: z19.string().optional(),
   directorRevision: z19.number().int().nonnegative().optional()
 };
@@ -7123,7 +7724,7 @@ var continuationEdgeSchema = z19.strictObject({
   mode: z19.enum(["conclusion", "session"]),
   trigger: z19.enum(["auto", "confirm"]),
   emitMode: z19.enum(["stream", "end"]).optional(),
-  delivery: z19.object({ mode: z19.enum(["lines", "paragraph", "list"]), columnId: z19.string().optional() }).optional(),
+  delivery: z19.object({ mode: z19.enum(DELIVERY_MODES), columnId: z19.string().optional() }).optional(),
   logic: z19.object({
     negate: z19.boolean().optional(),
     fromRound: z19.number().int().nonnegative().optional(),
@@ -7138,8 +7739,9 @@ var continuationEdgeSchema = z19.strictObject({
 var referenceEdgeSchema = z19.strictObject({
   ...edgeBaseShape,
   kind: z19.literal("reference"),
+  placedCapsules: z19.array(z19.string()).optional(),
   always: z19.boolean(),
-  slot: z19.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z19.enum(agentReferenceSlots).optional(),
   slotOrder: z19.number().finite().optional(),
   slotLabel: z19.string().optional(),
   slotPin: z19.enum(["live", "turn"]).optional(),
@@ -7152,7 +7754,8 @@ var referenceEdgeSchema = z19.strictObject({
   sourceItemKey: z19.string().optional(),
   snapshotTitle: z19.string().optional(),
   snapshotText: z19.string().optional(),
-  snapshotContent: flowContentSchema.optional()
+  snapshotContent: flowContentSchema.optional(),
+  snapshotMeta: snapshotMetaSchema.optional()
 });
 var eventEdgeSchema = z19.strictObject({
   ...edgeBaseShape,
@@ -7178,14 +7781,14 @@ var legacyEdge = z19.object({
   kind: z19.enum(["reference", "continuation", "event"]),
   loadoutSentVersions: z19.record(z19.string(), z19.string()).optional(),
   readOnlyOverride: z19.boolean().optional(),
-  slot: z19.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z19.enum(agentReferenceSlots).optional(),
   slotOrder: z19.number().finite().optional(),
   slotLabel: z19.string().optional(),
   slotPin: z19.enum(["live", "turn"]).optional(),
   emitMode: z19.enum(["stream", "end"]).optional(),
   permission: z19.enum(["read", "advance", "edit"]).optional(),
   ask: z19.boolean().optional(),
-  delivery: z19.object({ mode: z19.enum(["lines", "paragraph", "list"]), columnId: z19.string().optional() }).optional(),
+  delivery: z19.object({ mode: z19.enum(DELIVERY_MODES), columnId: z19.string().optional() }).optional(),
   logic: z19.object({
     negate: z19.boolean().optional(),
     fromRound: z19.number().int().nonnegative().optional(),
@@ -7203,6 +7806,7 @@ var legacyEdge = z19.object({
   snapshotTitle: z19.string().optional(),
   snapshotText: z19.string().optional(),
   snapshotContent: flowContentSchema.optional(),
+  snapshotMeta: snapshotMetaSchema.optional(),
   originMode: z19.enum(["conclusion", "session", "fork"]).optional(),
   agentReleasePolicy: z19.object({
     mode: z19.enum(["allow", "confirm", "human-only"]),
@@ -7560,7 +8164,7 @@ var isLegacyToolEdge = (edge2, source, target) => edge2.kind === "reference" && 
 function checkGraph(graph, options = {}) {
   if (options.mode === "edit" && graph.edges.some((edge2) => edge2.kind === "continuation" && edge2.trigger !== "auto" && edge2.trigger !== "confirm"))
     throw new Error("\u63A5\u7EED\u7EBF\u4EC5\u652F\u6301\u81EA\u52A8\u6216\u7B49\u5F85\u786E\u8BA4\uFF1B\u9759\u6001\u6750\u6599\u8BF7\u4F7F\u7528\u5F15\u7528\u7EBF");
-  migrateGraph(graph, { legacyContinuations: options.mode !== "edit" });
+  migrateGraph(graph, { legacyContinuations: options.mode !== "edit", legacySlotGrants: options.mode !== "edit" });
   validateLoadouts(graph);
   const nodes = new Map(graph.nodes.map((node2) => [node2.id, node2]));
   if (nodes.size !== graph.nodes.length) throw new Error("\u8282\u70B9\u8EAB\u4EFD\u91CD\u590D");
@@ -7573,7 +8177,7 @@ function checkGraph(graph, options = {}) {
   const invalidNodes = /* @__PURE__ */ new Set();
   const report = (problem, node2, edge2) => {
     const source = edge2 && nodes.get(edge2.source), target = edge2 && nodes.get(edge2.target);
-    const tolerable = problem.code === "flow_continuation_event_conflict" || isCustomNode(node2) || isCustomNode(source) || isCustomNode(target) || !!edge2 && isLegacyToolEdge(edge2, source, target);
+    const tolerable = problem.code === "flow_continuation_event_conflict" || target?.flowType === "flowspace/script" && ["flow_type_mismatch", "flow_port_occupied", "flow_single_value_port"].includes(problem.code) || isCustomNode(node2) || isCustomNode(source) || isCustomNode(target) || !!edge2 && isLegacyToolEdge(edge2, source, target);
     const unchanged = edge2 ? !changedEdges.has(edge2.id) && !changedNodes.has(edge2.source) && !changedNodes.has(edge2.target) : !!node2 && !changedNodes.has(node2.id);
     if (!tolerable || options.mode === "edit" && (!options.previous || !unchanged)) throw new Error(problem.message);
     diagnostics.push(problem);
@@ -7657,14 +8261,15 @@ function checkGraph(graph, options = {}) {
     }
     if (edge2.kind === "reference" && target.kind === "agent" && edge2.slot === void 0 && isAgentToolReference(source, edge2))
       edge2.slot = "tool";
-    const result = isLegacyToolEdge(edge2, source, target) ? { ok: false, reason: "flow_tool_agent_only" } : canConnect({
+    const result = canConnect({
       ...edge2,
       source,
       target,
       edges: graph.edges,
       edgeId: edge2.id
     });
-    if (result.ok) {
+    const existingSingleValue = !result.ok && result.reason === "flow_single_value_port" && (options.mode === "load" || options.previous && !changedEdges.has(edge2.id) && !changedNodes.has(edge2.target));
+    if (result.ok || existingSingleValue) {
       if (edge2.kind === "event") {
         const seen = /* @__PURE__ */ new Set([edge2.target]);
         const pending2 = [edge2.target];
@@ -7999,6 +8604,64 @@ function transformDataValue(node2, inputs, limit2 = DEFAULT_LIST_LIMIT, previous
 }
 function transformData(node2, inputs, limit2 = DEFAULT_LIST_LIMIT, previous) {
   return inheritTaint(transformDataValue(node2, inputs, limit2, previous), node2, previous, inputs.map((input) => input.source));
+}
+
+// packages/flowspace/src/core/injectReferences.ts
+function capturedVersion(snapshot4) {
+  return `${snapshot4.sourceSessionId ?? snapshot4.sourceNodeId}:${snapshot4.version ?? snapshot4.seq ?? snapshot4.text}`;
+}
+async function readReferenceInput(doc, source, edge2, target, runtime, variables, limit2 = doc.settings.listLimit) {
+  if (edge2.snapshotContent === void 0 && edge2.snapshotText === void 0) {
+    if (source.kind === "agent") return runtime.capture(source, "conclusion");
+    if (isVariableNode(source)) {
+      const value = variables?.reference(source);
+      if (value) return value;
+    }
+  }
+  return runtime.reference(source, edge2, target, limit2, doc);
+}
+function fillNoteVariables(snapshot4, variables) {
+  if (!variables || isUntrusted(snapshot4) || !variableNames(snapshot4.text).length) return snapshot4;
+  const { text, taint } = variables.expand(snapshot4.text);
+  return inheritTaint({ ...snapshot4, text }, { taint });
+}
+async function collectMessageReferences(slot, doc, target, runtime, variables, limit2, reused, retryBindings) {
+  const refs = expandAgentReferences(doc, target.id).filter((ref) => ref.slot === slot && !isAgentToolReference(ref.source, ref.edge));
+  const replaced = displayReplacements(doc, refs);
+  const entries = [];
+  const warnings = [];
+  for (const { source, edge: liveEdge } of refs) {
+    if (replaced.has(source.id) || reused.some((saved) => saved.sourceNodeId === source.id)) continue;
+    const edge2 = { ...liveEdge };
+    const captured = inheritTaint(await readReferenceInput(doc, source, edge2, target, runtime, variables, limit2), source, edge2.snapshotContent);
+    if (captured.referenceKind === "board-card" && captured.missing) continue;
+    const version = capturedVersion(captured);
+    const due = edge2.always || edge2.sentVersion !== version || retryBindings?.[edge2.id] === referenceBindingKey(edge2);
+    const snapshot4 = due && source.kind === "note" ? fillNoteVariables(captured, variables) : captured;
+    if (slot === "prompt" && isUntrusted(snapshot4)) {
+      warnings.push(`\u5DF2\u8DF3\u8FC7\u4E0D\u53EF\u4FE1\u7684\u6D88\u606F\u6307\u4EE4\uFF1A${source.title}`);
+      continue;
+    }
+    if (!due || slot === "prompt" && !snapshot4.text.trim()) continue;
+    entries.push({ source, edge: edge2, snapshot: snapshot4, version, slot });
+  }
+  return { entries, replaced, warnings };
+}
+function collectInjectReferences(doc, target, runtime, variables, limit2 = doc.settings.listLimit, reused = []) {
+  return collectMessageReferences("inject", doc, target, runtime, variables, limit2, reused);
+}
+async function collectPromptReferences(doc, target, runtime, variables, limit2 = doc.settings.listLimit, retryBindings) {
+  const result = await collectMessageReferences("prompt", doc, target, runtime, variables, limit2, [], retryBindings);
+  if (result.entries.length && runtime.inlineReferenceBodies) {
+    const bodies = await runtime.inlineReferenceBodies(result.entries.map((entry) => entry.snapshot), target.sessionId ?? "flowspace:" + target.id);
+    result.entries.forEach((entry, index) => {
+      entry.snapshot = { ...entry.snapshot, text: bodies[index] };
+    });
+  }
+  return result;
+}
+function formatPromptSlotTexts(entries) {
+  return entries.map((entry) => entry.snapshot.text).join("\n\n");
 }
 
 // packages/flowspace/src/core/schedulerTypes.ts
@@ -8738,258 +9401,6 @@ function isNativeEventSubscribed(owner, kind) {
   );
 }
 
-// packages/flowspace/src/core/nodes/outletLayout.ts
-function flowOutletLayout(node2, ports = portsOf(node2)) {
-  const rows = [], auxiliary = [];
-  const builtIn = node2.flowType?.startsWith("flowspace/");
-  const data = descriptorOf(node2.flowType)?.family === "data";
-  for (const port2 of ports) {
-    if (port2.direction !== "out") continue;
-    const reusable = builtIn && port2.role === "reference" && (port2.purpose === "check" || data && port2.labelKey === "flow_data_result" && ports.some((other) => other.direction === "out" && other.role === "continuation" && other.id === port2.id));
-    (reusable ? auxiliary : rows).push(port2);
-  }
-  return { rows, auxiliary };
-}
-
-// packages/flowspace/src/core/geometry.ts
-var clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-var BOARD_MIN_SIZE = [320, 280];
-var COMPACT_SIZE = {
-  agent: [280, 118],
-  note: [276, 98],
-  file: [256, 82],
-  display: [280, 126],
-  board: [280, 112],
-  detail: [280, 112],
-  group: [312, 152],
-  git: [280, 108],
-  changes: [276, 104],
-  terminal: [280, 108],
-  role: [252, 96],
-  flow: DEFAULT_FLOW_SIZE.compact
-};
-var FULL_SIZE = DEFAULT_NODE_FULL_SIZE;
-function isCompactNode(node2, lod = false, keepExpanded = false) {
-  if (node2.kind === "group") return node2.collapsed;
-  if (!node2.expanded) return true;
-  if (lod && !node2.pinned && !keepExpanded) return true;
-  return false;
-}
-var judgeTypes = /* @__PURE__ */ new Set([...judges.map((judge) => judge.flowType), "flowspace/merge-sort"]);
-var rowHeight = 32;
-var branchTop = (_node) => 1 + 48 + 48;
-function judgeHeight(node2, minHeight) {
-  const rows = flowOutletLayout(node2).rows.length;
-  return clamp(Math.max(node2.height ?? 0, branchTop(node2) + rows * rowHeight + 13), minHeight, 480);
-}
-function dataCardHeight(node2, lines2, notes, button) {
-  const ports = flowOutletLayout(node2).rows.length;
-  const blocks = Number(lines2 > 0) + notes + Number(button);
-  const preview = (lines2 ? Math.min(6, lines2) * 16 + 18 : 0) + notes * 16 + (button ? 28 : 0) + blocks * 4;
-  return clamp(Math.max(node2.height, branchTop(node2) + ports * rowHeight + 12 + preview), 200, 480);
-}
-function nodeBox(node2, lod = false, keepExpanded = false, previewHeight) {
-  if (node2.kind === "group") return groupBox(node2);
-  const compact = isCompactNode(node2, lod, keepExpanded);
-  const flowSize = node2.kind === "flow" ? sizeOf(node2, compact) : void 0;
-  if (compact) {
-    const [cw, ch] = flowSize ?? COMPACT_SIZE[node2.kind] ?? [280, 110];
-    return { x: node2.x, y: node2.y, w: cw, h: ch, compact: true };
-  }
-  const [fw, fh] = flowSize ?? FULL_SIZE[node2.kind] ?? [320, 280];
-  const inLiveChat = node2.kind === "agent" && Boolean(node2.sessionId) && (node2.tab ?? "task") === "conversation";
-  const minW = inLiveChat ? 420 : node2.kind === "board" ? BOARD_MIN_SIZE[0] : fw;
-  const minH = inLiveChat ? 490 : node2.kind === "board" ? BOARD_MIN_SIZE[1] : fh;
-  const data = node2.kind === "flow" && descriptorOf(node2.flowType)?.family === "data";
-  const dataHeight = data ? previewHeight ?? dataCardHeight(node2, 6, 1, dataMode(node2) === "ai") : 0;
-  return {
-    x: node2.x,
-    y: node2.y,
-    w: Math.max(node2.width || fw, minW),
-    h: data || previewHeight !== void 0 ? clamp(Math.max(node2.height || fh, dataHeight, previewHeight ?? 0), minH, 480) : node2.flowType && judgeTypes.has(node2.flowType) ? judgeHeight(node2, minH) : Math.max(node2.height || fh, minH),
-    compact: false
-  };
-}
-function groupBox(group, portRows = 2, context) {
-  if (group.collapsed) {
-    return {
-      x: group.x,
-      y: group.y,
-      w: 312,
-      h: 96 + Math.max(1, portRows) * 28,
-      compact: true
-    };
-  }
-  const baseW = Math.max(260, group.width || 850);
-  const baseH = Math.max(180, group.height || 474);
-  if (!context?.doc) {
-    return {
-      x: group.x,
-      y: group.y,
-      w: baseW,
-      h: baseH,
-      compact: false
-    };
-  }
-  return expandedGroupBox(
-    context.doc,
-    group,
-    context.lod ?? false,
-    context.keepExpandedIds
-  );
-}
-function expandedGroupBox(doc, group, lod = false, keepExpandedIds) {
-  if (group.collapsed) {
-    const ports = inferGroupPorts(doc, group).filter((p) => !p.hidden);
-    const rows = Math.max(
-      ports.filter((p) => p.direction === "in").length,
-      ports.filter((p) => p.direction === "out").length
-    );
-    return groupBox(group, rows);
-  }
-  const baseW = Math.max(260, group.width || 850);
-  const baseH = Math.max(180, group.height || 474);
-  const directChildren = doc.nodes.filter((n) => n.parentId === group.id);
-  if (!directChildren.length) {
-    return { x: group.x, y: group.y, w: baseW, h: baseH, compact: false };
-  }
-  const childBoxes = directChildren.map(
-    (child) => child.kind === "group" ? expandedGroupBox(doc, child, lod, keepExpandedIds) : nodeBox(
-      child,
-      lod,
-      Boolean(child.pinned) || Boolean(keepExpandedIds?.has(child.id))
-    )
-  );
-  const maxRight = Math.max(...childBoxes.map((b) => b.x + b.w));
-  const maxBottom = Math.max(...childBoxes.map((b) => b.y + b.h));
-  const pad = 24;
-  return {
-    x: group.x,
-    y: group.y,
-    w: Math.max(baseW, maxRight - group.x + pad),
-    h: Math.max(
-      lod ? 180 : baseH,
-      maxBottom - group.y + pad
-    ),
-    compact: false
-  };
-}
-function inferGroupPorts(doc, group, locale = "zh") {
-  const inside2 = new Set(members(doc, group.id));
-  const inferred = [];
-  for (const kind of ["reference", "continuation"]) {
-    for (const direction2 of ["in", "out"]) {
-      const matching = doc.edges.filter(
-        (e) => e.kind === kind && (direction2 === "in" ? inside2.has(e.target) && !inside2.has(e.source) : inside2.has(e.source) && !inside2.has(e.target))
-      );
-      for (const edge2 of matching) {
-        const nodeId = direction2 === "in" ? edge2.target : edge2.source;
-        const portId = direction2 === "in" ? edge2.targetPort : edge2.sourcePort;
-        const targetNode = doc.nodes.find((n) => n.id === nodeId);
-        if (!targetNode) continue;
-        if (!inferred.some(
-          (p) => p.kind === kind && p.direction === direction2 && (p.portId ?? direction2) === (portId ?? direction2) && p.nodes.includes(nodeId)
-        )) {
-          const port2 = portId && portsOf(targetNode).find((item) => item.id === portId);
-          inferred.push({
-            id: `${kind}-${direction2}-${nodeId}${portId && portId !== direction2 ? "-" + portId : ""}`,
-            ...portId ? { portId } : {},
-            kind,
-            direction: direction2,
-            name: port2 ? `${targetNode.title} \xB7 ${port2.label === void 0 ? tFor(locale, port2.labelKey ?? port2.id) : localizedText(port2.label, locale)}` : targetNode.title,
-            nodes: [nodeId],
-            hidden: false
-          });
-        }
-      }
-    }
-  }
-  if (group.fanout) {
-    const fan = doc.nodes.find((node2) => node2.id === group.fanout.fanId);
-    const merge = doc.nodes.find((node2) => node2.id === group.fanout.mergeId);
-    const boundary = [fan, merge].flatMap((node2) => !node2 ? [] : portsOf(node2).filter((port2) => port2.role !== "event" && port2.direction === (node2 === fan ? "in" : "out")).map((port2) => ({
-      id: `${node2.id}:${port2.role}:${port2.id}`,
-      kind: port2.role,
-      direction: port2.direction,
-      portId: port2.id,
-      name: port2.label === void 0 ? port2.labelKey ? tFor(locale, port2.labelKey) : node2.title : localizedText(port2.label, locale),
-      nodes: [node2.id],
-      hidden: false
-    })));
-    const realExternal = inferred.filter((port2) => port2.nodes.every((id) => {
-      const node2 = doc.nodes.find((candidate) => candidate.id === id);
-      return node2 && !node2.generatedBy && node2 !== fan && node2 !== merge;
-    }));
-    const valid = [...boundary, ...realExternal];
-    const matches2 = (a, b) => a.kind === b.kind && a.direction === b.direction && (a.portId ?? a.direction) === (b.portId ?? b.direction) && b.nodes.every((id) => a.nodes.includes(id));
-    const customized2 = (group.ports ?? []).filter((port2) => valid.some((real) => matches2(port2, real)));
-    return [...customized2, ...valid.filter((port2) => !customized2.some((custom) => matches2(custom, port2)))];
-  }
-  const agents = doc.nodes.filter(
-    (n) => n.kind === "agent" && inside2.has(n.id)
-  );
-  if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "in")) {
-    const roots = agents.filter(
-      (n) => !doc.edges.some(
-        (e) => e.kind === "continuation" && e.target === n.id && inside2.has(e.source)
-      )
-    );
-    for (const n of roots.length ? roots : [agents[0]]) {
-      inferred.push({
-        id: `continuation-in-${n.id}`,
-        kind: "continuation",
-        direction: "in",
-        name: n.title,
-        nodes: [n.id],
-        hidden: false
-      });
-    }
-  }
-  if (agents.length && !inferred.some((p) => p.kind === "continuation" && p.direction === "out")) {
-    const leaves = agents.filter(
-      (n) => !doc.edges.some(
-        (e) => e.kind === "continuation" && e.source === n.id && inside2.has(e.target)
-      )
-    );
-    for (const n of leaves.length ? leaves : [agents[agents.length - 1]]) {
-      inferred.push({
-        id: `continuation-out-${n.id}`,
-        kind: "continuation",
-        direction: "out",
-        name: n.title,
-        nodes: [n.id],
-        hidden: false
-      });
-    }
-  }
-  const customized = group.ports ?? [];
-  const mergedKeys = new Set(
-    customized.filter((p) => p.nodes.length > 1).flatMap((p) => p.nodes.map((id) => `${p.kind}-${p.direction}-${id}`))
-  );
-  return [
-    ...customized,
-    ...inferred.filter(
-      (p) => !customized.some(
-        (c) => c.id === p.id || c.kind === p.kind && c.direction === p.direction && (c.portId ?? c.direction) === (p.portId ?? p.direction) && p.nodes.every((id) => c.nodes.includes(id))
-      ) && !mergedKeys.has(p.id)
-    )
-  ];
-}
-function bezier(x1, y1, x2, y2) {
-  return (x) => {
-    let lo = 0, hi = 1, t = x;
-    const val = (a, b, u) => 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u * u * b + u ** 3;
-    for (let i = 0; i < 16; i++) {
-      const v = val(x1, x2, t);
-      if (v < x) lo = t;
-      else hi = t;
-      t = (lo + hi) / 2;
-    }
-    return val(y1, y2, t);
-  };
-}
-var easeView = bezier(0.32, 0.72, 0, 1);
-
 // packages/flowspace/src/core/nodeFields.ts
 var EPHEMERAL_UI_NODE_FIELDS = ["window", "nudge"];
 var SESSION_IDENTITY_NODE_FIELDS = [
@@ -9017,8 +9428,7 @@ var PORTABLE_STRIP_NODE_FIELDS = [
   "changesSeq",
   "changesTurn",
   "terminalSessionId",
-  "terminalId",
-  "taint"
+  "terminalId"
 ];
 var PRESERVED_BOUND_NODE_FIELDS = [
   "sessionId",
@@ -9098,8 +9508,12 @@ function stripFields(target, fields2) {
   for (const field of fields2) delete record[field];
   return target;
 }
+function dropResultTaint(node2) {
+  if (node2.kind === "flow") delete node2.taint;
+}
 function stripForPortableTemplate(node2) {
   stripFields(node2, PORTABLE_STRIP_NODE_FIELDS);
+  dropResultTaint(node2);
   disableTrigger(node2);
   clearOperationApproval(node2);
   stripConnectionAccounts(node2);
@@ -9109,7 +9523,7 @@ function stripForFreshInstance(node2) {
   stripFields(node2, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node2, EPHEMERAL_UI_NODE_FIELDS);
   stripFields(node2, DIRECTOR_IDENTITY_NODE_FIELDS);
-  delete node2.taint;
+  dropResultTaint(node2);
   disableTrigger(node2);
   clearOperationApproval(node2);
   stripConnectionAccounts(node2);
@@ -9159,8 +9573,8 @@ function cloneMessageLinks(links, ids, options = {}) {
     if (!a || !b) return [];
     const clone = structuredClone(link2);
     clone.id = (options.allocateId ?? (() => crypto.randomUUID()))();
-    clone.a = { nodeId: a, portId: "message" };
-    clone.b = { nodeId: b, portId: "message" };
+    clone.a.nodeId = a;
+    clone.b.nodeId = b;
     clone.enabled = false;
     clone.delivery.a.whenIdle = clone.delivery.b.whenIdle = "hold";
     delete clone.authoredByDirectorNodeId;
@@ -9263,8 +9677,12 @@ function createStaticResolver(doc, overrides = {}, sourceVersions = {}) {
     visiting.add(nodeId);
     let result;
     try {
-      if (node2.kind === "note" || (node2.kind === "display" || node2.kind === "detail") && (node2.fixed || node2.pinned)) {
+      if (node2.kind === "note" || node2.kind === "detail" && (node2.fixed || node2.pinned)) {
         result = ready(inheritTaint({ dataType: "text", value: node2.text }, node2));
+      } else if (node2.kind === "display") {
+        const input = (incoming.get(node2.id) ?? []).find((edge3) => edge3.kind === "reference");
+        const delivered = input ? edgeInput(input) : void 0;
+        result = !delivered ? ready(inheritTaint({ dataType: "text", value: node2.text }, node2)) : delivered.state === "ready" ? ready(inheritTaint(contentOf(delivered.source), node2)) : delivered;
       } else if (node2.kind === "board") {
         result = ready(boardContent(node2, void 0, limit2) ?? { dataType: "text", value: node2.text });
       } else if (node2.kind === "file") result = ready(selectedFileContent(node2, limit2));
@@ -9395,9 +9813,9 @@ function staticFanoutContent(doc, fanId, overrides) {
       if (source.kind === "board") content = boardContent(source, refEdge?.sourceItemKey, limit2);
       else if (source.kind === "file") {
         content = selectedFileContent(source, limit2);
-      } else if (source.kind === "note" || source.kind === "display" && source.fixed) {
+      } else if (source.kind === "note") {
         content = inheritTaint(contentList(lines(refEdge?.snapshotText ?? source.text), limit2), source);
-      } else if (source.kind === "flow") {
+      } else if (source.kind === "flow" || source.kind === "display") {
         resolver ??= createStaticResolver(doc, overrides);
         const result = resolver.edge(edge2.id);
         if (result.state !== "ready") return void 0;
@@ -9794,27 +10212,31 @@ function resolveVisibleNodeIds(doc, policy, _actorNodeId) {
 async function collectCompletedUpstreamSources(runtime, run, targetId, history = [run], sourcePorts) {
   const out = [];
   const links = activeEdges(run.graph.edges);
-  const seen = /* @__PURE__ */ new Set([targetId]);
+  const visiting = /* @__PURE__ */ new Set();
+  const visitedPorts = /* @__PURE__ */ new Set();
   const capturedPorts = /* @__PURE__ */ new Set();
   const walkBack = async (curId, fallbackMode, targetPort) => {
+    const visit = JSON.stringify([curId, targetPort, fallbackMode]);
+    if (visiting.has(curId) || visitedPorts.has(visit)) return;
+    visitedPorts.add(visit);
+    visiting.add(curId);
     for (const e of links) {
       if (e.target !== curId || run.roots.includes(e.source)) continue;
       const destinationPort = targetPort ?? e.targetPort ?? "in";
       const src = run.graph.nodes.find((n) => n.id === e.source);
-      if (!src || src.runMode === "off" || seen.has(src.id)) continue;
+      if (!src || src.runMode === "off" || visiting.has(src.id)) continue;
+      const portId = e.sourcePort ?? "out";
+      const captureKey = JSON.stringify([src.id, portId, destinationPort, e.mode ?? fallbackMode]);
+      if (capturedPorts.has(captureKey)) continue;
       if (src.runMode === "bypass") {
-        seen.add(src.id);
         await walkBack(src.id, e.mode, destinationPort);
         continue;
       }
       if (src.kind === "flow") {
         const completed = history.flatMap((entry) => entry.steps).filter((step) => step.nodeId === src.id && step.state === "completed").sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
         if (completed) {
-          const portId = e.sourcePort ?? "out";
           const selected = stepRoutes(completed).includes(portId);
           if ((e.logic?.negate ? selected : !selected) || completed.iteration < (e.logic?.fromRound ?? 0)) continue;
-          const captureKey = src.id + "\0" + portId + "\0" + destinationPort;
-          if (capturedPorts.has(captureKey)) continue;
           const portOutput = completed.portOutputs?.[portId];
           if (portOutput) {
             capturedPorts.add(captureKey);
@@ -9822,8 +10244,8 @@ async function collectCompletedUpstreamSources(runtime, run, targetId, history =
             sourcePorts?.push(destinationPort);
             continue;
           }
-          seen.add(src.id);
           if (completed.outputContent || completed.output !== void 0) {
+            capturedPorts.add(captureKey);
             out.push(snapshotWithContent(src, completed.outputContent ?? {
               dataType: "text",
               value: completed.output
@@ -9832,16 +10254,15 @@ async function collectCompletedUpstreamSources(runtime, run, targetId, history =
             continue;
           }
         }
-        seen.add(src.id);
         await walkBack(src.id, e.mode ?? fallbackMode, destinationPort);
         continue;
       }
-      seen.add(src.id);
       if (src.sessionId) {
         try {
           const mode2 = e.mode ?? fallbackMode;
           const snap = await runtime.capture(src, mode2);
           if (snap.text.trim()) {
+            capturedPorts.add(captureKey);
             out.push(snap);
             sourcePorts?.push(destinationPort);
           }
@@ -9849,6 +10270,7 @@ async function collectCompletedUpstreamSources(runtime, run, targetId, history =
         }
       }
     }
+    visiting.delete(curId);
   };
   await walkBack(targetId, "conclusion");
   return out;
@@ -11028,7 +11450,7 @@ var Scheduler = class {
           treatAsContinuation,
           void 0,
           sourcePorts.length ? { sourcePorts } : {},
-          false,
+          void 0,
           request.inputText
         );
       }
@@ -11270,7 +11692,7 @@ var Scheduler = class {
             sourcePorts: failedStep?.sourcePorts && kept.map(({ index }) => failedStep.sourcePorts[index]),
             ...failedStep?.triggerValues ? { triggerValues: structuredClone(failedStep.triggerValues) } : {}
           },
-          !!failedStep
+          failedStep
         );
       }
       settleRun(run);
@@ -12272,7 +12694,7 @@ var Scheduler = class {
     settleRun(run);
     await this.store.changed();
   }
-  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin2 = {}, reuseReferences = false, overrideTask) {
+  async enqueue(run, nodeId, sources, isContinuation = false, reminder, origin2 = {}, retry, overrideTask) {
     const liveDoc = this.store.document();
     const liveNode = liveDoc.nodes.find((n) => n.id === nodeId);
     const node2 = run.graph.nodes.find((n) => n.id === nodeId);
@@ -12286,12 +12708,7 @@ var Scheduler = class {
     if (liveNode) syncUntitledAgentNode(liveNode);
     const task = overrideTask?.trim() || (reminder ? `\u8BF7\u8C03\u7528 flow_emit \u8865\u4EA4\u4E0A\u4E00\u8F6E\u4EFB\u52A1\u8981\u6C42\u7684\u7ED3\u6784\u5316\u5185\u5BB9\u3002
 
-${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.trim() : node2.draft.trim() || node2.instruction.trim());
-    if (!task && node2.kind !== "flow") {
-      run.notes.push(`${node2.title}\uFF1A\u5C1A\u672A\u586B\u5199\u6307\u4EE4\u6216\u6D88\u606F`);
-      run.state = "error";
-      return;
-    }
+${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.trim() : node2.draft.trim() || node2.instruction.trim()) || retry?.promptInput?.handwritten || "";
     const step = {
       id: uid(),
       nodeId,
@@ -12318,45 +12735,75 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
       const pendingSentUpdates = [];
+      let promptText = "";
       const owners = run.graph.compositeOwners;
       const usesComposite = owners && (owners[node2.id] || run.graph.edges.some((e) => e.kind === "reference" && e.target === node2.id && owners[e.source]));
       const referenceGraph = usesComposite ? { ...liveDoc, edges: run.graph.edges, nodes: [...liveDoc.nodes, ...run.graph.nodes.filter((n) => owners[n.id])] } : liveDoc;
-      const references = reminder ? [] : node2.kind === "agent" ? expandAgentReferences(referenceGraph, nodeId).map((entry) => ({ edge: entry.edge, source: entry.source })) : referenceGraph.edges.filter((edge2) => edge2.kind === "reference" && edge2.target === nodeId).map((edge2) => ({ edge: edge2, source: referenceGraph.nodes.find((source) => source.id === edge2.source) }));
-      for (const { edge: edge2, source } of references) {
-        if (!source || node2.kind === "agent" && !isInjectReference(source, edge2) || isAgentToolReference(source, edge2)) continue;
-        const referencePort = edge2.targetPort ?? connectionPort(liveNode ?? node2, "reference", "in")?.id ?? "ref";
-        if (reuseReferences && sources.some(
-          (saved, index) => saved.sourceNodeId === edge2.source && (!origin2.sourcePorts || origin2.sourcePorts[index] === referencePort)
-        )) {
-          continue;
+      const variables = this.store.variables?.(run, step);
+      const defaultPort = connectionPort(liveNode ?? node2, "reference", "in")?.id ?? "ref";
+      const removeReplacedInputs = (replace2) => {
+        const keep = step.sources.map((source, i) => !replace2(source.sourceNodeId, step.sourcePorts?.[i] ?? defaultPort));
+        step.sources = step.sources.filter((_, i) => keep[i]);
+        if (step.sourcePorts) step.sourcePorts = step.sourcePorts.filter((_, i) => keep[i]);
+      };
+      if (!reminder && node2.kind === "agent") {
+        const prompts = await collectPromptReferences(referenceGraph, liveNode ?? node2, this.runtime, variables, run.listLimit, retry?.promptInput?.bindings);
+        run.notes.push(...prompts.warnings);
+        if (prompts.entries.length) {
+          promptText = formatPromptSlotTexts(prompts.entries);
+          step.promptInput = { handwritten: task, bindings: Object.fromEntries(prompts.entries.map(({ edge: edge2 }) => [edge2.id, referenceBindingKey(edge2)])) };
+          pendingSentUpdates.push(...prompts.entries);
         }
-        const variable = isVariableNode(source) && this.store.variableReference?.(run, step, source);
-        const fanoutInput = node2.flowType === "flowspace/fanout" ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge2], settings: liveDoc.settings }, nodeId) : void 0;
-        if (fanoutInput?.items && references.length > 1) {
-          fanoutInput.items = fanoutInput.items.map((item) => ({ ...item, key: JSON.stringify([edge2.id, item.key]) }));
+        if (!task && !promptText) throw new Error(`${node2.title}\uFF1A\u5C1A\u672A\u586B\u5199\u6307\u4EE4\u6216\u6D88\u606F`);
+        const { entries, replaced } = await collectInjectReferences(
+          referenceGraph,
+          liveNode ?? node2,
+          this.runtime,
+          variables,
+          run.listLimit,
+          retry ? sources : []
+        );
+        if (replaced.size) removeReplacedInputs((sourceId) => replaced.has(sourceId));
+        for (const entry of entries) {
+          step.sources.push(entry.snapshot);
+          step.sourcePorts?.push(entry.edge.targetPort ?? defaultPort);
+          pendingSentUpdates.push(entry);
         }
-        const captured = variable || (source.kind === "agent" ? await this.runtime.capture(source, edge2.mode ?? "conclusion") : await this.runtime.reference(source, fanoutInput ? { ...edge2, snapshotContent: fanoutInput } : edge2, liveNode ?? node2, run.listLimit, usesComposite ? referenceGraph : void 0));
-        if (captured.referenceKind === "board-card" && captured.missing)
-          continue;
-        const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
-        edge2.currentVersion = version;
-        if (source.kind === "display") {
-          const replaced = referenceGraph.edges.find((candidate) => candidate.kind === "reference" && candidate.target === source.id)?.source;
-          if (step.sourcePorts) {
-            step.sourcePorts = step.sourcePorts.filter(
-              (_, i) => step.sources[i].sourceNodeId !== replaced
-            );
+      } else if (!reminder) {
+        const nodes = new Map(referenceGraph.nodes.map((source) => [source.id, source]));
+        const references = referenceGraph.edges.flatMap((edge2) => {
+          if (edge2.kind !== "reference" || edge2.target !== nodeId) return [];
+          const source = nodes.get(edge2.source);
+          return source && !isAgentToolReference(source, edge2) ? [{ source, edge: edge2, port: edge2.targetPort ?? defaultPort }] : [];
+        });
+        const replacedByPort = /* @__PURE__ */ new Map();
+        for (const ref of references) {
+          if (ref.source.kind === "display" && !replacedByPort.has(ref.port)) {
+            replacedByPort.set(ref.port, displayReplacements(referenceGraph, references.filter((other) => other.port === ref.port)));
           }
-          step.sources = step.sources.filter(
-            (s) => s.sourceNodeId !== replaced
+        }
+        if (replacedByPort.size) removeReplacedInputs((sourceId, port2) => replacedByPort.get(port2)?.has(sourceId) ?? false);
+        for (const { source, edge: edge2, port: port2 } of references) {
+          if (replacedByPort.get(port2)?.has(source.id)) continue;
+          if (retry && sources.some((saved, i) => saved.sourceNodeId === source.id && (!origin2.sourcePorts || origin2.sourcePorts[i] === port2))) continue;
+          const fanoutInput = node2.flowType === "flowspace/fanout" && edge2.snapshotContent === void 0 && edge2.snapshotText === void 0 ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge2], settings: liveDoc.settings }, nodeId) : void 0;
+          if (fanoutInput?.items && references.length > 1) {
+            fanoutInput.items = fanoutInput.items.map((item) => ({ ...item, key: JSON.stringify([edge2.id, item.key]) }));
+          }
+          const captured = await readReferenceInput(
+            referenceGraph,
+            source,
+            fanoutInput ? { ...edge2, snapshotContent: fanoutInput } : edge2,
+            liveNode ?? node2,
+            this.runtime,
+            variables,
+            run.listLimit
           );
+          if (captured.referenceKind === "board-card" && captured.missing) continue;
+          step.sources.push(captured);
+          step.sourcePorts?.push(port2);
+          pendingSentUpdates.push({ edge: edge2, version: capturedVersion(captured) });
         }
-        if (node2.kind !== "flow" && !edge2.always && edge2.sentVersion === version) {
-          continue;
-        }
-        step.sources.push(captured);
-        step.sourcePorts?.push(referencePort);
-        pendingSentUpdates.push({ edge: edge2, version });
       }
       if (new Set(
         step.sources.filter((s) => s.kind === "session").map((s) => s.sourceSessionId)
@@ -12364,11 +12811,13 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
         throw new Error("\u4E00\u6B21\u4F1A\u8BDD\u5F15\u7528\u6700\u591A\u5305\u542B\u4E09\u4E2A\u6765\u6E90\uFF1B\u66F4\u591A\u6765\u6E90\u53EF\u6539\u7528\u7ED3\u8BBA");
       }
       await this.store.prepareStep?.(run, step, node2);
+      if (promptText) step.task = [promptText, step.task].filter(Boolean).join("\n\n");
       const debug = {
         originalTask: task,
         continuation: isContinuation,
         references: pendingSentUpdates.map(({ edge: edge2, version }) => ({
           edgeId: edge2.id,
+          binding: referenceBindingKey(edge2),
           version
         })),
         tools: this.store.toolsFor?.(run, step) ?? []
@@ -12394,9 +12843,9 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
   async admitPrepared(run, step, node2, prepared) {
     const { originalTask, continuation, references } = prepared;
     const liveDoc = this.store.document();
-    const pendingSentUpdates = references.flatMap(({ edgeId, version }) => {
-      const edge2 = liveDoc.edges.find((e) => e.kind === "reference" && e.id === edgeId) ?? (node2.kind === "agent" ? expandAgentReferences(liveDoc, node2.id).find((reference) => reference.edge.id === edgeId)?.edge : void 0);
-      return edge2 ? [{ edge: edge2, version }] : [];
+    const pendingSentUpdates = references.flatMap(({ edgeId, version, binding }) => {
+      const edge2 = liveDoc.edges.find((e) => e.kind === "reference" && e.id === edgeId && e.target === node2.id) ?? (node2.kind === "agent" ? expandAgentReferences(liveDoc, node2.id).find((reference) => reference.edge.id === edgeId)?.edge : void 0);
+      return edge2 && (!binding || binding === referenceBindingKey(edge2)) ? [{ edge: edge2, version, binding }] : [];
     });
     const nodeId = node2.id;
     let fork = step.sources.find((s) => s.kind === "fork");
@@ -12440,8 +12889,8 @@ ${reminder.task}` : isContinuation ? node2.instruction.trim() || node2.draft.tri
     await this.store.changed();
     await this.runtime.send(step);
     const currentDoc = this.store.document();
-    for (const { edge: edge2, version } of pendingSentUpdates) {
-      markAgentReferenceSent(currentDoc, nodeId, edge2.id, version);
+    for (const { edge: edge2, version, binding } of pendingSentUpdates) {
+      markAgentReferenceSent(currentDoc, nodeId, edge2.id, version, binding);
     }
     if (!step.reminderFor) {
       await this.store.submitted(nodeId, originalTask, continuation);
@@ -12762,7 +13211,7 @@ function optionalService(ctx, key) {
 var getWorkspaceChanges = (ctx) => optionalService(ctx, "workspaceChanges");
 var getTerminalController = (ctx) => optionalService(ctx, "terminalController");
 var getWorkingDirectory = (ctx) => optionalService(ctx, "workingDirectory");
-var getPlanMode = (ctx) => optionalService(ctx, "planMode");
+var getCommands = (ctx) => optionalService(ctx, "commands");
 var getSandboxPolicy = (ctx) => optionalService(ctx, "sandboxPolicy");
 var getSubprocess = (ctx) => optionalService(ctx, "subprocess");
 var getShell = (ctx) => optionalService(ctx, "shell");
@@ -12826,6 +13275,10 @@ async function approveWrite(ctx, exec, toolName, title, deniedMessage = "\u5BB9\
 // packages/flowspace/src/host/containers.ts
 var lookup2 = z22.strictObject({ edgeId: z22.string() });
 var update = lookup2.extend({ expectedVersion: z22.string(), text: z22.string() });
+var noteUpdate = update.extend({ mode: z22.enum(["replace", "append"]).optional(), expectedVersion: z22.string().optional() }).refine(
+  ({ mode: mode2, expectedVersion }) => mode2 === "append" || expectedVersion !== void 0,
+  { path: ["expectedVersion"], message: "\u66FF\u6362\u4FBF\u7B7E\u9700\u8981 expectedVersion\uFF0C\u8BF7\u5148\u7528 note_read \u8BFB\u53D6" }
+);
 var boardUpdate = lookup2.extend({
   action: z22.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
   itemId: z22.string().optional(),
@@ -12834,9 +13287,11 @@ var boardUpdate = lookup2.extend({
   columnId: z22.string().optional(),
   checklistId: z22.string().optional()
 });
+var USER = { by: "\u7528\u6237" };
+var NOTE_CHANGE_LIMIT = 40;
 var versionOf = (entry) => {
   if (!entry) return "absent";
-  const value = entry.kind === "board" ? { column: entry.columnId, card: entry.card } : entry;
+  const value = entry.kind === "board" ? { column: entry.columnId, card: entry.card } : entry.kind === "note" ? { kind: entry.kind, text: entry.text } : entry;
   return createHash4("sha256").update(canonicalJson(value)).digest("hex");
 };
 function requireVersion(expected, actual) {
@@ -12940,10 +13395,10 @@ var ContainerStore = class {
     } : null;
     return { target, version: info?.version, entry };
   }
-  async record(node2, itemId, id, before, after, owner, file, signal, silent = false) {
+  async record(node2, itemId, id, before, after, owner, { file, signal, silent, exact } = {}) {
     const previous = this.latest(id);
     if (previous && !previous.pending) return previous;
-    if (after) {
+    if (after && !exact) {
       after = inheritTaint(after, before, owner.sessionId && this.isTaintedSession(owner.sessionId) ? { taint: "untrusted" } : void 0);
       if (after.kind === "board") after.card = inheritTaint({ ...after.card, ...owner.sessionId ? { author: owner.sessionId } : {} }, after);
     }
@@ -12995,6 +13450,10 @@ var ContainerStore = class {
     await this.persist({ silent: true });
     delete change.pending;
     await this.table.put(id, change);
+    if (after?.kind === "note") {
+      const outdated = this.changes().filter((item) => item.nodeId === node2.id).slice(0, -NOTE_CHANGE_LIMIT);
+      for (const item of outdated) await this.table.delete(item.id);
+    }
     if (!silent) this.publish();
     if (change.runId) this.onChanged(change);
     return change;
@@ -13093,11 +13552,21 @@ var ContainerStore = class {
         path: rel,
         cwd: base,
         text: args.text.replaceAll("\r\n", "\n")
-      }, owner, file, signal);
+      }, owner, { file, signal });
     }
     const before = canvasEntry(node2);
-    requireVersion(args.expectedVersion, versionOf(before));
-    return this.record(node2, void 0, id, before, { kind: "note", text: args.text }, owner);
+    if (args.mode !== "append") {
+      requireVersion(args.expectedVersion, versionOf(before));
+      return this.record(node2, void 0, id, before, { kind: "note", text: args.text }, owner);
+    }
+    if (!args.text.trim()) throw new Error("\u8BF7\u586B\u5199\u8981\u8FFD\u52A0\u7684\u5185\u5BB9");
+    const writer = this.document().nodes.find((node3) => node3.sessionId === owner.sessionId);
+    const text = appendNote(node2.text, args.text, {
+      by: writer?.title ?? owner.by,
+      round: writerRound(owner.runId ? this.findRun?.(owner.runId) : void 0, owner.stepId),
+      at: Date.now()
+    });
+    return this.record(node2, void 0, id, before, { kind: "note", text }, owner);
   }
   /** Execute a board action without duplicating ContainerChange/version plumbing. */
   async writeBoardAction(node2, args, owner, id, signal, permission, allowedCardIds, edge2) {
@@ -13143,7 +13612,11 @@ var ContainerStore = class {
         await this.record(current, itemId, itemId, null, { kind: "board", columnId: dest.id, card }, owner);
       }
     } else if (node2.kind === "note") {
-      await this.record(node2, void 0, id, canvasEntry(node2), inheritTaint({ kind: "note", text }, source), owner);
+      const append = appendsToTarget(node2, edge2);
+      if (append && !text.trim()) return;
+      const by = run.graph.nodes.find((node3) => node3.id === edge2.source)?.title ?? source.title;
+      const written = append ? appendNote(node2.text, text, { by, round: writerRound(run, step?.id), at: Date.now() }) : text;
+      await this.record(node2, void 0, id, canvasEntry(node2), inheritTaint({ kind: "note", text: written }, source), owner);
     } else if (node2.kind === "file") {
       const paths2 = extractFileNodePaths(node2);
       if (paths2.length !== 1) throw new Error("\u8BF7\u9009\u62E9\u4E00\u4E2A\u6295\u9012\u6587\u4EF6");
@@ -13155,7 +13628,7 @@ var ContainerStore = class {
         text: text.replaceAll("\r\n", "\n"),
         path: path.rel,
         cwd: path.base
-      }, source), owner, file);
+      }, source), owner, { file });
     }
   }
   async revert(id) {
@@ -13165,11 +13638,20 @@ var ContainerStore = class {
     if (!node2) throw new Error("\u5BB9\u5668\u5DF2\u79FB\u9664");
     const file = change.after?.kind === "file" ? await this.file(change.after.path, change.after.cwd) : void 0;
     const current = file ? file.entry : canvasEntry(node2, change.itemId);
-    requireVersion(change.afterVersion, file?.version ?? versionOf(current));
-    const undone = await this.record(node2, change.itemId, `undo:${id}`, current, change.before, { by: "\u7528\u6237" }, file, void 0, true);
+    if (file) requireVersion(change.afterVersion, file.version ?? versionOf(current));
+    else requireVersion(versionOf(change.after), versionOf(current));
+    const undone = await this.record(node2, change.itemId, `undo:${id}`, current, change.before, USER, { file, silent: true, exact: true });
     await this.table.put(id, { ...change, revertedBy: undone.id });
     this.publish();
     return undone;
+  }
+  /** The user vouches for the text they read. Anything written since has to be read again. */
+  async trustNote(nodeId, text) {
+    const node2 = this.document().nodes.find((node3) => node3.id === nodeId);
+    const current = node2 ? canvasEntry(node2) : null;
+    if (!node2 || current?.kind !== "note") throw new Error("\u4FBF\u7B7E\u5DF2\u79FB\u9664");
+    if (current.text !== text) throw new Error("\u4FBF\u7B7E\u5185\u5BB9\u521A\u521A\u53D8\u8FC7\uFF0C\u8BF7\u91CD\u65B0\u68C0\u67E5\u540E\u518D\u6807\u4E3A\u53EF\u4FE1");
+    return this.record(node2, void 0, `trust:${crypto.randomUUID()}`, current, { kind: "note", text }, USER, { exact: true });
   }
 };
 function registerContainerTools(ctx, store, scheduler) {
@@ -13191,11 +13673,11 @@ function registerContainerTools(ctx, store, scheduler) {
         })) });
       }
     }, { when });
-    const schema5 = kind === "board" ? boardUpdate : update;
+    const schema5 = kind === "board" ? boardUpdate : kind === "note" ? noteUpdate : update;
     const toolName = `${kind}_write`;
     ctx.tools.register({
       name: toolName,
-      description: kind === "board" ? "Change one granted FlowSpace board card. Use board_read first to get its current version. For add, expectedVersion is absent." : `Replace the text of one granted FlowSpace ${kind}. Read it first to get the current version.`,
+      description: kind === "board" ? "Change one granted FlowSpace board card. Use board_read first to get its current version. For add, expectedVersion is absent." : kind === "note" ? 'Write one granted FlowSpace note. Use mode "append" to add a section at the end: it needs no version and keeps everything already written. The default mode "replace" rewrites the whole text and needs expectedVersion from note_read.' : "Replace the text of one granted FlowSpace file. Read it first to get the current version.",
       parameters: zodToolSchema(schema5),
       output: jsonToolOutput,
       async execute(raw, exec) {
@@ -13884,11 +14366,11 @@ var edgePatch = strict({
   permission: z24.enum(["read", "advance", "edit"]).optional(),
   ask: z24.boolean().optional(),
   readOnlyOverride: z24.boolean().optional(),
-  delivery: strict({ mode: z24.enum(["lines", "paragraph", "list"]), columnId: z24.string().optional() }).optional(),
+  delivery: strict({ mode: z24.enum(DELIVERY_MODES), columnId: z24.string().optional() }).optional(),
   logic: strict({ negate: z24.boolean().optional(), fromRound: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().nonnegative().optional(), delayMs: z24.number().int().nonnegative().optional() }).optional(),
   event: strict({ mode: z24.enum(["end", "change", "continuous"]).optional(), kinds: z24.array(z24.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z24.array(z24.string()).optional(), cooldownMs: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().positive().optional(), full: z24.boolean().optional() }).optional(),
   agentReleasePolicy: strict({ mode: z24.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z24.array(z24.string()).optional() }).optional(),
-  slot: z24.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z24.enum(agentReferenceSlots).optional(),
   slotOrder: z24.number().finite().optional(),
   slotLabel: z24.string().optional(),
   slotPin: z24.enum(["live", "turn"]).optional()
@@ -13920,7 +14402,7 @@ var documentPatchSchema = z24.discriminatedUnion("op", [
   strict({ op: z24.literal("add_node"), clientId, kind: z24.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z24.string().optional(), title: z24.string(), identityMode: z24.enum(["append", "persona", "exclusive"]).optional(), maxCheckRounds: z24.number().int().min(1).max(5).optional(), x: z24.number().finite().optional(), y: z24.number().finite().optional(), width: z24.number().positive().optional(), height: z24.number().positive().optional(), parentId: z24.string().optional(), instruction: z24.string().optional(), draft: z24.string().optional(), sessionOrigin: strict({ fork: z24.string().min(1) }).optional(), text: z24.string().optional(), config: jsonObject2.optional(), columns: z24.array(boardColumn2).optional(), color: z24.enum(["violet", "teal", "blue", "amber"]).optional(), runMode: z24.enum(["auto", "confirm", "bypass", "off"]).optional(), planMode: z24.boolean().optional(), rerun: z24.enum(["change", "update", "always"]).optional(), roleLabel: z24.string().optional(), canvasRole: z24.enum(["director", "operator"]).optional(), trustTier: z24.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z24.string().optional(), slotId: z24.string().optional(), roleRef: z24.string().optional(), teamModel: z24.object({ provider: z24.string(), model: z24.string(), reasoningEffort: z24.string().optional() }).optional() }),
   strict({ op: z24.literal("update_node"), nodeId: z24.string().min(1), patch: patchField }),
   strict({ op: z24.literal("remove_node"), nodeId: z24.string().min(1), cascadeChildren: z24.boolean().optional() }),
-  strict({ op: z24.literal("add_edge"), clientId, source: z24.string().min(1), target: z24.string().min(1), kind: z24.enum(["reference", "continuation", "event"]), slot: z24.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), slotOrder: z24.number().finite().optional(), slotLabel: z24.string().optional(), slotPin: z24.enum(["live", "turn"]).optional(), sourcePort: z24.string().optional(), targetPort: z24.string().optional(), mode: z24.enum(["conclusion", "session"]).optional(), trigger: z24.enum(["auto", "confirm"]).optional(), always: z24.boolean().optional(), emitMode: z24.enum(["stream", "end"]).optional(), permission: z24.enum(["read", "advance", "edit"]).optional(), ask: z24.boolean().optional(), readOnlyOverride: z24.boolean().optional(), delivery: z24.object({ mode: z24.enum(["lines", "paragraph", "list"]), columnId: z24.string().optional() }).optional(), logic: z24.object({ negate: z24.boolean().optional(), fromRound: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().nonnegative().optional(), delayMs: z24.number().int().nonnegative().optional() }).optional(), event: z24.object({ mode: z24.enum(["end", "change", "continuous"]).optional(), kinds: z24.array(z24.string()), reasons: z24.array(z24.string()).optional(), cooldownMs: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().positive().optional(), full: z24.boolean().optional() }).optional(), agentReleasePolicy: z24.object({ mode: z24.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z24.array(z24.string()).optional() }).optional() }),
+  strict({ op: z24.literal("add_edge"), clientId, source: z24.string().min(1), target: z24.string().min(1), kind: z24.enum(["reference", "continuation", "event"]), slot: z24.enum(agentReferenceSlots).optional(), slotOrder: z24.number().finite().optional(), slotLabel: z24.string().optional(), slotPin: z24.enum(["live", "turn"]).optional(), sourcePort: z24.string().optional(), targetPort: z24.string().optional(), mode: z24.enum(["conclusion", "session"]).optional(), trigger: z24.enum(["auto", "confirm"]).optional(), always: z24.boolean().optional(), emitMode: z24.enum(["stream", "end"]).optional(), permission: z24.enum(["read", "advance", "edit"]).optional(), ask: z24.boolean().optional(), readOnlyOverride: z24.boolean().optional(), delivery: z24.object({ mode: z24.enum(DELIVERY_MODES), columnId: z24.string().optional() }).optional(), logic: z24.object({ negate: z24.boolean().optional(), fromRound: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().nonnegative().optional(), delayMs: z24.number().int().nonnegative().optional() }).optional(), event: z24.object({ mode: z24.enum(["end", "change", "continuous"]).optional(), kinds: z24.array(z24.string()), reasons: z24.array(z24.string()).optional(), cooldownMs: z24.number().int().nonnegative().optional(), maxTimes: z24.number().int().positive().optional(), full: z24.boolean().optional() }).optional(), agentReleasePolicy: z24.object({ mode: z24.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z24.array(z24.string()).optional() }).optional() }),
   strict({ op: z24.literal("update_edge"), edgeId: z24.string().min(1), patch: edgePatch }),
   strict({ op: z24.literal("remove_edge"), edgeId: z24.string().min(1) }),
   strict({ op: z24.literal("set_loop_limit"), nodeIds: z24.array(z24.string().min(1)).min(1), maxRounds: z24.number().int().positive() }),
@@ -13978,6 +14460,15 @@ function sanitizeTemplateNodes(doc, nodeIds, options) {
     }
     markDirectorNode(node2, options);
   }
+}
+function assignNodePatch(node2, patch) {
+  Object.assign(node2, node2.kind === "note" && typeof patch.text === "string" ? noteTextPatch(node2, patch.text) : {}, patch);
+}
+function updatePatchedEdge(edge2, patch) {
+  if (edge2.kind === "reference" && patch.slot !== void 0 && patch.slot !== edge2.slot)
+    Object.assign(edge2, referenceSlotChange(edge2, patch.slot));
+  Object.assign(edge2, structuredClone(patch));
+  normalizeEdgeShape(edge2);
 }
 function applyDocumentPatch(input, rawOps, options = {}) {
   const ops = parseDocumentPatchOps(rawOps);
@@ -14068,7 +14559,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         patch.sessionOrigin = { fork: resolve13(String(patch.sessionOrigin.fork)) };
       }
       const definitionChanged = DEFINITION_FIELDS.some((field) => field in patch && !deepEqual(node2[field], patch[field]));
-      Object.assign(node2, patch);
+      assignNodePatch(node2, patch);
       markDirectorNode(node2, options, false, definitionChanged);
       continue;
     }
@@ -14138,11 +14629,11 @@ function applyDocumentPatch(input, rawOps, options = {}) {
         if (op.mode !== void 0) edge2.mode = op.mode;
         if (op.trigger !== void 0) edge2.trigger = op.trigger;
         if (op.emitMode !== void 0) edge2.emitMode = op.emitMode;
-        if (op.delivery !== void 0) edge2.delivery = op.delivery;
+        const delivery = op.delivery ?? defaultDelivery(document.nodes.find((node2) => node2.id === edge2.target));
+        if (delivery) edge2.delivery = delivery;
         if (op.logic !== void 0) edge2.logic = op.logic;
         if (op.agentReleasePolicy !== void 0) edge2.agentReleasePolicy = op.agentReleasePolicy;
       } else if (edge2.kind === "reference") {
-        if (op.mode !== void 0) edge2.mode = op.mode;
         if (op.always !== void 0) edge2.always = op.always;
         if (op.slot !== void 0) edge2.slot = op.slot;
         if (op.slotOrder !== void 0) edge2.slotOrder = op.slotOrder;
@@ -14165,8 +14656,7 @@ function applyDocumentPatch(input, rawOps, options = {}) {
     if (op.op === "update_edge") {
       const edge2 = document.edges.find((item) => item.id === resolve13(op.edgeId));
       if (!edge2) throw new Error(`\u8FDE\u7EBF\u4E0D\u5B58\u5728\uFF1A${op.edgeId}`);
-      Object.assign(edge2, structuredClone(op.patch));
-      normalizeEdgeShape(edge2);
+      updatePatchedEdge(edge2, op.patch);
       markDirectorEdge(edge2, options, false);
       continue;
     }
@@ -14349,7 +14839,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         const resolvedFork = resolve13(String(patch.sessionOrigin.fork), `${path}.patch.sessionOrigin.fork`);
         if (resolvedFork) patch.sessionOrigin = { fork: resolvedFork };
       }
-      Object.assign(node2, patch);
+      assignNodePatch(node2, patch);
       continue;
     }
     if (op.op === "remove_node") {
@@ -14452,7 +14942,8 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
         if (op.mode !== void 0) edge2.mode = op.mode;
         if (op.trigger !== void 0) edge2.trigger = op.trigger;
         if (op.emitMode !== void 0) edge2.emitMode = op.emitMode;
-        if (op.delivery !== void 0) edge2.delivery = op.delivery;
+        const delivery = op.delivery ?? defaultDelivery(doc.nodes.find((node2) => node2.id === target));
+        if (delivery) edge2.delivery = delivery;
         if (op.logic !== void 0) edge2.logic = op.logic;
         if (op.agentReleasePolicy !== void 0) edge2.agentReleasePolicy = op.agentReleasePolicy;
       } else if (edge2.kind === "event") {
@@ -14469,10 +14960,7 @@ function applyPreviewOps(doc, ops, errors, originalBoardIds = /* @__PURE__ */ ne
     if (op.op === "update_edge") {
       const id = resolve13(op.edgeId, `${path}.edgeId`);
       const edge2 = id ? doc.edges.find((item) => item.id === id) : void 0;
-      if (edge2) {
-        Object.assign(edge2, op.patch);
-        normalizeEdgeShape(edge2);
-      }
+      if (edge2) updatePatchedEdge(edge2, op.patch);
       continue;
     }
     if (op.op === "remove_edge") {
@@ -14675,7 +15163,7 @@ function validateDocument(input, options = {}) {
       if ((target?.kind === "agent" || seen.has(edge2.source) || hasStreamingEvents(edge2.event)) && !edge2.event?.cooldownMs) errors.push(issue("error", "event_cooldown", "\u9AD8\u9891\u4E8B\u4EF6\u3001\u53D1\u5F80 Agent \u6216\u6784\u6210\u73AF\u8DEF\u7684\u4E8B\u4EF6\u7EBF\u9700\u8981\u51B7\u5374\u65F6\u95F4", `edges.${edge2.id}.event.cooldownMs`));
       if (seen.has(edge2.source) && !edge2.event?.maxTimes) errors.push(issue("error", "event_loop_limit", "\u4E8B\u4EF6\u73AF\u8DEF\u9700\u8981\u6B21\u6570\u4E0A\u9650", `edges.${edge2.id}.event.maxTimes`));
     }
-    if (edge2.kind === "continuation" && edge2.emitMode && (source?.kind !== "agent" || !target || !structuredInput(target, edge2.targetPort))) errors.push(issue("error", "invalid_emit_mode", "\u4EA7\u51FA\u6A21\u5F0F\u9700\u8981 Agent \u63A5\u7EED\u5230\u7ED3\u6784\u5316\u8F93\u5165\u7AEF\u53E3", `edges.${edge2.id}.emitMode`));
+    if (edge2.kind === "continuation" && edge2.emitMode && (!source || !target || !supportsEmission(source, target, edge2.targetPort))) errors.push(issue("error", "invalid_emit_mode", "\u8BE5\u8FDE\u7EBF\u4E0D\u652F\u6301\u9009\u62E9\u4EA7\u51FA\u65F6\u673A", `edges.${edge2.id}.emitMode`));
     if (edge2.kind === "continuation" && edge2.emitMode === "stream" && target && !canStreamTo(target, edge2.targetPort)) errors.push(issue("error", "invalid_stream_mode", "\u968F\u51FA\u968F\u53D1\u9700\u8981\u6247\u51FA\u3001\u5408\u5E76\u5206\u62E3\u6216\u6570\u636E\u8282\u70B9", `edges.${edge2.id}.emitMode`));
   }
   for (const node2 of doc.nodes) {
@@ -14753,6 +15241,8 @@ function validateDocument(input, options = {}) {
       "flow_type_mismatch",
       "flow_tool_agent_only",
       "flow_check_agent_only",
+      "flow_port_occupied",
+      "flow_single_value_port",
       "flow_invalid_fork",
       "flow_invalid_permission",
       "flow_invalid_delivery",
@@ -14764,7 +15254,6 @@ function validateDocument(input, options = {}) {
       "invalid_stream_mode",
       "flow_continuation_event_conflict",
       "flow_slot_agent_reference",
-      "flow_slot_task_continuation",
       "flow_slot_untrusted",
       "flow_slot_port_purpose",
       "flow_slot_requires_tool",
@@ -14778,7 +15267,7 @@ function validateDocument(input, options = {}) {
       const edge2 = doc.edges.find((edge3) => problem.path === `edges.${edge3.id}` || problem.path?.startsWith(`edges.${edge3.id}.`));
       const source = edge2 && nodesById.get(edge2.source), target = edge2 && nodesById.get(edge2.target);
       const existingNode = node2 && nodeProblems.has(problem.code) && custom(node2) && unchangedNode(node2.id);
-      const existingEdge = edge2 && edgeProblems.has(problem.code) && deepEqual(edge2, priorEdges.get(edge2.id)) && unchangedNode(edge2.source) && unchangedNode(edge2.target) && (problem.code === "flow_continuation_event_conflict" || custom(source) || custom(target) || edge2.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent" && !isLoadoutNode(target));
+      const existingEdge = edge2 && edgeProblems.has(problem.code) && deepEqual(edge2, priorEdges.get(edge2.id)) && unchangedNode(edge2.source) && unchangedNode(edge2.target) && (problem.code === "flow_continuation_event_conflict" || custom(source) || custom(target) || target?.flowType === "flowspace/script" || edge2.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent" && !isLoadoutNode(target));
       if (existingNode || existingEdge) {
         errors.splice(index, 1);
         warnings.push({ ...problem, severity: "warning" });
@@ -14910,7 +15399,7 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
   const slotRisk = (edge2, graphNodes) => {
     const source = graphNodes.get(edge2.source), target = graphNodes.get(edge2.target);
     if (!source || edge2.kind !== "reference" || target?.kind !== "agent" && !isLoadoutNode(target)) return false;
-    return ["identity", "skill", "check", "tool"].includes(effectiveReferenceSlot(source, edge2));
+    return ["identity", "skill", "prompt", "check", "tool"].includes(effectiveReferenceSlot(source, edge2));
   };
   for (const id of [...createdNodeIds, ...updatedNodeIds]) {
     const after = afterNodes.get(id);
@@ -15041,7 +15530,7 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
     if (edge2.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (edge2.permission === "edit" || edge2.permission === "advance" || edge2.ask === false)) approve("container_reference", `\u5F15\u7528\u5BB9\u5668\u300C${source?.title ?? target?.title ?? edge2.target}\u300D\u7684\u5199\u5165\u6743\u9650\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", `\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4`, `edges.${id}`);
     if (source && isAgentToolReference(source, edge2)) approve("tool_reference", "\u5F15\u7528\u8282\u70B9\u5DE5\u5177\u9700\u8981\u786E\u8BA4", `edges.${id}`);
-    if (slotRisk(edge2, afterNodes)) approve("agent_slot", "\u4E3A Agent \u6302\u8F7D\u8EAB\u4EFD\u3001\u6280\u80FD\u3001\u80FD\u529B\u6216\u6536\u5C3E\u68C0\u67E5\u9700\u8981\u786E\u8BA4", `edges.${id}`);
+    if (slotRisk(edge2, afterNodes)) approve("agent_slot", "\u4E3A Agent \u6302\u8F7D\u8EAB\u4EFD\u3001\u6280\u80FD\u3001\u6D88\u606F\u6307\u4EE4\u3001\u80FD\u529B\u6216\u6536\u5C3E\u68C0\u67E5\u9700\u8981\u786E\u8BA4", `edges.${id}`);
   }
   for (const id of updatedEdgeIds) {
     const before = beforeEdges.get(id);
@@ -15057,7 +15546,7 @@ function classifyDocumentDiff(beforeDoc, afterDoc, actorNode, activeRunNodes = /
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", "\u5F15\u7528\u6267\u884C\u8282\u70B9\u9700\u8981\u786E\u8BA4", `edges.${id}`);
     if (source && isAgentToolReference(source, after)) approve("tool_reference", "\u4FEE\u6539\u8282\u70B9\u5DE5\u5177\u5F15\u7528\u9700\u8981\u786E\u8BA4", `edges.${id}`);
     if (slotRisk(before, beforeNodes) || slotRisk(after, afterNodes))
-      approve("agent_slot", "\u4FEE\u6539 Agent \u8EAB\u4EFD\u3001\u6280\u80FD\u3001\u80FD\u529B\u6216\u6536\u5C3E\u68C0\u67E5\u5F15\u7528\u9700\u8981\u786E\u8BA4", `edges.${id}`);
+      approve("agent_slot", "\u4FEE\u6539 Agent \u8EAB\u4EFD\u3001\u6280\u80FD\u3001\u6D88\u606F\u6307\u4EE4\u3001\u80FD\u529B\u6216\u6536\u5C3E\u68C0\u67E5\u5F15\u7528\u9700\u8981\u786E\u8BA4", `edges.${id}`);
   }
   if ((phaseLimit === "collaborate" || phaseLimit === "full") && (createdEdgeIds.length || updatedEdgeIds.length)) {
     const gated = /* @__PURE__ */ new Set();
@@ -15895,13 +16384,11 @@ var DocumentService = class {
     for (const edge2 of next.edges) {
       const old = previousEdges.get(edge2.id);
       if (edge2.kind === "reference") {
-        if (!portable && old?.kind === "reference" && old.loadoutSentVersions) edge2.loadoutSentVersions = structuredClone(old.loadoutSentVersions);
+        const same = !portable && old?.kind === "reference" && referenceBindingKey(old) === referenceBindingKey(edge2);
+        if (same && old.loadoutSentVersions) edge2.loadoutSentVersions = reconcileLoadoutReceipts(previous, next, old, edge2);
         else delete edge2.loadoutSentVersions;
-        if (old?.kind === "reference" && edge2.sentVersion === void 0 && old.sentVersion) {
-          edge2.sentVersion = old.sentVersion;
-        } else if (edge2.sentVersion === "") {
-          delete edge2.sentVersion;
-        }
+        if (same && old.sentVersion && edge2.sentVersion !== "") edge2.sentVersion = old.sentVersion;
+        else delete edge2.sentVersion;
       }
       const userChanged = Boolean(old && old.directorRevision !== void 0 && structureFingerprint(old) !== structureFingerprint(edge2));
       if (!old && !hostDirectorEdgeIds.has(edge2.id) && !directorWrite) {
@@ -16216,19 +16703,29 @@ var DocumentService = class {
       const source = state.doc.nodes.find((n) => n.id === request.nodeId);
       if (!source) throw new Error("\u6765\u6E90\u8282\u70B9\u4E0D\u5B58\u5728");
       const captured = request.text === void 0 ? source.kind === "agent" ? await runtime.capture(source, "conclusion", request.seq) : await runtime.reference(source) : void 0;
+      const excerpt = request.text !== void 0;
+      const text = request.text ?? captured?.text ?? "";
+      const at = Date.now();
       const node2 = {
         ...newNode(
           "display",
           source.x + source.width + 60,
           source.y + 40,
-          source.title + " \xB7 \u7ED3\u679C"
+          `${source.title} \xB7 ${excerpt ? "\u6458\u5F55" : source.kind === "agent" ? "\u7ED3\u8BBA" : "\u5185\u5BB9"}`
         ),
-        text: request.text ?? captured?.text ?? "",
+        customTitle: excerpt,
+        text,
         sourceSeq: request.seq ?? captured?.seq,
-        fixed: request.fixed
+        sourceAt: at
       };
+      const edge2 = newEdge(source.id, node2.id, "reference");
+      if (excerpt || request.fixed) {
+        const tainted = captured ? isUntrusted(captured) : source.taint === "untrusted" || runtime.isTaintedSession?.(source.sessionId) === true;
+        const content = tainted ? inheritTaint(captured?.content ?? { dataType: "text", value: text }, { taint: "untrusted" }) : captured?.content;
+        Object.assign(edge2, snapshotPatch(text, content, { at, ...excerpt ? { excerpt: true } : {} }));
+      }
       state.doc.nodes.push(node2);
-      state.doc.edges.push(newEdge(source.id, node2.id, "reference"));
+      state.doc.edges.push(edge2);
       await this.persist();
       return structuredClone(node2);
     });
@@ -18630,15 +19127,17 @@ ${JSON.stringify(schema5.parameters, null, 2)}`;
 }
 async function inspectEdgePayload(deps, request) {
   const { ctx, state, runtime, references, workspaceFs } = deps;
-  const run = request.runId ? state.runs.find((r) => r.id === request.runId) : [...state.runs].reverse().find((r) => r.tokens.some((t) => t.edgeId === request.edgeId));
-  const edge2 = state.doc.edges.find((e) => e.id === request.edgeId) ?? run?.graph.edges.find((e) => e.id === request.edgeId);
+  const currentEdge = state.doc.edges.find((edge3) => edge3.id === request.edgeId);
+  const run = request.runId ? state.runs.find((run2) => run2.id === request.runId) : state.runs.findLast((run2) => currentEdge && run2.graph.edges.some((edge3) => edge3.id === currentEdge.id && sameWireEndpoints(edge3, currentEdge)) && run2.tokens.some((token) => token.edgeId === currentEdge.id && !token.skip));
+  const graph = request.runId ? run?.graph : state.doc;
+  const edge2 = graph?.edges.find((edge3) => edge3.id === request.edgeId);
   if (!edge2) throw new Error("\u8FDE\u7EBF\u4E0D\u5B58\u5728");
-  const source = state.doc.nodes.find((n) => n.id === edge2.source) ?? run?.graph.nodes.find((n) => n.id === edge2.source);
-  const target = state.doc.nodes.find((n) => n.id === edge2.target) ?? run?.graph.nodes.find((n) => n.id === edge2.target);
+  const source = graph.nodes.find((node2) => node2.id === edge2.source);
+  const target = graph.nodes.find((node2) => node2.id === edge2.target);
   if (!source || !target) throw new Error("\u8FDE\u7EBF\u7AEF\u70B9\u4E0D\u5B58\u5728");
   const slot = edge2.kind === "reference" && !isLoadoutNode(source) && (target.kind === "agent" || isLoadoutNode(target)) ? effectiveReferenceSlot(source, edge2) : void 0;
   let freshness = "live";
-  if (slot === "inject" && edge2.kind === "reference") {
+  if (isMessageSlot(slot) && edge2.kind === "reference") {
     references.invalidateFileFingerprints();
     const sourceVersions = references.computeSourceVersions();
     if (edge2.always) {
@@ -18651,7 +19150,7 @@ async function inspectEdgePayload(deps, request) {
     }
   }
   const runToken = run?.tokens.findLast(
-    (token) => token.edgeId === edge2.id && (request.runId !== void 0 || !token.skip && token.source.content !== void 0)
+    (token) => token.edgeId === edge2.id && (edge2.kind !== "event" || !token.skip) && (request.runId !== void 0 || !token.skip && token.source.content !== void 0)
   );
   const completedFlow = source.kind === "flow" && edge2.kind === "continuation" ? (request.runId ? run?.steps ?? [] : state.runs.flatMap((entry) => entry.steps)).filter((step) => step.nodeId === source.id && step.state === "completed").sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0] : void 0;
   const outputPort = edge2.sourcePort ?? "out";
@@ -18662,7 +19161,10 @@ async function inspectEdgePayload(deps, request) {
   let seq;
   let totalDiskBytes = 0;
   let scopeSummary = "";
-  if (runToken) {
+  if (edge2.kind === "event") freshness = runToken && !runToken.skip ? "event_delivered_payload" : "event_waiting_payload";
+  if (edge2.kind === "event" && (!runToken || runToken.skip)) {
+    content = "";
+  } else if (runToken) {
     content = runToken.source.text;
     sessionId = runToken.source.sourceSessionId;
     seq = runToken.source.seq;
@@ -18675,7 +19177,7 @@ async function inspectEdgePayload(deps, request) {
     content = edge2.snapshotText ?? textOfContent(edge2.snapshotContent);
   } else if (edge2.kind === "reference" && isLoadoutNode(source)) {
     const prefix = "loadout:" + JSON.stringify([edge2.id]).slice(0, -1);
-    const entries = expandAgentReferences(state.doc, target.id).filter((entry) => entry.edge.id.startsWith(prefix));
+    const entries = expandAgentReferences(graph, target.id).filter((entry) => entry.edge.id.startsWith(prefix));
     content = `\u88C5\u5907\u5305\uFF1A${source.title}
 \u751F\u6548\u88C5\u914D\uFF1A${entries.length} \u9879${edge2.readOnlyOverride ? " \xB7 \u4EC5\u53EA\u8BFB\u964D\u6743" : ""}
 ` + (entries.length ? entries.map((entry) => {
@@ -18696,7 +19198,7 @@ async function inspectEdgePayload(deps, request) {
     content = cap.text;
     scopeSummary = `\u53D8\u91CF ${String(source.config?.name ?? source.title)} \xB7 ${String(source.config?.scope ?? "run")}` + (contextRun && source.config?.scope !== "canvas" ? ` \xB7 ${contextRun.id}` : "") + ` \xB7 v${cap.version ?? "0"}`;
   } else if (source.kind === "flow" && nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/")) {
-    const cap = await runtime.hydrateContent(await deps.readPack(source));
+    const cap = await runtime.hydrateContent(await deps.readPack(source, edge2.sourcePort));
     structured = cap.content;
     content = cap.text;
     seq = cap.seq;
@@ -21680,15 +22182,24 @@ var DshRuntime = class {
     return this.ctx.agents.list().filter((a) => a.status === "running").map((a) => a.id);
   }
   isPlanModeActive(sessionId) {
-    const pm = getPlanMode(this.ctx);
-    if (!pm?.get) return false;
-    const liveAgent = this.ctx.agents.get(sessionId);
-    if (!liveAgent) return false;
-    try {
-      return Boolean(pm.get(liveAgent).active);
-    } catch {
-      return false;
-    }
+    const agent = this.ctx.agents.get(sessionId);
+    return Boolean(agent && this.planOf(agent)?.active);
+  }
+  /** The plan state the native plan seat shows; absent when no plan mode is composed. */
+  planOf(agent) {
+    return this.ctx.sessionProjections.snapshot(agent.session, ["plan"]).values.plan;
+  }
+  /**
+   * Plan mode lives in each agent's preset, out of the host's reach, so select it with the
+   * session's own `/plan` command, as the native plan seat does. A matching state sends nothing.
+   */
+  async selectPlanMode(agent, active2) {
+    const plan = this.planOf(agent);
+    const selected = Boolean(plan && (plan.pending ? !plan.active : plan.active));
+    if (selected === active2) return;
+    const run = await getCommands(this.ctx)?.execute(agent, active2 ? "/plan" : "/plan off", [], new AbortController().signal);
+    if (!run) throw new Error("\u65E0\u6CD5\u8BBE\u7F6E\u8BA1\u5212\u6A21\u5F0F\uFF1A\u6B64\u4F1A\u8BDD\u6CA1\u6709 /plan \u547D\u4EE4 / Plan mode is unavailable for this session");
+    if (run.result.kind === "error") throw new Error(run.result.text);
   }
   async syncLiveAgentConfig(node2, sessionId, opts = {}) {
     const targetDir = node2.worktreePath || node2.cwd;
@@ -21703,11 +22214,7 @@ var DshRuntime = class {
       if (!wd) throw new Error("\u65E0\u6CD5\u8BBE\u7F6E\u6267\u884C\u76EE\u5F55\uFF1AworkingDirectory \u670D\u52A1\u4E0D\u53EF\u7528 / Working directory service unavailable");
       await wd.set(agent, targetDir);
     }
-    if (hasPlanPreference) {
-      const pm = getPlanMode(this.ctx);
-      if (!pm?.set) throw new Error("\u65E0\u6CD5\u8BBE\u7F6E\u8BA1\u5212\u6A21\u5F0F\uFF1AplanMode \u670D\u52A1\u4E0D\u53EF\u7528 / Plan mode service unavailable");
-      await pm.set(agent, Boolean(node2.planMode));
-    }
+    if (hasPlanPreference) await this.selectPlanMode(agent, Boolean(node2.planMode));
   }
   async ensure(node2, fork, sessionTitle) {
     if (fork?.sourceSessionId) this.gateOptions?.assertCanFork?.(fork.sourceSessionId);
@@ -21804,24 +22311,12 @@ var DshRuntime = class {
       return { queued, started: false };
     }
   }
-  /**
-   * Format semantic `<upstream-conclusion>`, `<upstream-session>`, and `<canvas-reference>`
-   * XML context blocks with both individual and cumulative >64 KiB `spillStore` protection (D36).
-   */
-  async contextText(sources, sessionId, preview = false) {
-    if (sessionId && !preview) await this.gateOptions?.beforeInput?.(sessionId, sources);
-    if (!sessionId) {
-      const full = await Promise.all(sources.map((source) => this.hydrateContent(source)));
-      return full.map((source) => source.text).join("\n\n");
-    }
-    const active2 = sources.filter((s) => s.kind !== "fork");
-    if (!active2.length) return "";
-    const entries = active2.map((source, idx) => ({
-      idx,
-      source,
-      bytes: Buffer.byteLength(source.text, "utf8"),
-      spill: Buffer.byteLength(source.text, "utf8") > MAX_INLINE_CONTEXT_BYTES
-    }));
+  /** Apply the Host spill budget before formatting either user paragraphs or context blocks. */
+  async inlineReferenceBodies(sources, sessionId) {
+    const entries = sources.map((source) => {
+      const bytes = Buffer.byteLength(source.text, "utf8");
+      return { source, bytes, spill: bytes > MAX_INLINE_CONTEXT_BYTES };
+    });
     let inlineTotal = entries.filter((e) => !e.spill).reduce((sum, e) => sum + e.bytes, 0);
     if (inlineTotal > MAX_INLINE_CONTEXT_BYTES) {
       const candidates = entries.filter((e) => !e.spill && e.bytes > 1024).sort((a, b) => b.bytes - a.bytes);
@@ -21832,7 +22327,7 @@ var DshRuntime = class {
         inlineTotal += Math.min(candidate.bytes, 2200);
       }
     }
-    const blocks = [];
+    const bodies = [];
     for (const entry of entries) {
       const { source } = entry;
       let body = source.text;
@@ -21858,7 +22353,22 @@ var DshRuntime = class {
 ${saved.retrievalHint}`;
         }
       }
-      if (isUntrusted(source)) body = wrapUntrustedData(body, source.title);
+      bodies.push(body);
+    }
+    return bodies;
+  }
+  async contextText(sources, sessionId, preview = false) {
+    if (sessionId && !preview) await this.gateOptions?.beforeInput?.(sessionId, sources);
+    if (!sessionId) {
+      const full = await Promise.all(sources.map((source) => this.hydrateContent(source)));
+      return full.map((source) => source.text).join("\n\n");
+    }
+    const active2 = sources.filter((source) => source.kind !== "fork");
+    if (!active2.length) return "";
+    const bodies = await this.inlineReferenceBodies(active2, sessionId);
+    const blocks = [];
+    for (const [index, source] of active2.entries()) {
+      const body = isUntrusted(source) ? wrapUntrustedData(bodies[index], source.title) : bodies[index];
       const fromId = source.sourceSessionId ?? source.sourceNodeId;
       const seqAttr = source.seq === void 0 ? "" : ` seq="${String(source.seq)}"`;
       const titleAttr = escapeXmlAttr(source.title);
@@ -21983,6 +22493,10 @@ ${body}
     } catch {
       return { state: "interrupted", endedAt: Date.now() };
     }
+  }
+  /** Whether content taken from this session must stay marked as untrusted. */
+  isTaintedSession(sessionId) {
+    return !!sessionId && this.gateOptions?.isTainted?.(sessionId) === true;
   }
   async capture(node2, mode2, seq, output) {
     const sessionId = node2.sessionId ?? this.findNode(node2.id)?.sessionId;
@@ -22115,7 +22629,7 @@ ${body}
         capturedAt: Date.now()
       };
     }
-    if (descriptorOf(node2.flowType)?.manifest?.faces.includes("read") && this.gateOptions?.readPack) return this.gateOptions.readPack(node2);
+    if (descriptorOf(node2.flowType)?.manifest?.faces.includes("read") && this.gateOptions?.readPack) return this.gateOptions.readPack(node2, edge2?.sourcePort);
     if (doc && edge2 && target && dataDescriptors.some((descriptor) => descriptor.flowType === node2.flowType) && dataMode(node2) === "rule")
       return readStaticSlot(doc, node2, edge2, target, this);
     if (descriptorOf(node2.flowType)?.referenceValue === "constant" && ref?.snapshotText === void 0) {
@@ -22137,7 +22651,7 @@ ${body}
       };
     }
     if (node2.kind === "agent") return this.capture(node2, edge2?.kind === "continuation" ? edge2.mode : "conclusion");
-    if (node2.kind === "display" && !node2.fixed && !node2.pinned) {
+    if (node2.kind === "display") {
       const input = doc?.edges.find((candidate) => candidate.kind === "reference" && candidate.target === node2.id);
       const source = input && (this.findNode(input.source) ?? doc?.nodes.find((candidate) => candidate.id === input.source));
       if (input) {
@@ -22417,25 +22931,75 @@ var ReferenceService = class {
     const { state, runtime, variables } = this.deps;
     const node2 = state.doc.nodes.find((n) => n.sessionId === sessionId);
     if (!node2) return [];
-    const entries = [];
-    const references = expandAgentReferences(state.doc, node2.id);
-    for (const { edge: edge2, source } of references) {
-      if (!source || !isInjectReference(source, edge2)) continue;
-      const captured = edge2.snapshotContent !== void 0 || edge2.snapshotText !== void 0 ? await runtime.reference(source, edge2, node2) : isVariableNode(source) ? variables.reference(source) : source.kind === "agent" ? await runtime.capture(source, "conclusion") : source.kind === "flow" ? await readStaticSlot(state.doc, source, edge2, node2, runtime) : await runtime.reference(source, edge2, node2);
-      if (captured.referenceKind === "board-card" && captured.missing) continue;
-      const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
-      edge2.currentVersion = version;
-      if (!edge2.always && edge2.sentVersion === version) {
-        continue;
-      }
-      entries.push({ snapshot: captured, edgeId: edge2.id, version });
-    }
+    const [prompts, attachments] = await Promise.all([
+      collectPromptReferences(state.doc, node2, runtime, variables),
+      collectInjectReferences(state.doc, node2, runtime, variables)
+    ]);
+    for (const warning of prompts.warnings) this.deps.ctx.logger.warn(warning);
+    const entries = [...prompts.entries, ...attachments.entries].map(({ edge: edge2, snapshot: snapshot4, slot, version }) => ({ edgeId: edge2.id, binding: referenceBindingKey(edge2), slot, snapshot: snapshot4, version }));
     if (new Set(
       entries.filter((e) => e.snapshot.kind === "session").map((e) => e.snapshot.sourceSessionId)
     ).size > 3) {
       throw new Error("\u4E00\u6B21\u4F1A\u8BDD\u5F15\u7528\u6700\u591A\u5305\u542B\u4E09\u4E2A\u6765\u6E90");
     }
     return entries;
+  }
+  currentBindings(nodeId, prepared) {
+    const current = new Map(expandAgentReferences(this.deps.state.doc, nodeId).map((ref) => [ref.edge.id, ref]));
+    return prepared.flatMap((item) => {
+      const ref = current.get(item.edgeId);
+      if (!ref || ref.slot !== item.slot || referenceBindingKey(ref.edge) !== item.binding || !ref.edge.always && ref.edge.sentVersion === item.version) return [];
+      if (isUntrusted([ref.source, ref.edge.snapshotContent]) && (item.slot === "prompt" || !isUntrusted(item.snapshot))) return [];
+      return [{ item, ref }];
+    });
+  }
+  async deliverNativeReferences(message, node2, sessionId, prepared, step) {
+    const { state, runtime, variables, persist } = this.deps;
+    const verified = [];
+    for (const { item, ref } of this.currentBindings(node2.id, prepared)) {
+      if (!isUntrusted(item.snapshot)) {
+        const live = await readReferenceInput(state.doc, ref.source, ref.edge, node2, runtime, variables);
+        if (isUntrusted(live) || live.referenceKind === "board-card" && live.missing) continue;
+      }
+      verified.push(item);
+    }
+    let entries = this.currentBindings(node2.id, verified).map(({ item }) => item);
+    while (entries.length) {
+      const sources = entries.filter((item) => item.slot === "inject").map((item) => item.snapshot);
+      const attachment = sources.length ? await runtime.contextText(sources, sessionId) : "";
+      const current = this.currentBindings(node2.id, entries).map(({ item }) => item);
+      if (current.length !== entries.length) {
+        entries = current;
+        continue;
+      }
+      if (!state.doc.nodes.some((n) => n.id === node2.id && n.sessionId === sessionId)) return message;
+      const prompts = entries.filter((item) => item.slot === "prompt");
+      const body = formatPromptSlotTexts(prompts);
+      const content = [...message.content];
+      if (body) {
+        const first = content[0];
+        if (first && typeof first === "object" && "type" in first && first.type === "text" && "text" in first && typeof first.text === "string")
+          content[0] = { ...first, text: [body, first.text].filter(Boolean).join("\n\n") };
+        else content.unshift({ type: "text", text: body });
+        if (step) {
+          step.promptInput = { handwritten: step.task, bindings: Object.fromEntries(prompts.map((item) => [item.edgeId, item.binding])) };
+          step.task = [body, step.task].filter(Boolean).join("\n\n");
+        }
+      }
+      if (attachment) {
+        content.push({ type: "text", text: attachment });
+        if (step) {
+          step.sources.push(...sources);
+          state.injectedSteps.add(step.id);
+          capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
+        }
+      }
+      for (const item of entries) if (item.slot === "prompt" || attachment)
+        markAgentReferenceSent(state.doc, node2.id, item.edgeId, item.version, item.binding);
+      await persist();
+      return { ...message, content };
+    }
+    return message;
   }
   onInboxInserted(agentId, message, report) {
     const { ctx, state, scheduler, publish } = this.deps;
@@ -22453,10 +23017,7 @@ var ReferenceService = class {
     }
     const id = "rpcId" in message.source && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
     const ownedStep = scheduler.sessionStep(agentId);
-    if (ownedStep && (ownedStep.step.state === "awaiting" && Boolean(ownedStep.step.watching) || (ownedStep.step.state === "queued" || ownedStep.step.state === "running") && (ownedStep.step.requestHistory?.length ?? 0) > 0) && id !== ownedStep.step.requestId) {
-      report(scheduler.registerSideRequest(ownedStep.step.id, id));
-      return;
-    }
+    const sideRequest = ownedStep && (ownedStep.step.state === "awaiting" && Boolean(ownedStep.step.watching) || (ownedStep.step.state === "queued" || ownedStep.step.state === "running") && (ownedStep.step.requestHistory?.length ?? 0) > 0) && id !== ownedStep.step.requestId;
     const owned = state.runs.some(
       (r) => r.steps.some((s) => s.requestId === id)
     );
@@ -22465,14 +23026,7 @@ var ReferenceService = class {
       (e) => ctx.logger.warn("FlowSpace reference preparation: %s", e)
     );
     this.inputContexts.set(message.id, preparation);
-    report(
-      scheduler.native(
-        agentId,
-        id,
-        plainText(message.content),
-        state.canvasSessions.has(agentId)
-      )
-    );
+    report(sideRequest ? scheduler.registerSideRequest(ownedStep.step.id, id) : scheduler.native(agentId, id, plainText(message.content), state.canvasSessions.has(agentId)));
   }
   onInboxDiscarded(messageId) {
     this.inputContexts.delete(messageId);
@@ -22541,7 +23095,7 @@ ${rows}
   }
   async onPreStep(agent, decision) {
     if (decision.kind !== "enter" || !decision.messages) return decision;
-    const { ctx, state, operations, runtime, teams, persist } = this.deps;
+    const { ctx, state, operations, runtime, teams } = this.deps;
     const node2 = state.doc.nodes.find((n) => n.sessionId === agent.id);
     if (node2?.canvasRole && !this.canvasToolRestrictions.has(agent.id)) {
       const deny = ctx.tools.definitions().map((tool) => tool.name).filter((name) => {
@@ -22554,56 +23108,31 @@ ${rows}
         );
       }
     }
-    const messages = await Promise.all(
-      decision.messages.map(async (message) => {
-        const id = message.source.kind === "user" && "rpcId" in message.source && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
-        const run = state.runs.find(
-          (r) => r.steps.some((step2) => step2.requestId === id || step2.sideRequestIds?.includes(id))
-        );
-        const step = run?.steps.find((s) => s.requestId === id || s.sideRequestIds?.includes(id));
-        const requests = run && step ? operations.prefetch(run, step) : [];
-        if (requests.length) {
-          const text2 = "\u56DE\u5408\u7ED3\u675F\u540E FlowSpace \u5C06\u6267\u884C\u4EE5\u4E0B\u64CD\u4F5C\u3002\u8BF7\u7528 provide_flow_parameters \u63D0\u4EA4\u6240\u9700\u53C2\u6570\uFF0C\u64CD\u4F5C\u7531 Host \u6267\u884C\u3002\n" + JSON.stringify(requests);
-          message = {
-            ...message,
-            content: [...message.content, { type: "text", text: text2 }]
-          };
-        }
-        const preparation = this.inputContexts.get(message.id);
-        this.inputContexts.delete(message.id);
-        message = this.appendControlContext(message, agent.id);
-        if (step && step.sources.length > 0 && !state.injectedSteps.has(step.id)) {
-          state.injectedSteps.add(step.id);
-          capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
-          const text2 = await runtime.contextText(step.sources, agent.id);
-          return this.appendControlContext(text2 ? {
-            ...message,
-            content: [...message.content, { type: "text", text: text2 }]
-          } : message, agent.id);
-        }
-        if (!preparation) return message;
-        const entries = (await preparation).filter((item) => {
-          const expanded = node2 && expandAgentReferences(state.doc, node2.id).find((reference) => reference.edge.id === item.edgeId);
-          const edge2 = expanded?.edge ?? state.doc.edges.find((edge3) => edge3.id === item.edgeId && edge3.target === node2?.id);
-          const source = expanded?.source ?? (edge2 && state.doc.nodes.find((source2) => source2.id === edge2.source));
-          return !!edge2 && !!source && isInjectReference(source, edge2);
-        });
-        if (!entries.length) return message;
-        const sources = entries.map((e) => e.snapshot);
-        for (const item of entries) {
-          if (node2) markAgentReferenceSent(state.doc, node2.id, item.edgeId, item.version);
-        }
-        const text = await runtime.contextText(sources, agent.id);
-        if (step) {
-          step.sources.push(...sources);
-        }
-        await persist();
-        return this.appendControlContext(text ? {
-          ...message,
-          content: [...message.content, { type: "text", text }]
-        } : message, agent.id);
-      })
-    );
+    const messages = [];
+    for (let message of decision.messages) {
+      const id = message.source.kind === "user" && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
+      const run = state.runs.find((r) => r.steps.some((s) => s.requestId === id || s.sideRequestIds?.includes(id)));
+      const step = run?.steps.find((s) => s.requestId === id || s.sideRequestIds?.includes(id));
+      const requests = run && step ? operations.prefetch(run, step) : [];
+      if (requests.length) {
+        const text = "\u56DE\u5408\u7ED3\u675F\u540E FlowSpace \u5C06\u6267\u884C\u4EE5\u4E0B\u64CD\u4F5C\u3002\u8BF7\u7528 provide_flow_parameters \u63D0\u4EA4\u6240\u9700\u53C2\u6570\uFF0C\u64CD\u4F5C\u7531 Host \u6267\u884C\u3002\n" + JSON.stringify(requests);
+        message = { ...message, content: [...message.content, { type: "text", text }] };
+      }
+      const preparation = this.inputContexts.get(message.id);
+      this.inputContexts.delete(message.id);
+      message = this.appendControlContext(message, agent.id);
+      const primary = step?.requestId === id ? step : void 0;
+      if (primary && primary.sources.length && !state.injectedSteps.has(primary.id)) {
+        const text = await runtime.contextText(primary.sources, agent.id);
+        if (text) message = { ...message, content: [...message.content, { type: "text", text }] };
+        state.injectedSteps.add(primary.id);
+        capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
+      } else if (node2 && preparation) {
+        const prepared = await preparation;
+        if (prepared.length) message = await this.deliverNativeReferences(message, node2, agent.id, prepared, primary);
+      }
+      messages.push(message);
+    }
     const sessionId = agent.id;
     if (teams.isLead(sessionId) && messages.length) {
       const brief = await teams.brief(sessionId);
@@ -23027,19 +23556,40 @@ var SessionIngestor = class {
         effectiveCwd: old?.effectiveCwd,
         changesTurns: old?.changesTurns
       });
-      let displayMutated = false;
+      let detailMutated = false;
       if (!event.data.interrupted && effectiveOutput.trim().length > 0) {
-        const displayTargets = new Set(state.doc.edges.filter((edge2) => edge2.kind === "reference" && edge2.source === node2.id && !edge2.snapshotContent && edge2.snapshotText === void 0).map((edge2) => edge2.target));
-        for (const display of state.doc.nodes.filter(
-          (n) => n.kind === "display" && !n.fixed && !n.pinned && displayTargets.has(n.id) || n.kind === "detail" && !n.pinned && n.sourceNodeId === node2.id
+        for (const detail of state.doc.nodes.filter(
+          (n) => n.kind === "detail" && !n.pinned && n.sourceNodeId === node2.id
         )) {
-          display.text = effectiveOutput;
-          display.sourceSeq = event.seq;
-          displayMutated = true;
+          detail.text = effectiveOutput;
+          detail.sourceSeq = event.seq;
+          detailMutated = true;
         }
       }
       publish();
-      if (displayMutated) schedulePersist();
+      if (detailMutated) schedulePersist();
+    }
+    if (event.type === "turn/end" && event.data.reason.kind === "completed") {
+      const conclusion = state.turnOutput.get(sessionId) ?? "";
+      let displayMutated = false;
+      if (conclusion.trim()) {
+        const followers = new Set(state.doc.edges.filter((edge2) => edge2.kind === "reference" && edge2.source === node2.id && !isSnapshotReference(edge2)).map((edge2) => edge2.target));
+        const tainted = this.deps.runtime.isTaintedSession(sessionId);
+        for (const display of state.doc.nodes.filter((n) => n.kind === "display" && followers.has(n.id))) {
+          if (display.text === conclusion && display.sourceTurn === event.data.turn && display.taint === "untrusted" === tainted) continue;
+          display.text = conclusion;
+          display.sourceSeq = event.seq;
+          display.sourceTurn = event.data.turn;
+          display.sourceAt = event.time;
+          if (tainted) display.taint = "untrusted";
+          else delete display.taint;
+          displayMutated = true;
+        }
+      }
+      if (displayMutated) {
+        publish();
+        schedulePersist();
+      }
     }
     if (event.type === "turn/start") {
       const requestId = typeof evAny.data?.requestId === "string" ? evAny.data.requestId : void 0;
@@ -25597,6 +26147,21 @@ var runResultSchema = z36.object({
   outputs: z36.record(z36.string(), z36.union([z36.json(), z36.undefined()])),
   summary: z36.string().optional()
 });
+var readResultSchema = z36.object({
+  type: z36.string(),
+  value: z36.json(),
+  version: z36.string().optional(),
+  name: z36.string().optional(),
+  description: z36.string().optional(),
+  taint: z36.literal("untrusted").optional()
+});
+function parsePackReadResult(node2, portId, raw) {
+  const read = readResultSchema.parse(raw);
+  const port2 = portId && connectionPort(node2, "reference", "out", portId);
+  if (port2 && port2.dataType !== "any" && port2.dataType !== read.type)
+    throw new Error(`${node2.flowType}.${port2.id}: read returned ${read.type}, expected ${port2.dataType}`);
+  return read;
+}
 function validate(value, type, portId, boundary, node2) {
   const error = () => new Error("\u7AEF\u53E3 " + portId + " \u7684\u503C\u4E0E\u7C7B\u578B " + type + " \u4E0D\u4E00\u81F4");
   if (type === "signal") {
@@ -26244,6 +26809,7 @@ var PackService = class {
   apply(result) {
     return this.queue.run(async () => {
       if (this.disposed) return;
+      this.readCache.clear();
       this.packs = new Map(result.packs.map((pack) => [pack.manifest.id, pack]));
       for (const [id, active2] of this.active) if (!this.packs.has(id)) {
         await active2.dispose();
@@ -26381,7 +26947,6 @@ var PackService = class {
             source: source.sourceNodeId,
             content: source.content ?? { dataType: "text", value: source.text }
           }));
-          this.readCache.delete(node2.id);
           return mark({ routes: [], source, writeResult: result3, output: result3.summary ?? JSON.stringify(result3.data ?? result3.version ?? "") });
         }
         const fragment = await invoke("stream", { chunk: inputs[step.sourcePorts?.[0] ?? "in"] ?? null, index: delivery.index, done: delivery.done });
@@ -26555,23 +27120,25 @@ var PackService = class {
       generation: this.processGenerations.get(pack?.manifest.id ?? "") ?? 0
     })).digest("hex");
   }
-  /** Prompt reads are cached for 5 s per node fingerprint and time out after 2 s. */
-  read(node2, signal) {
+  /** Concurrent reads of one reference outlet share its five-second cache entry. */
+  read(node2, signal, portId) {
     const id = packIdOf(node2), pack = this.requirePack(id);
     if (!this.active.has(id) || this.deps.trust.status(pack) !== "trusted") throw new Error("\u8282\u70B9\u5305\u672A\u83B7\u6388\u6743");
-    const key = this.fingerprint(node2), current = this.readCache.get(node2.id);
+    let outlets = this.readCache.get(node2.id);
+    if (!outlets) this.readCache.set(node2.id, outlets = /* @__PURE__ */ new Map());
+    const key = this.fingerprint(node2), current = outlets.get(portId);
     if (current && current.fingerprint === key && Date.now() - current.at < 5e3) return current.result;
     const callId = crypto.randomUUID();
-    const result = this.invokeFace(node2, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => {
+    const result = this.invokeFace(node2, "read", { callId, ...portId === void 0 ? {} : { portId } }, AbortSignal.any([signal, AbortSignal.timeout(2e3)])).then((value) => {
       const untrusted = this.deps.tainted?.(callId) || this.processOutputUntrusted(node2);
       return untrusted && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value;
     }).catch((error) => {
-      if (this.readCache.get(node2.id)?.result === result) this.readCache.delete(node2.id);
+      if (outlets.get(portId)?.result === result) outlets.delete(portId);
       throw error;
     }).finally(() => {
       this.deps.tainted?.(callId);
     });
-    this.readCache.set(node2.id, { fingerprint: key, at: Date.now(), result });
+    outlets.set(portId, { fingerprint: key, at: Date.now(), result });
     return result;
   }
   async invokeFace(node2, face, params, signal, options) {
@@ -26588,11 +27155,13 @@ var PackService = class {
       const config = face === "migrate" ? node2.config ?? {} : descriptorOf(node2.flowType).configSchema.parse(node2.config ?? {});
       const request = { ...params, config, flowType: node2.flowType, nodeId: node2.id };
       const runId = typeof request.runId === "string" ? request.runId : void 0;
-      const capability = (method, capabilityParams, capabilitySignal) => {
+      const capability = async (method, capabilityParams, capabilitySignal) => {
         if (face === "run" && method === "ctx.yield" && options?.yieldResult) return options.yieldResult(capabilityParams.result).then(() => null);
         if (readOnly || face === "expand") throw new Error(face + " is read-only");
         if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read \u9762\u4E0D\u5141\u8BB8\u6A21\u578B\u3001\u7F51\u7EDC\u6216\u5199\u5165\u8C03\u7528");
-        return this.deps.capability(pack, node2.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
+        const value = await this.deps.capability(pack, node2.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
+        if (capabilityParams.scope === "node" && (method === "ctx.state.put" || method === "ctx.state.delete")) this.readCache.delete(node2.id);
+        return value;
       };
       if (readOnly || pack.manifest.runtime === "sandbox") {
         const isolation = readOnly ? { timeoutMs: 2e3, cpuSliceMs: 100, memoryLimitMb: 16 } : pack.manifest.isolation;
@@ -26643,6 +27212,8 @@ var PackService = class {
     } catch (error) {
       this.deps.tainted?.(String(params.callId));
       throw error;
+    } finally {
+      if (face === "write") this.readCache.delete(node2.id);
     }
   }
   requirePack(id) {
@@ -26823,14 +27394,8 @@ var CHANGE_WINDOW_MS = 2e3;
 var MAX_TURN_UPDATES = 4;
 var PERSONA_SECTION = "deployment:persona-prefix";
 function skillMetadata(text) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
-  if (!match) return { content: text };
-  const fields2 = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const field = /^(name|description):\s*(.*?)\s*$/.exec(line);
-    if (field) fields2[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2");
-  }
-  return { ...fields2, content: text.slice(match[0].length) };
+  const { header, body } = splitFrontMatter(text);
+  return { name: frontMatterField(header, "name"), description: frontMatterField(header, "description"), content: body };
 }
 function xmlAttribute(value) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -27427,6 +27992,8 @@ function captureComposite(graph, request, fromDisk = false) {
   const snapshot4 = nodes.map((n) => {
     const copy = stripForPortableTemplate(structuredClone(n));
     delete copy.sourceSeq;
+    delete copy.sourceTurn;
+    delete copy.sourceAt;
     if (!ids.has(copy.parentId ?? "")) delete copy.parentId;
     if (n.agentAuthored) copy.agentAuthored = true;
     if (n.taint) copy.taint = n.taint;
@@ -28973,18 +29540,34 @@ var VariableStore = class {
       title: `${result.name} \xB7 v${result.version}`
     };
   }
-  prepare(node2, task, run, step) {
+  /** Fills in the variables a text quotes, as one step sees them, and keeps the records it read. */
+  template(run, step) {
     const values = /* @__PURE__ */ new Map();
+    const fill = (text, onRead) => text.replace(variableTemplate, (_whole, name) => {
+      const record = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
+      values.set(name, record);
+      onRead?.(record);
+      return typeof record.value === "string" ? record.value : JSON.stringify(record.value);
+    });
+    return { values, fill };
+  }
+  expand(text, run, step) {
+    const { values, fill } = this.template(run, step);
+    const filled = fill(text);
+    return { text: filled, ...isUntrusted([...values.values()]) ? { taint: "untrusted" } : {} };
+  }
+  /** The variables one step of a run sees. */
+  scoped(run, step) {
+    return { reference: (node2) => this.reference(node2, run, step), expand: (text) => this.expand(text, run, step) };
+  }
+  prepare(node2, task, run, step) {
+    const { values, fill } = this.template(run, step);
     let taint;
-    const replace2 = (text, field) => text.replace(variableTemplate, (_whole, name) => {
-      const result = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
-      values.set(name, result);
-      if (isUntrusted(result)) {
-        if (isOperation(node2.flowType) && (field === "program" || field === "action"))
-          throw new Error("\u4E0D\u53EF\u4FE1\u53D8\u91CF\u4E0D\u5F97\u51B3\u5B9A\u7A0B\u5E8F\u540D\u6216 Git \u64CD\u4F5C\u7C7B\u578B");
-        taint = "untrusted";
-      }
-      return typeof result.value === "string" ? result.value : JSON.stringify(result.value);
+    const replace2 = (text, field) => fill(text, (record) => {
+      if (!isUntrusted(record)) return;
+      if (isOperation(node2.flowType) && (field === "program" || field === "action"))
+        throw new Error("\u4E0D\u53EF\u4FE1\u53D8\u91CF\u4E0D\u5F97\u51B3\u5B9A\u7A0B\u5E8F\u540D\u6216 Git \u64CD\u4F5C\u7C7B\u578B");
+      taint = "untrusted";
     });
     const visit = (value, field) => {
       if (typeof value === "string") return field === "source" ? value : replace2(value, field);
@@ -29267,7 +29850,7 @@ var WorkspaceFs = class {
 };
 
 // packages/flowspace/src/index.ts
-var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _resolvePending_dec, _explainNode_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _saveComposite_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _setPackOutputTrust_dec, _resetPack_dec, _exportScriptAsPack_dec, _approveScript_dec, _reviewScript_dec, _createPack_dec, _agentPromptPreview_dec, _a, _init, _b;
+var _follow_dec, _stopNode_dec, _canvasPresence_dec, _readWorkspaceFile_dec, _workspaceFiles_dec, _readTerminalScreen_dec, _openSessionTerminal_dec, _sessionTerminals_dec, _sessionChangeDiff_dec, _sessionChanges_dec, _gitAction_dec, _gitDiff_dec, _gitInspect_dec, _projectStructures_dec, _workspaces_dec, _sessions_dec, _display_dec, _bind_dec, _inspectEdgePayload_dec, _refreshDisplay_dec, _readReferenceSnapshot_dec, _revertDirectorTurn_dec, _revertDirectorBatch_dec, _dismissPresentation_dec, _setDirectorFocus_dec, _restoreSnapshot_dec, _release_dec, _previewData_dec, _remindEmission_dec, _interceptHumanProposal_dec, _holdHuman_dec, _answerHuman_dec, _resumeWatchedStep_dec, _command_dec, _extendLoop_dec, _rerunFailed_dec, _start_dec, _plan_dec, _draft_dec, _importWorkflow_dec, _generateReport_dec, _debugStep_dec, _launchTrigger_dec, _writeVariable_dec, _trustNote_dec, _revertContainerChange_dec, _save_dec, _listModelRoutes_dec, _archiveTeam_dec, _saveTeam_dec, _listTeams_dec, _archiveRole_dec, _saveRole_dec, _listRoles_dec, _snapshot_dec, _resolvePending_dec, _explainNode_dec, _catalog_dec, _discardMessage_dec, _releaseMessage_dec, _setMessageGrant_dec, _messageHistory_dec, _triggerWebhook_dec, _skipTriggerInbox_dec, _drainTrigger_dec, _sampleTrigger_dec, _nodeOptions_dec, _nodeAction_dec, _revokeConnectionAccount_dec, _completeConnectionOAuth_dec, _beginConnectionOAuth_dec, _saveConnectionAccount_dec, _listConnectionAccounts_dec, _saveComposite_dec, _reloadPacks_dec, _setPackDevMode_dec, _setPackEnabled_dec, _trustPack_dec, _setPackOutputTrust_dec, _resetPack_dec, _exportScriptAsPack_dec, _approveScript_dec, _reviewScript_dec, _createPack_dec, _agentPromptPreview_dec, _a, _init, _b;
 var FlowspaceService = class extends (_b = TypertRemoteService) {
   constructor(ctx) {
     super(ctx, "flowspace");
@@ -29368,7 +29951,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       };
     });
   }
-  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _createPack_dec = [Remote], _reviewScript_dec = [Remote], _approveScript_dec = [Remote], _exportScriptAsPack_dec = [Remote], _resetPack_dec = [Remote], _setPackOutputTrust_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _saveComposite_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _explainNode_dec = [Remote], _resolvePending_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
+  async [(_a = Service.init, _agentPromptPreview_dec = [Remote], _createPack_dec = [Remote], _reviewScript_dec = [Remote], _approveScript_dec = [Remote], _exportScriptAsPack_dec = [Remote], _resetPack_dec = [Remote], _setPackOutputTrust_dec = [Remote], _trustPack_dec = [Remote], _setPackEnabled_dec = [Remote], _setPackDevMode_dec = [Remote], _reloadPacks_dec = [Remote], _saveComposite_dec = [Remote], _listConnectionAccounts_dec = [Remote], _saveConnectionAccount_dec = [Remote], _beginConnectionOAuth_dec = [Remote], _completeConnectionOAuth_dec = [Remote], _revokeConnectionAccount_dec = [Remote], _nodeAction_dec = [Remote], _nodeOptions_dec = [Remote], _sampleTrigger_dec = [Remote], _drainTrigger_dec = [Remote], _skipTriggerInbox_dec = [Remote], _triggerWebhook_dec = [Remote], _messageHistory_dec = [Remote], _setMessageGrant_dec = [Remote], _releaseMessage_dec = [Remote], _discardMessage_dec = [Remote], _catalog_dec = [Remote], _explainNode_dec = [Remote], _resolvePending_dec = [Remote], _snapshot_dec = [Remote], _listRoles_dec = [Remote], _saveRole_dec = [Remote], _archiveRole_dec = [Remote], _listTeams_dec = [Remote], _saveTeam_dec = [Remote], _archiveTeam_dec = [Remote], _listModelRoutes_dec = [Remote], _save_dec = [Remote], _revertContainerChange_dec = [Remote], _trustNote_dec = [Remote], _writeVariable_dec = [Remote], _launchTrigger_dec = [Remote], _debugStep_dec = [Remote], _generateReport_dec = [Remote], _importWorkflow_dec = [Remote], _draft_dec = [Remote], _plan_dec = [Remote], _start_dec = [Remote], _rerunFailed_dec = [Remote], _extendLoop_dec = [Remote], _command_dec = [Remote], _resumeWatchedStep_dec = [Remote], _answerHuman_dec = [Remote], _holdHuman_dec = [Remote], _interceptHumanProposal_dec = [Remote], _remindEmission_dec = [Remote], _previewData_dec = [Remote], _release_dec = [Remote], _restoreSnapshot_dec = [Remote], _setDirectorFocus_dec = [Remote], _dismissPresentation_dec = [Remote], _revertDirectorBatch_dec = [Remote], _revertDirectorTurn_dec = [Remote], _readReferenceSnapshot_dec = [Remote], _refreshDisplay_dec = [Remote], _inspectEdgePayload_dec = [Remote], _bind_dec = [Remote], _display_dec = [Remote], _sessions_dec = [Remote], _workspaces_dec = [Remote], _projectStructures_dec = [Remote], _gitInspect_dec = [Remote], _gitDiff_dec = [Remote], _gitAction_dec = [Remote], _sessionChanges_dec = [Remote], _sessionChangeDiff_dec = [Remote], _sessionTerminals_dec = [Remote], _openSessionTerminal_dec = [Remote], _readTerminalScreen_dec = [Remote], _workspaceFiles_dec = [Remote], _readWorkspaceFile_dec = [Remote], _canvasPresence_dec = [Remote], _stopNode_dec = [Remote], _follow_dec = [Remote({ mode: "stream" })], _a)]() {
     this.nativePending = installNativePending(this.ctx, () => this.state.doc.nodes, () => this.publish());
     this.domain = await this.ctx.storageDomain.open(flowspaceDomain);
     this.scriptGrants = new ScriptGrants(this.domain.table("script_grants"));
@@ -29406,7 +29989,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
       {
         document: () => this.state.doc,
-        readPack: (node2) => this.readPackReference(node2),
+        readPack: (node2, portId) => this.readPackReference(node2, portId),
         scriptGrants: this.scriptGrants,
         codeSha256: (node2) => this.packHashes.get(node2.flowType ?? ""),
         persist: () => this.documents.persist(),
@@ -29469,45 +30052,38 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
     );
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
-    const packReadResult = z47.object({
-      type: z47.string(),
-      value: z47.json(),
-      version: z47.string().optional(),
-      name: z47.string().optional(),
-      description: z47.string().optional(),
-      taint: z47.literal("untrusted").optional()
-    });
     const packCheckResult = z47.object({ ok: z47.boolean(), feedback: z47.string().optional(), taint: z47.literal("untrusted").optional() });
     const isPackReadSource = (source) => nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/");
-    const readPackSlot = async (source, signal = AbortSignal.timeout(2e3)) => {
-      const read = packReadResult.parse(await this.packs.read(source, signal));
+    const readPackSlot = async (source, portId, signal = AbortSignal.timeout(2e3)) => {
+      const read = parsePackReadResult(source, portId, await this.packs.read(source, signal, portId));
       const content = read.type === "list" ? contentList(read.value) : { dataType: read.type, value: read.value };
       return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source, read) };
     };
-    this.readPackReference = async (source) => (await readPackSlot(source)).snapshot;
-    const skillField = (header, key) => header?.[1].split(/\r?\n/).find((line) => line.startsWith(key + ":"))?.slice(key.length + 1).trim().replace(/^["']|["']$/g, "");
+    this.readPackReference = async (source, portId) => (await readPackSlot(source, portId)).snapshot;
     this.agentSlots = new AgentSlotService({
       document: () => this.state.doc,
       read: async (source, edge2, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : void 0;
-        const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step) : source.kind === "agent" ? await this.runtime.capture(source, edge2.kind === "continuation" ? edge2.mode : "conclusion") : isPackReadSource(source) ? (await readPackSlot(source)).snapshot : await readStaticSlot(this.state.doc, source, edge2, target, this.runtime);
+        const captured = edge2.kind === "reference" && (edge2.snapshotContent !== void 0 || edge2.snapshotText !== void 0) ? await readReferenceInput(this.state.doc, source, edge2, target, this.runtime) : isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step) : source.kind === "agent" ? await this.runtime.capture(source, edge2.kind === "continuation" ? edge2.mode : "conclusion") : isPackReadSource(source) ? (await readPackSlot(source, edge2.sourcePort)).snapshot : await readStaticSlot(this.state.doc, source, edge2, target, this.runtime);
         const hydrated = await this.runtime.hydrateContent(captured);
         const expanded = this.variables.prepare(target, hydrated.text, owner?.run, owner?.step);
         return inheritTaint(hydrated, expanded, source);
       },
       readSkill: async (source, edge2, target, sessionId) => {
-        if (isPackReadSource(source)) {
-          const { read, snapshot: snapshot4 } = await readPackSlot(source);
+        const frozen = edge2.kind === "reference" && (edge2.snapshotText !== void 0 || edge2.snapshotContent !== void 0);
+        if (!frozen && isPackReadSource(source)) {
+          const { read, snapshot: snapshot5 } = await readPackSlot(source, edge2.sourcePort);
           if (!read.name || !read.description) throw new Error("\u6280\u80FD read \u9762\u5FC5\u987B\u63D0\u4F9B name \u4E0E description");
           return {
             name: read.name,
             description: read.description,
-            content: snapshot4.text,
-            ...isUntrusted(snapshot4) ? { taint: "untrusted" } : {}
+            content: snapshot5.text,
+            ...isUntrusted(snapshot5) ? { taint: "untrusted" } : {}
           };
         }
-        let text = source.text;
-        if (source.kind === "file") {
+        const snapshot4 = frozen ? await this.runtime.hydrateContent(await this.runtime.reference(source, edge2, target)) : void 0;
+        let text = snapshot4?.text ?? source.text;
+        if (!snapshot4 && source.kind === "file") {
           const values = (await this.runtime.reference(source, edge2, target)).content?.value;
           const files = Array.isArray(values) ? values.filter((path) => typeof path === "string") : [];
           const cwd = source.worktreePath ?? source.cwd;
@@ -29515,13 +30091,12 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
         }
         const owner = sessionId ? this.scheduler.activeSessionStep(sessionId) : void 0;
         const expanded = this.variables.prepare(target, text, owner?.run, owner?.step);
-        text = expanded.resolvedTask;
-        const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
+        const { name, description, content } = skillMetadata(expanded.resolvedTask);
         return {
-          name: skillField(header, "name"),
-          description: skillField(header, "description") ?? source.title,
-          content: header ? text.slice(header[0].length) : text,
-          ...isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" } : {}
+          name,
+          description: description || source.title,
+          content,
+          ...isUntrusted(snapshot4) || isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" } : {}
         };
       },
       check: async (source, output, round, signal, sessionId) => {
@@ -29621,7 +30196,7 @@ var FlowspaceService = class extends (_b = TypertRemoteService) {
             await this.containers.deliver(run, edge2, token, source, scheduleWrite);
           }
         },
-        variableReference: (run, step, node2) => this.variables.reference(node2, run, step),
+        variables: (run, step) => this.variables.scoped(run, step),
         prepareStep: async (run, step, node2) => {
           const { resolvedTask, config, variables, taint } = this.variables.prepare(
             node2,
@@ -30259,11 +30834,19 @@ ${resolvedTask}` : resolvedTask;
       edgeId: section.edgeId,
       tokens: section.estimatedTokens
     }));
-    const injectReferences = expandAgentReferences(this.state.doc, node2.id).filter((entry) => entry.slot === "inject").map((entry) => ({ edge: entry.edge, source: entry.source }));
-    for (const { edge: edge2, source } of injectReferences) {
-      const captured = isVariableNode(source) ? this.variables.reference(source) : source.kind === "agent" ? await this.runtime.capture(source, "conclusion") : await readStaticSlot(this.state.doc, source, edge2, node2, this.runtime);
-      const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
-      if (!edge2.always && edge2.sentVersion === version) continue;
+    const prompts = await collectPromptReferences(this.state.doc, node2, this.runtime, this.variables);
+    for (const { edge: edge2, source, snapshot: snapshot4 } of prompts.entries) {
+      sections.push({
+        id: "prompt:" + edge2.id,
+        title: edge2.slotLabel ?? source.title,
+        text: snapshot4.text,
+        slot: "prompt",
+        edgeId: edge2.id,
+        tokens: estimatedTokens(snapshot4.text)
+      });
+    }
+    const { entries } = await collectInjectReferences(this.state.doc, node2, this.runtime, this.variables);
+    for (const { edge: edge2, source, snapshot: captured } of entries) {
       const text = await this.runtime.contextText([captured], node2.sessionId, true);
       sections.push({
         id: "inject:" + edge2.id,
@@ -30280,7 +30863,7 @@ ${resolvedTask}` : resolvedTask;
       draft: !agent,
       sections,
       contextUpdates: slots.contextUpdates,
-      warnings: slots.warnings,
+      warnings: [...slots.warnings, ...prompts.warnings],
       effectiveIdentityMode: slots.effectiveIdentityMode
     };
   }
@@ -30589,6 +31172,9 @@ ${resolvedTask}` : resolvedTask;
   async revertContainerChange(id) {
     await this.scheduler.transact(() => this.containers.revert(id));
   }
+  async trustNote(request) {
+    await this.scheduler.transact(() => this.containers.trustNote(request.nodeId, request.text));
+  }
   async writeVariable(request) {
     await this.scheduler.transact(() => this.variables.manualWrite(request));
   }
@@ -30680,6 +31266,51 @@ ${resolvedTask}` : resolvedTask;
   }
   revertDirectorTurn(turnKey) {
     return this.director.revertDirectorTurn(turnKey);
+  }
+  async readReferenceSnapshot(request) {
+    const doc = this.state.doc;
+    const edge2 = doc.edges.find((edge3) => edge3.id === request.edgeId);
+    if (edge2?.kind !== "reference") throw new Error("\u8BF7\u9009\u62E9\u5F15\u7528\u7EBF");
+    const source = doc.nodes.find((node2) => node2.id === edge2.source);
+    const target = doc.nodes.find((node2) => node2.id === edge2.target);
+    const live = { ...edge2, snapshotTitle: void 0, snapshotText: void 0, snapshotContent: void 0 };
+    const capture = await readReferenceInput(doc, source, live, target, this.runtime, this.variables);
+    const hydrated = await this.runtime.hydrateContent(capture);
+    const content = hydrated.content?.dataType !== "text" ? hydrated.content : void 0;
+    return { title: hydrated.title, text: hydrated.text, content: isUntrusted(hydrated) ? inheritTaint(content ?? { dataType: "text", value: hydrated.text }, hydrated) : content };
+  }
+  async refreshDisplay(request) {
+    if (typeof request?.nodeId !== "string") throw new Error("\u8BF7\u9009\u62E9\u5C55\u793A\u5361");
+    const display = this.state.doc.nodes.find((node2) => node2.id === request.nodeId);
+    if (display?.kind !== "display") throw new Error("\u8BF7\u9009\u62E9\u5C55\u793A\u5361");
+    const cached = () => ({ title: display.title, text: display.text, at: display.sourceAt, turn: display.sourceTurn });
+    const doc = this.state.doc;
+    const input = displayInputEdge(doc, display.id);
+    const source = input && doc.nodes.find((node2) => node2.id === input.source);
+    if (!input || !source || isSnapshotReference(input)) return cached();
+    if (source.kind === "agent" && (!source.sessionId || this.state.live.get(source.id)?.running))
+      return { ...cached(), pending: !!source.sessionId };
+    if (request.read !== true && descriptorOf(source.flowType)?.manifest?.faces.includes("read")) return cached();
+    const capture = await readReferenceInput(doc, source, input, display, this.runtime, this.variables);
+    const hydrated = await this.runtime.hydrateContent(capture);
+    const structured = hydrated.content?.dataType !== "text" ? hydrated.content : void 0;
+    const untrusted = isUntrusted(hydrated);
+    const content = untrusted ? inheritTaint(structured ?? { dataType: "text", value: hydrated.text }, hydrated) : structured;
+    const current = this.state.doc.nodes.find((node2) => node2.id === display.id);
+    const currentInput = current && displayInputEdge(this.state.doc, current.id);
+    if (current?.kind === "display" && currentInput?.id === input.id && !isSnapshotReference(currentInput) && (current.text !== hydrated.text || current.taint === "untrusted" !== untrusted)) {
+      if (current.text !== hydrated.text) {
+        current.text = hydrated.text;
+        if (hydrated.seq !== void 0) current.sourceSeq = hydrated.seq;
+        delete current.sourceTurn;
+        current.sourceAt = source.kind === "agent" ? this.state.live.get(source.id)?.updatedAt ?? Date.now() : Date.now();
+      }
+      if (untrusted) current.taint = "untrusted";
+      else delete current.taint;
+      this.publish();
+      this.documents.schedulePersist();
+    }
+    return { title: hydrated.title, text: hydrated.text, content, at: current?.sourceAt, turn: current?.sourceTurn };
   }
   inspectEdgePayload(request) {
     return inspectEdgePayload(
@@ -30848,6 +31479,7 @@ __decorateElement(_init, 1, "archiveTeam", _archiveTeam_dec, FlowspaceService);
 __decorateElement(_init, 1, "listModelRoutes", _listModelRoutes_dec, FlowspaceService);
 __decorateElement(_init, 1, "save", _save_dec, FlowspaceService);
 __decorateElement(_init, 1, "revertContainerChange", _revertContainerChange_dec, FlowspaceService);
+__decorateElement(_init, 1, "trustNote", _trustNote_dec, FlowspaceService);
 __decorateElement(_init, 1, "writeVariable", _writeVariable_dec, FlowspaceService);
 __decorateElement(_init, 1, "launchTrigger", _launchTrigger_dec, FlowspaceService);
 __decorateElement(_init, 1, "debugStep", _debugStep_dec, FlowspaceService);
@@ -30871,6 +31503,8 @@ __decorateElement(_init, 1, "setDirectorFocus", _setDirectorFocus_dec, Flowspace
 __decorateElement(_init, 1, "dismissPresentation", _dismissPresentation_dec, FlowspaceService);
 __decorateElement(_init, 1, "revertDirectorBatch", _revertDirectorBatch_dec, FlowspaceService);
 __decorateElement(_init, 1, "revertDirectorTurn", _revertDirectorTurn_dec, FlowspaceService);
+__decorateElement(_init, 1, "readReferenceSnapshot", _readReferenceSnapshot_dec, FlowspaceService);
+__decorateElement(_init, 1, "refreshDisplay", _refreshDisplay_dec, FlowspaceService);
 __decorateElement(_init, 1, "inspectEdgePayload", _inspectEdgePayload_dec, FlowspaceService);
 __decorateElement(_init, 1, "bind", _bind_dec, FlowspaceService);
 __decorateElement(_init, 1, "display", _display_dec, FlowspaceService);

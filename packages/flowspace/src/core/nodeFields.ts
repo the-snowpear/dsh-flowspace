@@ -42,7 +42,6 @@ export const PORTABLE_STRIP_NODE_FIELDS = [
   "changesTurn",
   "terminalSessionId",
   "terminalId",
-  "taint",
 ] as const satisfies readonly (keyof FlowNode)[];
 
 /** Host-owned binding fields preserved when an already-bound node is saved, restored, or reconciled in a fanout lane. */
@@ -75,6 +74,7 @@ export const TEMPLATE_SYNC_NODE_FIELDS = [
   "instruction",
   "sessionOrigin",
   "text",
+  "taint",
   "flowType",
   "config",
   "configVersion",
@@ -179,8 +179,14 @@ export function stripFields<T extends object>(target: T, fields: readonly string
   return target;
 }
 
+/** A flow node's mark describes its last result, which is not copied. On a content card it belongs to the copied text. */
+function dropResultTaint(node: FlowNode): void {
+  if (node.kind === "flow") delete node.taint;
+}
+
 export function stripForPortableTemplate(node: FlowNode): FlowNode {
   stripFields(node, PORTABLE_STRIP_NODE_FIELDS);
+  dropResultTaint(node);
   disableTrigger(node);
   clearOperationApproval(node);
   stripConnectionAccounts(node);
@@ -191,7 +197,7 @@ export function stripForFreshInstance(node: FlowNode): FlowNode {
   stripFields(node, SESSION_IDENTITY_NODE_FIELDS);
   stripFields(node, EPHEMERAL_UI_NODE_FIELDS);
   stripFields(node, DIRECTOR_IDENTITY_NODE_FIELDS);
-  delete node.taint;
+  dropResultTaint(node);
   disableTrigger(node);
   clearOperationApproval(node);
   stripConnectionAccounts(node);
@@ -284,8 +290,8 @@ export function cloneMessageLinks(
     if (!a || !b) return [];
     const clone = structuredClone(link);
     clone.id = (options.allocateId ?? (() => crypto.randomUUID()))();
-    clone.a = { nodeId: a, portId: "message" };
-    clone.b = { nodeId: b, portId: "message" };
+    clone.a.nodeId = a;
+    clone.b.nodeId = b;
     clone.enabled = false;
     clone.delivery.a.whenIdle = clone.delivery.b.whenIdle = "hold";
     delete clone.authoredByDirectorNodeId;

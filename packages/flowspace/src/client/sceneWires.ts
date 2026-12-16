@@ -1,4 +1,4 @@
-import type { FlowEdge, NativeAgentMessage, Waypoint, WireRoutingMode } from "../types.ts";
+import type { FlowEdge, FlowNode, FlowspaceSnapshot, NativeAgentMessage, TeamMemberView, TeamRuntimeBrief, Waypoint, WireRoutingMode } from "../types.ts";
 import { BoxIndex } from "./boxIndex.ts";
 import { bounds, encloses, intersects, padded, type Box } from "./boxes.ts";
 import { route, routePath, routeMessagePath, type WireRoute } from "./wireRouting.ts";
@@ -7,7 +7,8 @@ export interface ExchangePair {
   id: string;
   from: string;
   to: string;
-  items: { id: string; fromId: string; toId: string; text: string; at: number; seq: number }[];
+  /** `fromId`/`toId` are canvas nodes; the sessions tell team members apart on one role card. */
+  items: { id: string; fromId: string; toId: string; fromSession: string; toSession: string; text: string; at: number; seq: number }[];
 }
 
 export function groupExchanges(messages: NativeAgentMessage[], endpoint: (id: string) => string | undefined): ExchangePair[] {
@@ -23,9 +24,64 @@ export function groupExchanges(messages: NativeAgentMessage[], endpoint: (id: st
       pair = { id, from, to, items: [] };
       grouped.set(id, pair);
     }
-    pair.items.push({ id: message.id, fromId, toId, text: message.text, at: message.time, seq: message.seq });
+    pair.items.push({ id: message.id, fromId, toId, fromSession: message.fromSessionId, toSession: message.toSessionId,
+      text: message.text, at: message.time, seq: message.seq });
   }
   return [...grouped.values()];
+}
+
+/**
+ * The card a session's messages attach to: its own node; for a team member the
+ * role card it sits on, or the lead's card while that role card is hidden or the
+ * member is outside the roster (a member's own subagents count as the member);
+ * for a plain subagent its parent's card.
+ */
+export function messageEndpoint(nodes: readonly FlowNode[], snapshot: Pick<FlowspaceSnapshot, "teams" | "subagents"> | null,
+  shown: (node: FlowNode) => boolean): (sessionId: string) => string | undefined {
+  const bySession = new Map(nodes.flatMap((node) => node.sessionId ? [[node.sessionId, node.id] as const] : []));
+  const members = new Map<string, { member: TeamMemberView; team: TeamRuntimeBrief }>();
+  for (const team of Object.values(snapshot?.teams ?? {})) {
+    for (const member of team.members) members.set(member.sessionId, { member, team });
+  }
+  const seatOf = (member: TeamMemberView, team: TeamRuntimeBrief) => {
+    let seat: TeamMemberView | undefined = member;
+    while (seat && seat.depth > 1) seat = members.get(seat.parentId)?.member;
+    const role = seat?.nodeId ? nodes.find((node) => node.id === seat.nodeId) : undefined;
+    return role?.staffOf === team.nodeId && shown(role) ? role.id : team.nodeId;
+  };
+  return (sessionId) => {
+    const own = bySession.get(sessionId);
+    if (own) return own;
+    const entry = members.get(sessionId);
+    if (entry) return seatOf(entry.member, entry.team);
+    const sub = snapshot?.subagents?.find((item) => item.sessionId === sessionId);
+    return sub && bySession.get(sub.parentSessionId);
+  };
+}
+
+/** The latest message between a lead and one of its role cards: down hands out work, up reports back. */
+export interface StaffPulse {
+  at: number;
+  up: boolean;
+}
+
+/**
+ * A role card and its own lead already share a staffing wire, so their messages
+ * pulse along it instead of drawing a message line. Other pairs stay lines.
+ */
+export function staffExchanges(pairs: readonly ExchangePair[], staffOf: (nodeId: string) => string | undefined) {
+  const lines: ExchangePair[] = [];
+  const pulses = new Map<string, StaffPulse>();
+  for (const pair of pairs) {
+    const role = staffOf(pair.from) === pair.to ? pair.from : staffOf(pair.to) === pair.from ? pair.to : undefined;
+    if (!role) {
+      lines.push(pair);
+      continue;
+    }
+    const last = pair.items.reduce((latest, item) => item.at > latest.at || (item.at === latest.at && item.seq > latest.seq) ? item : latest);
+    pulses.set(role, { at: last.at, up: last.fromId === role });
+  }
+  return { lines, pulses };
 }
 
 export type WireEnd = { x: number; y: number; box: Box; groupId?: string };

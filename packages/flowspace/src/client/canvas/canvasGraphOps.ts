@@ -1,10 +1,13 @@
 import { hasSlotPanel } from "./agentSlotLayout.ts";
 import { defaultSlotForSource } from "../../core/agentSlots.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
-import type { ContextMode, ContinuationEdge, EventEdge, FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge } from "../../types.ts";
+import type { ContextMode, ContinuationEdge, EventEdge, FlowEdge, FlowNode, FlowspaceDocument, ReferenceEdge, TeamSlot } from "../../types.ts";
 import { connectionPort } from "../../core/connect.ts";
+import { defaultDelivery } from "../../core/containers.ts";
 import { groupDescendants, newEdge } from "../../core/document.ts";
 import { portsOf } from "../../core/nodes/registry.ts";
+import { MAX_TEAM_SLOTS, slotIdFor, staffNodes } from "../../core/team.ts";
+import { nodeBox, reflowCanvasItem } from "../geometry.ts";
 import { canCreateWire } from "../wireCompatibility.ts";
 export { canCreateWire } from "../wireCompatibility.ts";
 import { t } from "../i18n.ts";
@@ -97,7 +100,7 @@ export function wirePortIds(
   kind: FlowEdge["kind"],
   direction: "in" | "out",
 ): string[] {
-  if (kind === "event") {
+  if (kind === "event" && !node.flowType?.startsWith("flowspace/composite.")) {
     return direction === "in"
       ? wirePortIds(node, "continuation", "in")
       : connectionPort(node, kind, direction)
@@ -113,6 +116,11 @@ export function wirePortIds(
   return connectionPort(node, kind, direction) ? [direction] : [];
 }
 
+export function droppedWireEnds(anchor: WireAnchor, portId?: string, slot = anchor.slot): WireEnds {
+  return anchor.direction === "in" ? { sourcePort: portId, targetPort: anchor.targetPort, slot }
+    : { sourcePort: anchor.sourcePort, targetPort: portId, sourceItemKey: anchor.sourceItemKey, slot };
+}
+
 export function checkDraggedWire(
   fixed: FlowNode,
   candidate: FlowNode,
@@ -123,9 +131,9 @@ export function checkDraggedWire(
 ) {
   const ends =
     anchor.direction === "in"
-      ? { source: candidate, target: fixed, sourcePort: portId }
-      : { source: fixed, target: candidate, targetPort: portId };
-  return canCreateWire({ ...anchor, ...ends, kind, edges });
+      ? { source: candidate, target: fixed }
+      : { source: fixed, target: candidate };
+  return canCreateWire({ ...anchor, ...ends, ...droppedWireEnds(anchor, portId), kind, edges });
 }
 
 export function matchesWire(
@@ -181,8 +189,10 @@ export function addWire(
     };
   } else {
     const contPatch = patch as Partial<ContinuationEdge>;
+    const delivery = defaultDelivery(target);
     edge = {
       ...(newEdge(source.id, target.id, "continuation") as ContinuationEdge),
+      ...(delivery ? { delivery } : {}),
       ...contPatch,
       kind: "continuation",
       source: source.id,
@@ -213,6 +223,30 @@ export function addNodeMention(doc: FlowspaceDocument, source: FlowNode, target:
   if (!doc.edges.some(edge => edge.kind === "reference" && edge.source === source.id && edge.target === target.id))
     addWire(doc, source, target, "reference");
   target.draft = `${target.draft ? target.draft + " " : ""}@${source.title} `;
+}
+
+/**
+ * Wires a role node into an agent's team. The role keeps its slot name unless
+ * another role holds it; a lead taking its first role grows to fit its Crew tab.
+ * `blueprintSlots` are the library slots the team already has.
+ */
+export function staffRole(doc: FlowspaceDocument, roleId: string, teamId: string,
+  blueprintSlots: readonly TeamSlot[] = []): "staffed" | "full" | undefined {
+  const role = doc.nodes.find((node) => node.id === roleId && node.kind === "role");
+  const team = doc.nodes.find((node) => node.id === teamId);
+  if (!role || team?.kind !== "agent") return;
+  const others = staffNodes(doc.nodes, teamId).filter((node) => node.id !== roleId);
+  if (others.length + blueprintSlots.length >= MAX_TEAM_SLOTS) return "full";
+  const taken = new Set([...blueprintSlots.map((slot) => slot.slotId), ...others.flatMap((node) => node.slotId ? [node.slotId] : [])]);
+  role.staffOf = teamId;
+  if (!role.slotId || taken.has(role.slotId)) role.slotId = slotIdFor(role.title, taken);
+  if (!team.teamRef && !others.length) {
+    const previous = nodeBox(team);
+    team.width = Math.max(team.width, 440);
+    team.height = Math.max(team.height, 540);
+    reflowCanvasItem(doc, team, previous);
+  }
+  return "staffed";
 }
 
 export function removeCanvasNodes(doc: FlowspaceDocument, selected: string[]) {

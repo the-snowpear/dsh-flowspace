@@ -117,7 +117,10 @@ async function dispatch(method: string, params: JsonObject): Promise<JsonValue> 
   const handler = node[face as keyof NodeRuntimeDefinition]; if (typeof handler !== "function") throw new Error("节点执行面不存在：" + face);
   const id = String(params.callId), controller = new AbortController(); calls.set(id, controller);
   try {
-    const value = await (handler as unknown as (request: JsonObject, context: unknown) => unknown)(params, makeContext(params, controller.signal));
+    const context = makeContext(params, controller.signal);
+    // Handle lookup is process-local and never passes through the Host capability bridge.
+    if (face === "read") Reflect.deleteProperty(context, "handles");
+    const value = await (handler as unknown as (request: JsonObject, context: unknown) => unknown)(params, context);
     if (face === "run" && value && typeof value === "object" && Symbol.asyncIterator in value) {
       const iterator = (value as AsyncIterable<unknown>)[Symbol.asyncIterator]();
       let last: JsonValue = null;

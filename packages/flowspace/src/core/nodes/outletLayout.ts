@@ -1,18 +1,12 @@
 import type { FlowNode } from "../../types.ts";
 import type { PortSpec } from "./types.ts";
-import { descriptorOf, portsOf } from "./registry.ts";
+import { portsOf } from "./registry.ts";
 
-/** Newly added reusable references live in the summary band, keeping existing execution rows fixed. */
-export function flowOutletLayout(node: FlowNode, ports: readonly PortSpec[] = portsOf(node)): { rows: PortSpec[]; auxiliary: PortSpec[] } {
-  const rows: PortSpec[] = [], auxiliary: PortSpec[] = [];
-  const builtIn = node.flowType?.startsWith("flowspace/");
-  const data = descriptorOf(node.flowType)?.family === "data";
-  for (const port of ports) {
-    if (port.direction !== "out") continue;
-    const reusable = builtIn && port.role === "reference" && (port.purpose === "check" ||
-      data && port.labelKey === "flow_data_result" && ports.some(other => other.direction === "out" &&
-        other.role === "continuation" && other.id === port.id));
-    (reusable ? auxiliary : rows).push(port);
-  }
-  return { rows, auxiliary };
+/** Only execution paths occupy rows. All reference outlets on a side share a socket. */
+export function flowOutletLayout(node: FlowNode, ports: readonly PortSpec[] = portsOf(node)) {
+  const composite = node.flowType?.startsWith("flowspace/composite.");
+  const execution = ports.filter(port => port.role === "continuation" || composite && port.role === "event");
+  const rows = execution.filter(port => port.direction === "out"), inputs = execution.filter(port => port.direction === "in");
+  const rowCount = Math.max(rows.length, inputs.length > 1 ? inputs.length : 0);
+  return { rows, inputs, rowCount };
 }

@@ -2,7 +2,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { LlmCallConfig } from "@deepseek-ai/dsh-llm";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { uid } from "../core/document.ts";
-import { canvasTeamId, slotIdFor, staffNodes } from "../core/team.ts";
+import { canvasTeamId, inlineRoleDescription, MAX_TEAM_SLOTS, roleLabel, slotIdFor, staffNodes } from "../core/team.ts";
 import type {
   ArchiveTeamAssetRequest,
   FlowNode,
@@ -19,7 +19,6 @@ import type {
 import {
   archiveTeamAssetSchema,
   flowspaceDomain,
-  maxTeamSlots,
   saveRoleSchema,
   saveTeamSchema,
   teamDependenciesSchema,
@@ -28,10 +27,23 @@ import {
 } from "./storage.ts";
 
 type Roster = TeamSessionRecord["roster"];
-/** A roster whose lead may still take the new session's default model. */
-export type DraftRoster = Omit<Roster, "team"> & {
+/**
+ * A roster before its lead model is known: a canvas lead without a model takes
+ * the session's default, and inline roles without a model follow the lead.
+ */
+export interface DraftRoster {
   team: Omit<Roster["team"], "lead"> & { lead: { persona: string; model?: TeamModel } };
-};
+  roles: (Omit<RoleDefinition, "model"> & { model?: TeamModel })[];
+}
+
+/** Fills the lead model (`sessionModel` when the draft has none) and gives it to every role that follows the lead. */
+export function settleRoster(draft: DraftRoster, sessionModel: () => TeamModel): Roster {
+  const model = draft.team.lead.model ?? sessionModel();
+  return {
+    team: { ...draft.team, lead: { ...draft.team.lead, model } },
+    roles: draft.roles.map((role) => ({ ...role, model: role.model ?? model })),
+  };
+}
 
 const modelKey =(model: TeamModel) => JSON.stringify([model.provider, model.model, model.reasoningEffort ?? ""]);
 
@@ -71,26 +83,26 @@ export class TeamAssets {
 
   /**
    * The roster a team node runs with: its library blueprint (or canvas lead
-   * settings) plus every role node wired into it. Without a lead model, the
-   * roster keeps `leadModel` so a new lead session can supply its default.
+   * settings) plus every role node wired into it. `settleRoster` fills in the
+   * models that follow the lead.
    */
-  rosterForNode(node: FlowNode, nodes: readonly FlowNode[], leadModel?: TeamModel): DraftRoster {
+  rosterForNode(node: FlowNode, nodes: readonly FlowNode[]): DraftRoster {
     if (node.kind !== "agent") throw new Error(`不是 Agent 节点 / Not an agent node: ${node.id}`);
     const base = node.teamRef ? this.roster(node.teamRef.teamId) : undefined;
-    const roles = [...(base?.roles ?? [])];
+    const roles: DraftRoster["roles"] = [...(base?.roles ?? [])];
     const slots: TeamSlot[] = [...(base?.team.slots ?? [])];
     const taken = new Set(slots.map((slot) => slot.slotId));
     for (const staff of staffNodes(nodes, node.id)) {
-      const label = staff.title.trim() || "成员";
-      let role: RoleDefinition | undefined;
+      const label = roleLabel(staff);
+      let role: DraftRoster["roles"][number] | undefined;
       if (staff.roleRef) {
         role = this.domain.table("roles").get(staff.roleRef);
         if (!role) throw new Error(`找不到角色 / Role not found: ${staff.roleRef}`);
       } else {
-        if (!staff.teamModel) throw new Error(`岗位「${label}」还没有选择模型 / Role "${label}" needs a model`);
         role = {
-          id: `canvas-${staff.id}`, title: label, revision: 1, persona: staff.text, model: staff.teamModel,
-          description: staff.instruction.trim() || staff.text.split(/\r?\n/).find((line) => line.trim())?.trim() || label,
+          id: `canvas-${staff.id}`, title: label, revision: 1, persona: staff.text,
+          description: inlineRoleDescription(staff, label),
+          ...(staff.teamModel ? { model: staff.teamModel } : {}),
         };
       }
       if (!roles.some((known) => known.id === role.id)) roles.push(role);
@@ -103,12 +115,12 @@ export class TeamAssets {
       });
     }
     if (!slots.length) throw new Error("团队至少需要一个岗位：把岗位节点连到团队上。 / Wire at least one role node into the team.");
-    if (slots.length > maxTeamSlots) throw new Error(`团队最多 ${maxTeamSlots} 个岗位 / A team has at most ${maxTeamSlots} slots`);
+    if (slots.length > MAX_TEAM_SLOTS) throw new Error(`团队最多 ${MAX_TEAM_SLOTS} 个岗位 / A team has at most ${MAX_TEAM_SLOTS} slots`);
     const team = base
       ? { ...base.team, slots }
       : {
           id: canvasTeamId(node.id), title: node.title, revision: 1, slots, norms: node.teamConfig?.norms ?? "",
-          lead: { persona: node.teamConfig?.persona ?? "", model: node.teamConfig?.model ?? leadModel },
+          lead: { persona: node.teamConfig?.persona ?? "", model: node.teamConfig?.model },
         };
     return { team, roles };
   }

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FlowspaceSnapshot, RoleDefinition, TeamBlueprint, TeamModel, TeamSlot } from "../types.ts";
 import type { CanvasBridge } from "./bridge.ts";
 import { TeamAssetEditor, newTeamAsset, type TeamAsset } from "./TeamAssetEditor.tsx";
@@ -8,7 +8,17 @@ import { t } from "./i18n.ts";
 
 type Kind = TeamAsset["kind"];
 
-export function TeamLibrary({ bridge, snapshot }: { bridge: CanvasBridge; snapshot: FlowspaceSnapshot | null }) {
+/** An asset to open when the library shows; a new object asks again. */
+export interface TeamLibraryFocus {
+  kind: Kind;
+  id: string;
+}
+
+export function TeamLibrary({ bridge, snapshot, focus }: {
+  bridge: CanvasBridge;
+  snapshot: FlowspaceSnapshot | null;
+  focus?: TeamLibraryFocus;
+}) {
   const roles = snapshot?.roles ?? [];
   const teams = snapshot?.teamBlueprints ?? [];
   const [choice, setKind] = useState<Kind>();
@@ -47,6 +57,13 @@ export function TeamLibrary({ bridge, snapshot }: { bridge: CanvasBridge; snapsh
       requestAnimationFrame(() => detailTitle.current?.focus({ preventScroll: true }));
     }
   }
+
+  useEffect(() => {
+    if (!focus) return;
+    const asset = (focus.kind === "team" ? teams : roles).find((item) => item.id === focus.id);
+    navigate(focus.kind, focus.id, asset?.archived);
+    // Only a new request navigates; the asset lists change with every snapshot.
+  }, [focus]);
 
   function saved(asset: TeamAsset) {
     navigate(asset.kind, asset.value.id, asset.value.archived);

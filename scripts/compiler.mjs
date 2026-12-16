@@ -10,11 +10,14 @@ import { adaptPublishedTypert } from "./typert-compat.mjs";
 export const root = resolve(import.meta.dirname, "..");
 export const pkg = resolve(root, "packages/flowspace");
 const toolingDir = resolve(root, ".local/build-tools");
-const typertBundlePath = resolve(toolingDir, "typert.mjs");
+const require = createRequire(import.meta.url);
+const generatorEntry = require.resolve("@deepseek-ai/dsh-typert-generator");
+const generatorVersion = require("@deepseek-ai/dsh-typert-generator/package.json").version;
+const typertBundlePath = resolve(toolingDir, `typert-${generatorVersion}.mjs`);
 const cachePath = resolve(toolingDir, "build-cache.json");
 const contractInputs = [
   ...["src/index.ts", "src/types.ts", "src/sdk/index.ts", "src/sdk.ts", "package.json", "tsconfig.host.json"].map(file => resolve(pkg, file)),
-  resolve(root, "tsconfig.base.json"), resolve(root, "scripts/typert-compat.mjs"),
+  generatorEntry, resolve(root, "tsconfig.base.json"), resolve(root, "scripts/typert-compat.mjs"),
 ];
 const contractOutputs = ["typert.host.js", "typert.host.d.ts", "typert.remote-client.js", "typert.remote-client.d.ts"]
   .map(file => resolve(pkg, "lib", file));
@@ -56,15 +59,12 @@ async function writeIfChanged(path, contents) {
   return true;
 }
 
-// rc.3 recognizes Remote decorators only when protocol is a workspace package.
+// Typert recognizes Remote decorators only when protocol is a workspace package.
 // Extend its package-identity check for the published npm .d.ts, in a local build
 // artifact; no installed DSH file or runtime behavior is patched.
 export async function ensureTypertTooling({ force = false } = {}) {
   if (cachedTypertMod && !force) return cachedTypertMod;
   await mkdir(toolingDir, { recursive: true });
-  const require = createRequire(import.meta.url);
-  const generatorEntry = require.resolve("@deepseek-ai/dsh-typert-generator");
-
   let needsRebuild = force;
   if (!needsRebuild) {
     try {

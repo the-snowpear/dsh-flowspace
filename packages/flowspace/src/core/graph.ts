@@ -1,4 +1,5 @@
-import { expandAgentReferences, isInjectReference } from "./agentSlots.ts";
+import { expandAgentReferences, hasPendingPrompt } from "./agentSlots.ts";
+import { capsuleStateOf } from "./geometry.ts";
 import { canStartFlowNode } from "./nodes/policy.ts";
 import type {
   ContinuationEdge,
@@ -382,29 +383,14 @@ export function launchPlan(
       bypassedIds.add(n.id);
       return "已旁路透传";
     }
-    if (
-      n.kind === "agent" && !n.draft.trim() && !n.instruction.trim()
-    ) {
-      return "尚未填写指令或消息";
-    }
     if (!forceSelf && n.runMode === "confirm") return "需确认后运行";
-    if (
-      n.kind === "agent" && !forceSelf &&
-      !n.draft.trim() &&
-      n.lastSubmittedTask === n.instruction &&
-      n.rerun !== "always" &&
-      !(
-        n.rerun === "update" &&
-        expandAgentReferences(doc, n.id).some(
-          ({ edge: e }) =>
-            e.kind === "reference" &&
-            e.target === n.id &&
-            !!doc.nodes.find(source => source.id === e.source && isInjectReference(source, e)) &&
-            (!e.sentVersion ||
-              (!!e.currentVersion && e.sentVersion !== e.currentVersion)),
-        )
-      )
-    ) {
+    if (n.kind === "agent" && !request.inputText?.trim() && !n.draft.trim()) {
+      const hasInstruction = !!n.instruction.trim();
+      if (hasInstruction && (forceSelf || n.lastSubmittedTask !== n.instruction || n.rerun === "always")) return "";
+      const references = expandAgentReferences(doc, n.id);
+      if (hasPendingPrompt(doc, references)) return "";
+      if (!hasInstruction) return "尚未填写指令或消息";
+      if (n.rerun === "update" && references.some(({ slot, edge }) => slot === "inject" && capsuleStateOf(edge) !== "sent")) return "";
       return "没有新输入";
     }
     return "";

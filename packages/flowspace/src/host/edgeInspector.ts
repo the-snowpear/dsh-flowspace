@@ -1,8 +1,9 @@
+import { sameWireEndpoints } from "../core/connect.ts";
 import { statSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import { effectiveReferenceSlot, expandAgentReferences } from "../core/agentSlots.ts";
+import { effectiveReferenceSlot, expandAgentReferences, isMessageSlot } from "../core/agentSlots.ts";
 import { containerPermission } from "../core/containers.ts";
 import { textOfContent } from "../core/content.ts";
 import { referenceTitle } from "../core/document.ts";
@@ -31,7 +32,7 @@ export interface EdgeInspectorDeps {
   references: ReferenceService;
   workspaceFs: WorkspaceFs;
   variables: Pick<VariableStore, "reference">;
-  readPack(source: FlowNode): Promise<ContextSnapshot>;
+  readPack(source: FlowNode, portId?: string): Promise<ContextSnapshot>;
 }
 
 function containerGrant(source: FlowNode, edge: FlowEdge, target: FlowNode): string {
@@ -72,30 +73,21 @@ export async function inspectEdgePayload(
   request: InspectEdgeRequest,
 ): Promise<EdgePayloadPreview> {
   const { ctx, state, runtime, references, workspaceFs } = deps;
-  const run = request.runId
-    ? state.runs.find((r) => r.id === request.runId)
-    : [...state.runs]
-        .reverse()
-        .find((r) => r.tokens.some((t) => t.edgeId === request.edgeId));
-
-  const edge =
-    state.doc.edges.find((e) => e.id === request.edgeId) ??
-    run?.graph.edges.find((e) => e.id === request.edgeId);
+  const currentEdge = state.doc.edges.find(edge => edge.id === request.edgeId);
+  const run = request.runId ? state.runs.find(run => run.id === request.runId) : state.runs.findLast(run =>
+    currentEdge && run.graph.edges.some(edge => edge.id === currentEdge.id && sameWireEndpoints(edge, currentEdge)) &&
+    run.tokens.some(token => token.edgeId === currentEdge.id && !token.skip));
+  const graph = request.runId ? run?.graph : state.doc;
+  const edge = graph?.edges.find(edge => edge.id === request.edgeId);
   if (!edge) throw new Error("连线不存在");
-
-  const source =
-    state.doc.nodes.find((n) => n.id === edge.source) ??
-    run?.graph.nodes.find((n) => n.id === edge.source);
-  const target =
-    state.doc.nodes.find((n) => n.id === edge.target) ??
-    run?.graph.nodes.find((n) => n.id === edge.target);
+  const source = graph!.nodes.find(node => node.id === edge.source);
+  const target = graph!.nodes.find(node => node.id === edge.target);
   if (!source || !target) throw new Error("连线端点不存在");
 
   const slot = edge.kind === "reference" && !isLoadoutNode(source) && (target.kind === "agent" || isLoadoutNode(target))
     ? effectiveReferenceSlot(source, edge) : undefined;
   let freshness: EdgePayloadPreview["freshness"] = "live";
-  if (slot === "inject" && edge.kind === "reference") {
-    // Only message attachments have sent/pending capsule state.
+  if (isMessageSlot(slot) && edge.kind === "reference") {
     references.invalidateFileFingerprints();
     const sourceVersions = references.computeSourceVersions();
     if (edge.always) {
@@ -111,7 +103,7 @@ export async function inspectEdgePayload(
 
   const runToken = run?.tokens.findLast(
     (token) =>
-      token.edgeId === edge.id &&
+      token.edgeId === edge.id && (edge.kind !== "event" || !token.skip) &&
       (request.runId !== undefined ||
         (!token.skip && token.source.content !== undefined)),
   );
@@ -131,7 +123,10 @@ export async function inspectEdgePayload(
   let totalDiskBytes = 0;
   let scopeSummary = "";
 
-  if (runToken) {
+  if (edge.kind === "event") freshness = runToken && !runToken.skip ? "event_delivered_payload" : "event_waiting_payload";
+  if (edge.kind === "event" && (!runToken || runToken.skip)) {
+    content = "";
+  } else if (runToken) {
     content = runToken.source.text;
     sessionId = runToken.source.sourceSessionId;
     seq = runToken.source.seq;
@@ -144,7 +139,7 @@ export async function inspectEdgePayload(
     content = edge.snapshotText ?? textOfContent(edge.snapshotContent!);
   } else if (edge.kind === "reference" && isLoadoutNode(source)) {
     const prefix = "loadout:" + JSON.stringify([edge.id]).slice(0, -1);
-    const entries = expandAgentReferences(state.doc, target.id).filter(entry => entry.edge.id.startsWith(prefix));
+    const entries = expandAgentReferences(graph!, target.id).filter(entry => entry.edge.id.startsWith(prefix));
     content = `装备包：${source.title}\n生效装配：${entries.length} 项${edge.readOnlyOverride ? " · 仅只读降权" : ""}\n` +
       (entries.length ? entries.map(entry => {
         const grant = containerGrant(entry.source, entry.edge, target);
@@ -168,7 +163,7 @@ export async function inspectEdgePayload(
     scopeSummary = `变量 ${String(source.config?.name ?? source.title)} · ${String(source.config?.scope ?? "run")}` +
       (contextRun && source.config?.scope !== "canvas" ? ` · ${contextRun.id}` : "") + ` · v${cap.version ?? "0"}`;
   } else if (source.kind === "flow" && nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/")) {
-    const cap = await runtime.hydrateContent(await deps.readPack(source));
+    const cap = await runtime.hydrateContent(await deps.readPack(source, edge.sourcePort));
     structured = cap.content;
     content = cap.text;
     seq = cap.seq;

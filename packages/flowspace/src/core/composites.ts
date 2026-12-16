@@ -152,6 +152,8 @@ export function captureComposite(
   const snapshot = nodes.map((n) => {
     const copy = stripForPortableTemplate(structuredClone(n));
     delete copy.sourceSeq;
+    delete copy.sourceTurn;
+    delete copy.sourceAt;
     if (!ids.has(copy.parentId ?? "")) delete copy.parentId;
     if (n.agentAuthored) copy.agentAuthored = true;
     if (n.taint) copy.taint = n.taint;

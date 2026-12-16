@@ -1,5 +1,6 @@
 import { isTriggerNode, isVariableNode } from "../../core/nodes/policy.ts";
 import { expandAgentReferences } from "../../core/agentSlots.ts";
+import { displayWiringKey } from "../../core/display.ts";
 import {
   createContext,
   memo,
@@ -98,6 +99,8 @@ export type CardUiState = {
   snapPortId?: string;
   fileDraft?: string;
   hubKind?: FlowEdge["kind"];
+  hubPortId?: string;
+  hubDirection?: "in" | "out";
   staffSnapped?: boolean;
   quoteText?: string;
 };
@@ -202,6 +205,8 @@ export const ViewportCard = memo(
     snapPortId,
     fileDraft,
     hubKind,
+    hubPortId,
+    hubDirection,
     staffSnapped,
     quoteText,
   }: {
@@ -222,7 +227,9 @@ export const ViewportCard = memo(
     selected?: boolean;
     snapPortId?: string;
     fileDraft?: string;
-    hubKind?: FlowEdge["kind"];
+  hubKind?: FlowEdge["kind"];
+  hubPortId?: string;
+  hubDirection?: "in" | "out";
     staffSnapped?: boolean;
     quoteText?: string;
   }) {
@@ -260,6 +267,8 @@ export const ViewportCard = memo(
                 snapPortId,
                 fileDraft,
                 hubKind,
+                hubPortId,
+                hubDirection,
                 staffSnapped,
                 quoteText,
               },
@@ -280,6 +289,8 @@ export const ViewportCard = memo(
         snapPortId,
         fileDraft,
         hubKind,
+        hubPortId,
+        hubDirection,
         staffSnapped,
         quoteText,
       ],
@@ -364,7 +375,7 @@ export const ViewportCard = memo(
       before.selected !== after.selected ||
       before.snapPortId !== after.snapPortId ||
       before.fileDraft !== after.fileDraft ||
-      before.hubKind !== after.hubKind ||
+      before.hubKind !== after.hubKind || before.hubPortId !== after.hubPortId || before.hubDirection !== after.hubDirection ||
       before.staffSnapped !== after.staffSnapped ||
       before.quoteText !== after.quoteText
     ) {
@@ -450,6 +461,14 @@ export const ViewportCard = memo(
       );
     };
     const sourceId = node.kind === "display" ? after.incoming?.find(edge => edge.kind === "reference")?.source : node.sourceNodeId;
+    // A display also redraws when its followed content, its source title or where it delivers changes.
+    if (node.kind === "display" && (
+      (sourceId !== undefined && before.snapshot?.sourceVersions?.[sourceId] !== after.snapshot?.sourceVersions?.[sourceId]) ||
+      (before.snapshot && after.snapshot &&
+        displayWiringKey(before.snapshot.document, node.id) !== displayWiringKey(after.snapshot.document, node.id))
+    )) return false;
+    if (node.kind === "note" && (before.snapshot?.containerChanges !== after.snapshot?.containerChanges ||
+      before.snapshot?.variables !== after.snapshot?.variables)) return false;
     const references = node.kind === "agent" && after.snapshot && after.incoming?.some(edge => edge.kind === "reference")
       ? expandAgentReferences(after.snapshot.document, node.id) : [];
     return (

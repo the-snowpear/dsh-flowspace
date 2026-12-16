@@ -77,11 +77,15 @@ export function TeamAvatar({ label, seed, model, variant = "member", active = fa
   );
 }
 
-export function AvatarStack({ items, max = 4 }: { items: { key: string; label: string; model?: ModelLike | null }[]; max?: number }) {
+/** One dot per role; a role the team cannot start with shows amber. */
+export function AvatarStack({ items, max = 4 }: {
+  items: { key: string; label: string; model?: ModelLike | null; warn?: boolean }[];
+  max?: number;
+}) {
   const shown = items.slice(0, max);
   return (
     <span className="fs-tstack" aria-hidden="true">
-      {shown.map((item) => <i key={item.key} style={hueStyle(item.model)} title={item.label} />)}
+      {shown.map((item) => <i key={item.key} style={hueStyle(item.model)} title={item.label} data-warn={item.warn || undefined} />)}
       {items.length > max && <span className="fs-tstack-more">+{items.length - max}</span>}
     </span>
   );

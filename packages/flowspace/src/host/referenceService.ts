@@ -1,15 +1,15 @@
-import { expandAgentReferences, isInjectReference, markAgentReferenceSent } from "../core/agentSlots.ts";
-import { readStaticSlot } from "./slotSources.ts";
-import { hasStaticReference, isAgentToolReference, isVariableNode } from "../core/nodes/policy.ts";
+import { expandAgentReferences, referenceBindingKey, markAgentReferenceSent } from "../core/agentSlots.ts";
+import { collectInjectReferences, collectPromptReferences, formatPromptSlotTexts, readReferenceInput } from "../core/injectReferences.ts";
+import { isUntrusted } from "../core/untrusted.ts";
+import { hasStaticReference, isVariableNode } from "../core/nodes/policy.ts";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
 import type { ContextFormed, UserMessage } from "@deepseek-ai/dsh-llm";
 import { resolveBoardReference } from "../core/board.ts";
 import { resolveEffectivePolicy } from "../core/controlPolicy.ts";
-import { variableNode } from "../core/nodes/variables.ts";
 import { isOperation } from "../core/nodes/operations.ts";
 import type { Scheduler } from "../core/scheduler.ts";
-import type { DirectorFocus, FlowNode, FlowspaceDocument, ReferenceEdge } from "../types.ts";
+import type { DirectorFocus, FlowNode, FlowspaceDocument, ReferenceEdge, RunStep } from "../types.ts";
 import { shortHash } from "./dshServices.ts";
 import type { OperationService } from "./nodes/operations.ts";
 import { computeFileNodeFingerprint, DshRuntime, plainText } from "./runtime.ts";
@@ -195,31 +195,11 @@ export class ReferenceService {
     const { state, runtime, variables } = this.deps;
     const node = state.doc.nodes.find((n) => n.sessionId === sessionId);
     if (!node) return [];
-    const entries: PreparedReferenceEntry[] = [];
-    const references = expandAgentReferences(state.doc, node.id);
-    for (const { edge, source } of references) {
-      if (!source || !isInjectReference(source, edge)) continue;
-      const captured =
-        edge.snapshotContent !== undefined || edge.snapshotText !== undefined
-          ? await runtime.reference(source, edge, node)
-          : isVariableNode(source)
-          ? variables.reference(source)
-          : source.kind === "agent"
-            ? await runtime.capture(source, "conclusion")
-            : source.kind === "flow" ? await readStaticSlot(state.doc, source, edge, node, runtime)
-              : await runtime.reference(source, edge, node);
-      if (captured.referenceKind === "board-card" && captured.missing) continue;
-      const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
-      edge.currentVersion = version;
-      if (
-        !edge.always &&
-        edge.sentVersion === version
-      ) {
-        continue;
-      }
-      // Do NOT mutate `edge.sentVersion` here; wait until `agent/pre-step` confirms `decision.kind === "enter"`.
-      entries.push({ snapshot: captured, edgeId: edge.id, version });
-    }
+    const [prompts, attachments] = await Promise.all([collectPromptReferences(state.doc, node, runtime, variables),
+      collectInjectReferences(state.doc, node, runtime, variables)]);
+    for (const warning of prompts.warnings) this.deps.ctx.logger.warn(warning);
+    const entries = [...prompts.entries, ...attachments.entries].map(({ edge, snapshot, slot, version }) =>
+      ({ edgeId: edge.id, binding: referenceBindingKey(edge), slot, snapshot, version }));
     if (
       new Set(
         entries
@@ -230,6 +210,66 @@ export class ReferenceService {
       throw new Error("一次会话引用最多包含三个来源");
     }
     return entries;
+  }
+
+  private currentBindings(nodeId: string, prepared: PreparedReferenceEntry[]) {
+    const current = new Map(expandAgentReferences(this.deps.state.doc, nodeId).map(ref => [ref.edge.id, ref]));
+    return prepared.flatMap(item => {
+      const ref = current.get(item.edgeId);
+      if (!ref || ref.slot !== item.slot || referenceBindingKey(ref.edge) !== item.binding ||
+        !ref.edge.always && ref.edge.sentVersion === item.version) return [];
+      if (isUntrusted([ref.source, ref.edge.snapshotContent]) && (item.slot === "prompt" || !isUntrusted(item.snapshot))) return [];
+      return [{ item, ref }];
+    });
+  }
+
+  private async deliverNativeReferences<M extends { content: readonly unknown[] }>(message: M, node: FlowNode,
+    sessionId: string, prepared: PreparedReferenceEntry[], step?: RunStep): Promise<M> {
+    const { state, runtime, variables, persist } = this.deps;
+    const verified: PreparedReferenceEntry[] = [];
+    for (const { item, ref } of this.currentBindings(node.id, prepared)) {
+      // Keep the inbox text frozen while checking the current provider's provenance.
+      if (!isUntrusted(item.snapshot)) {
+        const live = await readReferenceInput(state.doc, ref.source, ref.edge, node, runtime, variables);
+        if (isUntrusted(live) || live.referenceKind === "board-card" && live.missing) continue;
+      }
+      verified.push(item);
+    }
+    let entries = this.currentBindings(node.id, verified).map(({ item }) => item);
+    while (entries.length) {
+      const sources = entries.filter(item => item.slot === "inject").map(item => item.snapshot);
+      const attachment = sources.length ? await runtime.contextText(sources, sessionId) : "";
+      // Rendering can await DSH spill storage. Discard any bindings revoked during that wait.
+      const current = this.currentBindings(node.id, entries).map(({ item }) => item);
+      if (current.length !== entries.length) { entries = current; continue; }
+      if (!state.doc.nodes.some(n => n.id === node.id && n.sessionId === sessionId)) return message;
+      const prompts = entries.filter(item => item.slot === "prompt");
+      const body = formatPromptSlotTexts(prompts);
+      const content = [...message.content];
+      if (body) {
+        const first = content[0];
+        if (first && typeof first === "object" && "type" in first && first.type === "text" && "text" in first && typeof first.text === "string")
+          content[0] = { ...first, text: [body, first.text].filter(Boolean).join("\n\n") };
+        else content.unshift({ type: "text", text: body });
+        if (step) {
+          step.promptInput = { handwritten: step.task, bindings: Object.fromEntries(prompts.map(item => [item.edgeId, item.binding])) };
+          step.task = [body, step.task].filter(Boolean).join("\n\n");
+        }
+      }
+      if (attachment) {
+        content.push({ type: "text", text: attachment });
+        if (step) {
+          step.sources.push(...sources);
+          state.injectedSteps.add(step.id);
+          capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
+        }
+      }
+      for (const item of entries) if (item.slot === "prompt" || attachment)
+        markAgentReferenceSent(state.doc, node.id, item.edgeId, item.version, item.binding);
+      await persist();
+      return { ...message, content };
+    }
+    return message;
   }
 
   onInboxInserted(
@@ -259,16 +299,11 @@ export class ReferenceService {
         ? message.source.rpcId
         : message.id;
     const ownedStep = scheduler.sessionStep(agentId);
-    if (
-      ownedStep &&
+    const sideRequest = ownedStep &&
       ((ownedStep.step.state === "awaiting" && Boolean(ownedStep.step.watching)) ||
         ((ownedStep.step.state === "queued" || ownedStep.step.state === "running") &&
           (ownedStep.step.requestHistory?.length ?? 0) > 0)) &&
-      id !== ownedStep.step.requestId
-    ) {
-      report(scheduler.registerSideRequest(ownedStep.step.id, id));
-      return;
-    }
+      id !== ownedStep.step.requestId;
     const owned = state.runs.some((r) =>
       r.steps.some((s) => s.requestId === id),
     );
@@ -279,14 +314,8 @@ export class ReferenceService {
       ctx.logger.warn("FlowSpace reference preparation: %s", e),
     );
     this.inputContexts.set(message.id, preparation);
-    report(
-      scheduler.native(
-        agentId,
-        id,
-        plainText(message.content),
-        state.canvasSessions.has(agentId),
-      ),
-    );
+    report(sideRequest ? scheduler.registerSideRequest(ownedStep.step.id, id)
+      : scheduler.native(agentId, id, plainText(message.content), state.canvasSessions.has(agentId)));
   }
 
   onInboxDiscarded(messageId: string): void {
@@ -369,7 +398,7 @@ export class ReferenceService {
     decision: D,
   ): Promise<D> {
     if (decision.kind !== "enter" || !decision.messages) return decision;
-    const { ctx, state, operations, runtime, teams, persist } = this.deps;
+    const { ctx, state, operations, runtime, teams } = this.deps;
     const node = state.doc.nodes.find((n) => n.sessionId === agent.id);
     if (node?.canvasRole && !this.canvasToolRestrictions.has(agent.id)) {
       const deny = ctx.tools
@@ -385,77 +414,32 @@ export class ReferenceService {
         );
       }
     }
-    const messages = (await Promise.all(
-      decision.messages.map(async (message) => {
-        const id =
-          message.source.kind === "user" &&
-          "rpcId" in message.source &&
-          typeof message.source.rpcId === "string"
-            ? message.source.rpcId
-            : message.id;
-        const run = state.runs.find((r) =>
-          r.steps.some((step) => step.requestId === id || step.sideRequestIds?.includes(id)),
-        );
-        const step = run?.steps.find((s) => s.requestId === id || s.sideRequestIds?.includes(id));
-        const requests = run && step ? operations.prefetch(run, step) : [];
-        if (requests.length) {
-          const text =
-            "回合结束后 FlowSpace 将执行以下操作。请用 provide_flow_parameters 提交所需参数，操作由 Host 执行。\n" +
-            JSON.stringify(requests);
-          message = {
-            ...message,
-            content: [...message.content, { type: "text", text }],
-          };
-        }
-        const preparation = this.inputContexts.get(message.id);
-        this.inputContexts.delete(message.id);
-
-        message = this.appendControlContext(message, agent.id);
-
-        // 1. Scheduler-owned step: inject `step.sources` once at step admission
-        if (
-          step &&
-          step.sources.length > 0 &&
-          !state.injectedSteps.has(step.id)
-        ) {
-          state.injectedSteps.add(step.id);
-          capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
-          const text = await runtime.contextText(step.sources, agent.id);
-          return this.appendControlContext(text
-            ? {
-                ...message,
-                content: [...message.content, { type: "text" as const, text }],
-              }
-            : message, agent.id);
-        }
-
-        // 2. Native / embedded chat prompt: resolve frozen reference preparation & flip capsules to `"sent"` now
-        if (!preparation) return message;
-        const entries = (await preparation).filter(item => {
-          const expanded = node && expandAgentReferences(state.doc, node.id).find(reference => reference.edge.id === item.edgeId);
-          const edge = expanded?.edge ?? state.doc.edges.find(edge => edge.id === item.edgeId && edge.target === node?.id);
-          const source = expanded?.source ?? (edge && state.doc.nodes.find(source => source.id === edge.source));
-          return !!edge && !!source && isInjectReference(source, edge);
-        });
-        if (!entries.length) return message;
-
-        const sources = entries.map((e) => e.snapshot);
-        for (const item of entries) {
-          if (node) markAgentReferenceSent(state.doc, node.id, item.edgeId, item.version);
-        }
-        const text = await runtime.contextText(sources, agent.id);
-        if (step) {
-          step.sources.push(...sources);
-        }
-        await persist();
-        return this.appendControlContext(text
-          ? {
-              ...message,
-              content: [...message.content, { type: "text" as const, text }],
-            }
-          : message, agent.id);
-      }),
-    )) as M[];
+    // Consume one-shot references in inbox order even when DSH batches multiple messages.
+    const messages: M[] = [];
+    for (let message of decision.messages) {
+      const id = message.source.kind === "user" && typeof message.source.rpcId === "string" ? message.source.rpcId : message.id;
+      const run = state.runs.find(r => r.steps.some(s => s.requestId === id || s.sideRequestIds?.includes(id)));
+      const step = run?.steps.find(s => s.requestId === id || s.sideRequestIds?.includes(id));
+      const requests = run && step ? operations.prefetch(run, step) : [];
+      if (requests.length) {
+        const text = "回合结束后 FlowSpace 将执行以下操作。请用 provide_flow_parameters 提交所需参数，操作由 Host 执行。\n" + JSON.stringify(requests);
+        message = { ...message, content: [...message.content, { type: "text", text }] };
+      }
+      const preparation = this.inputContexts.get(message.id);
+      this.inputContexts.delete(message.id);
+      message = this.appendControlContext(message, agent.id);
+      const primary = step?.requestId === id ? step : undefined;
+      if (primary && primary.sources.length && !state.injectedSteps.has(primary.id)) {
+        const text = await runtime.contextText(primary.sources, agent.id);
+        if (text) message = { ...message, content: [...message.content, { type: "text", text }] };
+        state.injectedSteps.add(primary.id);
+        capSetSize(state.injectedSteps, MAX_INJECTED_STEPS);
+      } else if (node && preparation) {
+        const prepared = await preparation;
+        if (prepared.length) message = await this.deliverNativeReferences(message, node, agent.id, prepared, primary);
+      }
+      messages.push(message);
+    }
     const sessionId = agent.id;
     if (teams.isLead(sessionId) && messages.length) {
       const brief = await teams.brief(sessionId);

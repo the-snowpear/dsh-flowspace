@@ -6,6 +6,7 @@ import { nodeStatusOf } from "../SurfaceViews.tsx";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
 import { overviewPorts, shouldRenderDomInLod } from "./overviewScene.ts";
+import { hasReferencePanel } from "./nodeReferenceSlots.ts";
 
 type ActiveOverlayProps = Pick<CanvasWorldProps,
   | "lod"
@@ -24,6 +25,8 @@ type ActiveOverlayProps = Pick<CanvasWorldProps,
   | "openNodeContextMenu"
   | "startInputEdgeDrag"
   | "startPortDrag"
+  | "openInputHub"
+  | "scheduleCloseInputHub"
 >;
 
 export const OverviewActiveOverlay = memo(function OverviewActiveOverlay(props: ActiveOverlayProps) {
@@ -54,16 +57,22 @@ export const OverviewActiveOverlay = memo(function OverviewActiveOverlay(props: 
         onClick={() => props.stopNode(node.id)}><Icon name="stop" /></button>}
       <button className="icon-button" title={t("inspector")} onClick={event => props.openNodeContextMenu(node, event.currentTarget)}><Icon name="more" /></button>
     </div>
-    {overviewPorts(node, box, props.edgeIndex, props.doc.messageLinks).map(port => <button key={`${port.kind}-${port.direction}-${port.id}`}
+    {overviewPorts(node, box, props.edgeIndex, props.doc.messageLinks).map(port => {
+      const panel = port.kind === "reference" && hasReferencePanel(node, port.direction);
+      const open = () => { if (panel) props.openInputHub(node.id, "reference", port.direction); };
+      return <button key={`${port.kind}-${port.direction}-${port.id}`}
       className="fs-overview-port" data-node-id={node.id} data-port-kind={port.kind} data-port-id={port.id} data-port-direction={port.direction}
-      aria-label={port.kind === "message" ? t("message_port") : `${t(port.direction === "in" ? "contInput" : "contOutput")} ${port.kind}`}
+      aria-label={port.kind === "message" ? t("message_port") : port.kind === "reference" ? t(port.direction === "in" ? "refInput" : "refOutput") : `${t(port.direction === "in" ? "contInput" : "contOutput")} ${port.kind}`}
+      data-ref-hub={panel ? "" : undefined} onFocus={open} onPointerEnter={open} onClick={open}
+      onPointerLeave={panel ? () => props.scheduleCloseInputHub() : undefined} onBlur={panel ? () => props.scheduleCloseInputHub() : undefined}
       style={{ left: x + port.x * camera.zoom, top: y + port.y * camera.zoom }}
       onPointerDown={event => {
         if (port.kind === "message") { props.startMessageDrag(event, node.id); return; }
         const incoming = port.direction === "in" && props.edgeIndex.incoming.get(node.id)?.filter(edge => edge.kind === port.kind && (edge.targetPort ?? "in") === port.id).at(-1);
-        if (incoming) props.startInputEdgeDrag(event, incoming);
+        if (incoming && !panel) props.startInputEdgeDrag(event, incoming);
         else props.startPortDrag(event, [node.id], port.kind, undefined, undefined, port.id, port.direction);
-      }} />)}
+      }} />;
+    })}
   </>;
 });
 

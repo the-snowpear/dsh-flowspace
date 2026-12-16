@@ -12,6 +12,8 @@ import type {
   FlowspaceSnapshot,
 } from "../../types.ts";
 import { rebaseContainerChanges } from "../../core/containers.ts";
+import { noteMerges } from "./noteCardModel.ts";
+import { recordNoteMerges } from "./noteState.ts";
 import { emptyDocument } from "../../core/document.ts";
 import { staffedIds } from "../../core/team.ts";
 import type { CanvasBridge } from "../bridge.ts";
@@ -341,10 +343,9 @@ export function useCanvasDocument({
       (snapshot.document.directorRevision ?? 0) >=
         (docRef.current.directorRevision ?? 0) &&
       (snapshot.document.docRevision ?? 0) >= (docRef.current.docRevision ?? 0);
-    const rebased = rebaseContainerChanges(
-      docRef.current,
-      snapshot.containerChanges ?? [],
-    );
+    const changes = snapshot.containerChanges ?? [];
+    const rebased = rebaseContainerChanges(docRef.current, changes);
+    if (rebased !== docRef.current) recordNoteMerges(noteMerges(docRef.current, rebased, changes));
     const generated = incoming
       ? acceptDirectorBatches(acceptGeneration(rebased, snapshot.document), snapshot.document, dirty.current)
       : rebased;
@@ -368,9 +369,12 @@ export function useCanvasDocument({
             ...(host.lastSubmittedTask !== undefined
               ? { lastSubmittedTask: host.lastSubmittedTask }
               : {}),
-            ...(((n.kind === "display" && !n.fixed) ||
-              (n.kind === "detail" && !n.pinned)) &&
-            host.text
+            ...(n.kind === "display" && host.kind === "display" &&
+            (host.text !== n.text || host.sourceAt !== n.sourceAt)
+              ? { text: host.text, sourceSeq: host.sourceSeq, sourceTurn: host.sourceTurn, sourceAt: host.sourceAt,
+                  ...(host.taint ? { taint: host.taint } : {}) }
+              : {}),
+            ...(n.kind === "detail" && !n.pinned && host.text
               ? { text: host.text, sourceSeq: host.sourceSeq }
               : {}),
           });

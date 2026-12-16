@@ -34,7 +34,10 @@ import { createHostState } from "../src/host/state.ts";
 import { OperatorService } from "../src/host/operatorService.ts";
 import { WatchService } from "../src/host/watchService.ts";
 import { resolveEffectivePolicy } from "../src/core/controlPolicy.ts";
-import { canvasEntry } from "../src/core/containers.ts";
+import { canvasEntry, rebaseContainerChanges } from "../src/core/containers.ts";
+import { canPlugSlot } from "../src/core/agentSlots.ts";
+import { captureTemplate, instantiateTemplate } from "../src/core/templates.ts";
+import { duplicateSubgraph } from "../src/client/subgraphs.ts";
 
 const requireTools = createRequire(import.meta.resolve("@deepseek-ai/dsh-tools"));
 
@@ -199,6 +202,67 @@ for(const kind of ["note","board"] as const)test("container delivery persists ta
     assert.equal(boardContent(live)?.items?.[0].taint,"untrusted");
   }
   assert.equal(store.changes()[0].after?.taint??(store.changes()[0].after?.kind==="board"?store.changes()[0].after.card.taint:undefined),"untrusted");
+});
+
+function externalNoteFixture() {
+  const doc = emptyDocument(), reader = newNode("agent", 0, 0), note = { ...newNode("note", 300, 0), text: "我写的开头" };
+  const edge = { ...newEdge(reader.id, note.id, "continuation"), delivery: { mode: "append" as const } };
+  doc.nodes = [reader, note]; doc.edges = [edge];
+  const store = new ContainerStore({} as never, memoryTable<ContainerChange>(), () => doc, async () => {}, () => {}, () => { throw new Error("no fs"); });
+  const current = step(reader);
+  const deliver = (source: ContextSnapshot, id = "token") => store.deliver(run(doc, current), edge, { ...token(edge.id, source), id }, source);
+  return { doc, store, reader, deliver, note: () => doc.nodes.find(node => node.id === note.id)! };
+}
+
+test("reverting an external write restores the earlier text together with its trust", async () => {
+  const f = externalNoteFixture();
+  await f.deliver(external(f.reader, "网页上的一段话"));
+  assert.equal(f.note().taint, "untrusted");
+  await f.store.revert(f.store.changes()[0].id);
+  assert.deepEqual([f.note().text, f.note().taint], ["我写的开头", undefined]);
+
+  await f.deliver(external(f.reader, "第一段"), "first");
+  await f.deliver(snapshotWithContent(f.reader, { dataType: "text", value: "第二段" }), "second");
+  await f.store.revert(f.store.changes().at(-1)!.id);
+  assert.equal(f.note().taint, "untrusted", "the text that comes back still holds external content");
+});
+
+test("a note is trusted only for exactly the text the user read", async () => {
+  const f = externalNoteFixture();
+  await f.deliver(external(f.reader, "网页上的一段话"));
+  const seen = f.note().text, stale = structuredClone(f.doc);
+  await f.deliver(external(f.reader, "又一段"), "later");
+  await assert.rejects(f.store.trustNote(f.note().id, seen), /重新检查/);
+  assert.equal(f.note().taint, "untrusted");
+
+  const read = f.note().text;
+  await f.store.trustNote(f.note().id, read);
+  assert.deepEqual([f.note().text, f.note().taint], [read, undefined]);
+  const opened = rebaseContainerChanges(stale, f.store.changes()).nodes.find(node => node.id === f.note().id)!;
+  assert.deepEqual([opened.text, opened.taint], [read, undefined], "an open canvas follows the decision");
+  const undone = { ...stale, nodes: stale.nodes.map(node => node.id === f.note().id ? { ...node, text: `${seen}，之后的改动` } : node) };
+  assert.equal(rebaseContainerChanges(undone, f.store.changes(), true).nodes.find(node => node.id === f.note().id)!.taint, "untrusted",
+    "text the user did not vouch for keeps its mark");
+
+  await f.store.revert(f.store.changes().find(change => change.after?.kind === "note" && change.after.text === read && !change.id.startsWith("trust:"))!.id);
+  assert.deepEqual([f.note().text, f.note().taint], [seen, "untrusted"], "a trusted write can still be taken back");
+});
+
+test("copies, templates and their instances keep the mark that belongs to a note's text", () => {
+  const doc = emptyDocument(), note = { ...newNode("note", 24, 60), text: "网页上的一段话", taint: "untrusted" as const };
+  const group = newNode("group", 0, 0);
+  note.parentId = group.id;
+  doc.nodes = [group, note];
+  const instance = emptyDocument();
+  instantiateTemplate(instance, captureTemplate(doc, group.id, "模板", ""), 900, 0, "模板");
+  const copies = [...duplicateSubgraph(doc, [note.id]).nodes, ...instance.nodes.filter(node => node.kind === "note")];
+  assert.equal(copies.length, 2);
+  for (const copy of copies) {
+    assert.notEqual(copy.id, note.id);
+    assert.equal(copy.taint, "untrusted");
+    for (const slot of ["identity", "skill", "prompt"] as const) assert.equal(canPlugSlot(copy, slot).ok, false, slot);
+    assert.equal(canPlugSlot(copy, "context").ok, true);
+  }
 });
 
 test("variables persist taint across assignment, pack calls, reads and template interpolation",async()=>{
@@ -667,6 +731,20 @@ test("container tools: internal rejection prevents the write and never prompts t
   }
 });
 
+test("note_write adds a section without reading first, while replacing needs the version it read", async () => {
+  const f = approvalFixture("note_write", false, false), edgeId = f.doc.edges[0].id;
+  const write = (args: object, callId: string) => f.tools.get("note_write")!.execute({ edgeId, ...args }, { ...f.exec, callId });
+  f.doc.nodes[0].text = "已有的记录";
+  await write({ mode: "append", text: "补充一条" }, "append");
+  assert.match(String(f.written()), /^已有的记录\n\n— .+ · \d\d-\d\d \d\d:\d\d\n补充一条$/);
+  const kept = f.written();
+  await assert.rejects(() => write({ text: "整篇重写" }, "blind"), /expectedVersion/);
+  await assert.rejects(() => write({ expectedVersion: "stale", text: "整篇重写" }, "stale"), /版本冲突/);
+  await assert.rejects(() => write({ mode: "append", text: " " }, "empty"), /追加的内容/);
+  assert.equal(f.written(), kept);
+  await write({ expectedVersion: versionOf(canvasEntry(f.doc.nodes[0])), text: "整篇重写" }, "replace");
+  assert.equal(f.written(), "整篇重写");
+});
 
 test("an earlier guard denial or ask is preserved when internal approval is available", async () => {
   const f = approvalFixture("note_write", true, true);

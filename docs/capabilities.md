@@ -1,10 +1,10 @@
-# DeepSeek Harness (`0.2.2-rc.3`) 能力分析与架构映射手册
+# DeepSeek Harness (`0.2.2-rc.5`) 能力分析与架构映射手册
 
 本文档记录将 OMP Studio《Agent 无限画布》设计方案迁移至 **DeepSeek Harness (DSH)** 插件生态时的底层能力审计、复用映射、原生边界与自研/迁移模块划分。
 
 ## 1. 目标基线与工程铁律
 
-- **锁定目标版本**：已发布的 npm 包 **`@deepseek-ai/dsh@0.2.2-rc.3`**（及同版本子包）。调研时参考的上游 GitHub `master` 提交（如 `39163dd30f703a79079e2d2446545cff3c453738`）仅作架构背景印证；遇到差异时**一律以本地锁定的 `0.2.2-rc.3` 包导出契约为准**。
+- **锁定目标版本**：已发布的 npm 包 **`@deepseek-ai/dsh@0.2.2-rc.5`**（及同版本子包）。调研时参考的上游 GitHub `master` 提交（如 `39163dd30f703a79079e2d2446545cff3c453738`）仅作架构背景印证；遇到差异时**一律以本地锁定的 `0.2.2-rc.5` 包导出契约为准**。
 - **架构内核**：DSH 基于 Cordis 插件微内核构建，严格分离 **Host（服务端插件、Session 事件日志、工作区与子进程）**、**Typert（类型安全 RPC 与双向流通道）** 与 **Client（React 18 + UI Slots 插槽视图）**。
 - **FlowSpace 四条红线**：
   1. **真实持久化会话**：画布上的每个已启动 Agent 节点都是原生 DSH `Session`，绝不使用模拟运行时或一次性匿名任务替代。
@@ -14,11 +14,11 @@
 
 ---
 
-## 2. OMP 原生需求 → DSH `0.2.2-rc.3` 能力逐项映射
+## 2. OMP 原生需求 → DSH `0.2.2-rc.5` 能力逐项映射
 
-对照 OMP 画布设计文档 §5（原生能力调查）与 §8（待验证风险），DSH `0.2.2-rc.3` 提供的原生能力及 FlowSpace 接入方式如下：
+对照 OMP 画布设计文档 §5（原生能力调查）与 §8（待验证风险），DSH `0.2.2-rc.5` 提供的原生能力及 FlowSpace 接入方式如下：
 
-| 画布能力域 | OMP 原状态 / 痛点 | DSH `0.2.2-rc.3` 原生包与契约 | FlowSpace 复用与适配策略 |
+| 画布能力域 | OMP 原状态 / 痛点 | DSH `0.2.2-rc.5` 原生包与契约 | FlowSpace 复用与适配策略 |
 | :--- | :--- | :--- | :--- |
 | **工作台并列入口** | 「工作台」下并列「对话」「画布」 | `@deepseek-ai/dsh-client-ui-layout`（`main` keyed slot，`conversation` 占一键）<br>`@deepseek-ai/dsh-client-ui-sidebar`（`sidebar.panellist`） | 注册 `flowspace` 主视图键与侧栏入口，通过 `ctx.layout` 自由切换「对话」与「画布」；切换视图不卸载 Host 调度 |
 | **多卡并行活对话** | 多张展开卡独立输入、滚动、审批互不干扰 | `@deepseek-ai/dsh-client-ui-session`（`SessionProvider` + 独立 retain 引用计数 + `useSessionStatus`）<br>`@deepseek-ai/dsh-client-ui-conversation`（`conversation.content` Factory，`variant: 'embedded'`） | 已绑定 `SessionId` 的完整功能卡直接挂载嵌入式 `conversation.content`，原生具备 Lexical 输入框、模型选择、权限预设、Plan 开关、附件、工具调用轨迹与审批接管 |
@@ -80,7 +80,7 @@ DSH Web 标准包已内置 `dsh-workspace-changes`（Host）与 `dsh-client-ui-d
   - 当用户从 Changes 节点将某一轮或某一文件的改动**拉出引用线或生成展示节点**时，FlowSpace Host **在连接建立瞬间立即提取并持久化该 Diff 文本快照**（超 64 KiB 走 `spillStore`），确保即使日后重启 Host，画布上的引用上下文依然完整可用。
 
 ### 3.6 OMP Studio Git 窗口向 FlowSpace / DSH 的迁移方案
-DSH `0.2.2-rc.3` 没有内置通用 Git 仓库管理面板与分支/worktree 枚举服务，而 OMP Studio 已有成熟、分层清晰的 Git 模块，可直接迁移进 FlowSpace 插件：
+DSH `0.2.2-rc.5` 没有内置通用 Git 仓库管理面板与分支/worktree 枚举服务，而 OMP Studio 已有成熟、分层清晰的 Git 模块，可直接迁移进 FlowSpace 插件：
 
 1. **Host 层迁移（`omp-studio/apps/desktop/src/git-service.ts` + `git-process.ts` + `git-log.ts` → FlowSpace Host Git Service）**：
    - 将原 `HostProcessRunner` 替换为 DSH 原生 `ctx.subprocess`（复用净化环境变量、`GIT_TERMINAL_PROMPT=0`、`GIT_OPTIONAL_LOCKS=0` 与超时截断控制）；
@@ -102,11 +102,11 @@ DSH `0.2.2-rc.3` 没有内置通用 Git 仓库管理面板与分支/worktree 枚
 - DeepSeek Harness 仓库：<https://github.com/deepseek-ai/deepseek-harness>
 - 会话控制器：[`@deepseek-ai/dsh-api-session-controller`](../packages/flowspace/node_modules/@deepseek-ai/dsh-api-session-controller/src/types.ts)
 - 嵌入式对话与输入插槽：[`@deepseek-ai/dsh-client-ui-conversation`](../packages/flowspace/node_modules/@deepseek-ai/dsh-client-ui-conversation/src/client/index.ts)
-- 会话表面折叠参考：[`@deepseek-ai/dsh-session-reference`](../node_modules/.pnpm/@deepseek-ai+dsh@0.2.2-rc.3_77738992faf55e618332191a91c7227d/node_modules/@deepseek-ai/dsh-session-reference/src/projection.ts)
-- 每轮工作区改动快照：[`@deepseek-ai/dsh-workspace-changes`](../node_modules/.pnpm/@deepseek-ai+dsh-web-app@0._90406528c7e2dde7b3a27b37f5226a01/node_modules/@deepseek-ai/dsh-workspace-changes/README.zh.md)
-- 改动卡片与交付物预览：[`@deepseek-ai/dsh-client-ui-deliverables`](../node_modules/.pnpm/@deepseek-ai+dsh-web-app@0._90406528c7e2dde7b3a27b37f5226a01/node_modules/@deepseek-ai/dsh-client-ui-deliverables/src/client/index.ts)
-- 工作区归属与有效工作目录：[`@deepseek-ai/dsh-workspace`](../packages/flowspace/node_modules/@deepseek-ai/dsh-workspace/src/entity.ts)、[`@deepseek-ai/dsh-working-directory`](../node_modules/.pnpm/@deepseek-ai+dsh-experiment_4079ff947db550c7b13fdaac259161cb/node_modules/@deepseek-ai/dsh-working-directory/src/index.ts)
-- 终端控制器：[`@deepseek-ai/dsh-api-terminal-controller`](../node_modules/.pnpm/@deepseek-ai+dsh-api-termin_85cde0b3bbd9e2480af2995f31357fe7/node_modules/@deepseek-ai/dsh-api-terminal-controller/src/types.ts)
+- 会话表面折叠参考：[`@deepseek-ai/dsh-session-reference`](https://www.npmjs.com/package/@deepseek-ai/dsh-session-reference/v/0.2.2-rc.5)
+- 每轮工作区改动快照：[`@deepseek-ai/dsh-workspace-changes`](https://www.npmjs.com/package/@deepseek-ai/dsh-workspace-changes/v/0.2.2-rc.5)
+- 改动卡片与交付物预览：[`@deepseek-ai/dsh-client-ui-deliverables`](https://www.npmjs.com/package/@deepseek-ai/dsh-client-ui-deliverables/v/0.2.2-rc.5)
+- 工作区归属与有效工作目录：[`@deepseek-ai/dsh-workspace`](../packages/flowspace/node_modules/@deepseek-ai/dsh-workspace/src/entity.ts)、[`@deepseek-ai/dsh-working-directory`](https://www.npmjs.com/package/@deepseek-ai/dsh-working-directory/v/0.2.2-rc.5)
+- 终端控制器：[`@deepseek-ai/dsh-api-terminal-controller`](https://www.npmjs.com/package/@deepseek-ai/dsh-api-terminal-controller/v/0.2.2-rc.5)
 
 ## 5. 原生团队验证（0.2.2-rc.3）
 

@@ -3,6 +3,12 @@ import type { FlowNode } from "../types.ts";
 /** Native subagent slot names (DSH `subagent` path segment). */
 export const SLOT_ID = /^(?!lead$)[a-z][a-z0-9-]{0,31}$/;
 
+/** Slots one team may have, library and canvas together. */
+export const MAX_TEAM_SLOTS = 8;
+
+/** Members a canvas role may hold at once. */
+export const MAX_ROLE_MEMBERS = 8;
+
 /** Ids of agent nodes that have at least one role node wired in. */
 export function staffedIds(nodes: readonly FlowNode[]): Set<string> {
   return new Set(nodes.flatMap((node) => node.kind === "role" && node.staffOf ? [node.staffOf] : []));
@@ -28,6 +34,14 @@ export function staffNodes(nodes: readonly FlowNode[], teamNodeId: string): Flow
   return nodes
     .filter((node) => node.kind === "role" && node.staffOf === teamNodeId)
     .sort((a, b) => a.x - b.x || a.y - b.y || a.id.localeCompare(b.id));
+}
+
+/** The name a role node's slot goes by: the lead reads it in the brief, members are numbered under it. */
+export const roleLabel = (staff: Pick<FlowNode, "title">): string => staff.title.trim() || "成员";
+
+/** What the lead reads about an inline role: its duty, else the persona's first line, else its name. */
+export function inlineRoleDescription(staff: Pick<FlowNode, "instruction" | "text">, label: string): string {
+  return staff.instruction.trim() || staff.text.split(/\r?\n/).find((line) => line.trim())?.trim() || label;
 }
 
 /** A free slot name derived from a title; CJK titles fall back to `member`. */

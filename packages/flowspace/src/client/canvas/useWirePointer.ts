@@ -1,4 +1,4 @@
-import { MessageWireIndex } from "./messageLinkScene.ts";
+import { MessageWireIndex, insertMessageWaypoint } from "./messageLinkScene.ts";
 import { useEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { canInsertFanout } from "../../core/fanout.ts";
 import { staffPath } from "../childTree.ts";
@@ -164,7 +164,7 @@ export function useWirePointer(props: CanvasWorldProps) {
         const message = !blocked(event) && messageAt(event.clientX, event.clientY);
         if (!message) return false;
         event.stopPropagation();
-        props.editMessageLink(message.link.id, { waypoints: [...(message.link.waypoints ?? []), world(event.clientX, event.clientY)] });
+        props.editMessageLink(message.link.id, { waypoints: insertMessageWaypoint(message, world(event.clientX, event.clientY)) });
         return true;
       }
       event.stopPropagation();
@@ -193,7 +193,7 @@ export function useWirePointer(props: CanvasWorldProps) {
         event.preventDefault(); event.stopPropagation();
         const point = world(event.clientX, event.clientY);
         props.openAnchoredMenu({ x: event.clientX, y: event.clientY }, [
-          { label: t("addWaypoint"), icon: "plus", fn: () => props.editMessageLink(message.link.id, { waypoints: [...(message.link.waypoints ?? []), point] }) },
+          { label: t("addWaypoint"), icon: "plus", fn: () => props.editMessageLink(message.link.id, { waypoints: insertMessageWaypoint(message, point) }) },
           { label: t("deleteConnection"), icon: "trash", danger: true, fn: () => props.edit(doc => { doc.messageLinks = doc.messageLinks?.filter(link => link.id !== message.link.id); }) },
         ]);
         return true;

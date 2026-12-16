@@ -292,7 +292,7 @@
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-tint: rgba(30, 33, 42, 0.36);
   --glass-tint-solid: rgba(24, 27, 34, 0.94);
-  --glass-filter: blur(12px) saturate(1.75) brightness(1.1);
+  --glass-filter: blur(12px) saturate(1.75) brightness(0.4);
   --glass-rim-hi: rgba(255, 255, 255, 0.36);
   --glass-rim-lo: rgba(255, 255, 255, 0.1);
   --glass-edge: rgba(255, 255, 255, 0.07);
@@ -351,8 +351,12 @@
 
   --m-f: var(--violet);
   --m-b: color-mix(in oklab, var(--violet) 76%, var(--text));
-  --note-bg: #221f17;
-  --note-border: rgba(240, 173, 66, 0.32);
+  /* Note paper is pale yellow in either theme, toned down beside dark cards. Its grain is two seamless tiles: fine tooth, and mottling with fibres. */
+  --note-bg: #e3d7a6;
+  --note-ink: #2b2513;
+  --note-grain:
+    url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABIAgMAAAAog1vUAAAADFBMVEUAAABcSBT///9cSBR/H0hkAAAABHRSTlMABiIAEKxcCAAAA4RJREFUeNollMGKGzkURc8Tr4JSK9lUhSEruchATX2FXJTBeCU35RCymmWYr5ALG5xedSCzVzfd4Pgrx5XZS/dK9537GJVihTrE8HBcr+sM4k+LSvHKj3gMLlpefo3nBzFeBjsGYSwMRsJ5l2LHkIQfXoHSjRokQDQLleFoHKY6OCRExlIDJuMwCzBPOB0RyT2uhorSnKiKHuOxOKirLl+evD5FDIIHiv3udclVKBwQtjZRjLsrT5dqG2txJuD/gton55IRk2nGAbGkwqcv1VuXey9W1fwZ5vvEUUzLq3t0zKc2HqLWYrLbXqpLjJ4iq7AJ65CqNi+pQ4L0CVPZkavYWzqNwcEjMWH34Sbc7m9PSsnVpP6qoTmYTLCFxX7653QO+NKOD6eAUY/NJI8+/10GEk3JBbxJVBaTO350vjFwaq33aws/XxBzpUm8BaaE81oFcperlfLvIUxXETkMRffSSniOjFFNCSzGAVIqRHAPyU8yqWhtWXH67MDkPrmbW1V4R7uKSuowK9I2kSm9FRz+xdpVR/fdCNYwfgayZ56LN35JpPj8E+3P5sUHTIJn3YurWWwd5hJSg1SwcX3FQjgtfNCA1nEzwnsKvzwOVvbYWOzdOMeCb45T5TaY5ZsTwPL6vJ2DTNh+Nh7naeRGGw0zfdlMSm5/m3sNn2YQd7efpS+gw0ttF3uC37X1dKwImWTrtH93q2x/g9YS29tb/y47k5wtW06/UbxpW6VZANN5DZ7kiHl5/joZc63Lx3MYZu/Ih3OZy/KmhqSO9IhTEu6UCIIGaJrvyrRC09RupeAOYRr8kQ9nILXhyOXBcNSexj2315lQP/BguPOQlu8g2ZWJ70drLNF2Sa2/uCo1sI4fPEyPEh/J1VPytATXcuzS6Cy/hvKIVdnRImXWfYkPtxUW+80auMhyCLnACn4xk8LWXwIu14HNrliViTXB26jRD99YB+WP5OeR4IytvSF5pzQykjZ2Y9qDB9uirpQB1B9oqwGhTRKm4v/yfbzcA0pdmmVeW+y9szQW1Qk243a9paQO3jbTvQL6HOcdQZfuKOZZOwyFK8JmMRNoA8WXtnf9Cwv1Fpop2bwwl/7+GQpW7/lKamOlYAw4NrSwWFgqZ7Sxq3iQ8eOFbRGv/sm4gnwcq+AMrGWg1G4U67KKsyiih3lFVGJNRkzWNethRi4VawmyXM1A/Af8N975gGgjpAAAAABJRU5ErkJggg=="),
+    url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALwAAAC8AgMAAAC/Jyw4AAAADFBMVEUAAABcSBT///9cSBR/H0hkAAAABHRSTlMABBIRpt6eZwAACZdJREFUeNqVmr2KHckVgE/3bOGhPfY62MonFB0YJc4WXOAXKOOuEWO0lhMF68jBypmhWHCyGJxYeYdNLegBFJj7EJ6XULSJHBgWWeev6lTfviPcDMy9fb+urjrn1PnrhlJWnxLgMZVS8ljKvwodK5SSYS4b+JdxKgVgLAUqf1X5d8xnmEq+Jf6+4x2P/8NY8KTyGwCUvOK5cz4AwA0Ir9MBmNdv8Zy7D8QD8wPzVye8N8zC05L403An/Iz8BszDl8Dn6vDyJUMKM/ET8wAL1GPS1VZ+A4d8xgXwnCEFLzdRHsBH4Ve+EEcgPgP4hEcAcGEU6QwotVklZflV+bS4FHkaq+FL42fg613SIwKsKHjL58qPqAP+Ufm5yMLToothniWGn7Y6oZSapIYgCthECnKePsmEnOHrcNUW+cyIn9yH9ySgX4lU98fYxv+o5SzjA3yeji+w/FSyzB/gyp/NSI8N3CLXZkjCw4eLPApFVizyXOjcZV7n+sTw6TI/JNY+f6zjp4v86x0fH+dd41k+h/y8Vsbwg9gzOMvfkmKzLlf4Af95FmfP8/bf2CgG5V36E5l03PMjuaNS2IZdeqkI/fOBvyxmK+epuZdP86PhN3Dp/hM8FBiVRxu4SxGCrBdAL+71W/k8pPQ6QVR+OJBPcy/ktRIk8lQq+KXypbd8XrAP4JlXDS/EB7Lw/R1IzYYXjyX8Cro79Aab8ht8UfmIfGTep0gmcs7jcRKLpmWM1ectVUSEOVh4bVdQ+VeWx1MmIDiIIwWOK93Bnvmse+IhWX6AABSYbs55WtKLfnz2EzCVLw0flfcpfZWiRpxO6U+FDym9QnmC6Pp9Cuf8VLaT8L9N6Tk0/hlb06TyUYWsp+ahg+FfsBGOHT+X8g8WXzh5AiZy+dml9z0/Kv934hc4DQtUfnUv1KMxP163AMD8U13QivyQlOfwMt72fFR+bny1UeSzTG5j5YQ2PiolD3XvjMTP5jPde3qbdThaXDIayjB9B4D7kYYnu1zBhKjzY4IB98sT0X0c91HumJdY8PtQ+fHbGm7b8Wu4hqFOMaWX4oUDz3ftw9znH05wDU75Id39U/iFJ7RBH6YBiKdfAwzpfrFB7ZAHmb9bUJzCu934GYdrPOx5o2G5bECb+0UfV8/5XP/hHYeq6RVlA81URJ+a7+Hto3WrE0WiHT/J7pg18Lgae4fXaDlDasFYhsex55UdpLgx4r9Wvi2B/JWIkm9M/ISTHO5eV15zmUn4lfhY+ZJhxTC559H/jHueHBFsQ/q68bEF3sZLNAk0w43ISN+Jn9lSJHFU+xhwbcgXUL9DHr9Kvpqmkxwg8JmSfeUdhYqtbsHNGNoCyrsL/LTfk2SsVC4IPxB/tBMxV5fxN+j4ac9/XE7mCM18UU97zKMzX4cU1LF9ii+Gnzs+kNB2/CR8dWONj0c84v9d28Xo6KoCXIIdj0v8/p1xe8h3xcV8xr8RjbgAyi+Sn4cuD5fpK+8j8hPyUYKzVhu73GQj1+8XVNaIfHicL7SRP/JzhmvmQfhyyGe0KuZvH+W1mMSA4xPtDeShzufi+CuNz8XCIvxi66zd/DO6uYmKBc4pWfzGnB1bU61thwgjnOXn1qsm4Y9rjd6B4voSltXl7XpUO/T+EJdFEbCU9Slc4GlVajhvKUHA5dxc5Mcmm/Etme0hP27A8WJqsh/fEY8Wc8ZzsdHzE/NhXo9Kyax8dTk/5W0Rxn1eECsv0t4sH/dih0Vym/Thx1Z9A/yS+WWvJUjKp2fSSqAZv8FtHfcqT5ZnBy+JHbmNfXGCQfJBeM95fOVXicqcAFt+bDztD/0ZE4+eRwt8JTwH5Kk0+2c+7Cz2G87NpOhhd7L043f8c+rqdHmdeEsXW8Xe+Kvzatebsjj28gl9ZPgMAyOpegjwqWMuIJmC9hbgUmnuEpupFs7iS/+WqIQCJzmT2buh8q0MeELDYBwPWsPavVsKBfHKj5n5iH/euAOpHJmvnaNwDZUPZ3w65yVp4/l4Y9uef5738wctdvv5a29D5Mmwr6pJMPRqSmmgBUijS8tIqOlrbxTYByNXMDU+qqqwJaNVxq1Oh/kovGf+CxV1HGSle74VgW1tjnp+yk9cti6iga1pe7Kik8szxebceGMd7HivuEKt4ikHPBWq6gZPPmnJWTcf8umM57n9QHwA2zkU+StPhbbmbk+Jt5kTVAOIvN9uBm4QkBO4wYk+mNQmWxnQTW4GCZM0Fgr334e8mukNW0ttOKT0zY5XBdUkzqwNzz43vAocLvIeeaqi557XDAIWFUbmCf1Oxphr5PYdbxvVePo3J/brrXZzze/0iUwWH+SSxPrcGo9H/GbMLrDvpnt+VTO+XaJkdmykbhx3c14ov+zaYrYZOW3Ub6c5Pixw9WPll9rkyrqDUlqwhhPeP0SAZw9q6Tven/N/jX0Mnw74ufHu2QkOu3Sr2ZSWT/8v/+e+b2D4YvmZ5en6xOLa8LPm+7RHJ/ZCO/62dRlLrQ+k8XsL2tQea2r0x5qnkg1I79ikTp7jxX78FX6uPNpn7niTXN1W87xSPoJJbomfbU9Gn4tYXnXZ+HXXhT3nuf9JfDnnM8A7y2MOo7x4HGmSNm1Z3lM+xk1h5jWW1JZn4edjbOjJ8JP0sGtlWfTpGfHqEbQ3LLzv+XWsfDzktWiQ7bs1PklOTr8Pe76zH2ccLEhvm/naABwNX2vFtOdzaxg2fKueo+NHvXPHc9AX+Xg7fwqWfjef7bwGqTx2a2qwHe1Dwp6v3ZGaa+xa2mxqo9QIsT57a0WhKRyyrx1fbR3VDdZcbvUl7iU1xLdZHhjYxCJoC9rUGf6ei7Ai2gw2yXLKt2Dh7x7hhwP+D5b3HR+h52ldf+n5CNE8O/OtyFb+P8SvU32kmkw14SxP4vyJJlIcj4fGu9jk31zzz1SB0scQe7CZqPKc0FTXOh3w0HoolQfVEVdp57zuRk7ItKUqjRjflxBiHx0PNhvr+FvpDZv5nNqjXTIhB12g8GZzZUoom/C48XXpWWzP66PyVW/2WR8cN3LWTRJdaemifTLKvWSsWYfFdkYa7xd9VladOfrBtZYAIOWQ2tSOH/lVibUGTfcIP1leLnDaCJM9YfkZ36oom7x2kRs/7/hYG88z++X1Y5Jn+OaQXKpuH59l0I2/Iz6c8WvnpTo/vn7US6ZiGt+/qA5S3gXQqLKN9v0NenEgK5+5fyutAUnKx+bHhUc/EqnpMHE/1pugkjseLJ9NP7Pjv3+nuin8hIH52s/cvw/zxrzfwu/DNP5/8aRt6PUDW9sAAAAASUVORK5CYII=");
   --code-bg: #0b0e14;
   --faint: var(--text-faint);
   --grid: rgb(var(--grid-rgb) / 0.16);
@@ -376,7 +380,10 @@
   text-rendering: optimizeLegibility;
 }
 
-.fs-root[data-theme="light"] {
+/* The light palette. A note is a sheet of pale paper in either theme, so what is written on it takes these colours too;
+   its ring and ports belong to the canvas and keep the theme's. */
+.fs-root[data-theme="light"],
+.fs-root .node-note > :not(.port) {
   color-scheme: light;
   --bg: #f6f7f9;
   --canvas: #f3f4f7;
@@ -498,13 +505,32 @@
 
   --m-f: var(--violet);
   --m-b: color-mix(in oklab, var(--violet) 76%, var(--text));
-  --note-bg: #fdf6e3;
-  --note-border: rgba(146, 86, 4, 0.28);
   --code-bg: #f4f7fc;
+}
+.fs-root[data-theme="light"] {
+  --note-bg: #fcf3cc;
 
   color: var(--text);
   background-color: var(--bg);
   accent-color: var(--accent);
+}
+/* Greys, edges and fills on the sheet are thinner or thicker strokes of its own ink. */
+.fs-root .node-note > :not(.port) {
+  --text: var(--note-ink);
+  --text-2: color-mix(in oklab, var(--note-ink) 92%, var(--note-bg));
+  --text-3: color-mix(in oklab, var(--note-ink) 74%, var(--note-bg));
+  --text-faint: color-mix(in oklab, var(--note-ink) 62%, var(--note-bg));
+  --glyph: color-mix(in oklab, var(--note-ink) 55%, var(--note-bg));
+  --surface: var(--note-bg);
+  --surface-2: color-mix(in oklab, var(--note-ink) 5%, var(--note-bg));
+  --surface-3: color-mix(in oklab, var(--note-ink) 9%, var(--note-bg));
+  --hover: color-mix(in oklab, var(--note-ink) 8%, transparent);
+  --active: color-mix(in oklab, var(--note-ink) 13%, transparent);
+  --border: color-mix(in oklab, var(--note-ink) 11%, transparent);
+  --border-strong: color-mix(in oklab, var(--note-ink) 20%, transparent);
+  --accent: #3350d4;
+  --amber: #8a5000;
+  --red: #b3282c;
 }
 
 /* ============================================================

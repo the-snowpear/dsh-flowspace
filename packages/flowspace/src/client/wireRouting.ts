@@ -561,7 +561,7 @@ export function route(from: WireEnd, to: WireEnd, options: WireOptions = {}): Wi
   return { path, label, portLabel, tight, legs: legs.map((leg) => leg.points) };
 }
 
-export function insertWireWaypoint(waypoints: Point[], wire: WireRoute, click: Point): Point[] {
+export function insertWireWaypoint(waypoints: Point[], wire: Pick<WireRoute, "legs">, click: Point): Point[] {
   let index = 0;
   let closest = click;
   let best = Infinity;

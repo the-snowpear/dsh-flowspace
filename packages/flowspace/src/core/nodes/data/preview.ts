@@ -108,8 +108,14 @@ export function createStaticResolver(
     visiting.add(nodeId);
     let result: StaticResult;
     try {
-      if (node.kind === "note" || ((node.kind === "display" || node.kind === "detail") && (node.fixed || node.pinned))) {
+      if (node.kind === "note" || (node.kind === "detail" && (node.fixed || node.pinned))) {
         result = ready(inheritTaint({ dataType: "text" as const, value: node.text }, node));
+      } else if (node.kind === "display") {
+        // A display delivers what its input wire carries (live or snapshot); without an input it keeps its last copy.
+        const input = (incoming.get(node.id) ?? []).find(edge => edge.kind === "reference");
+        const delivered = input ? edgeInput(input) : undefined;
+        result = !delivered ? ready(inheritTaint({ dataType: "text" as const, value: node.text }, node))
+          : delivered.state === "ready" ? ready(inheritTaint(contentOf(delivered.source), node)) : delivered;
       } else if (node.kind === "board") {
         result = ready(boardContent(node, undefined, limit) ?? { dataType: "text", value: node.text });
       } else if (node.kind === "file") result = ready(selectedFileContent(node, limit));

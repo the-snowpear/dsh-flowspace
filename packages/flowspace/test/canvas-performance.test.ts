@@ -35,7 +35,7 @@ test("overview atlas keeps persistent pages across zoom, drag, and LRU eviction"
   }
   installSurface(t, Surface);
   const palette: OverviewPalette = { surface: "#fff", border: "#eee", text: "#111", secondary: "#555", accent: "blue",
-    running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" } };
+    note: { surface: "#ffd", border: "#eec", text: "#221", secondary: "#665" }, running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" } };
   const visual: OverviewVisual = { title: "中文 Agent", detail: "Agent · Draft", icon: "agent", kind: "agent", status: "draft", width: 280, height: 118, ports: [] };
   const atlas = new OverviewCardAtlas(palette, 1);
   const tile = atlas.get(visual, typeScaleFor(0.28));
@@ -411,6 +411,7 @@ test("overview atlas evicts least-recently-used pages, re-rasterizes evicted key
   installSurface(t, Surface);
   const palette: OverviewPalette = {
     surface: "#fff", border: "#eee", text: "#111", secondary: "#555", accent: "blue",
+    note: { surface: "#ffd", border: "#eec", text: "#221", secondary: "#665" },
     running: "green", amber: "orange", red: "red", green: "green", font: "sans-serif", kinds: { agent: "blue" },
   };
   const first: OverviewVisual = {

@@ -6,6 +6,7 @@ import type {} from "@deepseek-ai/dsh-api-session-controller";
 import type {} from "@deepseek-ai/dsh-workspace";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import { DEFAULT_LIST_LIMIT } from "./core/content.ts";
+import { displayInputEdge, isSnapshotReference } from "./core/display.ts";
 import {
   sanitizeDocumentForWire,
   syncUntitledAgentNode,
@@ -75,8 +76,8 @@ import { PackTrustStore } from "./host/packs/trustStore.ts";
 import { createCapabilityBridge } from "./host/packs/capabilityBridge.ts";
 import { streamLlmText } from "./host/llm.ts";
 import { nativePromptSections, estimatedTokens } from "./host/promptPreview.ts";
-import { AgentSlotService } from "./host/agentSlots.ts";
-import { expandAgentReferences, isInjectReference } from "./core/agentSlots.ts";
+import { AgentSlotService, skillMetadata } from "./host/agentSlots.ts";
+import { collectInjectReferences, collectPromptReferences, readReferenceInput } from "./core/injectReferences.ts";
 import { isVariableNode } from "./core/nodes/policy.ts";
 import { HostCatalog } from "./host/catalog.ts";
 import { CompositeService } from "./host/compositeService.ts";
@@ -84,7 +85,7 @@ import { expandComposites, packExpansion } from "./host/expandComposites.ts";
 import type { SaveCompositeRequest, ExportScriptRequest } from "./types.ts";
 import type { CatalogResponse, NodeManualRequest, NodeTriggerEvent } from "./sdk/index.ts";
 import { createPackExecutor, type PackRunHandler } from "./host/packs/executor.ts";
-import { packNodeOutputs, packTriggerOutputs, type PackValueBoundary } from "./host/packs/values.ts";
+import { packNodeOutputs, packTriggerOutputs, parsePackReadResult, type PackValueBoundary } from "./host/packs/values.ts";
 import { TeamAssets } from "./host/teamAssets.ts";
 import { TeamRuntime } from "./host/teamRuntime.ts";
 import { HostToolBridge } from "./host/toolBridge.ts";
@@ -108,7 +109,7 @@ import type {
   DebugStepRequest,
   DraftRequest,
   DraftResult,
-  EdgePayloadPreview,
+  EdgePayloadPreview, ReferenceSnapshot, DisplayRefresh,
   ExtendLoopRequest,
   FilePreviewRequest,
   FlowNode,
@@ -209,7 +210,7 @@ export class FlowspaceService extends TypertRemoteService {
   private scriptGrants!: ScriptGrants;
   private composites!: CompositeService;
   private packTools!: PackToolService;
-  private readPackReference!: (source: FlowNode) => Promise<ContextSnapshot>;
+  private readPackReference!: (source: FlowNode, portId?: string) => Promise<ContextSnapshot>;
   private taintGuard!: TaintGuard;
   private taintedPackCalls = new Set<string>();
   private messageDomain!: Domain<typeof flowspaceMessagesDomain>;
@@ -337,7 +338,7 @@ export class FlowspaceService extends TypertRemoteService {
       this.domain.table("content_spills"),
       () => this.state.doc.settings.listLimit,
       (path, cwd) => this.workspaceFs.readFullText(path, cwd),
-      { document: () => this.state.doc, readPack: node => this.readPackReference(node), scriptGrants: this.scriptGrants, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
+      { document: () => this.state.doc, readPack: (node, portId) => this.readPackReference(node, portId), scriptGrants: this.scriptGrants, codeSha256: node => this.packHashes.get(node.flowType ?? ""), persist: () => this.documents.persist(),
         prepareOperation: (node, step, signal, options) => this.operations.prepareGate(node, step, signal, options),
         attachAgent: async (node, sessionId) => {
           await this.taintGuard.bindRoot(sessionId);
@@ -407,41 +408,39 @@ export class FlowspaceService extends TypertRemoteService {
     this.registerNodeKind(gitExec, this.operations.execute);
     this.registerNodeKind(terminalExec, this.operations.execute);
 
-    const packReadResult = z.object({
-      type: z.string(), value: z.json(), version: z.string().optional(),
-      name: z.string().optional(), description: z.string().optional(), taint: z.literal("untrusted").optional(),
-    });
     const packCheckResult = z.object({ ok: z.boolean(), feedback: z.string().optional(), taint: z.literal("untrusted").optional() });
     const isPackReadSource = (source: FlowNode) => nodeFaces(source).includes("read") && !source.flowType?.startsWith("flowspace/");
-    const readPackSlot = async (source: FlowNode, signal = AbortSignal.timeout(2000)) => {
-      const read = packReadResult.parse(await this.packs.read(source, signal));
+    const readPackSlot = async (source: FlowNode, portId?: string, signal = AbortSignal.timeout(2000)) => {
+      const read = parsePackReadResult(source, portId, await this.packs.read(source, signal, portId));
       const content = read.type === "list" ? contentList(read.value as JsonObject[]) : { dataType: read.type as import("./types.ts").FlowDataType, value: read.value };
       return { read, snapshot: inheritTaint({ ...snapshotWithContent(source, content), version: read.version }, source, read) };
     };
-    this.readPackReference = async source => (await readPackSlot(source)).snapshot;
-    const skillField = (header: RegExpExecArray | null, key: string) => header?.[1].split(/\r?\n/)
-      .find((line) => line.startsWith(key + ":"))?.slice(key.length + 1).trim().replace(/^["']|["']$/g, "");
+    this.readPackReference = async (source, portId) => (await readPackSlot(source, portId)).snapshot;
     this.agentSlots = new AgentSlotService({
       document: () => this.state.doc,
       read: async (source, edge, target, sessionId) => {
         const owner = sessionId ? this.scheduler?.activeSessionStep(sessionId) : undefined;
-        const captured = isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
+        const captured = edge.kind === "reference" && (edge.snapshotContent !== undefined || edge.snapshotText !== undefined)
+          ? await readReferenceInput(this.state.doc, source, edge, target, this.runtime)
+          : isVariableNode(source) ? this.variables.reference(source, owner?.run, owner?.step)
           : source.kind === "agent" ? await this.runtime.capture(source, edge.kind === "continuation" ? edge.mode : "conclusion")
-            : isPackReadSource(source) ? (await readPackSlot(source)).snapshot
+            : isPackReadSource(source) ? (await readPackSlot(source, edge.sourcePort)).snapshot
             : await readStaticSlot(this.state.doc, source, edge, target, this.runtime);
         const hydrated = await this.runtime.hydrateContent(captured);
         const expanded = this.variables.prepare(target, hydrated.text, owner?.run, owner?.step);
         return inheritTaint(hydrated, expanded, source);
       },
       readSkill: async (source, edge, target, sessionId) => {
-        if (isPackReadSource(source)) {
-          const { read, snapshot } = await readPackSlot(source);
+        const frozen = edge.kind === "reference" && (edge.snapshotText !== undefined || edge.snapshotContent !== undefined);
+        if (!frozen && isPackReadSource(source)) {
+          const { read, snapshot } = await readPackSlot(source, edge.sourcePort);
           if (!read.name || !read.description) throw new Error("技能 read 面必须提供 name 与 description");
           return { name: read.name, description: read.description, content: snapshot.text,
             ...(isUntrusted(snapshot) ? { taint: "untrusted" as const } : {}) };
         }
-        let text = source.text;
-        if (source.kind === "file") {
+        const snapshot = frozen ? await this.runtime.hydrateContent(await this.runtime.reference(source, edge, target)) : undefined;
+        let text = snapshot?.text ?? source.text;
+        if (!snapshot && source.kind === "file") {
           const values = (await this.runtime.reference(source, edge, target)).content?.value;
           const files = Array.isArray(values) ? values.filter((path): path is string => typeof path === "string") : [];
           const cwd = source.worktreePath ?? source.cwd;
@@ -449,13 +448,10 @@ export class FlowspaceService extends TypertRemoteService {
         }
         const owner = sessionId ? this.scheduler.activeSessionStep(sessionId) : undefined;
         const expanded = this.variables.prepare(target, text, owner?.run, owner?.step);
-        text = expanded.resolvedTask;
-        // Markdown skills carry `name` / `description` in YAML-style front matter.
-        const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
+        const { name, description, content } = skillMetadata(expanded.resolvedTask);
         return {
-          name: skillField(header, "name"), description: skillField(header, "description") ?? source.title,
-          content: header ? text.slice(header[0].length) : text,
-          ...(isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" as const } : {}),
+          name, description: description || source.title, content,
+          ...(isUntrusted(snapshot) || isUntrusted(source) || isUntrusted(expanded) ? { taint: "untrusted" as const } : {}),
         };
       },
       check: async (source, output, round, signal, sessionId) => {
@@ -552,8 +548,7 @@ export class FlowspaceService extends TypertRemoteService {
             await this.containers.deliver(run, edge, token, source, scheduleWrite);
           }
         },
-        variableReference: (run, step, node) =>
-          this.variables.reference(node, run, step),
+        variables: (run, step) => this.variables.scoped(run, step),
         prepareStep: async (run, step, node) => {
           const { resolvedTask, config, variables, taint } = this.variables.prepare(
             node,
@@ -1160,21 +1155,19 @@ export class FlowspaceService extends TypertRemoteService {
     const sections: AgentPromptPreview["sections"] = agent ? await nativePromptSections(agent, slots)
       : slots.sections.map(section => ({ id: section.id, title: section.title, text: section.text,
         slot: section.slot, edgeId: section.edgeId, tokens: section.estimatedTokens }));
-    const injectReferences = expandAgentReferences(this.state.doc, node.id)
-      .filter((entry) => entry.slot === "inject")
-      .map((entry) => ({ edge: entry.edge, source: entry.source }));
-    for (const { edge, source } of injectReferences) {
-      const captured = isVariableNode(source) ? this.variables.reference(source)
-        : source.kind === "agent" ? await this.runtime.capture(source, "conclusion")
-          : await readStaticSlot(this.state.doc, source, edge, node, this.runtime);
-      const version = String(captured.sourceSessionId ?? captured.sourceNodeId) + ":" + String(captured.version ?? captured.seq ?? captured.text);
-      if (!edge.always && edge.sentVersion === version) continue;
+    const prompts = await collectPromptReferences(this.state.doc, node, this.runtime, this.variables);
+    for (const { edge, source, snapshot } of prompts.entries) {
+      sections.push({ id: "prompt:" + edge.id, title: edge.slotLabel ?? source.title, text: snapshot.text,
+        slot: "prompt", edgeId: edge.id, tokens: estimatedTokens(snapshot.text) });
+    }
+    const { entries } = await collectInjectReferences(this.state.doc, node, this.runtime, this.variables);
+    for (const { edge, source, snapshot: captured } of entries) {
       const text = await this.runtime.contextText([captured], node.sessionId, true);
       sections.push({ id: "inject:" + edge.id, title: edge.slotLabel ?? source.title, text,
         slot: "inject", edgeId: edge.id, tokens: estimatedTokens(text) });
     }
     return { nodeId: node.id, ...(node.sessionId ? { sessionId: node.sessionId } : {}), draft: !agent,
-      sections, contextUpdates: slots.contextUpdates, warnings: slots.warnings, effectiveIdentityMode: slots.effectiveIdentityMode };
+      sections, contextUpdates: slots.contextUpdates, warnings: [...slots.warnings, ...prompts.warnings], effectiveIdentityMode: slots.effectiveIdentityMode };
   }
 
   @Remote
@@ -1549,6 +1542,11 @@ export class FlowspaceService extends TypertRemoteService {
   }
 
   @Remote
+  async trustNote(request: { nodeId: string; text: string }): Promise<void> {
+    await this.scheduler.transact(() => this.containers.trustNote(request.nodeId, request.text));
+  }
+
+  @Remote
   async writeVariable(request: WriteVariableRequest): Promise<void> {
     await this.scheduler.transact(() => this.variables.manualWrite(request));
   }
@@ -1691,6 +1689,62 @@ export class FlowspaceService extends TypertRemoteService {
   @Remote
   revertDirectorTurn(turnKey: string): Promise<{ turnKey: string; revertedIds: string[]; skippedIds: string[] }> {
     return this.director.revertDirectorTurn(turnKey);
+  }
+
+  @Remote
+  async readReferenceSnapshot(request: { edgeId: string }): Promise<ReferenceSnapshot> {
+    const doc = this.state.doc;
+    const edge = doc.edges.find(edge => edge.id === request.edgeId);
+    if (edge?.kind !== "reference") throw new Error("请选择引用线");
+    const source = doc.nodes.find(node => node.id === edge.source)!;
+    const target = doc.nodes.find(node => node.id === edge.target)!;
+    const live = { ...edge, snapshotTitle: undefined, snapshotText: undefined, snapshotContent: undefined };
+    const capture = await readReferenceInput(doc, source, live, target, this.runtime, this.variables);
+    const hydrated = await this.runtime.hydrateContent(capture);
+    const content = hydrated.content?.dataType !== "text" ? hydrated.content : undefined;
+    return { title: hydrated.title, text: hydrated.text, content: isUntrusted(hydrated)
+      ? inheritTaint(content ?? { dataType: "text", value: hydrated.text }, hydrated) : content };
+  }
+
+  /**
+   * Re-read what a following display shows and keep the card's cached copy current. Reading never runs a node:
+   * a running Agent keeps its last conclusion, and pack read faces are read only when the card asks explicitly.
+   */
+  @Remote
+  async refreshDisplay(request: { nodeId: string; read?: boolean }): Promise<DisplayRefresh> {
+    if (typeof request?.nodeId !== "string") throw new Error("请选择展示卡");
+    const display = this.state.doc.nodes.find(node => node.id === request.nodeId);
+    if (display?.kind !== "display") throw new Error("请选择展示卡");
+    const cached = (): DisplayRefresh => ({ title: display.title, text: display.text, at: display.sourceAt, turn: display.sourceTurn });
+    const doc = this.state.doc;
+    const input = displayInputEdge(doc, display.id);
+    const source = input && doc.nodes.find(node => node.id === input.source);
+    if (!input || !source || isSnapshotReference(input)) return cached();
+    if (source.kind === "agent" && (!source.sessionId || this.state.live.get(source.id)?.running))
+      return { ...cached(), pending: !!source.sessionId };
+    if (request.read !== true && descriptorOf(source.flowType)?.manifest?.faces.includes("read")) return cached();
+    const capture = await readReferenceInput(doc, source, input, display, this.runtime, this.variables);
+    const hydrated = await this.runtime.hydrateContent(capture);
+    const structured = hydrated.content?.dataType !== "text" ? hydrated.content : undefined;
+    const untrusted = isUntrusted(hydrated);
+    const content = untrusted ? inheritTaint(structured ?? { dataType: "text" as const, value: hydrated.text }, hydrated) : structured;
+    const current = this.state.doc.nodes.find(node => node.id === display.id);
+    const currentInput = current && displayInputEdge(this.state.doc, current.id);
+    if (current?.kind === "display" && currentInput?.id === input.id && !isSnapshotReference(currentInput) &&
+        (current.text !== hydrated.text || (current.taint === "untrusted") !== untrusted)) {
+      if (current.text !== hydrated.text) {
+        current.text = hydrated.text;
+        if (hydrated.seq !== undefined) current.sourceSeq = hydrated.seq;
+        delete current.sourceTurn;
+        current.sourceAt = source.kind === "agent" ? this.state.live.get(source.id)?.updatedAt ?? Date.now() : Date.now();
+      }
+      // The taint describes the cached text, so a clean replacement clears it.
+      if (untrusted) current.taint = "untrusted";
+      else delete current.taint;
+      this.publish();
+      this.documents.schedulePersist();
+    }
+    return { title: hydrated.title, text: hydrated.text, content, at: current?.sourceAt, turn: current?.sourceTurn };
   }
 
   @Remote

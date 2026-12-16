@@ -1,11 +1,13 @@
 import { Select } from "../ui/Select.tsx";
 import { useState } from "react";
 import { normalizeBoardColumns } from "../../core/board.ts";
-import { containerPermission } from "../../core/containers.ts";
-import type { ContainerEntry, ContinuationEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, ReferenceEdge } from "../../types.ts";
+import { appendsToTarget, containerPermission, isUserChange } from "../../core/containers.ts";
+import { isSourceLine, noteAddition } from "../../core/note.ts";
+import type { ContainerChange, ContainerEntry, ContinuationEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, ReferenceEdge } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import { Icon } from "../icons.tsx";
 import { t } from "../i18n.ts";
+import { formatDate } from "../surfaces/formatters.ts";
 import { TeamAvatar } from "../TeamControls.tsx";
 import type { EdgePatch } from "../canvas/canvasTypes.ts";
 
@@ -51,6 +53,20 @@ export function ToolPermissionSettings({ edge, edit, tainted = false }: { edge: 
 }
 
 export function DeliverySettings({ edge, target, edit }: { edge: ContinuationEdge; target: FlowNode; edit: Edit }) {
+  if (target.kind === "note") {
+    const mode = appendsToTarget(target, edge) ? "append" : "replace";
+    const overwrites = mode === "replace" && !!target.text.trim();
+    return <>
+      <span className="field-label">{t("flow_delivery")}</span>
+      <div className="choice-buttons">
+        {(["append", "replace"] as const).map(value => <button key={value} type="button" className={value === mode ? "selected" : ""}
+          aria-pressed={value === mode} onClick={() => edit(edge.id, { delivery: { mode: value } })}>{t(`note_delivery_${value}`)}</button>)}
+      </div>
+      <p className={overwrites ? "fs-slot-warning" : "inspector-description"} role={overwrites ? "status" : undefined}>
+        {t(`note_delivery_${mode}_hint`)}
+      </p>
+    </>;
+  }
   if (target.kind !== "board") return <p className="inspector-description">{t("flow_delivery_replace")}</p>;
   const delivery = edge.delivery ?? { mode: "lines" as const };
   return <>
@@ -78,6 +94,21 @@ export function DeliverySettings({ edge, target, edit }: { edge: ContinuationEdg
 const summary = (entry: ContainerEntry | null) => !entry ? "∅" : entry.kind === "board"
   ? `${entry.columnId} · ${entry.card.text}` : entry.text;
 
+/** Name of whoever made a change: the Agent card of that session, the source card, or the user. */
+export const changeWriter = (nodes: readonly FlowNode[], { sessionId, by }: ContainerChange): string =>
+  nodes.find(node => sessionId && node.sessionId === sessionId)?.title ??
+  nodes.find(node => node.id === by)?.title ?? (sessionId ? t("nodeKind_agent") : by);
+
+/** A note shows what was written into it; other containers hold one short entry, shown before and after. */
+function changeText(change: ContainerChange): string {
+  const { before, after } = change;
+  if (change.id.startsWith("trust:")) return t("note_history_trusted");
+  if (after?.kind !== "note" || before?.kind !== "note") return `${summary(before)} → ${summary(after)}`;
+  const [first, ...rest] = (noteAddition(before.text, after.text) ?? after.text).trim().split("\n");
+  // The line above the text already says who wrote it and when.
+  return (isSourceLine(first) ? rest : [first, ...rest]).join("\n").trim() || summary(null);
+}
+
 export function ContainerHistory({ nodeId, doc, snapshot, bridge }: {
   nodeId: string; doc: FlowspaceDocument; snapshot?: FlowspaceSnapshot | null; bridge?: CanvasBridge;
 }) {
@@ -85,19 +116,19 @@ export function ContainerHistory({ nodeId, doc, snapshot, bridge }: {
   const [busy, setBusy] = useState<string>();
   const changes = snapshot?.containerChanges?.filter(change => change.nodeId === nodeId).toReversed() ?? [];
   if (!changes.length) return null;
-  return <details className="fs-var-changes">
+  const isNote = doc.nodes.find(node => node.id === nodeId)?.kind === "note";
+  return <details className="fs-var-changes" open={isNote || undefined}>
     <summary>{t("flow_agent_changes")} · {changes.length}</summary>
     <div className="node-scroll">
       {changes.map(change => {
-        const writer = doc.nodes.find(node => node.sessionId === change.sessionId && change.sessionId)?.title ??
-          doc.nodes.find(node => node.id === change.by)?.title ?? (change.sessionId ? t("nodeKind_agent") : change.by);
+        const writer = changeWriter(doc.nodes, change);
         return <div key={change.id} className="fs-var-change">
           {change.sessionId && <TeamAvatar size="xs" label={writer} seed={change.by} />}
-          <span className="fs-var-change-copy" title={`${summary(change.before)} → ${summary(change.after)}`}>
-            <small>{new Date(change.at).toLocaleTimeString()} · {writer}</small>
-            <span>{summary(change.before)} → {summary(change.after)}</span>
+          <span className="fs-var-change-copy" data-kind={isNote ? "note" : undefined} title={`${summary(change.before)} → ${summary(change.after)}`}>
+            <small>{formatDate(change.at)} · {writer}</small>
+            <span>{changeText(change)}</span>
           </span>
-          {change.revertedBy ? <Icon name="check" /> : bridge && !change.id.startsWith("undo:") &&
+          {change.revertedBy ? <Icon name="check" /> : bridge && !isUserChange(change) &&
             <button type="button" className="text-button" disabled={busy !== undefined} onClick={() => {
               setBusy(change.id);
               setError("");

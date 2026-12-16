@@ -354,6 +354,8 @@ def dispatch(method, params):
     _calls[call_id] = signal
     try:
         context = PackContext(params, signal)
+        if face == "read":
+            del context.handles
         if face == "migrate":
             result = handler(params)
             return asyncio.run(result) if inspect.isawaitable(result) else result

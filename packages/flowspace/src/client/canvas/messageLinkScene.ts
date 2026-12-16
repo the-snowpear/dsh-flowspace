@@ -4,7 +4,7 @@ import { canLinkMessage, messagePortPoint } from "../../core/messages.ts";
 import { uid } from "../../core/document.ts";
 import { BoxIndex } from "../boxIndex.ts";
 import { collapsedAncestor, groupBox, inferGroupPorts, nodeBox, type Box } from "../geometry.ts";
-import { routeMessagePath } from "../wireRouting.ts";
+import { insertWireWaypoint, routeMessagePath } from "../wireRouting.ts";
 import { pathExtent, sampleWirePath } from "../sceneWires.ts";
 
 export function newMessageLink(a: string, b: string, direction: MessageLink["direction"] = "both"): MessageLink {
@@ -48,6 +48,18 @@ export function messageWireProjection(wire: MessageWireLayout) {
     messageWaypoints: backwards ? wire.link.waypoints?.toReversed() : wire.link.waypoints,
   };
 }
+/** Hit testing uses the saved A-to-B path even when delivery is projected B-to-A. */
+export function insertMessageWaypoint(wire: Pick<MessageWireLayout, "link" | "path">, point: { x: number; y: number }) {
+  const waypoints = wire.link.waypoints ?? [];
+  const legs: { x: number; y: number }[][] = [[]];
+  for (const { point: sample } of sampleWirePath(wire.path)) {
+    const next = waypoints[legs.length - 1];
+    legs.at(-1)!.push(sample);
+    if (next && next.x === sample.x && next.y === sample.y) legs.push([sample]);
+  }
+  return insertWireWaypoint(waypoints, { legs }, point);
+}
+
 export function messagePath(from: { x: number; y: number }, to: { x: number; y: number }, waypoints: readonly { x: number; y: number }[] = []): string {
   if (waypoints.length) {
     const first = waypoints[0], last = waypoints.at(-1)!;

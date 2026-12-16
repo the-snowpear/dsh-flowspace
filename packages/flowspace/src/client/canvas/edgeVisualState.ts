@@ -1,11 +1,11 @@
-import { effectiveReferenceSlot } from "../../core/agentSlots.ts";
+import { effectiveReferenceSlot, isMessageSlot } from "../../core/agentSlots.ts";
 import { containerPermission, isContainer } from "../../core/containers.ts";
 import { capsuleStateOf, type CapsuleState } from "../../core/geometry.ts";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
 import type { FlowEdge, FlowNode } from "../../types.ts";
 import type { runtimeIndex } from "../sceneModel.ts";
 
-export type EdgeVisualState = CapsuleState | "loadout" | "slot-identity" | "slot-context" | "slot-skill" | "slot-tool" | "slot-check"
+export type EdgeVisualState = CapsuleState | "loadout" | "writable" | "slot-identity" | "slot-context" | "slot-skill" | "slot-tool" | "slot-check"
   | "broken" | "skipped" | "bypassed" | "boundary" | "waiting" | "queued" | "active" | "done" | "idle" | "error-idle" | "error-active";
 export interface EdgeVisualContext {
   nodesById: ReadonlyMap<string, FlowNode>;
@@ -20,7 +20,8 @@ export function edgeVisualState(edge: FlowEdge, { nodesById, sourceVersions, run
     const source = nodesById.get(edge.source);
     if (isLoadoutNode(source)) return "loadout";
     const slot = source ? effectiveReferenceSlot(source, edge) : edge.slot ?? "inject";
-    return slot === "inject" || slot === "task" ? capsuleStateOf(edge, sourceVersions) : `slot-${slot}`;
+    if (containerPermission(source, edge) !== "read") return "writable";
+    return isMessageSlot(slot) ? capsuleStateOf(edge, sourceVersions) : `slot-${slot}`;
   }
   if (runtime.latestToken.get(edge.id)?.skip) return "skipped";
   if (nodesById.get(edge.target)?.runMode === "bypass") return "bypassed";
@@ -44,4 +45,5 @@ export function referenceWireBadge(edge: FlowEdge, source: FlowNode | undefined,
   }
   const permission = containerPermission(source, edge);
   if (isContainer(source) && permission !== "read") return { icon: "edit", labelKey: "flow_permission_" + permission };
+  if (edge.snapshotText !== undefined || edge.snapshotContent) return { icon: "pin", labelKey: "reference_snapshot" };
 }

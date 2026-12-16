@@ -16,6 +16,7 @@ import {
 } from "../core/nodes/variables.ts";
 import type { NodeExecutor } from "../core/nodes/types.ts";
 import type { Scheduler } from "../core/scheduler.ts";
+import type { VariableAccess } from "../core/schedulerTypes.ts";
 import type { ContextSnapshot, FlowNode, FlowspaceDocument, FlowspaceRun, JsonObject, JsonValue, RunStep, VariableRecord } from "../types.ts";
 import { variableRecordSchema } from "./storage.ts";
 import { approveWrite, jsonToolOutput, zodToolSchema } from "./toolPrimitives.ts";
@@ -155,18 +156,37 @@ export class VariableStore {
     };
   }
 
+  /** Fills in the variables a text quotes, as one step sees them, and keeps the records it read. */
+  private template(run?: FlowspaceRun, step?: RunStep) {
+    const values = new Map<string, VariableRecord>();
+    const fill = (text: string, onRead?: (record: VariableRecord) => void) => text.replace(variableTemplate, (_whole, name: string) => {
+      const record = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
+      values.set(name, record);
+      onRead?.(record);
+      return typeof record.value === "string" ? record.value : JSON.stringify(record.value);
+    });
+    return { values, fill };
+  }
+
+  expand(text: string, run?: FlowspaceRun, step?: RunStep): { text: string; taint?: "untrusted" } {
+    const { values, fill } = this.template(run, step);
+    const filled = fill(text);
+    return { text: filled, ...(isUntrusted([...values.values()]) ? { taint: "untrusted" as const } : {}) };
+  }
+
+  /** The variables one step of a run sees. */
+  scoped(run: FlowspaceRun, step: RunStep): VariableAccess {
+    return { reference: node => this.reference(node, run, step), expand: text => this.expand(text, run, step) };
+  }
+
   prepare(node: FlowNode, task: string, run?: FlowspaceRun, step?: RunStep) {
-    const values = new Map<string, ReturnType<VariableStore["read"]>>();
+    const { values, fill } = this.template(run, step);
     let taint: "untrusted" | undefined;
-    const replace = (text: string, field?: string) => text.replace(variableTemplate, (_whole, name: string) => {
-      const result = values.get(name) ?? this.resolve(this.named(name, run?.id), { runId: run?.id, lane: laneKey(step) }, false);
-      values.set(name, result);
-      if (isUntrusted(result)) {
-        if (isOperation(node.flowType) && (field === "program" || field === "action"))
-          throw new Error("不可信变量不得决定程序名或 Git 操作类型");
-        taint = "untrusted";
-      }
-      return typeof result.value === "string" ? result.value : JSON.stringify(result.value);
+    const replace = (text: string, field?: string) => fill(text, record => {
+      if (!isUntrusted(record)) return;
+      if (isOperation(node.flowType) && (field === "program" || field === "action"))
+        throw new Error("不可信变量不得决定程序名或 Git 操作类型");
+      taint = "untrusted";
     });
     const visit = (value: JsonValue, field?: string): JsonValue => {
       if (typeof value === "string") return field === "source" ? value : replace(value, field);

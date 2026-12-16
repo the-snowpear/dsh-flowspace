@@ -63,16 +63,23 @@ export async function collectCompletedUpstreamSources(
 ): Promise<ContextSnapshot[]> {
   const out: ContextSnapshot[] = [];
   const links = activeEdges(run.graph.edges);
-  const seen = new Set<string>([targetId]);
+  const visiting = new Set<string>();
+  const visitedPorts = new Set<string>();
   const capturedPorts = new Set<string>();
   const walkBack = async (curId: string, fallbackMode: ContextMode, targetPort?: string) => {
+    const visit = JSON.stringify([curId, targetPort, fallbackMode]);
+    if (visiting.has(curId) || visitedPorts.has(visit)) return;
+    visitedPorts.add(visit);
+    visiting.add(curId);
     for (const e of links) {
       if (e.target !== curId || run.roots.includes(e.source)) continue;
       const destinationPort = targetPort ?? e.targetPort ?? "in";
       const src = run.graph.nodes.find((n) => n.id === e.source);
-      if (!src || src.runMode === "off" || seen.has(src.id)) continue;
+      if (!src || src.runMode === "off" || visiting.has(src.id)) continue;
+      const portId = e.sourcePort ?? "out";
+      const captureKey = JSON.stringify([src.id, portId, destinationPort, e.mode ?? fallbackMode]);
+      if (capturedPorts.has(captureKey)) continue;
       if (src.runMode === "bypass") {
-        seen.add(src.id);
         await walkBack(src.id, e.mode, destinationPort);
         continue;
       }
@@ -81,12 +88,9 @@ export async function collectCompletedUpstreamSources(
           .filter((step) => step.nodeId === src.id && step.state === "completed")
           .sort((a, b) => (b.endedAt ?? b.createdAt) - (a.endedAt ?? a.createdAt))[0];
         if (completed) {
-          const portId = e.sourcePort ?? "out";
           const selected = stepRoutes(completed).includes(portId);
           if ((e.logic?.negate ? selected : !selected) ||
               completed.iteration < (e.logic?.fromRound ?? 0)) continue;
-          const captureKey = src.id + "\0" + portId + "\0" + destinationPort;
-          if (capturedPorts.has(captureKey)) continue;
           const portOutput = completed.portOutputs?.[portId];
           if (portOutput) {
             capturedPorts.add(captureKey);
@@ -94,8 +98,8 @@ export async function collectCompletedUpstreamSources(
             sourcePorts?.push(destinationPort);
             continue;
           }
-          seen.add(src.id);
           if (completed.outputContent || completed.output !== undefined) {
+            capturedPorts.add(captureKey);
             out.push(snapshotWithContent(src, completed.outputContent ?? {
               dataType: "text", value: completed.output!,
             }, completed.endedAt ?? completed.createdAt));
@@ -103,21 +107,20 @@ export async function collectCompletedUpstreamSources(
             continue;
           }
         }
-        seen.add(src.id);
         await walkBack(src.id, e.mode ?? fallbackMode, destinationPort);
         continue;
       }
-      seen.add(src.id);
       if (src.sessionId) {
         try {
           const mode: ContextMode = e.mode ?? fallbackMode;
           const snap = await runtime.capture(src, mode);
-          if (snap.text.trim()) { out.push(snap); sourcePorts?.push(destinationPort); }
+          if (snap.text.trim()) { capturedPorts.add(captureKey); out.push(snap); sourcePorts?.push(destinationPort); }
         } catch {
           /* Upstream session has no completed output yet; proceed without it */
         }
       }
     }
+    visiting.delete(curId);
   };
   await walkBack(targetId, "conclusion");
   return out;

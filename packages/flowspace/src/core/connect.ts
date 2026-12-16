@@ -9,7 +9,9 @@ import type {
 import { hasStreamingEvents } from "./eventPolicy.ts";
 import { findBoardCard } from "./board.ts";
 import { builtinPortsOf, builtinSpecOf } from "./builtinSpecs.ts";
-import { isContainer } from "./containers.ts";
+import { isOperation } from "./nodes/operations.ts";
+import { isContainer, readOnlyContainerSlot } from "./containers.ts";
+import { isUntrusted } from "./untrusted.ts";
 import { canPlugSlot, effectiveReferenceSlot } from "./agentSlots.ts";
 import { isLoadoutNode } from "./nodes/loadout.ts";
 import { hasStatusPort, isAgentToolReference, isCustomFlowNode, nodeCapabilities, nodeFaces } from "./nodes/policy.ts";
@@ -40,6 +42,12 @@ export function connectionPort(
   const resolvedId = portId ?? (node.kind === "flow" && role === "reference" && direction === "in" &&
     ports.some(port => port.id === "ref" && port.role === role && port.direction === direction) ? "ref" : id);
   return ports.find((port) => port.id === resolvedId && port.role === role && port.direction === direction);
+}
+
+/** A canvas wire can keep its id when either end is reconnected. */
+export function sameWireEndpoints(a: FlowEdge, b: FlowEdge): boolean {
+  return a.kind === b.kind && a.source === b.source && a.target === b.target &&
+    (a.sourcePort ?? "out") === (b.sourcePort ?? "out") && (a.targetPort ?? "in") === (b.targetPort ?? "in");
 }
 
 type PortSelection = {
@@ -76,6 +84,7 @@ export function mergeResultPort(config: FlowNode["config"], portId?: string): st
 export function connectionOutput(source: FlowNode, target: FlowNode, edge: PortSelection): PortSpec | undefined {
   const port = connectionPort(source, edge.kind, "out", edge.sourcePort);
   if (!port) return undefined;
+  if (edge.kind === "event") return { ...port, dataType: "record" };
   if (edge.kind === "reference" && edge.snapshotContent) return { ...port, dataType: edge.snapshotContent.dataType };
   if (edge.kind === "reference" && source.kind === "file" &&
       nodeCapabilities(target).acceptsStream &&
@@ -141,7 +150,7 @@ export function matchPortTypes(output: PortSpec, input: PortSpec, options: PortM
     }
     return output.dataType === input.dataType ? { ok: true } : mismatch;
   }
-  const customTarget = isCustomFlowNode({ kind: options.targetKind, flowType: options.targetFlowType });
+  const customTarget = options.targetFlowType === scriptType || isCustomFlowNode({ kind: options.targetKind, flowType: options.targetFlowType });
   if (!customTarget) {
     if (output.dataType !== input.dataType) {
       if (options.kind === "reference") return { ok: true, convert: "text" };
@@ -156,11 +165,18 @@ export function matchPortTypes(output: PortSpec, input: PortSpec, options: PortM
   return mismatch;
 }
 
-function occupiedGrowPort(node: FlowNode, port: PortSpec, connection: Connection): boolean {
+export function singleValueInput(target: FlowNode, kind: FlowEdge["kind"], portId?: string): boolean {
+  if (target.flowType !== scriptType && !isCustomFlowNode(target)) return false;
+  const type = connectionPort(target, kind, "in", portId)?.dataType;
+  return type === "record" || !!type?.includes("/");
+}
+
+export function occupiedGrowPort(node: FlowNode, port: PortSpec, connection: Pick<Connection, "edges" | "edgeId">): boolean {
   const template = descriptorOf(node.flowType)?.portTemplates?.find((entry) => entry.kind === "grow" &&
     entry.role === port.role && entry.direction === port.direction && port.id.startsWith(entry.prefix) &&
     /^(0|[1-9][0-9]*)$/.test(port.id.slice(entry.prefix.length)));
-  return !!template && !!connection.edges?.some((edge) => edge.id !== connection.edgeId && edge.kind === port.role &&
+  return !!template && !!connection.edges?.some((edge) => edge.id !== connection.edgeId &&
+    (edge.kind === port.role || port.direction === "in" && port.role === "continuation" && edge.kind === "event" && !node.flowType?.startsWith("flowspace/composite.")) &&
     (port.direction === "in" ? edge.target : edge.source) === node.id &&
     ((port.direction === "in" ? edge.targetPort : edge.sourcePort) ?? port.direction) === port.id);
 }
@@ -170,6 +186,7 @@ export function canConnect(connection: Connection): ConnectionResult {
   if (!source || !target) return { ok: false, reason: "flow_missing_endpoint" };
   const sourceSpec = builtinSpecOf(source.kind);
   const targetSpec = builtinSpecOf(target.kind);
+  const packInputs = target.flowType === scriptType || isCustomFlowNode(target);
   const targetAcceptsSlots = Boolean(targetSpec?.acceptsAgentSlots || isLoadoutNode(target));
 
   // A8: same-direction continuation + event between the same pair is disallowed (reverse direction is fine).
@@ -182,6 +199,8 @@ export function canConnect(connection: Connection): ConnectionResult {
     return { ok: false, reason: "flow_continuation_event_conflict" };
   }
 
+  if (kind === "reference" && isOperation(source.flowType) && !targetAcceptsSlots)
+    return { ok: false, reason: "flow_tool_agent_only" };
   if (isLoadoutNode(source) && (kind !== "reference" || !targetAcceptsSlots))
     return { ok: false, reason: "flow_slot_agent_reference" };
   const hasSlotFields = connection.slot !== undefined || connection.slotOrder !== undefined ||
@@ -195,15 +214,23 @@ export function canConnect(connection: Connection): ConnectionResult {
     connection.snapshotContent === undefined && connection.snapshotText === undefined;
   if (connection.permission !== undefined && (!liveReference || !isContainer(source)))
     return { ok: false, reason: "flow_invalid_permission" };
+  if (readOnlyContainerSlot(connection.slot) && (connection.permission && connection.permission !== "read" || connection.ask))
+    return { ok: false, reason: "flow_invalid_permission" };
   if (connection.ask !== undefined && (!liveReference || !isContainer(source) && !isAgentToolReference(source, connection)))
     return { ok: false, reason: "flow_invalid_permission" };
   if (kind === "event") {
-    if (!connectionPort(source, "event", "out", connection.sourcePort) ||
-        !connectionPort(target, "event", "in", targetPort) ||
+    const output = connectionOutput(source, target, connection);
+    const input = connectionPort(target, "event", "in", targetPort);
+    if (!output || !input ||
         !nodeCapabilities(target).acceptsEvents)
       return { ok: false, reason: "flow_evt_target" };
     if (hasStreamingEvents(connection.event) && nodeCapabilities(target).callsModel)
       return { ok: false, reason: "flow_evt_model" };
+    if (packInputs) {
+      const match = matchPortTypes(output, input, { kind: "continuation", targetKind: target.kind, targetFlowType: target.flowType });
+      if (!match.ok) return match;
+    }
+    if (occupiedGrowPort(target, input, connection)) return { ok: false, reason: "flow_port_occupied" };
     return { ok: true };
   }
   if (kind === "continuation" && isContainer(target) && connection.mode && connection.mode !== "conclusion")
@@ -226,7 +253,7 @@ export function canConnect(connection: Connection): ConnectionResult {
     const slot = effectiveReferenceSlot(source, connection, { port: output });
     // A legacy unslotted reference keeps exactly the pre-slot injection contract.
     if (connection.slot !== undefined || slot !== "inject") {
-      const placement = canPlugSlot(source, slot, { port: output, taint: source.taint });
+      const placement = canPlugSlot(source, slot, { port: output, taint: isUntrusted(connection.snapshotContent) ? "untrusted" : source.taint });
       if (!placement.ok) return placement;
     }
   }
@@ -238,8 +265,16 @@ export function canConnect(connection: Connection): ConnectionResult {
       target.flowType?.split("/")[0] !== output.dataType.split("/")[0])
     return { ok: false, reason: "flow_handle_pack_only" };
   if (kind === "reference" && isLoadoutNode(target)) return { ok: true };
-  return matchPortTypes(output, input, {
+  const match = matchPortTypes(output, input, {
     kind, targetKind: target.kind, targetFlowType: target.flowType,
     customTypeToText: (id) => customTypeOf(id)?.serializableToText === true,
   });
+  if (!match.ok) return match;
+  // Distinct outlets of one producer can be mutually exclusive. The consumer verifies actual arrivals.
+  if (singleValueInput(target, kind, targetPort) &&
+      connection.edges?.some(edge => edge.id !== connection.edgeId && edge.kind !== "event" && edge.target === target.id &&
+        (kind === "reference" || edge.kind === "reference" || edge.source !== source.id || (edge.sourcePort ?? "out") === (connection.sourcePort ?? "out")) &&
+        (connectionPort(target, edge.kind, "in", edge.targetPort)?.id === input.id)))
+    return { ok: false, reason: "flow_single_value_port" };
+  return match;
 }

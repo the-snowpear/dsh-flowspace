@@ -16,6 +16,7 @@ export interface RuntimeAdapter {
   execute?: NodeExecutor;
   freezeContent?(source: ContextSnapshot, limit?: number, ownerSessionId?: string): Promise<ContextSnapshot>;
   hydrateContent?(source: ContextSnapshot): Promise<ContextSnapshot>;
+  inlineReferenceBodies?(sources: ContextSnapshot[], owner: string): Promise<string[]>;
   contextText?(sources: ContextSnapshot[], sessionId?: string): Promise<string>;
   ensure(node: FlowNode, fork?: ContextSnapshot, sessionTitle?: string): Promise<string>;
   send(step: RunStep): Promise<void>;
@@ -36,6 +37,12 @@ export interface RuntimeAdapter {
   waitForTeam?(sessionId: string): Promise<void>;
 }
 
+/** Canvas variables as a collector reads them: as a source of their own, or quoted in a text. An unknown name throws. */
+export interface VariableAccess {
+  reference(source: FlowNode): ContextSnapshot | undefined;
+  expand(text: string): { text: string; taint?: "untrusted" };
+}
+
 export interface SchedulerStore {
   expandRun?(run: FlowspaceRun, participants: string[]): void | Promise<void>;
   neededPorts?(node: FlowNode, input: Pick<RunStep, "sources" | "sourcePorts">, connected: string[]): Promise<string[]>;
@@ -43,7 +50,7 @@ export interface SchedulerStore {
   validateRun?(graph: Pick<FlowspaceDocument, "nodes" | "edges">, participantIds: readonly string[]): void;
   changed(): Promise<void>;
   deliver?(run: FlowspaceRun, edge: FlowEdge, token: FlowToken, scheduleWrite?: (source: ContextSnapshot) => Promise<void>): Promise<void>;
-  variableReference?(run: FlowspaceRun, step: RunStep, node: FlowNode): ContextSnapshot;
+  variables?(run: FlowspaceRun, step: RunStep): VariableAccess;
   prepareStep?(run: FlowspaceRun, step: RunStep, node: FlowNode): Promise<void> | void;
   recordAccumulator?(run: FlowspaceRun, step: RunStep, node: FlowNode, source: ContextSnapshot): Promise<void>;
   toolsFor?(run: FlowspaceRun, step: RunStep): string[];

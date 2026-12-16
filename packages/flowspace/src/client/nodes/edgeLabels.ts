@@ -3,6 +3,16 @@ import type { FlowEdge, FlowNode, FlowToken } from "../../types.ts";
 import { connectionOutput, connectionPort } from "../../core/connect.ts";
 import { isContainer } from "../../core/containers.ts";
 import { getLanguage, t } from "../i18n.ts";
+import { referencePorts, referencePortId, type PortSide } from "../canvas/nodeReferenceSlots.ts";
+import { labelOf } from "./FlowShell.tsx";
+
+export function referenceEndLabel(edge: FlowEdge, node: FlowNode | undefined, side: PortSide): string {
+  if (edge.kind !== "reference" || node?.kind !== "flow") return "";
+  const ports = referencePorts(node, side);
+  const id = referencePortId(edge, node, side);
+  const port = ports.length > 1 && ports.find(port => port.id === id);
+  return port ? labelOf(port) : "";
+}
 
 export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode, token?: FlowToken) {
   const output = source && target && connectionOutput(source, target, edge);
@@ -10,7 +20,8 @@ export function edgeLabels(edge: FlowEdge, source?: FlowNode, target?: FlowNode,
   const customType = output && customTypeOf(output.dataType);
   let type = customType ? localizedText(customType.title, getLanguage()) : output ? t("flow_data_" + output.dataType) : "";
   if (edge.kind === "continuation" && isContainer(target)) {
-    type = t(target?.kind === "board" ? `flow_delivery_${edge.delivery?.mode ?? "lines"}` : "flow_delivery_overwrite");
+    // A wire into a note says how it writes in its own label.
+    type = target?.kind === "note" ? "" : t(target?.kind === "board" ? `flow_delivery_${edge.delivery?.mode ?? "lines"}` : "flow_delivery_overwrite");
   } else if (edge.kind === "continuation" && source?.kind === "agent" &&
       (input?.dataType === "list" || input?.dataType === "record")) {
     type = t(input.dataType === "list" ? "flow_emit_list_label" : "flow_emit_record_label") +

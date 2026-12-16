@@ -9,14 +9,14 @@
 <br />
 
 <p>
-  <a href="./docs/capabilities.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-dsh-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-dsh-light.svg" /><img alt="DSH 0.2.2-rc.3" src="./docs/assets/badge-dsh-dark.svg" height="24" /></picture></a>&nbsp;
+  <a href="./docs/capabilities.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-dsh-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-dsh-light.svg" /><img alt="DSH 0.2.2-rc.5" src="./docs/assets/badge-dsh-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="#快速上手"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-node-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-node-light.svg" /><img alt="Node.js >= 24.9" src="./docs/assets/badge-node-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="#系统架构"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-scheduler-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-scheduler-light.svg" /><img alt="Scheduler: Host-Owned" src="./docs/assets/badge-scheduler-dark.svg" height="24" /></picture></a>&nbsp;
   <a href="./packages/flowspace/LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/badge-license-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/badge-license-light.svg" /><img alt="License: MIT" src="./docs/assets/badge-license-dark.svg" height="24" /></picture></a>
 </p>
 
 <p>
-  <strong>面向 DeepSeek Harness <code>0.2.2-rc.3</code> 的持久化 Agent 无限画布与宿主级可视工作流插件</strong><br />
+  <strong>面向 DeepSeek Harness <code>0.2.2-rc.5</code> 的持久化 Agent 无限画布与宿主级可视工作流插件</strong><br />
   <sub>每个节点绑定真实、可持续对话的 DSH Session · 引用线提供上下文 · 接续线推进工作 · 切页不断流</sub>
 </p>
 
@@ -42,7 +42,7 @@
 ## 核心理念
 
 > [!NOTE]
-> **版本范围**：目标为 DSH `0.2.2-rc.3`。当前架构、功能入口与验证命令见 [AI 项目索引](docs/ai-index.md)；历史计划用于追踪演进，不代表当前限制。
+> **版本范围**：目标为 DSH `0.2.2-rc.5`。当前架构、功能入口与验证命令见 [AI 项目索引](docs/ai-index.md)；历史计划用于追踪演进，不代表当前限制。
 
 <table>
 <tr>
@@ -162,11 +162,11 @@
 
 ## 快速上手
 
-> **环境要求**：Node.js `>= 24.9.0`、`pnpm@11`，目标宿主版本为 `@deepseek-ai/dsh@0.2.2-rc.3`。
+> **环境要求**：Node.js `>= 24.9.0`、`pnpm@11`，目标宿主版本为 `@deepseek-ai/dsh@0.2.2-rc.5`。
 
 ### 方式一：安装到现有 DSH 环境
 
-先将本地 DSH 更新至 `0.2.2-rc.3`，随后构建插件包并执行安装脚本：
+先将本地 DSH 更新至 `0.2.2-rc.5`，随后构建插件包并执行安装脚本：
 
 ```bash
 pnpm pack:plugin
@@ -181,7 +181,7 @@ node scripts/install.mjs --profile web
 
 ```bash
 # 手动安装（建议先自行备份目标 profile）
-dsh plugin --profile web add /absolute/path/to/dsh-flowspace-0.1.0.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-flowspace-0.2.0.tgz
 
 # 卸载插件（已有 DSH 会话与保存的画布数据均会保留）
 dsh plugin --profile web remove dsh-flowspace
@@ -276,7 +276,7 @@ pnpm dev:mock     # 默认端口 3191（独立 .local/flowspace-mock + 零账单
 | [`packages/flowspace/src/client`](./packages/flowspace/src/client) | React Flow 画布交互、DSH 原生 `slots` 挂载及 `conversation.content` 嵌入式会话复用 | 零调度逻辑；画布文档编辑历史与运行态严格分离 |
 
 > [!IMPORTANT]
-> **构建期适配说明**：Typert `0.2.2-rc.3` 生成器默认仅识别源码工作区内的 protocol 声明。[`scripts/build.mjs`](./scripts/build.mjs) 会在 `.local/build-tools` 中生成一份纯构建期适配以识别已发布 npm 包中的公开协议声明——**安装后的 DSH 宿主与插件运行时均无任何 Monkey Patch**。
+> **构建期适配说明**：Typert `0.2.2-rc.5` 生成器默认仅识别源码工作区内的 protocol 声明。[`scripts/build.mjs`](./scripts/build.mjs) 会在 `.local/build-tools` 中生成一份纯构建期适配以识别已发布 npm 包中的公开协议声明——**安装后的 DSH 宿主与插件运行时均无任何 Monkey Patch**。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/divider-dark.svg" />
@@ -290,7 +290,7 @@ pnpm dev:mock     # 默认端口 3191（独立 .local/flowspace-mock + 零账单
 
 ```bash
 pnpm check                            # 构建插件 + Host/Client 双端类型检查 + 调度单元测试
-pnpm test:integration                 # rc.3 完整 Host + 确定性夹具端到端集成测试
+pnpm test:integration                 # rc.5 完整 Host + 确定性夹具端到端集成测试
 pnpm exec tsx scripts/real-smoke.ts   # 使用已配置真实模型验证「并行 → 汇合 → 串行」（会产生模型用量）
 ```
 
@@ -310,7 +310,7 @@ pnpm exec tsx scripts/real-smoke.ts   # 使用已配置真实模型验证「并�
 ### 延伸设计文档
 
 - **视觉与交互设计依据**：[`docs/design.md`](./docs/design.md)
-- **DSH `0.2.2-rc.3` 能力对接说明**：[`docs/capabilities.md`](./docs/capabilities.md)
+- **DSH `0.2.2-rc.5` 能力对接说明**：[`docs/capabilities.md`](./docs/capabilities.md)
 - **验收与测试记录**：[`docs/verification.md`](./docs/verification.md)
 
 <picture>
@@ -323,7 +323,7 @@ pnpm exec tsx scripts/real-smoke.ts   # 使用已配置真实模型验证「并�
   <sub>
     Released under the <a href="./packages/flowspace/LICENSE">MIT License</a> ·
     Third-party notices in <a href="./packages/flowspace/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a><br />
-    Built for DeepSeek Harness <code>0.2.2-rc.3</code>
+    Built for DeepSeek Harness <code>0.2.2-rc.5</code>
   </sub>
 </div>
 

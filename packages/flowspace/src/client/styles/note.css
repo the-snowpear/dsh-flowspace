@@ -1,0 +1,269 @@
+/* Note card (docs/node-cards/note.md): a sheet of pale yellow ruled paper. Its colours are in tokens.css.
+   Reading and writing share one 24px line grid (LINE in NoteNodeBody.tsx), so the words stay put in between. */
+
+.fs-root .node-note {
+  --card-bg: var(--note-grain), var(--note-bg);
+  --card-border: color-mix(in oklab, var(--note-ink) 20%, transparent);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: var(--note-ink);
+}
+.fs-root .node-note > .node-header {
+  --kc: var(--k-note);
+}
+.fs-root .node-note::before {
+  content: none;
+}
+.fs-root .node-note.full .node-header {
+  background: none;
+}
+.fs-root .node-note.full .node-heading strong {
+  color: var(--text);
+  font: 500 15px/20px var(--font-display);
+  letter-spacing: -0.01em;
+}
+.fs-root .node-note.full .node-heading small {
+  display: none;
+}
+.fs-root .node-note.full .node-body {
+  border-radius: 0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px);
+}
+.fs-root .fs-note {
+  --note-line: 24px;
+  --note-rule: color-mix(in oklab, var(--note-ink) 9%, transparent);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- The sheet ---------- */
+.fs-root .fs-note-page {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 16px 20px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(transparent 23px, var(--note-rule) 23px) 0 1px / 100% var(--note-line) local;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  font: 400 14px/var(--note-line) var(--font-ui);
+  user-select: text;
+  caret-color: var(--accent);
+}
+.fs-root .fs-note-read {
+  cursor: grab;
+}
+.fs-root .fs-note-read :is(p, li, .md-h, .md-code, .md-table) {
+  cursor: auto;
+}
+.fs-root .fs-note-empty {
+  margin: 0;
+}
+.fs-root .fs-note-empty,
+.fs-root .fs-note-editor::placeholder {
+  color: var(--text-faint);
+}
+
+/* Formatted blocks take whole lines, with blank lines only where the raw text has them. */
+.fs-root .fs-note-page .md * {
+  margin-top: 0;
+}
+.fs-root .fs-note-read > section + section,
+.fs-root .fs-note-page .md [data-spaced] {
+  margin-top: var(--note-line);
+}
+.fs-root .fs-note-page .md-h {
+  font-size: 14px;
+  line-height: var(--note-line);
+}
+.fs-root .fs-note-page .md-h1 {
+  font-size: 15px;
+}
+.fs-root .fs-note-page :is(.md :not(pre) > code, .fs-note-var) {
+  line-height: 1;
+}
+.fs-root .fs-note-page .md-code {
+  padding: 0 10px;
+  white-space: pre-wrap;
+  line-height: var(--note-line);
+  background: var(--surface-3);
+}
+.fs-root .fs-note-page .md blockquote {
+  color: var(--text-3);
+}
+.fs-root .fs-note-page .md hr {
+  height: var(--note-line);
+  border: 0;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 1px no-repeat;
+}
+.fs-root .fs-note-page .md-table table {
+  font-size: 13px;
+  line-height: var(--note-line);
+}
+.fs-root .fs-note-page .md-table :is(th, td) {
+  padding-block: 0;
+  border-bottom: 0;
+}
+
+/* A section someone else added opens with who wrote it and when. */
+.fs-root .fs-note-source {
+  display: block;
+  color: var(--text-3);
+  font: 400 12px/var(--note-line) var(--font-ui);
+}
+.fs-root .fs-note-read > [data-fresh] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: var(--r-4);
+  animation: fs-note-fresh 8s var(--ease);
+}
+@keyframes fs-note-fresh {
+  0%,
+  55% {
+    background: color-mix(in oklab, var(--orange) 13%, transparent);
+  }
+}
+
+/* ---------- Variables ---------- */
+.fs-root .fs-note-var {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--accent) 11%, transparent);
+  color: var(--accent);
+  font: 400 13px/1 var(--font-ui);
+}
+.fs-root .fs-note-var[data-missing] {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.fs-root .fs-note-vars {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font: 400 12px/1.5 var(--font-ui);
+}
+.fs-root .fs-note-vars > .fs-note-var {
+  height: 24px;
+}
+.fs-root .fs-note-vars > .fs-note-var:is(:hover, :first-child) {
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
+/* ---------- Hint, when to use, footer ---------- */
+.fs-root .fs-note-hint {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 16px 8px;
+  color: var(--text-3);
+  font: 400 12px/18px var(--font-ui);
+}
+.fs-root .fs-note-hint[data-kind="missing"] {
+  color: var(--red);
+}
+.fs-root .fs-note-hint[data-kind="untrusted"],
+.fs-root .fs-note-warn {
+  color: var(--amber);
+}
+.fs-root .fs-note-link {
+  flex: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+}
+.fs-root .fs-note-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fs-root .fs-note-when {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 6px 16px;
+  color: var(--text-3);
+  font: 400 12px/1 var(--font-ui);
+}
+.fs-root .fs-note-when > span {
+  flex: none;
+}
+.fs-root .fs-note-when > input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-4);
+  background: var(--hover);
+  color: var(--text);
+  font: 400 13px/1 var(--font-ui);
+  text-overflow: ellipsis;
+}
+.fs-root .fs-note-when > input::placeholder {
+  color: var(--text-3);
+}
+.fs-root .fs-note-when > input:focus {
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+.fs-root .fs-note-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 18px 0 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font: 400 12px/1.4 var(--font-ui);
+}
+.fs-root .fs-note-use {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+  font: inherit;
+}
+.fs-root .fs-note-use:hover {
+  color: var(--accent);
+}
+.fs-root .fs-note-use > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-note-use > .ic {
+  width: 12px;
+  height: 12px;
+}
+.fs-root .fs-note-size {
+  flex: none;
+  margin-left: auto;
+  font: 400 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.fs-root .fs-note-size[data-heavy] {
+  color: var(--amber);
+}
+
+/* ---------- Compact ---------- */
+.fs-root .node-note.compact .compact-summary {
+  margin: 0 14px;
+}
+.fs-root .node-note.compact .compact-summary:not(:last-child) {
+  -webkit-line-clamp: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-note-read > [data-fresh] {
+    animation: none;
+  }
+}

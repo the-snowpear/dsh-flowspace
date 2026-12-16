@@ -1,4 +1,5 @@
 import { localizedText } from "../../core/nodes/portTemplates.ts";
+import { expandAgentReferences, hasPendingPrompt } from "../../core/agentSlots.ts";
 import {
   useCallback,
   useMemo,
@@ -43,16 +44,16 @@ import type {
   WireDropContext,
 } from "../QuickCreateMenu.tsx";
 import type { DraftAffiliation } from "../structure.ts";
-import {
-  duplicateSubgraph,
-  serializeSubgraphClipboard,
-  type SubgraphClipboard,
-} from "../subgraphs.ts";
+import { duplicateSubgraph } from "../subgraphs.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
 import { catalogVersion, packCommands } from "../catalog.ts";
 import { filterCreateCatalog, matchesCreateQuery, nodeCreateCatalog, nodeCreateCategoryKeys } from "../nodeCreateCatalog.ts";
 import type { MenuItem, MenuState } from "../ui/ContextMenu.tsx";
 import type { PromptDialogSpec } from "../ui/PromptDialog.tsx";
+import { displayHeading, displayMenuItems } from "./cards/DisplayNodeBody.tsx";
+import { noteMenuItems } from "./cards/NoteNodeBody.tsx";
+import { roleMenuItems } from "./cards/RoleNodeBody.tsx";
+import type { TeamLibraryFocus } from "../TeamLibrary.tsx";
 import {
   addWire,
   addNodeMention,
@@ -78,7 +79,6 @@ export interface UseCanvasMenusOptions {
   bridge: CanvasBridge;
   viewportRef: RefObject<HTMLDivElement>;
   sessionWireDrop: MutableRefObject<QuickCreateState | null>;
-  clipboardRef: MutableRefObject<SubgraphClipboard | null>;
   pendingFocusRef: MutableRefObject<string | null>;
   lod: boolean;
   keepExpandedIds: Set<string>;
@@ -143,6 +143,7 @@ export interface UseCanvasMenusOptions {
     },
   ) => void;
   openTeam: (nodeId: string, rowId?: string) => void;
+  openTeamLibrary: (focus?: TeamLibraryFocus) => void;
   launchScope: (req: StartRequest) => void;
   runFromHere: (nodeId: string) => void;
   runOnly: (nodeId: string) => void;
@@ -158,6 +159,8 @@ export interface UseCanvasMenusOptions {
     createdNodeIds: string[];
     createdGroupIds: string[];
   }) => void;
+  copyNodes: (ids: string[]) => boolean;
+  trustNote: (id: string) => void;
   toggleNodeForm: (nodeId: string) => void;
   returnWindow: (nodeId: string) => void;
   openWindow: (nodeId: string) => void;
@@ -181,7 +184,6 @@ export function useCanvasMenus({
   bridge,
   viewportRef,
   sessionWireDrop,
-  clipboardRef,
   pendingFocusRef,
   lod,
   keepExpandedIds,
@@ -212,6 +214,7 @@ export function useCanvasMenus({
   insertFanout,
   handleInstantiateTemplate,
   openTeam,
+  openTeamLibrary,
   launchScope,
   runFromHere,
   runOnly,
@@ -221,6 +224,8 @@ export function useCanvasMenus({
   toggleRunMode,
   openDetailCard,
   selectPasteResult,
+  copyNodes,
+  trustNote,
   toggleNodeForm,
   returnWindow,
   openWindow,
@@ -463,26 +468,18 @@ export function useCanvasMenus({
       }
 
       if (sel.action === "create-display") {
+        // A display drawn from an outlet follows it; its title tracks "source · outlet" until renamed.
         const source = wire?.direction === "out" ? anchorNode : undefined;
-        const latestText = source
-          ? source.kind === "agent"
-            ? snapshot?.live.find((l) => l.nodeId === source.id)?.output ||
-              snapshot?.runs
-                .flatMap((r) => r.steps)
-                .filter((s) => s.nodeId === source.id)
-                .at(-1)?.output ||
-              ""
-            : source.text
-          : "";
+        const live = source?.kind === "agent" ? snapshot?.live.find((l) => l.nodeId === source.id) : undefined;
         createCanvasNode("display", world, undefined, false, {
           place: placeAligned,
           patch: source
             ? {
-                title: `${source.title} · ${t("newDisplay")}`,
-                text: latestText,
-                fixed: sel.fixed || source.kind !== "agent",
+                customTitle: false,
+                text: live && !live.running ? live.output : source.kind === "note" ? source.text : "",
+                ...(live && !live.running && live.updatedAt ? { sourceAt: live.updatedAt } : {}),
               }
-            : { fixed: sel.fixed },
+            : {},
           link: source ? (d, created) => addWire(d, source, created, "reference", { sourcePort: wire?.portId }) : undefined,
         });
         return;
@@ -553,8 +550,8 @@ export function useCanvasMenus({
           fn: () =>
             setFormModal({
               title: t("rename"),
-              initialValue: node.title,
-              onSubmit: (title) => editNode(node.id, { title }),
+              initialValue: node.kind === "display" ? displayHeading(node, docRef.current) : node.title,
+              onSubmit: (title) => editNode(node.id, { title, customTitle: true }),
             }),
         },
         {
@@ -585,12 +582,19 @@ export function useCanvasMenus({
             }),
         });
       }
-      if (node.kind === "role" && node.staffOf) {
-        items.push({
-          label: t("teamRoleDisconnect"),
-          icon: "unplug",
-          fn: () => editNode(node.id, { staffOf: undefined }),
-        });
+      if (node.kind === "display") {
+        items.push(...displayMenuItems(node, { doc: docRef.current, edit, revealNode, showToast, reportError }));
+      }
+      if (node.kind === "note") {
+        const changed = snapshot?.containerChanges?.some((change) => change.nodeId === node.id);
+        items.push(...noteMenuItems(node, {
+          openHistory: changed ? () => setInspectorOpen(true) : undefined, trustNote, showToast, reportError,
+        }));
+      }
+      if (node.kind === "role") {
+        items.push(...roleMenuItems(node, anchor, {
+          doc: docRef.current, snapshot, bridge, edit, editNode, openAnchoredMenu, openTeamLibrary, showToast, reportError,
+        }));
       }
       if (node.kind === "agent") {
         if (isTeamNode(node, staffedIds(docRef.current.nodes))) {
@@ -600,7 +604,8 @@ export function useCanvasMenus({
             fn: () => openTeam(node.id),
           });
         }
-        const canLaunchAgent = Boolean(node.draft.trim() || node.instruction.trim());
+        const canLaunchAgent = Boolean(node.draft.trim() || node.instruction.trim() ||
+          hasPendingPrompt(docRef.current, expandAgentReferences(docRef.current, node.id), snapshot?.sourceVersions));
         items.push(
           {
             label: t("runStartSingle"),
@@ -717,13 +722,7 @@ export function useCanvasMenus({
           label: t("copySelection"),
           icon: "copy",
           shortcut: "Ctrl C",
-          fn: () => {
-            const clip = serializeSubgraphClipboard(docRef.current, [node.id]);
-            if (clip) {
-              clipboardRef.current = clip;
-              showToast(t("copySelection"));
-            }
-          },
+          fn: () => copyNodes([node.id]),
         },
       );
       items.push(
@@ -801,6 +800,7 @@ export function useCanvasMenus({
       runOnly,
       runToHere,
       openTeam,
+      openTeamLibrary,
       forkHypothesis,
       stopNode,
       snapshot,
@@ -811,9 +811,12 @@ export function useCanvasMenus({
       setInspectorOpen,
       setSelection,
       docRef,
-      clipboardRef,
+      copyNodes,
+      trustNote,
       focusDirector,
       selection,
+      revealNode,
+      reportError,
     ],
   );
 

@@ -2,7 +2,7 @@ import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import type { PortSpec } from "../../core/nodes/types.ts";
 import type { RunStep } from "../../types.ts";
-import { flowBranchTop, flowOutletLayout } from "../geometry.ts";
+import { flowBranchTop, flowOutletLayout, flowRowHeight, flowBottomPadding } from "../../core/geometry.ts";
 import { Icon } from "../icons.tsx";
 import { getLanguage, t } from "../i18n.ts";
 import { localizedText } from "../../core/nodes/portTemplates.ts";
@@ -13,7 +13,6 @@ import { HumanApproval } from "./judge/HumanApproval.tsx";
 export const labelOf = (port: PortSpec) => port.label === undefined
   ? (port.labelKey ? t(port.labelKey) : port.id)
   : localizedText(port.label, getLanguage());
-const ROW = 32;
 
 export function MissingView({ node }: NodeViewProps) {
   return <div className="node-empty">{t("flow_view_missing")} · {node.flowType}</div>;
@@ -48,28 +47,30 @@ export function FlowShell(props: FlowShellProps) {
   for (const step of steps) for (const route of routes(step)) hits.set(route, (hits.get(route) ?? 0) + 1);
   const latestStep = steps.findLast(step => routes(step).length > 0);
   const latest = new Set(latestStep ? routes(latestStep) : []);
-  const outlets = flowOutletLayout(node).rows;
+  const { rows: outlets, inputs, rowCount } = flowOutletLayout(node);
   const extra = useRef<HTMLDivElement>(null);
   const resize = useContext(CanvasPreviewContext)?.size;
   const measured = !fixedHeight && (!!approval || (children !== undefined && children !== null && children !== false));
   useLayoutEffect(() => {
     const element = extra.current;
     if (!measured || !element || !resize) return;
-    const base = flowBranchTop(node) + outlets.length * ROW;
+    const base = flowBranchTop(node) + rowCount * flowRowHeight;
     const apply = () => {
       if (!element.isConnected || element.offsetParent === null) return;
-      // 8px gap above the work area, 12px card padding below it.
-      resize(node.id, Math.ceil(base + 8 + element.offsetHeight + 12));
+      resize(node.id, Math.ceil(base + 8 + element.offsetHeight + flowBottomPadding));
     };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [measured, resize, node.id, node.flowType, outlets.length]);
-  return <div className={fixedHeight ? "fs-branch-body fs-data-body" : "fs-branch-body"}>
+  }, [measured, resize, node.id, node.flowType, rowCount]);
+  return <div className={fixedHeight ? "fs-branch-body fs-data-body" : "fs-branch-body"} style={{ paddingBottom: flowBottomPadding }}>
     <div className="fs-branch-description">{lead ?? <span>{t(descriptorOf(node.flowType)!.descKey)}</span>}</div>
-    <div className={`fs-branch-list node-scroll${choose ? " is-choosing" : ""}`} tabIndex={choose ? -1 : 0}
-      aria-label={t("flow_view_branches")}>{outlets.map(port => {
+    {rowCount > 0 && <div className={`fs-branch-list node-scroll${choose ? " is-choosing" : ""}`} tabIndex={choose ? -1 : 0}
+      aria-label={t("flow_view_branches")}>{Array.from({length: rowCount}, (_, index) => {
+        const input = inputs.length > 1 && inputs[index], port = outlets[index];
+        const inlet = input && <div className="fs-branch-row fs-inlet-row" title={labelOf(input)}><span className="fs-branch-lead" /><span className="fs-branch-label">{labelOf(input)}</span></div>;
+        if (!port) return <div className="fs-branch-pair" key={`in:${input && input.id}`}>{inlet}</div>;
         const pickable = !!choose && !port.fixed && choose.options.includes(port.id);
         // Routes name continuation outlets; a reference outlet with the same id is never "taken".
         const routed = port.role === "continuation";
@@ -86,11 +87,12 @@ export function FlowShell(props: FlowShellProps) {
           <span className="fs-branch-label">{labelOf(port)}</span>
           <span className="fs-branch-lead" aria-hidden="true" />
         </>;
-        return pickable
+        const outlet = pickable
           ? <button key={port.role + ":" + port.id} type="button" data-branch-id={port.id} className={className}
             disabled={choose!.busy} onClick={event => { event.stopPropagation(); choose!.pick(port.id); }}>{body}</button>
           : <div key={port.role + ":" + port.id} data-branch-id={port.id} className={className}>{body}</div>;
-      })}</div>
+        return inlet ? <div className="fs-branch-pair" key={port.role + ":" + port.id}>{inlet}{outlet}</div> : outlet;
+      })}</div>}
     {fixedHeight ? <>{approval}{children}</> : measured && <div className="fs-flow-extra node-scroll">
       <div className="fs-flow-extra-inner" ref={extra}>{approval}{children}</div>
     </div>}

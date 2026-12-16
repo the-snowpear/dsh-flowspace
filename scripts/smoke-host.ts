@@ -68,7 +68,7 @@ export function messageLink(a: FlowNode, b: FlowNode, whenIdle: "hold" | "wake")
   };
 }
 
-// rc.3 owns process exit during profile disposal. Require proof that the child reached its last assertion.
+// rc.5 owns process exit during profile disposal. Require proof that the child reached its last assertion.
 export async function smoke(
   entry: string,
   phases: Record<string, (host: Host) => Promise<void>>,

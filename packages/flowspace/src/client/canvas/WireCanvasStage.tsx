@@ -15,7 +15,7 @@ import { WireImageCache, type WireImage } from "./wireImageCache.ts";
 import { previewDragWire, usePausedDragRouting } from "./layers/dragWires.tsx";
 import { MESSAGE_COMET, MESSAGE_FLOW, MESSAGE_FLOW_BOTH, isMessageAnimation, readWirePalette, wireInk, wireStrokeColors,
   type WireInk, type WirePalette } from "./wireCanvasPalette.ts";
-import { useStageGuides, type StageGuide, type StageSceneProps } from "./wireStageScene.ts";
+import { PULSE_MS, useStageGuides, type StageGuide, type StageSceneProps } from "./wireStageScene.ts";
 
 type StageProps = StageSceneProps & Pick<CanvasWorldProps,
   "wireLayouts" | "vpSize" | "displayedTheme" | "reducedMotion" | "routeName" |
@@ -223,13 +223,14 @@ class WireSurface {
       }
     }
     for (const guide of this.guides) {
-      if (!guide.messageId || !guide.pulseAt || now - guide.pulseAt >= 1600) continue;
-      const pulseKey = "message:" + guide.messageId + ":" + guide.pulseAt;
+      if (!guide.pulseAt || now - guide.pulseAt >= PULSE_MS) continue;
+      const pulseKey = guide.id + ":" + guide.pulseAt;
       activePulseKeys.add(pulseKey);
       let phase = this.pulsePhases.get(pulseKey);
       if (phase === undefined) { phase = (perfNow - (now - guide.pulseAt) - this.epoch) / 1000; this.pulsePhases.set(pulseKey, phase); }
       pulses.push({ entry: guide.pulsePath ? { path: guide.pulsePath, extent: guide.entry.extent } : guide.entry, dx: 0, dy: 0,
-        expires: guide.pulseAt + 1600, phase, ink: { color: "message", width: 2.5, alpha: 1, dash: [], animation: MESSAGE_COMET } });
+        expires: guide.pulseAt + PULSE_MS, phase,
+        ink: { color: guide.pulseColor ?? "message", width: 2.5, alpha: 1, dash: [], animation: MESSAGE_COMET } });
     }
     for (const key of this.pulsePhases.keys()) if (!activePulseKeys.has(key)) this.pulsePhases.delete(key);
     const key = Number(props.lod);

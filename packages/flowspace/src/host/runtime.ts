@@ -8,7 +8,8 @@ import type {} from "@deepseek-ai/dsh-session-query";
 import type {} from "@deepseek-ai/dsh-spill";
 import type {} from "@deepseek-ai/dsh-workspace";
 import type {} from "@deepseek-ai/dsh-fs";
-import type {} from "@deepseek-ai/dsh-plan-mode";
+import type { PlanProjection } from "@deepseek-ai/dsh-plan-mode/types";
+import type { Agent } from "@deepseek-ai/dsh-agent";
 import { foldSurface, type SessionId } from "@deepseek-ai/dsh-session";
 import type { SessionRequestId } from "@deepseek-ai/dsh-api-session-controller/types";
 import { isCompactCheckpointSource } from "@deepseek-ai/dsh-compaction";
@@ -42,7 +43,7 @@ import {
 import { extractFileNodePaths } from "../core/utils.ts";
 import {
   formatTurnChangesSummary,
-  getPlanMode,
+  getCommands,
   getSpillStore,
   getTerminalController,
   getWorkingDirectory,
@@ -106,7 +107,7 @@ export class DshRuntime implements RuntimeAdapter {
     spillRecords: ContentSpillTable,
     private getListLimit: () => number | undefined = () => undefined,
     private readDataFile?: (path: string, cwd?: string) => Promise<string>,
-    private gateOptions?: { readPack?(node: FlowNode): Promise<ContextSnapshot>; codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
+    private gateOptions?: { readPack?(node: FlowNode, portId?: string): Promise<ContextSnapshot>; codeSha256?(node: FlowNode): string | undefined; persist?(): Promise<void>;
       scriptGrants?: import("./packs/scriptService.ts").ScriptGrants;
       prepareOperation?(node: FlowNode, step: RunStep, signal: AbortSignal, options?: Parameters<NodeExecutor>[3]): Promise<PreparedOperation>;
       attachAgent?(node: FlowNode, sessionId: string): Promise<void>;
@@ -200,15 +201,27 @@ export class DshRuntime implements RuntimeAdapter {
   }
 
   isPlanModeActive(sessionId: string): boolean {
-    const pm = getPlanMode(this.ctx);
-    if (!pm?.get) return false;
-    const liveAgent = this.ctx.agents.get(sessionId as SessionId);
-    if (!liveAgent) return false;
-    try {
-      return Boolean(pm.get(liveAgent).active);
-    } catch {
-      return false;
-    }
+    const agent = this.ctx.agents.get(sessionId as SessionId);
+    return Boolean(agent && this.planOf(agent)?.active);
+  }
+
+  /** The plan state the native plan seat shows; absent when no plan mode is composed. */
+  private planOf(agent: Agent): PlanProjection | undefined {
+    return this.ctx.sessionProjections.snapshot(agent.session, ["plan"]).values.plan;
+  }
+
+  /**
+   * Plan mode lives in each agent's preset, out of the host's reach, so select it with the
+   * session's own `/plan` command, as the native plan seat does. A matching state sends nothing.
+   */
+  private async selectPlanMode(agent: Agent, active: boolean): Promise<void> {
+    const plan = this.planOf(agent);
+    // A pending selection already targets the opposite of the logged state.
+    const selected = Boolean(plan && (plan.pending ? !plan.active : plan.active));
+    if (selected === active) return;
+    const run = await getCommands(this.ctx)?.execute(agent, active ? "/plan" : "/plan off", [], new AbortController().signal);
+    if (!run) throw new Error("无法设置计划模式：此会话没有 /plan 命令 / Plan mode is unavailable for this session");
+    if (run.result.kind === "error") throw new Error(run.result.text);
   }
 
   private async syncLiveAgentConfig(
@@ -234,11 +247,7 @@ export class DshRuntime implements RuntimeAdapter {
       await wd.set(agent, targetDir);
     }
 
-    if (hasPlanPreference) {
-      const pm = getPlanMode(this.ctx);
-      if (!pm?.set) throw new Error("无法设置计划模式：planMode 服务不可用 / Plan mode service unavailable");
-      await pm.set(agent, Boolean(node.planMode));
-    }
+    if (hasPlanPreference) await this.selectPlanMode(agent, Boolean(node.planMode));
   }
 
   async ensure(node: FlowNode, fork?: ContextSnapshot, sessionTitle?: string): Promise<string> {
@@ -346,29 +355,12 @@ export class DshRuntime implements RuntimeAdapter {
     }
   }
 
-  /**
-   * Format semantic `<upstream-conclusion>`, `<upstream-session>`, and `<canvas-reference>`
-   * XML context blocks with both individual and cumulative >64 KiB `spillStore` protection (D36).
-   */
-  async contextText(
-    sources: ContextSnapshot[],
-    sessionId?: string,
-    preview = false,
-  ): Promise<string> {
-    if (sessionId && !preview) await this.gateOptions?.beforeInput?.(sessionId, sources);
-    if (!sessionId) {
-      const full = await Promise.all(sources.map(source => this.hydrateContent(source)));
-      return full.map(source => source.text).join("\n\n");
-    }
-    const active = sources.filter((s) => s.kind !== "fork");
-    if (!active.length) return "";
-
-    const entries = active.map((source, idx) => ({
-      idx,
-      source,
-      bytes: Buffer.byteLength(source.text, "utf8"),
-      spill: Buffer.byteLength(source.text, "utf8") > MAX_INLINE_CONTEXT_BYTES,
-    }));
+  /** Apply the Host spill budget before formatting either user paragraphs or context blocks. */
+  async inlineReferenceBodies(sources: ContextSnapshot[], sessionId: string): Promise<string[]> {
+    const entries = sources.map(source => {
+      const bytes = Buffer.byteLength(source.text, "utf8");
+      return { source, bytes, spill: bytes > MAX_INLINE_CONTEXT_BYTES };
+    });
 
     let inlineTotal = entries
       .filter((e) => !e.spill)
@@ -387,7 +379,7 @@ export class DshRuntime implements RuntimeAdapter {
       }
     }
 
-    const blocks: string[] = [];
+    const bodies: string[] = [];
     for (const entry of entries) {
       const { source } = entry;
       let body = source.text;
@@ -411,7 +403,23 @@ export class DshRuntime implements RuntimeAdapter {
         }
       }
 
-      if (isUntrusted(source)) body = wrapUntrustedData(body, source.title);
+      bodies.push(body);
+    }
+    return bodies;
+  }
+
+  async contextText(sources: ContextSnapshot[], sessionId?: string, preview = false): Promise<string> {
+    if (sessionId && !preview) await this.gateOptions?.beforeInput?.(sessionId, sources);
+    if (!sessionId) {
+      const full = await Promise.all(sources.map(source => this.hydrateContent(source)));
+      return full.map(source => source.text).join("\n\n");
+    }
+    const active = sources.filter(source => source.kind !== "fork");
+    if (!active.length) return "";
+    const bodies = await this.inlineReferenceBodies(active, sessionId);
+    const blocks: string[] = [];
+    for (const [index, source] of active.entries()) {
+      const body = isUntrusted(source) ? wrapUntrustedData(bodies[index], source.title) : bodies[index];
       const fromId = source.sourceSessionId ?? source.sourceNodeId;
       const seqAttr =
         source.seq === undefined ? "" : ` seq="${String(source.seq)}"`;
@@ -554,6 +562,11 @@ export class DshRuntime implements RuntimeAdapter {
     } catch {
       return { state: "interrupted", endedAt: Date.now() };
     }
+  }
+
+  /** Whether content taken from this session must stay marked as untrusted. */
+  isTaintedSession(sessionId: string | undefined): boolean {
+    return !!sessionId && this.gateOptions?.isTainted?.(sessionId) === true;
   }
 
   async capture(node: FlowNode, mode: ContextMode | "fork", seq?: number, output?: string): Promise<ContextSnapshot> {
@@ -708,7 +721,7 @@ export class DshRuntime implements RuntimeAdapter {
         text: ref.snapshotText, version: shortHash(ref.snapshotText), capturedAt: Date.now(),
       };
     }
-    if (descriptorOf(node.flowType)?.manifest?.faces.includes("read") && this.gateOptions?.readPack) return this.gateOptions.readPack(node);
+    if (descriptorOf(node.flowType)?.manifest?.faces.includes("read") && this.gateOptions?.readPack) return this.gateOptions.readPack(node, edge?.sourcePort);
     if (doc && edge && target && dataDescriptors.some(descriptor => descriptor.flowType === node.flowType) && dataMode(node) === "rule")
       return readStaticSlot(doc, node, edge, target, this);
     if (descriptorOf(node.flowType)?.referenceValue === "constant" && ref?.snapshotText === undefined) {
@@ -730,7 +743,8 @@ export class DshRuntime implements RuntimeAdapter {
       };
     }
     if (node.kind === "agent") return this.capture(node, edge?.kind === "continuation" ? edge.mode : "conclusion");
-    if (node.kind === "display" && !node.fixed && !node.pinned) {
+    // A display delivers what its input wire carries: the source live, or the wire's snapshot.
+    if (node.kind === "display") {
       const input = doc?.edges.find((candidate): candidate is import("../types.ts").ReferenceEdge => candidate.kind === "reference" && candidate.target === node.id);
       const source = input && (this.findNode(input.source) ?? doc?.nodes.find(candidate => candidate.id === input.source));
       if (input) {

@@ -56,7 +56,7 @@ export const portTemplateSchema = z.discriminatedUnion("kind", [
 ]);
 const capabilities = z.strictObject({
   humanKind: z.enum(["approval", "select", "form", "score", "review"]).optional(),
-  staticReadable: z.boolean().optional(), defaultReferenceSlot: z.enum(["context", "inject", "tool", "check"]).optional(),
+  staticReadable: z.boolean().optional(), defaultReferenceSlot: z.enum(["context", "prompt", "inject", "tool", "check"]).optional(),
   resourceOnly: z.boolean().optional(), callsModel: z.boolean().optional(), runsCode: z.boolean().optional(),
   sideEffects: z.boolean().optional(), needsHuman: z.boolean().optional(), emitsTriggerTokens: z.boolean().optional(),
   exposesAgentTool: z.boolean().optional(), acceptsEvents: z.boolean().optional(), emitsStatusEvents: z.boolean().optional(),

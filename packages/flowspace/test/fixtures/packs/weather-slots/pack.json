@@ -1,0 +1,23 @@
+{
+  "protocol": 1, "id": "weather-slots", "version": "1.0.0", "title": "Weather slots",
+  "runtime": "sandbox", "entry": "index.mjs", "permissions": { "hosts": ["weather.example"] },
+  "contributes": { "nodes": [{
+    "flowType": "weather-slots/current", "version": 1, "family": "trigger", "icon": "cloud",
+    "title": { "en": "Weather station", "zh": "气象站" },
+    "description": { "en": "Current observations and clothing advice", "zh": "当前天气观测与穿衣建议" },
+    "faces": ["poll", "read", "tool", "check"], "capabilities": { "emitsTriggerTokens": true },
+    "toolSchema": { "description": "Report the latest observation", "parameters": { "type": "object", "properties": {} } },
+    "configSchema": { "type": "object", "properties": {} },
+    "ports": [
+      { "kind": "fixed", "role": "continuation", "direction": "out", "id": "warm", "dataType": "signal", "label": { "zh": "升温", "en": "Warming" } },
+      { "kind": "fixed", "role": "continuation", "direction": "out", "id": "cool", "dataType": "signal", "label": { "zh": "降温", "en": "Cooling" } },
+      { "kind": "fixed", "role": "reference", "direction": "in", "id": "station", "dataType": "text", "label": { "zh": "站点", "en": "Station" } },
+      { "kind": "fixed", "role": "reference", "direction": "in", "id": "units", "dataType": "text", "label": { "zh": "单位", "en": "Units" } },
+      { "kind": "fixed", "role": "reference", "direction": "out", "id": "temp", "dataType": "text", "label": { "zh": "温度", "en": "Temperature" } },
+      { "kind": "fixed", "role": "reference", "direction": "out", "id": "humidity", "dataType": "text", "label": { "zh": "湿度", "en": "Humidity" } },
+      { "kind": "fixed", "role": "reference", "direction": "out", "id": "advice", "dataType": "text", "label": { "zh": "穿衣建议", "en": "Clothing advice" } },
+      { "kind": "fixed", "role": "reference", "direction": "out", "id": "tool", "purpose": "tool", "dataType": "text", "label": { "zh": "天气查询", "en": "Weather lookup" } },
+      { "kind": "fixed", "role": "reference", "direction": "out", "id": "check", "purpose": "check", "dataType": "text", "label": { "zh": "预报核对", "en": "Check forecast" } }
+    ]
+  }] }
+}

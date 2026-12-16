@@ -7,10 +7,10 @@ import type { Dispatch, MutableRefObject, PointerEvent, RefObject, SetStateActio
 import type { ContainerChange, FlowEdge, FlowNode, FlowspaceDocument, FlowspaceSnapshot, GroupPort, NodeKind, SessionBrief, StartRequest, WorkflowTemplate } from "../../types.ts";
 import type { CanvasBridge } from "../bridge.ts";
 import type { ChildCard, ChildLink } from "../childTree.ts";
-import type { Box, HubSatelliteItem } from "../geometry.ts";
+import type { Box, InputHubLayout } from "../geometry.ts";
 import type { WireDropContext } from "../QuickCreateMenu.tsx";
 import type { GeometryEdit } from "../sceneModel.ts";
-import type { ExchangePair, SceneWires } from "../sceneWires.ts";
+import type { ExchangePair, SceneWires, StaffPulse } from "../sceneWires.ts";
 import type { DerivedStructureCard, DerivedStructureLink, DraftAffiliation } from "../structure.ts";
 import type { StaffWire } from "../TeamCanvas.tsx";
 import type { MenuItem } from "../ui/ContextMenu.tsx";
@@ -18,15 +18,6 @@ import type { PayloadPeekState, RouteId } from "./canvasGraphOps.ts";
 import type { AnchorTarget, ConnectingState, EditDocFn, EditEdgeFn, EditNodeFn, ResolvedCanvasPrefs, SelectionState, StaffDragState } from "./canvasTypes.ts";
 import type { CardRenderer, WireLayout } from "./ViewportCard.tsx";
 import type { MiniFrame } from "./viewportMath.ts";
-
-export interface ActiveHubLayout {
-  nodeId: string;
-  kind: FlowEdge["kind"];
-  progress: number;
-  portPoint: { x: number; y: number };
-  corridorBox: Box;
-  satellites: HubSatelliteItem[];
-}
 
 export interface CanvasWorldProps {
   doc: FlowspaceDocument;
@@ -109,10 +100,13 @@ export interface CanvasWorldProps {
   wireLayouts: WireLayout[];
   accessoryWires: { id: string; path: string; extent: Box }[];
   exchanges: ExchangePair[];
+  /** Role node id → its latest message with the lead, shown on their staffing wire. */
+  staffPulses: ReadonlyMap<string, StaffPulse>;
   routingBoxes: Box[];
   routingBoxesById: ReadonlyMap<string, Box>;
-  activeHubLayout: ActiveHubLayout | null;
+  activeHubLayout: InputHubLayout | null;
   activeAgentSlotLayout: AgentSlotLayout | null;
+  activeReferenceLayout: import("./nodeReferenceSlots.ts").NodeReferenceLayout | null;
   staffWires: StaffWire[];
   staffDrag: StaffDragState | null;
   messageWires: MessageWireLayout[];
@@ -160,7 +154,7 @@ export interface CanvasWorldProps {
   openQuickCreate: (anchor: { x: number; y: number }, wire?: WireDropContext | null) => void;
   openGroupContextMenu: (group: FlowNode, anchor: AnchorTarget) => void;
   openAnchoredMenu: (anchor: AnchorTarget, items: MenuItem[]) => void;
-  openInputHub: (nodeId: string, kind: FlowEdge["kind"]) => void;
+  openInputHub: (nodeId: string, kind: FlowEdge["kind"], direction?: "in" | "out", portId?: string) => void;
   scheduleCloseInputHub: (delay?: number) => void;
   insertFanout: (point?: { x: number; y: number }, wire?: WireDropContext | null, edgeId?: string) => void;
   launchScope: (scope: StartRequest) => void;

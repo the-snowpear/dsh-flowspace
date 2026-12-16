@@ -1,8 +1,9 @@
+import { validateDocument } from "../src/core/documentPatch.ts";
 import test, { type TestContext } from "node:test";
 import { listDescriptors, portsOf, registerDescriptor } from "../src/core/nodes/registry.ts";
 import assert from "node:assert/strict";
 import { newFlowNode, emptyDocument, newNode, newEdge } from "../src/core/document.ts";
-import { evalPortTemplates, registerPackManifest, reconcileResolvedPorts } from "../src/core/nodes/catalog.ts";
+import { evalPortTemplates, installDeclarations, registerPackManifest, reconcileResolvedPorts } from "../src/core/nodes/catalog.ts";
 import { type PortTemplate, type PackManifest, type ManifestNodeDecl } from "../src/sdk/index.ts";
 import { connectionPort, canConnect, connectionOutput, canStreamTo } from "../src/core/connect.ts";
 import { hasStatusPort, nodeCapabilities } from "../src/core/nodes/policy.ts";
@@ -15,6 +16,8 @@ import { type FlowspaceRun, type RunStep, type FlowEdge } from "../src/types.ts"
 import { type RuntimeAdapter, type SchedulerStore, Scheduler } from "../src/core/scheduler.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
 import { unpackNodeInputs, type PackValueBoundary } from "../src/host/packs/values.ts";
+import { captureComposite, compositeCandidates, compositeDeclaration } from "../src/core/composites.ts";
+import { expandComposites } from "../src/host/expandComposites.ts";
 import { connectCanvasNodes, canCreateWire, checkDraggedWire, addWire } from "../src/client/canvas/canvasGraphOps.ts";
 
 function pack(): PackManifest {
@@ -310,6 +313,45 @@ test("confirmation recovery preserves port-specific outputs without executing th
 
 const boundary: PackValueBoundary = { hydrate: async (source) => source, freeze: async (source) => structuredClone(source) };
 
+test("the scheduler reads two outlets from one provider into the receiving pack's named inputs", async t => {
+  const base = { version: 1, family: "data" as const, icon: "data", title: "References", configSchema: { type: "object" as const } };
+  const ports = (ids: string[], direction: "in" | "out"): ManifestNodeDecl["ports"] => ids.map(id => ({
+    kind: "fixed", direction, id, role: "reference", dataType: "text",
+  }));
+  t.after(registerPackManifest({ protocol: 1, id: "ref-pair", version: "1.0.0", title: "Named inputs", runtime: "sandbox", permissions: {}, contributes: { nodes: [
+    { ...base, flowType: "ref-pair/provider", faces: ["read"], capabilities: { resourceOnly: true }, ports: ports(["temp", "advice"], "out") },
+    { ...base, flowType: "ref-pair/consumer", faces: ["run"], capabilities: {}, ports: ports(["summary", "observation"], "in") },
+  ] } }));
+  const received: unknown[] = [];
+  const f = fixture(async (node, step) => {
+    received.push(await unpackNodeInputs(node, step, boundary)); return { output: "done", source: output(node, "done") };
+  });
+  t.after(() => f.scheduler.dispose());
+  f.runtime.reference = async (node, edge) => output(node, edge?.sourcePort === "advice" ? "Light jacket" : "21 °C");
+  const provider = newFlowNode("ref-pair/provider", 0, 0), consumer = newFlowNode("ref-pair/consumer", 400, 0);
+  f.doc.nodes = [provider, consumer]; f.doc.edges = [["advice", "summary"], ["temp", "observation"]].map(([sourcePort, targetPort]) => ({
+    ...newEdge(provider.id, consumer.id, "reference"), sourcePort, targetPort,
+  }));
+  checkDocument(f.doc); await f.scheduler.start({ kind: "single", nodeIds: [consumer.id] }); await settled(f.scheduler);
+  assert.deepEqual(received, [{ summary: "Light jacket", observation: "21 °C" }]);
+
+  const wrappers = [provider, consumer].map(node => {
+    const { ports } = compositeCandidates(f.doc, [node.id]);
+    const definition = captureComposite(f.doc, { id: `bundle-${node.id}`, expectedVersion: 0, title: node.title, description: "", nodeIds: [node.id], params: [],
+      ports: ports.map(port => ({ ...port, name: `public-${port.portId}` })),
+    });
+    const declaration = compositeDeclaration(definition, true), type = declaration.flowType;
+    t.after(installDeclarations([declaration], []));
+    return { type, definition, instance: newFlowNode(type, node.x, node.y) };
+  });
+  const [from, to] = wrappers.map(w => w.instance);
+  const run = structuredClone(f.scheduler.runs[0]);
+  run.graph.nodes = [from, to]; run.roots = run.participants = [to.id];
+  run.graph.edges = f.doc.edges.map(e => ({ ...e, source: from.id, target: to.id, sourcePort: `public-${e.sourcePort}`, targetPort: `public-${e.targetPort}` }));
+  await expandComposites(run, [to.id], new Map(wrappers.map(w => [w.type, w.definition])));
+  assert.deepEqual(run.graph.edges.map(e => [e.sourcePort, e.targetPort]), [["advice", "summary"], ["temp", "observation"]]);
+});
+
 test("record input accepts one live exclusive branch and rejects two simultaneous records at the Host boundary", async (t) => {
   install(t);
   const dispose = registerPackManifest({ protocol: 1, id: "record-spec", version: "1.0.0", title: "Record", runtime: "sandbox", permissions: {}, contributes: { nodes: [{
@@ -460,4 +502,39 @@ test("declarative BUILTIN_NODE_SPECS drives ports and capabilities for every non
     assert.deepEqual(nodeCapabilities(node), spec.capabilities(node), kind);
     assert.equal(hasStatusPort(node), spec.ports(node).some((p) => p.role === "event" && p.direction === "out"), kind);
   }
+});
+
+test("script inputs validate event records, single-value arrivals and producer streaming at edit time", () => {
+  const doc = emptyDocument(), a = newNode("agent", 0, 0), b = newNode("agent", 0, 400);
+  const script = newFlowNode("flowspace/script", 400, 0);
+  script.config = { ...script.config, inputs: [{ id: "rows", dataType: "list" }, { id: "item", dataType: "record" }], outputs: [{ id: "out", dataType: "list" }] };
+  doc.nodes = [a, b, script];
+  const evt = { ...newEdge(a.id, script.id, "event"), targetPort: "rows" };
+  doc.edges = [evt];
+  assert.deepEqual(canCreateWire({ ...evt, source: a, target: script }), { ok: false, reason: "flow_type_mismatch" });
+  assert.throws(() => checkGraph(doc, { mode: "edit" }));
+  evt.targetPort = "item";
+  assert.deepEqual(checkGraph(doc, { mode: "edit" }), []);
+  doc.edges = [a, b].map(source => ({ ...newEdge(source.id, script.id, "continuation"), targetPort: "item" }));
+  assert.throws(() => checkGraph(doc, { mode: "edit" }));
+  assert.ok(validateDocument(doc).errors.some(item => item.code === "flow_single_value_port"));
+  assert.deepEqual(checkGraph(structuredClone(doc), { mode: "load" }), [], "historical graphs still validate actual arrivals at execution");
+  const filter = newFlowNode("flowspace/filter", 800, 0);
+  doc.nodes.push(filter);
+  doc.edges = [{ ...newEdge(script.id, filter.id, "continuation"), emitMode: "stream" }];
+  assert.deepEqual(checkGraph(doc, { mode: "edit" }), []);
+  assert.deepEqual(validateDocument(doc).errors, []);
+});
+
+test("only references persist placed capsules and Agent assembly slots", () => {
+  const doc = emptyDocument(), note = newNode("note", 0, 0), agent = newNode("agent", 400, 0);
+  doc.nodes = [note, agent];
+  const ref = newEdge(note.id, agent.id, "reference");
+  const accepts = (edge: object) => documentSchema.safeParse({ ...doc, edges: [edge] }).success;
+  assert.equal(accepts({ ...ref, placedCapsules: ["capsule"], slot: "inject" }), true);
+  assert.equal(accepts({ ...ref, slot: "prompt" }), true);
+  assert.equal(accepts({ ...ref, slot: "message" }), false);
+  assert.equal(accepts({ ...ref, mode: "session" }), false);
+  assert.equal(accepts({ ...ref, slot: "task" }), false);
+  for (const kind of ["event", "continuation"] as const) assert.equal(accepts({ ...newEdge(agent.id, note.id, kind), placedCapsules: [] }), false);
 });

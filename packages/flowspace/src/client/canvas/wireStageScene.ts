@@ -21,8 +21,10 @@ export interface StageGuide {
   messageId?: string;
   messageWaypoints?: { x: number; y: number }[];
   messageObstacles?: Box[];
+  /** A comet runs along `pulsePath` (else the guide's own path) for `PULSE_MS` from this time. */
   pulseAt?: number;
   pulsePath?: string;
+  pulseColor?: WireInk["color"];
   exchange?: { a: Box; b: Box; direction: "out" | "back" };
   arrow?: boolean;
   startArrow?: boolean;
@@ -32,13 +34,16 @@ export interface StageGuide {
 }
 
 export type StageSceneProps = Pick<CanvasWorldProps,
-  "doc" | "snapshot" | "lod" | "nodesById" | "keepExpandedIds" | "derivedStructure" |
-  "childTree" | "wireScene" | "accessoryWires" | "exchanges" | "staffWires" | "prefs" | "messageWires" | "selection"
+  "doc" | "snapshot" | "lod" | "nodesById" | "keepExpandedIds" | "derivedStructure" | "childTree" | "wireScene" |
+  "accessoryWires" | "exchanges" | "staffWires" | "staffPulses" | "prefs" | "messageWires" | "selection"
 >;
+
+/** How long a message comet runs along its wire. */
+export const PULSE_MS = 1600;
 
 export function useStageGuides(props: StageSceneProps) {
   const { doc, snapshot, lod, nodesById, keepExpandedIds, derivedStructure, childTree,
-    wireScene: { cache }, accessoryWires, exchanges, staffWires, prefs, messageWires, selection } = props;
+    wireScene: { cache }, accessoryWires, exchanges, staffWires, staffPulses, prefs, messageWires, selection } = props;
   const worker = useMemo(() => new WireWorker(), []);
   const interaction = useCanvasInteractionStore();
   const [revision, refresh] = useState(0);
@@ -46,12 +51,15 @@ export function useStageGuides(props: StageSceneProps) {
   const pendingRef = useRef<{ sig: string; tasks: GuideRoute[] }>({ sig: "", tasks: [] });
   const obstacleRef = useRef<{ cache: typeof cache; rev: number; boxes: Box[] }>({ cache, rev: -1, boxes: [] });
   useEffect(() => () => worker.dispose(), [worker]);
+  // Rebuild once the last running comet ends, so a staffing wire drops its pulse colour.
   useEffect(() => {
-    const next = messageWires.flatMap(wire => wire.pulseAt && Date.now() - wire.pulseAt < 1600 ? [wire.pulseAt + 1600 - Date.now()] : []);
+    const now = Date.now();
+    const next = [...messageWires.map(wire => wire.pulseAt), ...[...staffPulses.values()].map(pulse => pulse.at)]
+      .flatMap(at => at && now - at < PULSE_MS ? [at + PULSE_MS - now] : []);
     if (!next.length) return;
     const timer = setTimeout(() => refresh(value => value + 1), Math.max(...next) + 5);
     return () => clearTimeout(timer);
-  }, [messageWires]);
+  }, [messageWires, staffPulses]);
   const obstacleRevision = cache.obstacleRevision;
   const guides = useMemo(() => {
     const pending: GuideRoute[] = [];
@@ -129,23 +137,30 @@ export function useStageGuides(props: StageSceneProps) {
     for (const link of childTree.links) {
       const path = staffPath(link.from, link.to);
       items.push({ id: link.id, entry: { path, extent: pathExtent(path) }, from: link.from, to: link.to, shape: "staff", dots: true,
-        sourceId: link.sourceNodeId, staffId: link.staffId,
-        ink: { color: link.active || link.staffId ? "team" : "child", width: 1.4, alpha: link.active ? 1 : 0.5, dash: [],
+        sourceId: link.sourceNodeId,
+        ink: { color: link.active ? "team" : "child", width: 1.4, alpha: link.active ? 1 : 0.5, dash: [],
           animation: link.active ? 0 : undefined } });
     }
+    const now = Date.now();
     for (const wire of staffWires) {
       const path = staffPath(wire.from, wire.to);
+      // A message between the lead and a member runs along the wire: down hands out work, up reports back.
+      // While it runs the wire shows solid, which is all that is left of it under reduced motion.
+      const pulse = staffPulses.get(wire.id);
+      const pulsing = !!pulse && now - pulse.at < PULSE_MS;
+      const lit = wire.active || pulsing;
       items.push({ id: `staff:${wire.id}`, entry: { path, extent: pathExtent(path) }, from: wire.from, to: wire.to, staffId: wire.id,
         sourceId: nodesById.get(wire.id)?.staffOf, targetId: wire.id, shape: "staff", dots: true,
-        ink: { color: "team", width: 1.6, alpha: wire.active ? 1 : 0.55, dash: wire.active ? [] : [2, 5],
+        ...(pulsing ? { pulseAt: pulse.at, pulseColor: "team" as const, ...(pulse.up ? { pulsePath: staffPath(wire.from, wire.to, true) } : {}) } : {}),
+        ink: { color: "team", width: 1.6, alpha: lit ? 1 : 0.55, dash: lit ? [] : [2, 5],
           animation: wire.active ? 0 : undefined } });
     }
     const sig = pending.map(task => `${task.id}=${task.key}`).join("|");
     const stablePending = sig === pendingRef.current.sig ? pendingRef.current.tasks : pending;
     pendingRef.current = { sig, tasks: stablePending };
     return { items, pending: stablePending };
-  }, [doc, snapshot?.nativeOperations, lod, nodesById, keepExpandedIds, derivedStructure, childTree,
-    cache, obstacleRevision, accessoryWires, exchanges, staffWires, messageWires, selection.messageLink, prefs.wireRouting, revision, workerEnabled]);
+  }, [doc, snapshot?.nativeOperations, lod, nodesById, keepExpandedIds, derivedStructure, childTree, cache, obstacleRevision,
+    accessoryWires, exchanges, staffWires, staffPulses, messageWires, selection.messageLink, prefs.wireRouting, revision, workerEnabled]);
   useEffect(() => {
     if (!guides.pending.length) return;
     worker.start(() => setWorkerEnabled(false));

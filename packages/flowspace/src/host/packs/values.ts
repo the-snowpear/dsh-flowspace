@@ -4,6 +4,7 @@ import type { NodeRunResult, NodeTriggerEvent, PortSpec, ValueDataType } from ".
 import type { ContextSnapshot, FlowContent, FlowNode, JsonObject, JsonValue, RunStep } from "../../types.ts";
 import type { ExecResult } from "../../core/nodes/types.ts";
 import { portsOf } from "../../core/nodes/registry.ts";
+import { connectionPort } from "../../core/connect.ts";
 import { customTypeOf } from "../../core/nodes/catalog.ts";
 import { contentList, DEFAULT_LIST_LIMIT, textOfContent } from "../../core/content.ts";
 import { snapshotWithContent } from "../../core/nodes/input.ts";
@@ -12,6 +13,17 @@ const runResultSchema = z.object({
   route: z.string().min(1).optional(), routes: z.array(z.string().min(1)).optional(),
   outputs: z.record(z.string(), z.union([z.json(), z.undefined()])), summary: z.string().optional(),
 });
+
+const readResultSchema = z.object({ type: z.string(), value: z.json(), version: z.string().optional(),
+  name: z.string().optional(), description: z.string().optional(), taint: z.literal("untrusted").optional() });
+
+export function parsePackReadResult(node: FlowNode, portId: string | undefined, raw: JsonValue) {
+  const read = readResultSchema.parse(raw);
+  const port = portId && connectionPort(node, "reference", "out", portId);
+  if (port && port.dataType !== "any" && port.dataType !== read.type)
+    throw new Error(`${node.flowType}.${port.id}: read returned ${read.type}, expected ${port.dataType}`);
+  return read;
+}
 
 export interface PackValueBoundary {
   hydrate(source: ContextSnapshot): Promise<ContextSnapshot>;

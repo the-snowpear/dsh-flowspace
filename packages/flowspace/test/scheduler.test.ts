@@ -458,9 +458,12 @@ test("required session configuration failures stop dispatch and leave the draft 
       },
       get: (name: string) => name === "workingDirectory" ? failure === "directory-service" ? undefined : {
         set: async () => { if (failure === "directory") throw new Error("directory denied"); return "C:/isolated"; },
-      } : name === "planMode" ? failure === "plan-service" ? undefined : {
-        set: async () => { if (failure === "plan") throw new Error("plan denied"); },
+      } : name === "commands" ? {
+        // "plan-service": the agent's preset registers no /plan command.
+        execute: async () => failure === "plan-service" ? undefined
+          : { result: failure === "plan" ? { kind: "error", text: "plan denied" } : { kind: "success" } },
       } : undefined,
+      sessionProjections: { snapshot: () => ({ values: {} }) },
     } as never, () => node, { wantsTeam: () => false } as never, new Map(), memoryTable());
     f.runtime.ensure = runtime.ensure.bind(runtime);
     f.runtime.send = runtime.send.bind(runtime);
@@ -486,6 +489,31 @@ test("existing and forked sessions apply the explicit directory before they can 
   node.sessionId = "existing";
   assert.equal(await runtime.ensure(node), "existing");
   assert.deepEqual(directories, ["C:/isolated", "C:/isolated"]);
+});
+
+test("plan mode is selected through the session's /plan command only when its state differs", async () => {
+  const node = newNode("agent", 0, 0); node.planMode = false;
+  const lines: string[] = [];
+  let plan: { active: boolean; pending: boolean } | undefined;
+  const runtime = new DshRuntime({
+    sessionController: { create: async () => ({ sessionId: "session" }), rename: async () => {},
+      resolveAgent: async () => ({ agent: { id: "session", session: {} } }) },
+    sessionProjections: { snapshot: () => ({ values: plan ? { plan } : {} }) },
+    get: (name: string) => name === "commands" ? { execute: async (_: unknown, line: string) => {
+      lines.push(line);
+      plan = { active: line === "/plan", pending: false };
+      return { result: { kind: "success" } };
+    } } : undefined,
+  } as never, () => node, { wantsTeam: () => false } as never, new Map(), memoryTable());
+  // Plan mode moved into agent presets: a card with it off binds even where the host has no plan state.
+  assert.equal(await runtime.ensure(node), "session");
+  node.sessionId = "session"; node.planMode = true;
+  plan = { active: false, pending: false };
+  await runtime.ensure(node);
+  await runtime.ensure(node);
+  node.planMode = false;
+  await runtime.ensure(node);
+  assert.deepEqual(lines, ["/plan", "/plan off"]);
 });
 
 test("restart restores both human deadlines and expired delay tokens without replaying an agent or executor", async t => {
@@ -1238,4 +1266,17 @@ test("cycle-level loopLimits enforce cap across SCC and extendLoop increments cy
   assert.equal(run.graph.loopLimits?.[key], 2);
   assert.equal(f.sent.length, 4);
   assert.equal(f.sent[3].nodeId, a.id);
+});
+
+test("starting at a script restores both inputs wired to the same completed Agent", async t => {
+  const f = fixture(1); t.after(() => f.scheduler.dispose());
+  const source = f.doc.nodes[0], script = newFlowNode("flowspace/script", 400, 0);
+  source.sessionId = "previous-agent";
+  script.config = { ...script.config, inputs: ["left", "right"].map(id => ({ id, dataType: "text" })) };
+  f.doc.nodes.push(script);
+  f.doc.edges = ["left", "right"].map(targetPort => ({ ...newEdge(source.id, script.id, "continuation"), targetPort }));
+  await f.scheduler.start({ kind: "only", nodeIds: [script.id] });
+  const step = f.scheduler.runs[0].steps[0];
+  assert.deepEqual(step.sourcePorts, ["left", "right"]);
+  assert.deepEqual(step.sources.map(source => source.sourceNodeId), [source.id, source.id]);
 });

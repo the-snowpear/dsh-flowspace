@@ -20,7 +20,7 @@ import { configFieldCount, filterPacks, nodePortLines, packContributions, packFi
 import { createCapabilityBridge } from "../src/host/packs/capabilityBridge.ts";
 import { type ScannedPack, permissionsHash, scanPackDirectory, PackScanner } from "../src/host/packs/packScanner.ts";
 import { type TrustedPackRecord, PackTrustStore, trustedPackSchema, permissionsExpanded } from "../src/host/packs/trustStore.ts";
-import { packNodeOutputs, type PackValueBoundary } from "../src/host/packs/values.ts";
+import { packNodeOutputs, parsePackReadResult, type PackValueBoundary } from "../src/host/packs/values.ts";
 import { checkDocument, compositeGraphSchema, documentSchema, packStateAccess } from "../src/host/storage.ts";
 import { createHostState } from "../src/host/state.ts";
 import { loadInitialHostState } from "../src/host/documentService.ts";
@@ -41,7 +41,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { CompositeService } from "../src/host/compositeService.ts";
 import { captureComposite, compositeCandidates, latestComposite, upgradeComposite } from "../src/core/composites.ts";
 import { nodeCreateCatalog, wireCreateEntries, compatibleCreateEntries } from "../src/client/nodeCreateCatalog.ts";
-import { memoryTable } from "./trigger-fixture.ts";
+import { memoryTable, triggerFixture } from "./trigger-fixture.ts";
 import { ScriptGrants } from "../src/host/packs/scriptService.ts";
 import { executionGate } from "../src/host/executionGate.ts";
 
@@ -838,6 +838,74 @@ async function editorialFixture(t: TestContext, runtime: "sandbox" | "python" = 
   const execute: NodeExecutor = (node, step, signal, options) => handlers.get(node.flowType!)!(node, step, signal, options);
   return { catalog, service, execute, progress, success, writes, manifest, directory };
 }
+
+test("a weather poll refreshes all reference outlets without dispatching a run, preserving state taint and outlet caches", async t => {
+  const workspace = await temporary(t); home(t, workspace);
+  const dir = join(workspace, "flowspace", "packs", "weather-slots");
+  await cp(fileURLToPath(new URL("./fixtures/packs/weather-slots/", import.meta.url)), dir, { recursive: true });
+  const catalog = new HostCatalog(() => {}), tainted = new Set<string>();
+  const rows = memoryTable<import("../src/sdk/index.ts").JsonValue>();
+  let reads = 0, polls = 0;
+  const service = new PackService({ trust: packTrustFixture().store, catalog, workspaceRoots: () => [], values: boundary,
+    register: () => () => {}, subprocess: () => undefined, log: assert.fail, tainted: id => tainted.delete(id),
+    capability: (pack, nodeId, runId, callId) => {
+      const state = packStateAccess(rows, () => tainted.has(callId), () => { tainted.add(callId); });
+      return createCapabilityBridge({ pack: pack.manifest, nodeId, runId, callId, canvasId: "weather" }, {
+        log: () => {}, state: { ...state, get: key => { reads++; return state.get(key); } },
+        fetchHttp: async () => { polls++; tainted.add(callId); return { data: { temp: `${20 + polls} °C`, advice: `Forecast ${polls}` } }; },
+      });
+    },
+  });
+  t.after(async () => { await service.dispose(); catalog.dispose(); });
+  await service.reload(); await service.trust("weather-slots");
+  const weather = newFlowNode("weather-slots/current", 0, 0), clock = triggerFixture();
+  weather.trigger = { enabled: true, intervalSec: 10 }; clock.doc.nodes = [weather]; clock.doc.settings.automaticTriggers = true;
+  clock.deps.invoke = (node, face, params, signal) => service.invokeFace(node, face, params, signal);
+  t.after(() => clock.runtime.dispose());
+  const read = (port?: string) => service.read(weather, new AbortController().signal, port);
+  await clock.runtime.tick();
+  const [temp, advice, same] = await Promise.all([read("temp"), read("advice"), read("temp")]);
+  assert.deepEqual(temp, { type: "text", value: "21 °C", taint: "untrusted" });
+  assert.deepEqual(advice, { type: "text", value: "Forecast 1", taint: "untrusted" });
+  assert.deepEqual(same, temp); assert.equal(reads, 2);
+  clock.advance(10_000); await clock.runtime.tick();
+  assert.deepEqual(await read("advice"), { type: "text", value: "Forecast 2", taint: "untrusted" });
+  assert.deepEqual(await read("temp"), { type: "text", value: "22 °C", taint: "untrusted" });
+  assert.equal(reads, 4); assert.equal(polls, 2); assert.deepEqual(clock.runs, []); assert.deepEqual(clock.runtime.inbox(weather.id), []);
+  assert.throws(() => parsePackReadResult(weather, "temp", { type: "list", value: [] }), /temp.*list.*text/);
+  assert.deepEqual(await read(), await read("temp"));
+});
+
+test("legacy read faces can ignore the outlet, and named reads cannot invoke side effects", async t => {
+  const workspace = await temporary(t); home(t, workspace);
+  const dir = join(workspace, "flowspace", "packs", "read-contract"); await mkdir(dir, { recursive: true });
+  const manifest = packScannerManifest("read-contract"), declaration = manifest.contributes.nodes![0];
+  declaration.faces = ["read", "write"]; declaration.capabilities = { writableContainer: true };
+  declaration.ports = ["a", "b"].map(id => ({ kind: "fixed", id, role: "reference", direction: "out", dataType: "text" }));
+  declaration.configSchema = { type: "object", properties: { action: { type: "string" } } };
+  await writeFile(join(dir, "pack.json"), JSON.stringify(manifest));
+  await writeFile(join(dir, "index.ts"), `export default { "read-contract/node": { async read({config}, ctx) {
+    const actions = { network: () => ctx.http.fetch('https://weather.example'), model: () => ctx.llm.complete({userText:'x'}),
+      state: () => ctx.state.put('node','x',1), file: () => ctx.files.write('x','x'), handle: () => ctx.handles.register('read-contract/object', {}) };
+    if (config.action) await actions[config.action](); return { type:'text', value:'shared legacy value' };
+  }, write() { return { summary:'Updated' }; } } };`);
+  const catalog = new HostCatalog(() => {});
+  const service = new PackService({ trust: packTrustFixture().store, catalog, workspaceRoots: () => [], values: boundary,
+    register: () => () => {}, capability: () => async method => assert.fail(method), subprocess: () => undefined, log: assert.fail });
+  t.after(async () => { await service.dispose(); catalog.dispose(); });
+  await service.reload(); await service.trust(manifest.id);
+  const node = newFlowNode(declaration.flowType, 0, 0), signal = new AbortController().signal;
+  for (const port of [undefined, "a", "b"]) assert.deepEqual(await service.read(node, signal, port), { type: "text", value: "shared legacy value" });
+  const peer = { ...node, id: "peer" }, a = service.read(node, signal, "a"), b = service.read(node, signal, "b"), other = service.read(peer, signal, "a");
+  await other;
+  await service.invokeFace(node, "write", { callId: "write-test" }, signal);
+  assert.notEqual(service.read(node, signal, "a"), a); assert.notEqual(service.read(node, signal, "b"), b);
+  assert.equal(service.read(peer, signal, "a"), other);
+  await Promise.all([service.read(node, signal, "a"), service.read(node, signal, "b")]);
+  for (const action of ["network", "model", "state", "file", "handle"]) {
+    node.config = { action }; await assert.rejects(service.read(node, signal, "a"), /read 面不允许|Handles require/);
+  }
+});
 
 test("trusted editorial declarations localize, edit atomically in QuickJS and leave the native entry unloaded", async t => {
   const f = await editorialFixture(t, "python"), catalog = f.catalog.snapshot();

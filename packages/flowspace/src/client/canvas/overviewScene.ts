@@ -8,9 +8,11 @@ import { groupBox, nodeBox, portY, type Box } from "../geometry.ts";
 import { kindIconName } from "../icons.tsx";
 import { t } from "../i18n.ts";
 import { laneGroupState } from "../nodes/FanoutView.tsx";
+import { roleCardModel, roleStateText } from "../roleCard.ts";
 import { nodeStatusOf } from "../SurfaceViews.tsx";
 import { wirePortIds } from "./canvasGraphOps.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
+import { displayHeading } from "./cards/DisplayNodeBody.tsx";
 import type { OverviewVisual, OverviewPort } from "./OverviewCardAtlas.ts";
 
 export function shouldRenderDomInLod(node: FlowNode, keepExpandedIds: ReadonlySet<string>) {
@@ -29,11 +31,12 @@ export function overviewPorts(node: FlowNode, box: Box, edges: CanvasWorldProps[
   const ports: OverviewPort[] = [];
   for (const kind of ["continuation", "reference", "event"] as const) {
     for (const direction of ["in", "out"] as const) {
-      if (kind === "event" && direction === "in") continue;
-      for (const id of wirePortIds(node, kind, direction)) {
-        const status = kind === "event";
+      const status = kind === "event" && !node.flowType?.startsWith("flowspace/composite.");
+      if (status && direction === "in") continue;
+      const ids = wirePortIds(node, kind, direction);
+      for (const id of kind === "reference" ? ids.slice(0, 1) : ids) {
         const linked = (direction === "in" ? edges.incoming : edges.outgoing).get(node.id)?.some(edge =>
-          edge.kind === kind && ((direction === "in" ? edge.targetPort : edge.sourcePort) ?? direction) === id) ?? false;
+          edge.kind === kind && (kind === "reference" || ((direction === "in" ? edge.targetPort : edge.sourcePort) ?? direction) === id)) ?? false;
         ports.push({ kind, direction, id, linked,
           x: status ? box.w / 2 : direction === "in" ? 0 : box.w,
           y: status ? 0 : portY(node, kind, !!box.compact, id, 0, box.h, direction) });
@@ -88,14 +91,28 @@ export function buildOverviewScene(props: Pick<CanvasWorldProps,
   const cards = new Map<string, OverviewCard>();
   const index = new BoxIndex<string>();
   const add = (card: OverviewCard) => { cards.set(card.id, card); index.set(card.id, card.box); };
+  const latestRun = props.snapshot?.runs.at(-1);
+  const written = new Set(props.snapshot?.containerChanges?.filter(change => latestRun && change.runId === latestRun.id && !change.revertedBy)
+    .map(change => change.nodeId));
   for (const { n } of props.sceneNodes) {
     if (shouldRenderDomInLod(n, props.keepExpandedIds)) continue;
     const box = nodeBox(n, true);
     const needsRepair = runtimeIndex(props.snapshot).nodeDiagnostics.has(n.id);
-    const status = needsRepair ? "repair" : nodeStatusOf(props.snapshot, n.id);
+    // A role runs through its members: working, or held up because the team cannot start with it.
+    const role = n.kind === "role" && props.doc ? roleCardModel(n, props.doc.nodes, props.snapshot, []) : undefined;
+    const status = needsRepair ? "repair"
+      : role ? (role.state === "working" ? "running" : role.state === "blocked" ? "waiting" : "")
+        : nodeStatusOf(props.snapshot, n.id);
     const presentationFocus = props.snapshot?.presentation?.nodeIds.includes(n.id);
+    const kindTitle = n.kind === "flow" ? flowTitle(n.flowType) : t(`nodeKind_${n.kind}`);
+    // Notes and displays never run; their only mark is that the latest run changed what they show.
+    const runless = n.kind === "note" || n.kind === "display";
+    const updated = n.kind === "display" ? !!latestRun && (n.sourceAt ?? -1) >= latestRun.createdAt : written.has(n.id);
     add({ id: n.id, node: n, box, kind: "node", visual: {
-      title: n.title, detail: `${n.kind === "flow" ? flowTitle(n.flowType) : t(`nodeKind_${n.kind}`)} · ${t(needsRepair ? "flow_graph_repair" : status || "draft")}`,
+      title: n.kind === "display" && props.doc ? displayHeading(n, props.doc) : n.title,
+      detail: role ? [kindTitle, roleStateText(role) || role.lead?.title].filter(Boolean).join(" · ")
+        : runless ? kindTitle : `${kindTitle} · ${t(needsRepair ? "flow_graph_repair" : status || "draft")}`,
+      written: updated || undefined,
       icon: kindIconName(n.kind, n.flowType), kind: n.kind, status, runMode: n.runMode,
       accent: presentationFocus || n.canvasRole === "director" ? "violet" : n.canvasRole === "operator" ? "teal" : undefined,
       width: box.w, height: box.h, ports: overviewPorts(n, box, props.edgeIndex, props.doc?.messageLinks),

@@ -1,7 +1,12 @@
+import { FlowspaceService } from "../src/index.ts";
+import { containerPermission, referenceSlotChange } from "../src/core/containers.ts";
+import { applyDocumentPatch, classifyDocumentDiff, parseDocumentPatchOps } from "../src/core/documentPatch.ts";
+import { collectInjectReferences, collectPromptReferences, formatPromptSlotTexts } from "../src/core/injectReferences.ts";
 import test, { type TestContext } from "node:test";
 import { newNode, newEdge, newFlowNode, emptyDocument, newControlAgentNode } from "../src/core/document.ts";
 import assert from "node:assert/strict";
-import { defaultSlotForSource, effectiveReferenceSlot, canPlugSlot, expandAgentReferences, validateLoadouts, markAgentReferenceSent } from "../src/core/agentSlots.ts";
+import { defaultSlotForSource, effectiveReferenceSlot, canPlugSlot, expandAgentReferences, validateLoadouts, markAgentReferenceSent, reconcileLoadoutReceipts, type ExpandedAgentReference } from "../src/core/agentSlots.ts";
+import { agentRounds, agentTaskLaunch, formatTokenCount, slotItemWords, taskAttachments, type SlotWord } from "../src/client/canvas/agentCardModel.ts";
 import { type AgentReferenceSlot, type PackManifest } from "../src/sdk/index.ts";
 import { Context } from "@deepseek-ai/cordis";
 import { pathToFileURL } from "node:url";
@@ -10,12 +15,13 @@ import { type SessionId } from "@deepseek-ai/dsh-session";
 import { type Agent } from "@deepseek-ai/dsh-agent";
 import { AgentSlotService, type AgentSlotDependencies } from "../src/host/agentSlots.ts";
 import { snapshotWithContent } from "../src/core/nodes/input.ts";
-import { type ContextSnapshot, type FlowNode, type RunStep, type FlowEdge, type ContainerChange, type VariableRecord, type FlowspaceRun, type FlowspaceDocument } from "../src/types.ts";
+import { type ContextSnapshot, type FlowNode, type RunStep, type FlowEdge, type ContainerChange, type VariableRecord, type FlowspaceRun, type FlowspaceDocument, type ReferenceEdge } from "../src/types.ts";
 import { createHostState } from "../src/host/state.ts";
 import { ReferenceService } from "../src/host/referenceService.ts";
 import { isExecutable, portsOf } from "../src/core/nodes/registry.ts";
 import { checkDocument, documentSchema } from "../src/host/storage.ts";
 import { canConnect } from "../src/core/connect.ts";
+import { readFile } from "node:fs/promises";
 import { nativePromptSections } from "../src/host/promptPreview.ts";
 import { type RuntimeAdapter, type SchedulerStore, Scheduler } from "../src/core/scheduler.ts";
 import { ContainerStore } from "../src/host/containers.ts";
@@ -49,13 +55,44 @@ test("new reference wires choose natural slots while old wires retain injection"
   }
 });
 
+test("a mixed provider keeps both background outlets in prompt preview alongside its tool and check", async t => {
+  const manifest: PackManifest = JSON.parse(await readFile(new URL("./fixtures/packs/weather-slots/pack.json", import.meta.url), "utf8"));
+  t.after(registerPackManifest(manifest));
+  const f = await fixture(t), weather = newFlowNode("weather-slots/current", 0, 0);
+  f.doc.nodes.push(weather);
+  f.doc.edges = ([['temp', 'context'], ['advice', 'context'], ['tool', 'tool'], ['check', 'check']] as const).map(([sourcePort, slot]) => ({
+    ...newEdge(weather.id, f.node.id, "reference"), sourcePort, slot,
+  }));
+  for (const edge of f.doc.edges) assert.ok(canConnect({ ...edge, source: weather, target: f.node }).ok);
+  assert.ok(canConnect({ source: weather, target: f.node, kind: "reference", sourcePort: "temp", slot: "prompt" }).ok);
+  for (const [sourcePort, slot] of [["check", "context"], ["tool", "check"], ["tool", "prompt"], ["check", "prompt"]] as const)
+    assert.equal(canConnect({ source: weather, target: f.node, kind: "reference", sourcePort, slot }).ok, false);
+  const slots = new AgentSlotService({ document: () => f.doc, read: async (source, edge) => snapshotWithContent(source, {
+    dataType: "text", value: edge.sourcePort === "temp" ? "21 °C" : "Light jacket",
+  }), spill: async text => text, check: async () => ({ ok: true }) });
+  t.after(() => slots.dispose());
+  const draft = await slots.preview(f.node);
+  assert.deepEqual(draft.sections.filter(s => s.slot === "context").map(s => s.edgeId), f.doc.edges.slice(0, 2).map(e => e.id));
+  assert.match(draft.sections[0].text, /21 °C/); assert.match(draft.sections[1].text, /Light jacket/);
+  await slots.attach(f.node, f.agent);
+  const bound = await slots.preview(f.node, f.agent); assert.deepEqual(bound.sections.map(s => s.text), draft.sections.map(s => s.text));
+  const checked = await slots.checkTurn(f.node, f.agent, { turn: 1, output: snapshotWithContent(f.node, { dataType: "text", value: "Forecast" }), signal: new AbortController().signal });
+  assert.deepEqual(checked.checks.map(c => [c.edgeId, c.ok]), [[f.doc.edges[3].id, true]]);
+  const tools = new PackToolService({ document: () => f.doc, invoke: async () => ({ content: "forecast" }) }); t.after(() => tools.dispose());
+  const registry = { get: () => undefined, register: () => () => {} };
+  tools.attach(f.node, { id: f.agent.id, ctx: { get: () => registry } } as unknown as Agent);
+  assert.deepEqual(tools.tools(f.agent.id).map(tool => tool.edgeId), [f.doc.edges[2].id]);
+});
+
 test("slot source restrictions distinguish skills, checks, tools and text", () => {
   const note = newNode("note", 0, 0);
-  for (const slot of ["identity", "context", "inject", "skill"] as AgentReferenceSlot[])
+  for (const slot of ["identity", "context", "prompt", "inject", "skill"] as AgentReferenceSlot[])
     assert.equal(canPlugSlot(note, slot).ok, true);
   for (const slot of ["tool", "check", "task"] as AgentReferenceSlot[])
     assert.equal(canPlugSlot(note, slot).ok, false);
   const file = newNode("file", 0, 0);
+  assert.deepEqual(canPlugSlot({ ...note, taint: "untrusted" }, "prompt"), { ok: false, reason: "flow_slot_untrusted" });
+  assert.deepEqual(canPlugSlot(note, "prompt", { taint: "untrusted" }), { ok: false, reason: "flow_slot_untrusted" });
   assert.equal(canPlugSlot({ ...file, selectedItems: ["skill.md", "RULES.MD"] }, "skill").ok, true);
   assert.equal(canPlugSlot({ ...file, selectedItems: ["skill.md", "data.csv"] }, "skill").ok, false);
   assert.equal(canPlugSlot(file, "skill").ok, false);
@@ -64,7 +101,7 @@ test("slot source restrictions distinguish skills, checks, tools and text", () =
   for (const type of ["exec-terminal", "exec-git"])
     assert.equal(canPlugSlot(newFlowNode(`flowspace/${type}`, 0, 0), "tool").ok, true);
   for (const kind of ["role", "group", "detail"] as const)
-    for (const slot of ["identity", "context", "inject", "skill", "tool", "check"] as AgentReferenceSlot[])
+    for (const slot of ["identity", "context", "prompt", "inject", "skill", "tool", "check"] as AgentReferenceSlot[])
       assert.equal(canPlugSlot(newNode(kind, 0, 0), slot).ok, false);
 });
 
@@ -788,42 +825,68 @@ function card(source: FlowNode, options: Partial<FlowNode> = {}): FlowNode {
     text: "captured output", sourceSeq: 17, ...options };
 }
 
-test("session events follow display reference edges through source changes and leave fixed, pinned and detail captures intact", () => {
+test("following displays take each completed Agent conclusion through their input wire; snapshots and details keep their own rules", () => {
   const state = createHostState(), source = { ...newNode("agent", 0, 0), sessionId: "source-session" };
   const replacement = { ...newNode("agent", 0, 300), sessionId: "replacement-session" };
-  const live = card(source), fixed = card(source, { fixed: true }), pinned = card(source, { pinned: true });
+  const live = card(source), pinned = card(source, { pinned: true });
   const frozenEdge = card(source), noEdge = card(source), interrupted = card(source);
   const detail = { ...newNode("detail", 800, 0), sourceNodeId: source.id, text: "detail capture" };
   const pinnedDetail = { ...newNode("detail", 800, 300), sourceNodeId: source.id, pinned: true, text: "pinned detail" };
   const otherDetail = { ...newNode("detail", 800, 600), sourceNodeId: replacement.id, text: "other detail" };
-  state.doc.nodes = [source, replacement, live, fixed, pinned, frozenEdge, noEdge, interrupted, detail, pinnedDetail, otherDetail];
-  state.doc.edges = [live, fixed, pinned, interrupted].map(node => newEdge(source.id, node.id, "reference"));
+  state.doc.nodes = [source, replacement, live, pinned, frozenEdge, noEdge, interrupted, detail, pinnedDetail, otherDetail];
+  state.doc.edges = [live, pinned, interrupted].map(node => newEdge(source.id, node.id, "reference"));
   state.doc.edges.push({ ...newEdge(source.id, frozenEdge.id, "reference"), snapshotText: "" });
   let persisted = 0;
-  const ingestor = new SessionIngestor({ state, ctx: {}, runtime: {}, teams: {}, workspaceFs: {}, scheduler: {},
-    publish() {}, schedulePersist() { persisted++; } } as never);
-  const send = (sessionId: string, text: string, seq: number, wasInterrupted = false) => ingestor.onSessionEvent(sessionId, {
-    type: "assistant/message", seq, time: seq, data: { turn: 1, interrupted: wasInterrupted, message: { content: [{ type: "text", text }] } },
-  } as never, () => {});
-  send(source.sessionId, "fresh output", 24);
-  assert.deepEqual([live.text, live.sourceSeq], ["fresh output", 24]);
-  assert.equal(detail.text, "fresh output");
-  for (const node of [fixed, pinned, frozenEdge, noEdge]) assert.equal(node.text, "captured output");
-  assert.equal(pinnedDetail.text, "pinned detail");
-  assert.equal(otherDetail.text, "other detail");
+  const tainted = new Set<string>();
+  const runtime = { isTaintedSession: (sessionId: string) => tainted.has(sessionId) };
+  const ingestor = new SessionIngestor({ state, ctx: {}, runtime, teams: { isFollowup: () => false }, workspaceFs: {},
+    scheduler: { onTurnStart: async () => {}, finish: async () => {} }, publish() {}, schedulePersist() { persisted++; } } as never);
+  const emit = (sessionId: string, event: object) => ingestor.onSessionEvent(sessionId, event as never, () => {});
+  const turn = (sessionId: string, text: string, seq: number, number: number, end: "completed" | "aborted" = "completed") => {
+    emit(sessionId, { type: "turn/start", seq, time: seq, data: { turn: number } });
+    emit(sessionId, { type: "assistant/message", seq: seq + 1, time: seq + 1,
+      data: { turn: number, interrupted: end !== "completed", message: { content: [{ type: "text", text }] } } });
+    emit(sessionId, { type: "turn/end", seq: seq + 2, time: seq + 2, data: { turn: number, reason: { kind: end } } });
+  };
+
+  emit(source.sessionId, { type: "turn/start", seq: 20, time: 20, data: { turn: 1 } });
+  emit(source.sessionId, { type: "assistant/message", seq: 21, time: 21,
+    data: { turn: 1, interrupted: false, message: { content: [{ type: "text", text: "draft answer" }] } } });
+  assert.equal(live.text, "captured output", "a running turn keeps the previous conclusion on display");
+  assert.equal(detail.text, "draft answer", "detail cards still stream");
+  emit(source.sessionId, { type: "turn/end", seq: 22, time: 22, data: { turn: 1, reason: { kind: "completed" } } });
+  for (const node of [live, pinned, interrupted])
+    assert.deepEqual([node.text, node.sourceSeq, node.sourceTurn, node.sourceAt], ["draft answer", 22, 1, 22], "pinning only fixes layout");
+  for (const node of [frozenEdge, noEdge]) assert.equal(node.text, "captured output");
+  assert.deepEqual([pinnedDetail.text, otherDetail.text], ["pinned detail", "other detail"]);
+
   state.doc.edges.find(edge => edge.target === live.id)!.source = replacement.id;
-  send(source.sessionId, "old source", 25);
-  assert.equal(live.text, "fresh output", "stale sourceNodeId does not override a replacement wire");
-  send(replacement.sessionId, "replacement output", 26);
-  assert.deepEqual([live.text, live.sourceSeq], ["replacement output", 26]);
+  turn(source.sessionId, "old source", 30, 2);
+  assert.equal(live.text, "draft answer", "a stale source no longer reaches a rewired display");
+  assert.equal(pinned.text, "old source");
+  turn(replacement.sessionId, "replacement output", 40, 1);
+  assert.deepEqual([live.text, live.sourceTurn], ["replacement output", 1]);
   assert.equal(otherDetail.text, "replacement output");
-  const before = interrupted.text;
-  send(source.sessionId, "partial answer", 27, true);
-  assert.equal(interrupted.text, before);
+
+  const saved = persisted;
+  turn(source.sessionId, "partial answer", 50, 3, "aborted");
+  assert.equal(interrupted.text, "old source", "only completed turns replace the conclusion");
+  emit(source.sessionId, { type: "turn/start", seq: 60, time: 60, data: { turn: 4 } });
+  emit(source.sessionId, { type: "turn/end", seq: 61, time: 61, data: { turn: 4, reason: { kind: "completed" } } });
+  assert.equal(interrupted.text, "old source", "a turn without a conclusion keeps the previous one");
+  assert.equal(persisted, saved, "turns that change no card request no persistence");
+
   state.doc.edges = state.doc.edges.filter(edge => edge.target !== live.id);
-  send(replacement.sessionId, "disconnected output", 28);
+  turn(replacement.sessionId, "disconnected output", 70, 2);
   assert.equal(live.text, "replacement output");
-  assert.equal(persisted, 4, "only events changing a following card request persistence");
+
+  tainted.add(replacement.sessionId);
+  state.doc.edges.push(newEdge(replacement.id, live.id, "reference"));
+  turn(replacement.sessionId, "external summary", 80, 3);
+  assert.deepEqual([live.text, live.taint], ["external summary", "untrusted"], "the cached copy keeps a tainted session's provenance");
+  state.doc.edges.find(edge => edge.target === live.id)!.source = source.id;
+  turn(source.sessionId, "clean answer", 90, 5);
+  assert.deepEqual([live.text, live.taint], ["clean answer", undefined], "a clean conclusion clears the mark");
 });
 
 test("operation references mount tools without adding an empty context capsule", async () => {
@@ -851,11 +914,387 @@ test("operation references mount tools without adding an empty context capsule",
   });
   try {
     const entries = await service.prepareReferences(target.sessionId);
-    assert.deepEqual(called, [note.id, terminal.id]);
-    assert.deepEqual(entries.map((entry) => entry.edgeId), [state.doc.edges[2].id, explicitInject.id]);
+    assert.deepEqual(called, [note.id]);
+    assert.deepEqual(entries.map((entry) => entry.edgeId), [state.doc.edges[2].id]);
     assert.equal(state.doc.edges[0].kind === "reference" ? state.doc.edges[0].currentVersion : undefined, undefined);
     assert.equal(state.doc.edges[1].kind === "reference" ? state.doc.edges[1].currentVersion : undefined, undefined);
   } finally {
     service.dispose();
   }
+});
+
+test("identity, skill and prompt slots revoke container writes in edits, legacy graphs and live mounts", () => {
+  const state = createHostState(), source = newNode("note", 0, 0), agent = { ...newNode("agent", 400, 0), sessionId: "receiver" };
+  state.doc.nodes = [source, agent];
+  for (const slot of ["identity", "skill", "prompt"] as const) {
+    const edge = { ...newEdge(source.id, agent.id, "reference"), slot, permission: "edit" as const, ask: true };
+    state.doc.edges = [edge];
+    assert.equal(containerPermission(source, edge), "read");
+    assert.deepEqual(canConnect({ ...edge, source, target: agent }), { ok: false, reason: "flow_invalid_permission" });
+    assert.throws(() => checkDocument(structuredClone(state.doc), { mode: "edit" }));
+    const loaded = structuredClone(state.doc);
+    assert.deepEqual(checkDocument(loaded, { mode: "load" }), []);
+    assert.equal(containerPermission(source, loaded.edges[0]), "read");
+    assert.deepEqual(new ContainerStore({} as never, {} as never, () => state.doc, async () => {}, () => {}, () => { throw new Error("unexpected file access"); }).mounts(agent.sessionId, "note"), []);
+    assert.equal(canConnect({ ...edge, ...referenceSlotChange(edge, slot), source, target: agent }).ok, true);
+  }
+});
+
+test("preview, native preparation and scheduled admission share display replacement, frozen content and receipts", async t => {
+  const state = createHostState(), doc = state.doc;
+  const agent = { ...newNode("agent", 400, 0), sessionId: "receiver", draft: "use attachments" };
+  const raw = { ...newNode("agent", 0, 0), sessionId: "upstream", text: "original" }, display = { ...newNode("display", 0, 100), text: "display text" };
+  const frozen = { ...newNode("agent", 0, 200), text: "live agent" }, note = { ...newNode("note", 0, 300), text: "live note" };
+  doc.nodes = [agent, raw, display, frozen, note];
+  const attaches = [display, raw, frozen, note].map(source => ({ ...newEdge(source.id, agent.id, "reference"), slot: "inject" as const }));
+  attaches[2].snapshotText = "frozen agent";
+  doc.edges = [newEdge(raw.id, display.id, "reference"), newEdge(raw.id, agent.id, "continuation"), ...attaches];
+  const runtime = {
+    reference: async (source: FlowNode, edge: FlowEdge) => {
+      const text = edge.kind === "reference" ? edge.snapshotText ?? source.text : source.text;
+      return { ...snapshotWithContent(source, { dataType: "text", value: text }), version: text };
+    }, capture: async (source: FlowNode) => {
+      assert.equal(source.id, raw.id, "a frozen Agent must not capture a live session");
+      return snapshotWithContent(source, { dataType: "text", value: source.text });
+    },
+    contextText: async (sources: ContextSnapshot[]) => sources.map(source => source.text).join("\n"),
+    ensure: async () => agent.sessionId, send: async () => {}, cancel: async () => {},
+  };
+  const references = new ReferenceService({ state, runtime, variables: {}, persist: async () => {}, publish() {} } as never);
+  t.after(() => references.dispose());
+  const host = { state, ctx: { agents: { get: () => undefined } }, runtime, variables: {},
+    agentSlots: { preview: async () => ({ sections: [], warnings: [], contextUpdates: 0 }) } };
+  const preview = () => FlowspaceService.prototype.agentPromptPreview.call(host as never, { nodeId: agent.id });
+  const prepared = await references.prepareReferences(agent.sessionId);
+  assert.deepEqual(prepared.map(entry => entry.snapshot.text), [display.text, "frozen agent", note.text]);
+  assert.deepEqual((await preview()).sections.map(section => [section.edgeId, section.text]), prepared.map(entry => [entry.edgeId, entry.snapshot.text]));
+  assert.ok(attaches.every(edge => edge.sentVersion === undefined));
+  const scheduler = new Scheduler(runtime, { document: () => doc, changed: async () => {}, bound: async () => {}, submitted: async () => {} });
+  t.after(() => scheduler.dispose());
+  await scheduler.start({ kind: "only", nodeIds: [agent.id] });
+  assert.deepEqual(scheduler.runs[0].steps[0].sources.map(source => [source.sourceNodeId, source.text]),
+    prepared.map(({ snapshot }) => [snapshot.sourceNodeId, snapshot.text]));
+  assert.deepEqual(scheduler.runs[0].steps[0].sourcePorts, ["in", "in", "in"]);
+  for (const entry of prepared) assert.equal(attaches.find(edge => edge.id === entry.edgeId)?.sentVersion, entry.version);
+  assert.deepEqual((await preview()).sections, []);
+  assert.deepEqual(await references.prepareReferences(agent.sessionId), []);
+});
+
+test("a prompt-only Agent sends loadout and direct paragraphs in order and tracks each delivery", async t => {
+  const f = wireFixture(1), agent = f.doc.nodes[0], kit = newFlowNode("flowspace/loadout", 0, 0);
+  t.after(() => f.scheduler.dispose());
+  agent.draft = agent.instruction = "";
+  const [kitNote, first, second] = ["From kit", "First", "Second"].map(text => ({ ...newNode("note", 0, 0), text }));
+  const mount = newEdge(kit.id, agent.id, "reference");
+  const fromKit = { ...newEdge(kitNote.id, kit.id, "reference"), slot: "prompt" as const };
+  const one = { ...newEdge(first.id, agent.id, "reference"), slot: "prompt" as const, slotOrder: 1 };
+  const two = { ...newEdge(second.id, agent.id, "reference"), slot: "prompt" as const, slotOrder: 2 };
+  f.doc.nodes.push(kit, kitNote, first, second);
+  f.doc.edges = [two, fromKit, mount, one];
+  const global = { kind: "global" as const, nodeIds: [] };
+  const submitted: string[] = [];
+  f.store.submitted = async (_id, handwritten) => { submitted.push(handwritten); agent.lastSubmittedTask = handwritten; agent.draft = ""; };
+  await f.scheduler.start(global);
+  assert.equal(f.sent[0].task, "From kit\n\nFirst\n\nSecond");
+  assert.deepEqual(f.sent[0].sources, []);
+  assert.ok(one.sentVersion && two.sentVersion);
+  const inherited = expandAgentReferences(f.doc, agent.id).find(ref => ref.via.length)!;
+  assert.equal(mount.loadoutSentVersions?.[inherited.edge.id], `${kitNote.id}:From kit`);
+  assert.equal(fromKit.sentVersion, undefined);
+  await f.finish(0);
+  assert.deepEqual(f.scheduler.plan(global).roots, []);
+  one.always = true;
+  agent.draft = "Handwritten";
+  await f.scheduler.start(global);
+  assert.equal(f.sent[1].task, "First\n\nHandwritten");
+  await f.finish(1);
+  await f.scheduler.start({ ...global, inputText: "Override" });
+  assert.equal(f.sent[2].task, "First\n\nOverride");
+  assert.deepEqual(submitted, ["", "Handwritten", "Override"]);
+  await f.finish(2);
+  one.always = false;
+  second.text = "Revised";
+  two.currentVersion = `${second.id}:Revised`;
+  agent.lastSubmittedTask = agent.instruction = "Standing task";
+  await f.scheduler.start(global);
+  assert.equal(f.sent[3].task, "Revised\n\nStanding task");
+  await f.finish(3);
+  assert.deepEqual(f.scheduler.plan(global).roots, []);
+});
+
+test("failed admission keeps prompts pending and an explicit retry re-reads only surviving prompt bindings", async t => {
+  const f = wireFixture(1), agent = f.doc.nodes[0];
+  t.after(() => f.scheduler.dispose());
+  agent.draft = agent.instruction = "";
+  const notes = ["Keep", "Remove"].map(text => ({ ...newNode("note", 0, 0), text }));
+  const wires = notes.map(note => ({ ...newEdge(note.id, agent.id, "reference"), slot: "prompt" as const }));
+  f.doc.nodes.push(...notes); f.doc.edges = [...wires];
+  const send = f.runtime.send;
+  f.runtime.send = async () => { throw new Error("Offline"); };
+  const failed = await f.scheduler.start({ kind: "only", nodeIds: [agent.id] });
+  assert.equal(failed.steps[0].state, "error");
+  assert.ok(wires.every(edge => edge.sentVersion === undefined));
+  f.runtime.send = send;
+  const retry = await f.scheduler.rerunFailed(failed.id);
+  assert.equal(f.sent[0].task, "Keep\n\nRemove");
+  await f.scheduler.claim(f.sent[0].requestId, 1);
+  await f.scheduler.finish(f.sent[0].sessionId!, 1, "error", 10, "Failed after send");
+  f.doc.edges.pop();
+  await f.scheduler.rerunFailed(retry.id);
+  assert.equal(f.sent[1].task, "Keep");
+  assert.deepEqual(f.sent[1].sources, []);
+});
+
+test("native chat prepends frozen prompt text, appends attachments and consumes one-shot entries only once per batch", async t => {
+  const { state, agent, sources } = referenceFixture();
+  const prompt = { ...newEdge(sources[0].id, agent.id, "reference"), slot: "prompt" as const, slotLabel: "Task note" };
+  const inject = { ...newEdge(sources[1].id, agent.id, "reference"), slot: "inject" as const };
+  state.doc.edges = [inject, prompt];
+  sources[0].text = "Review the plan"; sources[1].text = "Meeting notes";
+  const runtime = runtimeFixture(state.doc);
+  let persisted = 0;
+  const service = new ReferenceService({ state, runtime, ctx: { logger: { warn() {} } }, variables: {},
+    scheduler: { native: async () => {}, sessionStep: () => undefined }, teams: { isLead: () => false }, persist: async () => { persisted++; } } as never);
+  t.after(() => service.dispose());
+  const host = { state, runtime, ctx: { agents: { get: () => undefined } }, variables: {},
+    agentSlots: { preview: async () => ({ sections: [], warnings: [], contextUpdates: 0 }) } };
+  const preview = () => FlowspaceService.prototype.agentPromptPreview.call(host as never, { nodeId: agent.id });
+  const sections = (await preview()).sections;
+  assert.deepEqual(sections.map(s => s.id), ["prompt:" + prompt.id, "inject:" + inject.id]);
+  assert.equal(sections[0].text, "Review the plan"); assert.equal(sections[0].title, "Task note");
+  assert.match(sections[1].text, /<canvas-reference/);
+  const messages = ["First reply", "Second reply"].map((text, i) => ({ id: String(i), source: { kind: "user" },
+    content: [{ type: "text", text }, { type: "image", url: "image" }] }));
+  const frozen = await service.prepareReferences(agent.sessionId);
+  t.mock.method(service, "prepareReferences", async () => frozen);
+  for (const msg of messages) service.onInboxInserted(agent.sessionId, msg as never, () => {});
+  sources[0].text = "Later edit";
+  const result = await service.onPreStep({ id: agent.sessionId, ctx: { tools: { restrict: () => () => {} } } }, { kind: "enter", messages });
+  assert.deepEqual(result.messages[0].content, [{ type: "text", text: "Review the plan\n\nFirst reply" }, messages[0].content[1],
+    { type: "text", text: sections[1].text }]);
+  assert.deepEqual(result.messages[1].content, messages[1].content);
+  assert.equal(prompt.sentVersion, frozen[0].version); assert.equal(inject.sentVersion, frozen[1].version);
+  assert.equal(persisted, 1);
+  assert.deepEqual((await preview()).sections.map(s => s.text), ["Later edit"]);
+});
+
+test("native pre-step drops prompt entries moved, removed, rebound or newly tainted after inbox insertion", async t => {
+  for (const change of ["move", "delete", "rebind", "taint", "provider taint", "loadout taint"] as const) {
+    const { state, agent, sources } = referenceFixture();
+    const kit = newFlowNode("flowspace/loadout", 0, 0), mount = newEdge(kit.id, agent.id, "reference");
+    const edge = { ...newEdge(sources[0].id, kit.id, "reference"), slot: "prompt" as AgentReferenceSlot };
+    state.doc.nodes.push(kit); state.doc.edges = [mount, edge];
+    const runtime = runtimeFixture(state.doc);
+    const service = new ReferenceService({ state, runtime, variables: {}, scheduler: { native: async () => {}, sessionStep: () => undefined },
+      teams: { isLead: () => false }, persist: async () => assert.fail("discarded references have no receipt") } as never);
+    t.after(() => service.dispose());
+    const prepared = await service.prepareReferences(agent.sessionId);
+    assert.equal(prepared.length, 1);
+    t.mock.method(service, "prepareReferences", async () => prepared);
+    const message = { id: "msg", source: { kind: "user" }, content: [{ type: "text" as const, text: "My task" }] };
+    service.onInboxInserted(agent.sessionId, message, () => {});
+    if (change === "move") edge.slot = "inject";
+    if (change === "delete") state.doc.edges = [mount];
+    if (change === "rebind") edge.source = sources[1].id;
+    if (change === "taint") sources[0].taint = "untrusted";
+    if (change === "loadout taint") kit.taint = "untrusted";
+    if (change === "provider taint") t.mock.method(runtime, "reference", async () => ({ ...prepared[0].snapshot, taint: "untrusted" }));
+    const result = await service.onPreStep({ id: agent.sessionId, ctx: { tools: { restrict: () => () => {} } } }, { kind: "enter", messages: [message] });
+    assert.deepEqual(result.messages[0].content, message.content, change);
+    assert.equal(mount.loadoutSentVersions, undefined, change);
+  }
+});
+
+test("prompt collection omits replaced inputs, missing cards, blank messages and untrusted snapshots", async () => {
+  const { state, agent, sources } = referenceFixture();
+  const display = { ...newNode("display", 0, 0), text: "Display" }, board = newNode("board", 0, 0);
+  const inputs = [sources[0], display, board, sources[1], sources[2]];
+  sources[1].text = " \n";
+  state.doc.nodes.push(display, board);
+  state.doc.edges = [newEdge(sources[0].id, display.id, "reference"), ...inputs.map(source => ({ ...newEdge(source.id, agent.id, "reference"), slot: "prompt" as const }))];
+  const runtime = { capture: async () => assert.fail(), reference: async (source: FlowNode): Promise<ContextSnapshot> => ({
+    ...snapshotWithContent(source, { dataType: "text", value: source.text }),
+    ...(source === board ? { referenceKind: "board-card", missing: true } : {}), ...(source === sources[2] ? { taint: "untrusted" } : {}),
+  }) };
+  const result = await collectPromptReferences(state.doc, agent, runtime);
+  assert.deepEqual(result.entries.map(e => e.snapshot.text), ["Display"]);
+  assert.equal(result.warnings.length, 1);
+});
+
+test("notes in the message slots quote canvas variables as they do in the other slots", async () => {
+  const { state, agent, sources } = referenceFixture();
+  const hall = newFlowNode("flowspace/variable", 0, 400);
+  hall.config = { name: "展厅", scope: "canvas", type: "text", initial: "二号展厅" };
+  state.doc.nodes.push(hall);
+  const variables = new VariableStore(memoryTable<VariableRecord>() as never, () => state.doc, () => [], () => {}, () => {});
+  const [prompt, attached, quoted] = sources;
+  for (const note of [prompt, attached, quoted]) note.text = "写 {{ var.展厅 }} 的展签";
+  quoted.taint = "untrusted";
+  const wire = (note: FlowNode, slot: AgentReferenceSlot) => ({ ...newEdge(note.id, agent.id, "reference"), slot });
+  const promptWire = wire(prompt, "prompt");
+  state.doc.edges = [promptWire, wire(attached, "inject"), wire(quoted, "inject")];
+  const runtime = runtimeFixture(state.doc);
+  const prompts = () => collectPromptReferences(state.doc, agent, runtime, variables);
+  const texts = async () => (await collectInjectReferences(state.doc, agent, runtime, variables)).entries.map(entry => entry.snapshot.text);
+
+  const [entry] = (await prompts()).entries;
+  assert.equal(entry.snapshot.text, "写 二号展厅 的展签");
+  assert.equal(entry.version, `${prompt.id}:${shortHash(prompt.text)}`, "the receipt names the written text, as the canvas computes it");
+  assert.deepEqual(await texts(), ["写 二号展厅 的展签", quoted.text], "external text never pulls a value in");
+
+  await variables.manualWrite({ id: hall.id, expectedVersion: 0, value: "三号展厅" });
+  assert.equal((await prompts()).entries[0].snapshot.text, "写 三号展厅 的展签");
+  promptWire.sentVersion = entry.version;
+  assert.deepEqual((await prompts()).entries, [], "a new value alone does not send a delivered note again");
+
+  delete promptWire.sentVersion;
+  await variables.packWrite("展厅", "set", "来自网页", undefined, undefined, "节点包", "untrusted");
+  const tainted = await prompts();
+  assert.deepEqual([tainted.entries.length, tainted.warnings.length], [0, 1], "an external value cannot become an instruction");
+  assert.equal((await collectInjectReferences(state.doc, agent, runtime, variables)).entries[0].snapshot.taint, "untrusted");
+
+  prompt.text = "写 {{var.不存在}}";
+  await assert.rejects(prompts(), /变量不存在：不存在/);
+  promptWire.sentVersion = `${prompt.id}:${shortHash(prompt.text)}`;
+  assert.deepEqual((await prompts()).entries, [], "a delivered note is not read again");
+});
+
+test("director patch schemas accept prompt references and require approval to mount or move them", () => {
+  const doc = emptyDocument(), director = newControlAgentNode("director", 0, 0), agent = newNode("agent", 400, 0), note = newNode("note", 0, 0);
+  doc.nodes = [director, agent, note];
+  const edge = { ...newEdge(note.id, agent.id, "reference"), slot: "prompt" as const };
+  const add = { op: "add_edge", clientId: "$ref", kind: "reference", source: note.id, target: agent.id, slot: "prompt" };
+  const update = { op: "update_edge", edgeId: edge.id, patch: { slot: "prompt" } };
+  assert.deepEqual(parseDocumentPatchOps([add, update]), [add, update]);
+  const attached = { ...doc, edges: [edge] }, background = { ...doc, edges: [{ ...edge, slot: "context" as const, permission: "edit" as const, ask: true }] };
+  const changed = applyDocumentPatch(background, [update]).document.edges[0];
+  assert.equal(changed.kind === "reference" && changed.slot, "prompt");
+  assert.equal(containerPermission(note, changed), "read");
+  assert.equal(changed.kind === "reference" && changed.ask, undefined);
+  for (const [before, after] of [[doc, attached], [background, attached], [attached, background]]) {
+    assert.ok(classifyDocumentDiff(before, after, director, new Set(), "full").approvals.some(issue => issue.code === "agent_slot"));
+  }
+});
+
+test("prompt paragraphs share the Host spill budget and retain retrieval instructions without reference markup", async () => {
+  const { state, agent, sources } = referenceFixture();
+  const saved: string[] = [];
+  const runtime = runtimeFixture(state.doc, { get: () => ({ saveText: async ({ content }: { content: string }) => {
+    saved.push(content);
+    return { bytes: Buffer.byteLength(content), locator: `spill:${saved.length}`, retrievalHint: "Read the complete message" };
+  } }) });
+  sources[0].text = "甲".repeat(24000);
+  sources[1].text = "a".repeat(41000);
+  sources[2].text = "b".repeat(42000);
+  state.doc.edges = sources.slice(0, 3).map(source => ({ ...newEdge(source.id, agent.id, "reference"), slot: "prompt" }));
+  const { entries } = await collectPromptReferences(state.doc, agent, runtime);
+  const body = formatPromptSlotTexts(entries);
+  assert.equal(entries.length, 3);
+  assert.ok(Buffer.byteLength(body) < 65536);
+  assert.ok(saved.includes(sources[0].text) && saved.includes(sources[2].text));
+  assert.match(body, /spill:.*\nRead the complete message/);
+  assert.doesNotMatch(body, /<canvas-reference>/);
+});
+
+test("saving a loadout preserves only matching receipts and honors explicit rearming", () => {
+  const { state, agent, sources } = referenceFixture();
+  const kit = newFlowNode("flowspace/loadout", 0, 0), mount = newEdge(kit.id, agent.id, "reference");
+  state.doc.nodes.push(kit);
+  state.doc.edges = [mount, ...sources.slice(0, 3).map(source => ({ ...newEdge(source.id, kit.id, "reference"), slot: "prompt" as const }))];
+  const [keep, rearm, moved] = expandAgentReferences(state.doc, agent.id);
+  for (const ref of [keep, rearm, moved]) markAgentReferenceSent(state.doc, agent.id, ref.edge.id, "v1");
+  const next = structuredClone(state.doc), nextMount = next.edges[0];
+  assert.ok(nextMount.kind === "reference");
+  markAgentReferenceSent(next, agent.id, rearm.edge.id, "");
+  nextMount.loadoutSentVersions![keep.edge.id] = "client-supplied";
+  const changedSlot = next.edges.find(edge => edge.id === moved.originEdgeId)!;
+  assert.ok(changedSlot.kind === "reference"); changedSlot.slot = "inject";
+  assert.deepEqual(reconcileLoadoutReceipts(state.doc, next, mount, nextMount), { [keep.edge.id]: "v1" });
+});
+
+test("agent card slot items state their settings in words, most important first", () => {
+  const agent = newNode("agent", 400, 0), note = { ...newNode("note", 0, 0, "Guide"), text: "Guide" };
+  const terminal = newFlowNode("flowspace/exec-terminal", 0, 0), condition = newFlowNode("flowspace/condition", 0, 0);
+  const item = (patch: Partial<ReferenceEdge>, source: FlowNode = note): ExpandedAgentReference => {
+    const edge = { ...newEdge(source.id, agent.id, "reference"), ...patch };
+    return { source, edge, slot: edge.slot ?? "inject", originEdgeId: edge.id, via: [], order: 0 };
+  };
+  const keys = (words: SlotWord[]) => words.map(word => [word.key, ...Object.values(word.params ?? {})].join(":"));
+  assert.deepEqual(keys(slotItemWords(item({ slot: "prompt" }), { agent })), []);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "prompt", always: true }), { agent })), ["agent_card_word_always"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "inject", sentVersion: "v1" }), { agent, sourceVersions: { [note.id]: "v2" } })),
+    ["agent_card_word_updated"]);
+  assert.deepEqual(slotItemWords(item({ slot: "prompt" }, { ...note, taint: "untrusted" }), { agent }),
+    [{ key: "agent_card_word_restricted", tone: "warn" }]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "identity" }), { agent })), ["agent_card_word_identity_append"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "identity" }), { agent: { ...agent, identityMode: "exclusive" } })),
+    ["agent_card_word_identity_exclusive"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "context", slotPin: "turn", snapshotText: "" }), { agent, viaTitle: "Museum kit", tokens: 2400 })),
+    ["agent_card_word_turn", "agent_card_word_snapshot", "agent_card_word_from:Museum kit", "agent_card_word_tokens:2.4k"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "context" }), { agent, tokens: 1999 })), ["agent_card_word_live"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "context", permission: "edit" }), { agent })), ["agent_card_word_live", "agent_card_word_edit"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "context", permission: "edit", ask: true }), { agent })),
+    ["agent_card_word_live", "agent_card_word_edit_ask"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "tool" }, terminal), { agent })), ["agent_card_word_read_write"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "tool", permission: "read" }, terminal), { agent })), ["agent_card_word_read_only"]);
+  assert.deepEqual(slotItemWords(item({ slot: "tool", readOnlyOverride: true, ask: true }, terminal), { agent }),
+    [{ key: "agent_card_word_restricted", tone: "warn" }, { key: "agent_card_word_ask" }]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "check" }, condition), { agent })), ["agent_card_word_rounds:2"]);
+  assert.deepEqual(keys(slotItemWords(item({ slot: "check" }, condition), { agent: { ...agent, maxCheckRounds: 9 } })), ["agent_card_word_rounds:5"]);
+  assert.deepEqual(slotItemWords(item({ slot: "prompt", always: true }), { agent, needsRepair: true }),
+    [{ key: "agent_card_word_repair", tone: "danger" }, { key: "agent_card_word_always" }]);
+  assert.deepEqual([820, 1000, 5400, 9960, 12345].map(formatTokenCount), ["820", "1k", "5.4k", "10k", "12k"]);
+});
+
+test("the task panel carries pending message slots, folds delivered ones and names continuation attachments", () => {
+  const doc = emptyDocument(), agent = newNode("agent", 400, 0), upstream = newNode("agent", 0, 0);
+  const [brief, rules, terms, background] = ["Brief", "Rules", "Terms", "Background"].map(title => ({ ...newNode("note", 0, 0, title), text: title }));
+  doc.nodes = [agent, upstream, brief, rules, terms, background];
+  const prompt = { ...newEdge(brief.id, agent.id, "reference"), slot: "prompt" as const };
+  const delivered = { ...newEdge(rules.id, agent.id, "reference"), slot: "inject" as const, sentVersion: "rules:1" };
+  const changed = { ...newEdge(terms.id, agent.id, "reference"), slot: "inject" as const, sentVersion: "terms:1" };
+  const standing = { ...newEdge(background.id, agent.id, "reference"), slot: "context" as const };
+  const session = { ...newEdge(upstream.id, agent.id, "continuation"), mode: "session" as const };
+  doc.edges = [prompt, delivered, changed, standing, session];
+  const attachments = taskAttachments(expandAgentReferences(doc, agent.id), doc.edges.filter(edge => edge.target === agent.id),
+    { [rules.id]: "rules:1", [terms.id]: "terms:2" });
+  const ids = (references: ExpandedAgentReference[]) => references.map(reference => reference.edge.id).sort();
+  assert.deepEqual(ids(attachments.pending), [prompt.id, changed.id].sort());
+  assert.deepEqual(ids(attachments.sent), [delivered.id]);
+  assert.deepEqual(attachments.continuation, [{ edgeId: session.id, sourceId: upstream.id, mode: "session" }]);
+});
+
+test("agent records list rounds newest first with their trigger, size and whether the task changed since", () => {
+  const agent = newNode("agent", 400, 0), upstream = newNode("agent", 0, 0);
+  const step = (id: string, nodeId: string, patch: Partial<RunStep> = {}) =>
+    ({ id, nodeId, requestId: id, state: "completed", iteration: 1, task: "Current task", sources: [], createdAt: 1, ...patch }) as RunStep;
+  const run = (id: string, origin: FlowspaceRun["origin"], steps: RunStep[], patch: Partial<FlowspaceRun> = {}) =>
+    ({ id, origin, steps, ...patch }) as FlowspaceRun;
+  const prior = step("u1", upstream.id);
+  const card = step("a1", agent.id, { task: "Old task", telemetry: { stepCount: 1, inputTokens: 1000, outputTokens: 200 } });
+  const chat = step("a2", agent.id, { iteration: 2, task: "Shorter, please" });
+  const chained = step("a3", agent.id, { iteration: 3, upstreamStepIds: [prior.id] });
+  const directed = step("a4", agent.id, { iteration: 4 });
+  const triggered = step("a5", agent.id, { iteration: 5 });
+  const runs = [run("r1", "canvas", [card]), run("r2", "chat", [chat]), run("r3", "canvas", [prior, chained]),
+    run("r4", "canvas", [directed], { spawnedBy: { rootRunId: "r0", actorNodeId: "director", depth: 1 } }), run("r5", "trigger", [triggered])];
+  const rounds = agentRounds([card, chat, chained, directed, triggered], runs, "Current task");
+  assert.deepEqual(rounds.map(round => round.step.id), ["a5", "a4", "a3", "a2", "a1"]);
+  assert.deepEqual(rounds.map(round => round.trigger),
+    [{ kind: "trigger" }, { kind: "director" }, { kind: "upstream", nodeIds: [upstream.id] }, { kind: "chat" }, { kind: "card" }]);
+  assert.deepEqual(rounds.map(round => round.tokens), [undefined, undefined, undefined, undefined, 1200]);
+  assert.deepEqual(rounds.map(round => round.outdatedTask), [false, false, false, false, true]);
+});
+
+test("the card's run action sends the task itself and leaves an unsent chat draft alone", async t => {
+  const f = wireFixture(1), agent = f.doc.nodes[0];
+  t.after(() => f.scheduler.dispose());
+  agent.instruction = "Write the exhibit label";
+  agent.draft = "half-typed chat";
+  const submitted: string[] = [];
+  f.store.submitted = async (_id, handwritten) => { submitted.push(handwritten); };
+  await f.scheduler.start(agentTaskLaunch(agent, "only"));
+  assert.equal(f.sent[0].task, "Write the exhibit label");
+  assert.deepEqual(submitted, ["Write the exhibit label"]);
+  assert.deepEqual(agentTaskLaunch({ ...agent, instruction: "  " }, "single"), { kind: "single", nodeIds: [agent.id] });
 });

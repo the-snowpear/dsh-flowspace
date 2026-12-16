@@ -26,7 +26,8 @@ export interface CanvasShortcutsInput {
   setSelection: (s: { nodes: string[]; groups: string[]; edge: string | null }) => void;
   openQuickCreate: (anchor: { x: number; y: number }) => void;
   copySelection: () => boolean;
-  pasteClipboard: () => boolean;
+  pasteClipboard: (text: string) => boolean;
+  openNoteEditor: (id: string) => void;
   duplicateSelection: () => boolean;
   selectAllVisible: () => void;
   ungroup: (gid: string) => void;
@@ -42,6 +43,13 @@ export interface CanvasShortcutsInput {
   revealNode: (id: string) => void;
 }
 
+/** Whether the page's focus is inside FlowSpace, or nowhere in particular. */
+const holdsFocus = (s: CanvasShortcutsInput, target: HTMLElement | null) =>
+  Boolean(target && s.rootRef.current?.contains(target)) || document.activeElement === document.body;
+
+const isOnCanvas = (s: CanvasShortcutsInput, target: HTMLElement | null) =>
+  s.routeName === "canvas" && !target?.closest(".fs-embedded") && (s.rootRef.current?.getClientRects().length ?? 0) > 0;
+
 /**
  * Registers global FlowSpace keyboard shortcuts ONCE per mount by reading from a stable ref,
  * eliminating the 33-dependency addEventListener/removeEventListener churn on every render.
@@ -56,10 +64,7 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
       const s = latest.current;
       if (s.replayLocked.current) return;
       const target = ev.target instanceof HTMLElement ? ev.target : null;
-      const inOurRoot =
-        Boolean(target && s.rootRef.current?.contains(target)) ||
-        document.activeElement === document.body;
-      if (!inOurRoot && !s.hasKeyModal) return;
+      if (!holdsFocus(s, target) && !s.hasKeyModal) return;
 
       const mod = ev.ctrlKey || ev.metaKey;
       const typing = !!target?.closest(
@@ -107,10 +112,7 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
         return;
       }
 
-      const onCanvas =
-        s.routeName === "canvas" &&
-        !target?.closest(".fs-embedded") &&
-        (s.rootRef.current?.getClientRects().length ?? 0) > 0;
+      const onCanvas = isOnCanvas(s, target);
       const lowerKey = ev.key.toLowerCase();
       if (onCanvas && !mod && !ev.altKey) {
         const neutralFocus =
@@ -152,10 +154,6 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
         if (lowerKey === "c" && !ev.shiftKey) {
           if (window.getSelection()?.toString()) return;
           if (s.copySelection()) ev.preventDefault();
-          return;
-        }
-        if (lowerKey === "v" && !ev.shiftKey) {
-          if (s.pasteClipboard()) ev.preventDefault();
           return;
         }
         if (lowerKey === "d") {
@@ -220,6 +218,11 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
       } else if (ev.key === "Escape") {
         s.setMenu(null);
         s.setSelection({ nodes: [], groups: [], edge: null });
+      } else if (onCanvas && ev.key === "Enter" && !ev.altKey && !ev.shiftKey && !target?.closest("button, a, summary")) {
+        const [id, ...others] = s.selection.nodes;
+        if (others.length || s.docRef.current.nodes.find((n) => n.id === id)?.kind !== "note") return;
+        ev.preventDefault();
+        s.openNoteEditor(id);
       } else if (onCanvas && !ev.altKey && (ev.key === "Delete" || ev.key === "Backspace")) {
         ev.preventDefault();
         s.deleteSelection();
@@ -251,15 +254,26 @@ export function useCanvasShortcuts(input: CanvasShortcutsInput): void {
         if (nextCandidate) s.revealNode(nextCandidate.n.id);
       }
     };
+    // The paste event carries the clipboard's text without asking for permission; Ctrl+V itself stays the browser's.
+    const onPaste = (ev: ClipboardEvent) => {
+      const s = latest.current;
+      const target = ev.target instanceof HTMLElement ? ev.target : null;
+      if (ev.defaultPrevented || s.replayLocked.current || s.hasOpenDialog || s.quickCreateOpen || s.payloadPeekOpen) return;
+      if (!holdsFocus(s, target) || !isOnCanvas(s, target) || isTypingTarget(target) || isTypingTarget(document.activeElement)) return;
+      if (target?.closest(".fs-team-page, .fs-team-view, .fs-team-dialog")) return;
+      if (s.pasteClipboard(ev.clipboardData?.getData("text/plain") ?? "")) ev.preventDefault();
+    };
     const onKeyUp = (ev: KeyboardEvent) => {
       if (ev.code === "Space") latest.current.setSpacePressed(false);
     };
     const onBlur = () => latest.current.setSpacePressed(false);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("paste", onPaste);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("paste", onPaste);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };

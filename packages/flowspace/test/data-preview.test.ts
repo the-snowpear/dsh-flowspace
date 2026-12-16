@@ -78,6 +78,29 @@ test("named-port previews mirror dispatch order and distinguish frozen reference
   assert.deepEqual(createStaticResolver(doc).output(tpl.id), { state: "ready", content: { dataType: "text", value: "static + " } });
 });
 
+test("a display previews what its input wire carries, keeps its copy when unwired and waits behind an Agent", () => {
+  const doc = emptyDocument();
+  const note = { ...newNode("note", 0, 0), text: "甲\n乙" };
+  const display = { ...newNode("display", 300, 0), text: "cached copy" };
+  const split = newFlowNode("flowspace/split", 600, 0);
+  const input = newEdge(note.id, display.id, "reference");
+  doc.nodes = [note, display, split];
+  doc.edges = [input, { ...newEdge(display.id, split.id, "reference"), targetPort: "in" }];
+  assert.deepEqual(createStaticResolver(doc).output(display.id), { state: "ready", content: { dataType: "text", value: "甲\n乙" } });
+  assert.deepEqual(createStaticResolver(doc).output(split.id), { state: "ready", content: contentList(["甲", "乙"]) });
+  const { fan } = createFanoutPair(doc, 900, 0, { sourceId: display.id });
+  assert.deepEqual(staticFanoutContent(doc, fan.id)?.items?.map(item => item.value), ["甲", "乙"]);
+  Object.assign(input, { snapshotText: "frozen" });
+  assert.deepEqual(createStaticResolver(doc).output(display.id), { state: "ready", content: { dataType: "text", value: "frozen" } });
+  doc.edges = doc.edges.filter(edge => edge !== input);
+  assert.deepEqual(createStaticResolver(doc).output(display.id), { state: "ready", content: { dataType: "text", value: "cached copy" } });
+  const agent = newNode("agent", 0, 300);
+  doc.nodes.push(agent);
+  doc.edges.push(newEdge(agent.id, display.id, "reference"));
+  assert.equal(createStaticResolver(doc).output(display.id).state, "dynamic");
+  assert.equal(staticFanoutContent(doc, fan.id), undefined);
+});
+
 test("rules stop at model, code, dynamic or cyclic dependencies and accept explicit trial results", () => {
   const doc = emptyDocument();
   const note = { ...newNode("note", 0, 0), text: "a" };

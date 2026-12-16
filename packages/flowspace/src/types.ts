@@ -337,6 +337,9 @@ export interface TeamSlotView {
   slotId: string;
   label: string;
   roleTitle: string;
+  /** The role's duty and persona as members receive them; a card compares them to spot edits that wait for the next round. */
+  description: string;
+  persona: string;
   model: TeamModel;
   maxInstances: number;
   nodeId?: string;
@@ -353,6 +356,10 @@ export interface TeamMemberView {
   slotId: string | null;
   /** The canvas role node whose slot this member fills now. */
   nodeId?: string;
+  /** Position among its slot's members in delegation order, from 1. */
+  ordinal?: number;
+  /** Delegated under an earlier role revision or model of its slot: it keeps working but holds no seat. */
+  stale?: boolean;
   provider?: string;
   model?: string;
 }
@@ -555,9 +562,9 @@ export interface FlowNode {
   teamLayout?: TeamLayout;
   /** Role node: library role it instantiates; absent means an inline role (`text` = persona). */
   roleRef?: string;
-  /** Role node: model for an inline role, or an override for a library role. */
+  /** Role node: model for an inline role (absent: it follows the lead), or an override for a library role. */
   teamModel?: TeamModel;
-  /** Role node: concurrent member limit for this slot. */
+  /** Role node: headcount, the most members the slot holds under its current role and model. */
   maxInstances?: number;
   /** Role node: team node this role staffs (a staffing wire). */
   staffOf?: string;
@@ -578,6 +585,11 @@ export interface FlowNode {
   text: string;
   sourceNodeId?: string;
   sourceSeq?: number;
+  /** Display: source round (Agent turn) of the content shown while following. */
+  sourceTurn?: number;
+  /** Display: when the content shown while following was produced (epoch ms). */
+  sourceAt?: number;
+  /** Retired for displays, whose snapshot lives on the input wire; still used by other kinds. */
   fixed: boolean;
   collapsed: boolean;
   /** Read-only history of last submitted prompt. */
@@ -630,12 +642,16 @@ export interface FlowEdgeBase {
   directorRevision?: number;
 }
 
+/** Boards file cards by line, paragraph or list; a note adds a section or has its text replaced. */
+export type DeliveryMode = "lines" | "paragraph" | "list" | "append" | "replace";
+
 export interface ContinuationEdge extends FlowEdgeBase {
   kind: "continuation";
   mode: ContextMode;
   trigger: ContinuationTrigger;
   emitMode?: "stream" | "end";
-  delivery?: { mode: "lines" | "paragraph" | "list"; columnId?: string };
+  /** How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere. */
+  delivery?: { mode: DeliveryMode; columnId?: string };
   logic?: {
     negate?: boolean;
     fromRound?: number;
@@ -647,7 +663,6 @@ export interface ContinuationEdge extends FlowEdgeBase {
 
 export interface ReferenceEdge extends FlowEdgeBase {
   kind: "reference";
-  mode?: ContextMode;
   always: boolean;
   slot?: AgentReferenceSlot;
   slotOrder?: number;
@@ -664,7 +679,18 @@ export interface ReferenceEdge extends FlowEdgeBase {
   snapshotTitle?: string;
   snapshotText?: string;
   snapshotContent?: FlowContent;
+  /** Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance. */
+  snapshotMeta?: ReferenceSnapshotMeta;
   placedCapsules?: string[];
+}
+
+export interface ReferenceSnapshotMeta {
+  /** When the snapshotted content was produced or captured (epoch ms). */
+  at: number;
+  /** Source round the snapshot shows (Agent turn or run step round), when known. */
+  turn?: number;
+  /** The snapshot is a selection from the source rather than its whole output. */
+  excerpt?: boolean;
 }
 
 export interface EventEdge extends FlowEdgeBase {
@@ -952,7 +978,7 @@ export interface RunStep {
   taint?: "untrusted";
   webFetched?: boolean;
   debug?: { reason: "breakpoint" | "budget"; tools: string[]; originalTask: string; continuation: boolean;
-    references: { edgeId: string; version: string }[] };
+    references: { edgeId: string; version: string; binding?: string }[] };
   startedAt?: number;
   operationParameters?: Record<string, Record<string, string>>;
   parameterRetryFor?: string;
@@ -991,6 +1017,8 @@ export interface RunStep {
   state: StepState;
   iteration: number;
   task: string;
+  /** Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions. */
+  promptInput?: { handwritten: string; bindings: Record<string, string> };
   sources: ContextSnapshot[];
   /** Target port for each source of a registered node, in the same order. */
   sourcePorts?: string[];
@@ -1634,6 +1662,22 @@ export interface DataPreview {
   message?: string;
   telemetry?: StepTelemetry;
 }
+export interface ReferenceSnapshot {
+  title: string;
+  text: string;
+  content?: FlowContent;
+}
+
+/** What a display card shows after the Host refreshed its cached copy of the followed source. */
+export interface DisplayRefresh extends ReferenceSnapshot {
+  /** When the shown content was produced (epoch ms), when known. */
+  at?: number;
+  /** Source round (Agent turn), when known. */
+  turn?: number;
+  /** The Host kept the previous version because the source is still running. */
+  pending?: boolean;
+}
+
 export interface EdgePayloadPreview {
   edgeId: string;
   kind: WireKind;
@@ -1646,7 +1690,7 @@ export interface EdgePayloadPreview {
   willSpill: boolean;
   itemCount?: number;
   originalCount?: number;
-  freshness: "pending" | "sent" | "updated" | "always" | "live";
+  freshness: "pending" | "sent" | "updated" | "always" | "live" | "event_waiting_payload" | "event_delivered_payload";
   summary: string;
   content: string;
 }

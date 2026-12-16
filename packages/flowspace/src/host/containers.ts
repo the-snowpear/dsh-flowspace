@@ -8,10 +8,11 @@ import {
   findBoardCard, moveBoardCard, newBoardCard, normalizeBoardColumns,
   pruneBoardReferences, removeBoardCard, toggleBoardCardDone, updateBoardCard,
 } from "../core/board.ts";
-import { boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry, receivesPackWrite } from "../core/containers.ts";
+import { appendsToTarget, boardIdsForReference, canvasEntry, containerPermission, writeCanvasEntry, receivesPackWrite, writerRound } from "../core/containers.ts";
 import { expandAgentReferences } from "../core/agentSlots.ts";
 import { parseEmission } from "../core/emission.ts";
 import { DEFAULT_LIST_LIMIT, textOfContent } from "../core/content.ts";
+import { appendNote } from "../core/note.ts";
 import { inheritTaint } from "../core/untrusted.ts";
 import { canonicalJson, extractFileNodePaths } from "../core/utils.ts";
 import type { Scheduler } from "../core/scheduler.ts";
@@ -22,6 +23,10 @@ export { approveWrite, jsonToolOutput };
 
 const lookup = z.strictObject({ edgeId: z.string() });
 const update = lookup.extend({ expectedVersion: z.string(), text: z.string() });
+/** Adding a section cannot overwrite anything, so only a replacement has to name the version it read. */
+const noteUpdate = update.extend({ mode: z.enum(["replace", "append"]).optional(), expectedVersion: z.string().optional() })
+  .refine(({ mode, expectedVersion }) => mode === "append" || expectedVersion !== undefined,
+    { path: ["expectedVersion"], message: "替换便签需要 expectedVersion，请先用 note_read 读取" });
 const boardUpdate = lookup.extend({
   action: z.enum(["add", "edit", "delete", "move", "toggle", "comment", "check"]),
   itemId: z.string().optional(), expectedVersion: z.string(),
@@ -32,14 +37,27 @@ type Kind = "board" | "note" | "file";
 type ChangeOwner = Pick<ContainerChange, "by" | "sessionId" | "edgeId" | "runId" | "stepId">;
 export type Mount = { node: FlowNode; edge: ReferenceEdge; permission: "advance" | "edit" };
 type FileEntry = { target: FsTarget; version: FsVersion | undefined; entry: Extract<ContainerEntry, { kind: "file" }> | null };
+interface RecordOptions {
+  file?: FileEntry;
+  signal?: AbortSignal;
+  silent?: boolean;
+  /** The user restores or vouches for exactly this entry, so it takes no mark from what it replaces. */
+  exact?: boolean;
+}
 
+const USER: ChangeOwner = { by: "用户" };
+/** Each note change keeps the whole text twice, and an appended note keeps growing. */
+const NOTE_CHANGE_LIMIT = 40;
+
+/** A note's version is its text alone: vouching for it does not conflict with a later write or revert. */
 export const versionOf = (entry: ContainerEntry | null) => {
   if (!entry) return "absent";
-  const value = entry.kind === "board" ? { column: entry.columnId, card: entry.card } : entry;
+  const value = entry.kind === "board" ? { column: entry.columnId, card: entry.card }
+    : entry.kind === "note" ? { kind: entry.kind, text: entry.text } : entry;
   return createHash("sha256").update(canonicalJson(value)).digest("hex");
 };
 
-function requireVersion(expected: string, actual: string): void {
+function requireVersion(expected: string | undefined, actual: string): void {
   if (expected !== actual) throw new Error(`条目版本冲突。当前版本 ${actual}。请读取最新内容后再试。`);
 }
 
@@ -148,12 +166,11 @@ export class ContainerStore {
   private async record(
     node: FlowNode, itemId: string | undefined, id: string,
     before: ContainerEntry | null, after: ContainerEntry | null,
-    owner: ChangeOwner, file?: FileEntry, signal?: AbortSignal,
-    silent = false,
+    owner: ChangeOwner, { file, signal, silent, exact }: RecordOptions = {},
   ): Promise<ContainerChange> {
     const previous = this.latest(id);
     if (previous && !previous.pending) return previous;
-    if (after) {
+    if (after && !exact) {
       after = inheritTaint(after, before, owner.sessionId && this.isTaintedSession(owner.sessionId) ? { taint: "untrusted" } : undefined);
       if (after.kind === "board") after.card = inheritTaint({ ...after.card, ...(owner.sessionId ? { author: owner.sessionId } : {}) }, after);
     }
@@ -191,6 +208,10 @@ export class ContainerStore {
     await this.persist({ silent: true });
     delete change.pending;
     await this.table.put(id, change);
+    if (after?.kind === "note") {
+      const outdated = this.changes().filter(item => item.nodeId === node.id).slice(0, -NOTE_CHANGE_LIMIT);
+      for (const item of outdated) await this.table.delete(item.id);
+    }
     if (!silent) this.publish();
     if (change.runId) this.onChanged(change);
     return change;
@@ -280,7 +301,7 @@ export class ContainerStore {
     return this.record(node, itemId, id, before, canvasEntry({ ...node, columns: next }, itemId), owner);
   }
 
-  async write(mount: Mount, args: BoardUpdate | z.infer<typeof update>, owner: ChangeOwner, id: string, signal: AbortSignal) {
+  async write(mount: Mount, args: BoardUpdate | z.infer<typeof noteUpdate>, owner: ChangeOwner, id: string, signal: AbortSignal) {
     const previous = this.latest(id);
     if (previous && !previous.pending) return previous;
     if ("action" in args) return this.writeBoard(mount, args, owner, id);
@@ -292,11 +313,19 @@ export class ContainerStore {
       const { base, rel } = this.workspacePath({ path, cwd: node.worktreePath ?? node.cwd });
       return this.record(node, undefined, id, file.entry && inheritTaint(file.entry, node), {
         kind: "file", path: rel, cwd: base, text: args.text.replaceAll("\r\n", "\n"),
-      }, owner, file, signal);
+      }, owner, { file, signal });
     }
     const before = canvasEntry(node);
-    requireVersion(args.expectedVersion, versionOf(before));
-    return this.record(node, undefined, id, before, { kind: "note", text: args.text }, owner);
+    if (args.mode !== "append") {
+      requireVersion(args.expectedVersion, versionOf(before));
+      return this.record(node, undefined, id, before, { kind: "note", text: args.text }, owner);
+    }
+    if (!args.text.trim()) throw new Error("请填写要追加的内容");
+    const writer = this.document().nodes.find(node => node.sessionId === owner.sessionId);
+    const text = appendNote(node.text, args.text, {
+      by: writer?.title ?? owner.by, round: writerRound(owner.runId ? this.findRun?.(owner.runId) : undefined, owner.stepId), at: Date.now(),
+    });
+    return this.record(node, undefined, id, before, { kind: "note", text }, owner);
   }
 
   /** Execute a board action without duplicating ContainerChange/version plumbing. */
@@ -351,7 +380,11 @@ export class ContainerStore {
         await this.record(current, itemId, itemId, null, { kind: "board", columnId: dest.id, card }, owner);
       }
     } else if (node.kind === "note") {
-      await this.record(node, undefined, id, canvasEntry(node), inheritTaint({ kind: "note" as const, text }, source), owner);
+      const append = appendsToTarget(node, edge);
+      if (append && !text.trim()) return;
+      const by = run.graph.nodes.find(node => node.id === edge.source)?.title ?? source.title;
+      const written = append ? appendNote(node.text, text, { by, round: writerRound(run, step?.id), at: Date.now() }) : text;
+      await this.record(node, undefined, id, canvasEntry(node), inheritTaint({ kind: "note" as const, text: written }, source), owner);
     } else if (node.kind === "file") {
       const paths = extractFileNodePaths(node);
       if (paths.length !== 1) throw new Error("请选择一个投递文件");
@@ -360,7 +393,7 @@ export class ContainerStore {
       const path = this.workspacePath({ path: paths[0], cwd });
       await this.record(node, undefined, id, file.entry && inheritTaint(file.entry, node), inheritTaint({
         kind: "file" as const, text: text.replaceAll("\r\n", "\n"), path: path.rel, cwd: path.base,
-      }, source), owner, file);
+      }, source), owner, { file });
     }
   }
 
@@ -371,11 +404,21 @@ export class ContainerStore {
     if (!node) throw new Error("容器已移除");
     const file = change.after?.kind === "file" ? await this.file(change.after.path, change.after.cwd) : undefined;
     const current = file ? file.entry : canvasEntry(node, change.itemId);
-    requireVersion(change.afterVersion, file?.version ?? versionOf(current));
-    const undone = await this.record(node, change.itemId, `undo:${id}`, current, change.before, { by: "用户" }, file, undefined, true);
+    if (file) requireVersion(change.afterVersion, file.version ?? versionOf(current));
+    else requireVersion(versionOf(change.after), versionOf(current));
+    const undone = await this.record(node, change.itemId, `undo:${id}`, current, change.before, USER, { file, silent: true, exact: true });
     await this.table.put(id, { ...change, revertedBy: undone.id });
     this.publish();
     return undone;
+  }
+
+  /** The user vouches for the text they read. Anything written since has to be read again. */
+  async trustNote(nodeId: string, text: string) {
+    const node = this.document().nodes.find(node => node.id === nodeId);
+    const current = node ? canvasEntry(node) : null;
+    if (!node || current?.kind !== "note") throw new Error("便签已移除");
+    if (current.text !== text) throw new Error("便签内容刚刚变过，请重新检查后再标为可信");
+    return this.record(node, undefined, `trust:${crypto.randomUUID()}`, current, { kind: "note", text }, USER, { exact: true });
   }
 }
 
@@ -398,13 +441,15 @@ export function registerContainerTools(ctx: Context, store: ContainerStore, sche
             })) });
       },
     }, { when });
-    const schema = kind === "board" ? boardUpdate : update;
+    const schema = kind === "board" ? boardUpdate : kind === "note" ? noteUpdate : update;
     const toolName = `${kind}_write`;
     ctx.tools.register({
       name: toolName,
       description: kind === "board"
         ? "Change one granted FlowSpace board card. Use board_read first to get its current version. For add, expectedVersion is absent."
-        : `Replace the text of one granted FlowSpace ${kind}. Read it first to get the current version.`,
+        : kind === "note"
+          ? "Write one granted FlowSpace note. Use mode \"append\" to add a section at the end: it needs no version and keeps everything already written. The default mode \"replace\" rewrites the whole text and needs expectedVersion from note_read."
+          : "Replace the text of one granted FlowSpace file. Read it first to get the current version.",
       parameters: zodToolSchema(schema),
       output: jsonToolOutput,
       async execute(raw, exec) {

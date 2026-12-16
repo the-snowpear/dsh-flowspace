@@ -1,6 +1,6 @@
 # dsh-flowspace
 
-Agent infinite canvas for DeepSeek Harness **0.2.2-rc.3**.
+Agent infinite canvas for DeepSeek Harness **0.2.2-rc.5**.
 
 Open **FlowSpace** from the DSH sidebar. Create or attach persistent Agent sessions, connect context and execution ports, and run serial, parallel, bounded-loop or confirmation workflows. Native chat triggers continuations by default, with global and per-node overrides.
 

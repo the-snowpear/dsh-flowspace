@@ -1,6 +1,7 @@
+import { agentReferenceSlots } from "../sdk/index.ts";
 import { hasStreamingEvents } from "./eventPolicy.ts";
 import { z } from "zod";
-import { canConnect, canStreamTo, connectionPort, structuredInput } from "./connect.ts";
+import { canConnect, canStreamTo, connectionPort, supportsEmission } from "./connect.ts";
 import { canLinkMessage } from "./messages.ts";
 import { resolveEffectivePolicy, resolveVisibleNodeIds } from "./controlPolicy.ts";
 import { instantiateTemplate } from "./templates.ts";
@@ -34,6 +35,8 @@ import {
 } from "../types.ts";
 import { cyclesOf, reconcileLoopLimits } from "./graph.ts";
 import { normalizeEdgeShape } from "./migrate.ts";
+import { DELIVERY_MODES, defaultDelivery, referenceSlotChange } from "./containers.ts";
+import { noteTextPatch } from "./note.ts";
 
 const strict = z.strictObject;
 const jsonObject = z.record(z.string(), z.json());
@@ -72,11 +75,11 @@ const edgePatch = strict({
   trigger: z.enum(["auto", "confirm"]).optional(), always: z.boolean().optional(),
   emitMode: z.enum(["stream", "end"]).optional(), permission: z.enum(["read", "advance", "edit"]).optional(), ask: z.boolean().optional(),
   readOnlyOverride: z.boolean().optional(),
-  delivery: strict({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(),
+  delivery: strict({ mode: z.enum(DELIVERY_MODES), columnId: z.string().optional() }).optional(),
   logic: strict({ negate: z.boolean().optional(), fromRound: z.number().int().nonnegative().optional(), maxTimes: z.number().int().nonnegative().optional(), delayMs: z.number().int().nonnegative().optional() }).optional(),
   event: strict({ mode: z.enum(["end", "change", "continuous"]).optional(), kinds: z.array(z.enum(["running", "waiting", "done", "error", "budget", "output", "tool", "usage", "container"])), reasons: z.array(z.string()).optional(), cooldownMs: z.number().int().nonnegative().optional(), maxTimes: z.number().int().positive().optional(), full: z.boolean().optional() }).optional(),
   agentReleasePolicy: strict({ mode: z.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z.array(z.string()).optional() }).optional(),
-  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z.enum(agentReferenceSlots).optional(),
   slotOrder: z.number().finite().optional(), slotLabel: z.string().optional(), slotPin: z.enum(["live", "turn"]).optional(),
 });
 const messageEndpoint = strict({ nodeId: z.string().min(1), portId: z.literal("message") });
@@ -99,7 +102,7 @@ export const documentPatchSchema = z.discriminatedUnion("op", [
   strict({ op: z.literal("add_node"), clientId: clientId, kind: z.enum(["agent", "note", "file", "display", "group", "board", "detail", "git", "changes", "terminal", "role", "flow"]), flowType: z.string().optional(), title: z.string(), identityMode: z.enum(["append", "persona", "exclusive"]).optional(), maxCheckRounds: z.number().int().min(1).max(5).optional(), x: z.number().finite().optional(), y: z.number().finite().optional(), width: z.number().positive().optional(), height: z.number().positive().optional(), parentId: z.string().optional(), instruction: z.string().optional(), draft: z.string().optional(), sessionOrigin: strict({ fork: z.string().min(1) }).optional(), text: z.string().optional(), config: jsonObject.optional(), columns: z.array(boardColumn).optional(), color: z.enum(["violet", "teal", "blue", "amber"]).optional(), runMode: z.enum(["auto", "confirm", "bypass", "off"]).optional(), planMode: z.boolean().optional(), rerun: z.enum(["change", "update", "always"]).optional(), roleLabel: z.string().optional(), canvasRole: z.enum(["director", "operator"]).optional(), trustTier: z.enum(["observe", "collaborate", "autonomous"]).optional(), canvasPolicy: controlPolicy.optional(), staffOf: z.string().optional(), slotId: z.string().optional(), roleRef: z.string().optional(), teamModel: z.object({ provider: z.string(), model: z.string(), reasoningEffort: z.string().optional() }).optional() }),
   strict({ op: z.literal("update_node"), nodeId: z.string().min(1), patch: patchField }),
   strict({ op: z.literal("remove_node"), nodeId: z.string().min(1), cascadeChildren: z.boolean().optional() }),
-  strict({ op: z.literal("add_edge"), clientId: clientId, source: z.string().min(1), target: z.string().min(1), kind: z.enum(["reference", "continuation", "event"]), slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(), slotOrder: z.number().finite().optional(), slotLabel: z.string().optional(), slotPin: z.enum(["live", "turn"]).optional(), sourcePort: z.string().optional(), targetPort: z.string().optional(), mode: z.enum(["conclusion", "session"]).optional(), trigger: z.enum(["auto", "confirm"]).optional(), always: z.boolean().optional(), emitMode: z.enum(["stream", "end"]).optional(), permission: z.enum(["read", "advance", "edit"]).optional(), ask: z.boolean().optional(), readOnlyOverride: z.boolean().optional(), delivery: z.object({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(), logic: z.object({ negate: z.boolean().optional(), fromRound: z.number().int().nonnegative().optional(), maxTimes: z.number().int().nonnegative().optional(), delayMs: z.number().int().nonnegative().optional() }).optional(), event: z.object({ mode: z.enum(["end", "change", "continuous"]).optional(), kinds: z.array(z.string()), reasons: z.array(z.string()).optional(), cooldownMs: z.number().int().nonnegative().optional(), maxTimes: z.number().int().positive().optional(), full: z.boolean().optional() }).optional(), agentReleasePolicy: z.object({ mode: z.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z.array(z.string()).optional() }).optional() }),
+  strict({ op: z.literal("add_edge"), clientId: clientId, source: z.string().min(1), target: z.string().min(1), kind: z.enum(["reference", "continuation", "event"]), slot: z.enum(agentReferenceSlots).optional(), slotOrder: z.number().finite().optional(), slotLabel: z.string().optional(), slotPin: z.enum(["live", "turn"]).optional(), sourcePort: z.string().optional(), targetPort: z.string().optional(), mode: z.enum(["conclusion", "session"]).optional(), trigger: z.enum(["auto", "confirm"]).optional(), always: z.boolean().optional(), emitMode: z.enum(["stream", "end"]).optional(), permission: z.enum(["read", "advance", "edit"]).optional(), ask: z.boolean().optional(), readOnlyOverride: z.boolean().optional(), delivery: z.object({ mode: z.enum(DELIVERY_MODES), columnId: z.string().optional() }).optional(), logic: z.object({ negate: z.boolean().optional(), fromRound: z.number().int().nonnegative().optional(), maxTimes: z.number().int().nonnegative().optional(), delayMs: z.number().int().nonnegative().optional() }).optional(), event: z.object({ mode: z.enum(["end", "change", "continuous"]).optional(), kinds: z.array(z.string()), reasons: z.array(z.string()).optional(), cooldownMs: z.number().int().nonnegative().optional(), maxTimes: z.number().int().positive().optional(), full: z.boolean().optional() }).optional(), agentReleasePolicy: z.object({ mode: z.enum(["allow", "confirm", "human-only"]), allowedNodeIds: z.array(z.string()).optional() }).optional() }),
   strict({ op: z.literal("update_edge"), edgeId: z.string().min(1), patch: edgePatch }),
   strict({ op: z.literal("remove_edge"), edgeId: z.string().min(1) }),
   strict({ op: z.literal("set_loop_limit"), nodeIds: z.array(z.string().min(1)).min(1), maxRounds: z.number().int().positive() }),
@@ -323,6 +326,18 @@ function sanitizeTemplateNodes(doc: FlowspaceDocument, nodeIds: Set<string>, opt
   }
 }
 
+/** Text written into a note renames it like any other edit, unless the patch names it. */
+function assignNodePatch(node: FlowNode, patch: Record<string, unknown>): void {
+  Object.assign(node, node.kind === "note" && typeof patch.text === "string" ? noteTextPatch(node, patch.text) : {}, patch);
+}
+
+function updatePatchedEdge(edge: FlowEdge, patch: Extract<DocumentPatchOp, { op: "update_edge" }>["patch"]) {
+  if (edge.kind === "reference" && patch.slot !== undefined && patch.slot !== edge.slot)
+    Object.assign(edge, referenceSlotChange(edge, patch.slot));
+  Object.assign(edge, structuredClone(patch));
+  normalizeEdgeShape(edge);
+}
+
 /** Apply a validated batch and return a complete element-level change summary. */
 export function applyDocumentPatch(
   input: FlowspaceDocument,
@@ -417,7 +432,7 @@ export function applyDocumentPatch(
         patch.sessionOrigin = { fork: resolve(String((patch.sessionOrigin as { fork: string }).fork)) };
       }
       const definitionChanged = DEFINITION_FIELDS.some((field) => field in patch && !deepEqual(node[field], patch[field]));
-      Object.assign(node, patch);
+      assignNodePatch(node, patch);
       markDirectorNode(node, options, false, definitionChanged);
       continue;
     }
@@ -484,11 +499,11 @@ export function applyDocumentPatch(
         if (op.mode !== undefined) edge.mode = op.mode;
         if (op.trigger !== undefined) edge.trigger = op.trigger;
         if (op.emitMode !== undefined) edge.emitMode = op.emitMode;
-        if (op.delivery !== undefined) edge.delivery = op.delivery;
+        const delivery = op.delivery ?? defaultDelivery(document.nodes.find(node => node.id === edge.target));
+        if (delivery) edge.delivery = delivery;
         if (op.logic !== undefined) edge.logic = op.logic;
         if (op.agentReleasePolicy !== undefined) edge.agentReleasePolicy = op.agentReleasePolicy;
       } else if (edge.kind === "reference") {
-        if (op.mode !== undefined) edge.mode = op.mode;
         if (op.always !== undefined) edge.always = op.always;
         if (op.slot !== undefined) edge.slot = op.slot;
         if (op.slotOrder !== undefined) edge.slotOrder = op.slotOrder;
@@ -512,8 +527,7 @@ export function applyDocumentPatch(
     if (op.op === "update_edge") {
       const edge = document.edges.find((item) => item.id === resolve(op.edgeId));
       if (!edge) throw new Error(`连线不存在：${op.edgeId}`);
-      Object.assign(edge, structuredClone(op.patch));
-      normalizeEdgeShape(edge);
+      updatePatchedEdge(edge, op.patch);
       markDirectorEdge(edge, options, false);
       continue;
     }
@@ -696,7 +710,7 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
         const resolvedFork = resolve(String((patch.sessionOrigin as { fork: string }).fork), `${path}.patch.sessionOrigin.fork`);
         if (resolvedFork) patch.sessionOrigin = { fork: resolvedFork };
       }
-      Object.assign(node, patch);
+      assignNodePatch(node, patch);
       continue;
     }
     if (op.op === "remove_node") {
@@ -799,7 +813,8 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
         if (op.mode !== undefined) edge.mode = op.mode;
         if (op.trigger !== undefined) edge.trigger = op.trigger;
         if (op.emitMode !== undefined) edge.emitMode = op.emitMode;
-        if (op.delivery !== undefined) edge.delivery = op.delivery;
+        const delivery = op.delivery ?? defaultDelivery(doc.nodes.find(node => node.id === target));
+        if (delivery) edge.delivery = delivery;
         if (op.logic !== undefined) edge.logic = op.logic;
         if (op.agentReleasePolicy !== undefined) edge.agentReleasePolicy = op.agentReleasePolicy;
       } else if (edge.kind === "event") {
@@ -817,10 +832,7 @@ function applyPreviewOps(doc: FlowspaceDocument, ops: DocumentPatchOp[], errors:
     if (op.op === "update_edge") {
       const id = resolve(op.edgeId, `${path}.edgeId`);
       const edge = id ? doc.edges.find((item) => item.id === id) : undefined;
-      if (edge) {
-        Object.assign(edge, op.patch);
-        normalizeEdgeShape(edge);
-      }
+      if (edge) updatePatchedEdge(edge, op.patch);
       continue;
     }
     if (op.op === "remove_edge") {
@@ -1022,7 +1034,7 @@ export function validateDocument(
       if ((target?.kind === "agent" || seen.has(edge.source) || hasStreamingEvents(edge.event)) && !edge.event?.cooldownMs) errors.push(issue("error", "event_cooldown", "高频事件、发往 Agent 或构成环路的事件线需要冷却时间", `edges.${edge.id}.event.cooldownMs`));
       if (seen.has(edge.source) && !edge.event?.maxTimes) errors.push(issue("error", "event_loop_limit", "事件环路需要次数上限", `edges.${edge.id}.event.maxTimes`));
     }
-    if (edge.kind === "continuation" && edge.emitMode && (source?.kind !== "agent" || !target || !structuredInput(target, edge.targetPort))) errors.push(issue("error", "invalid_emit_mode", "产出模式需要 Agent 接续到结构化输入端口", `edges.${edge.id}.emitMode`));
+    if (edge.kind === "continuation" && edge.emitMode && (!source || !target || !supportsEmission(source, target, edge.targetPort))) errors.push(issue("error", "invalid_emit_mode", "该连线不支持选择产出时机", `edges.${edge.id}.emitMode`));
     if (edge.kind === "continuation" && edge.emitMode === "stream" && target && !canStreamTo(target, edge.targetPort)) errors.push(issue("error", "invalid_stream_mode", "随出随发需要扇出、合并分拣或数据节点", `edges.${edge.id}.emitMode`));
   }
   for (const node of doc.nodes) {
@@ -1093,10 +1105,10 @@ export function validateDocument(
     const unchangedNode = (id: string) => deepEqual(nodesById.get(id), priorNodes.get(id));
     const nodeProblems = new Set(["invalid_flow_type", "invalid_flow_config", "invalid_config_version"]);
     const edgeProblems = new Set(["invalid_flow_config", "flow_invalid_input", "flow_invalid_output", "flow_type_mismatch",
-      "flow_tool_agent_only", "flow_check_agent_only", "flow_invalid_fork", "flow_invalid_permission", "flow_invalid_delivery",
+      "flow_tool_agent_only", "flow_check_agent_only", "flow_port_occupied", "flow_single_value_port", "flow_invalid_fork", "flow_invalid_permission", "flow_invalid_delivery",
       "flow_evt_target", "flow_evt_model", "event_cooldown", "event_loop_limit", "invalid_emit_mode", "invalid_stream_mode",
       "flow_continuation_event_conflict",
-      "flow_slot_agent_reference", "flow_slot_task_continuation", "flow_slot_untrusted", "flow_slot_port_purpose",
+      "flow_slot_agent_reference", "flow_slot_untrusted", "flow_slot_port_purpose",
       "flow_slot_requires_tool", "flow_slot_requires_check", "flow_slot_requires_skill", "flow_slot_requires_text"]);
     for (let index = errors.length - 1; index >= 0; index--) {
       const problem = errors[index];
@@ -1106,7 +1118,7 @@ export function validateDocument(
       const existingNode = node && nodeProblems.has(problem.code) && custom(node) && unchangedNode(node.id);
       const existingEdge = edge && edgeProblems.has(problem.code) && deepEqual(edge, priorEdges.get(edge.id)) &&
         unchangedNode(edge.source) && unchangedNode(edge.target) && (problem.code === "flow_continuation_event_conflict" ||
-          custom(source) || custom(target) ||
+          custom(source) || custom(target) || target?.flowType === "flowspace/script" ||
           edge.kind === "reference" && isOperation(source?.flowType) && target?.kind !== "agent" && !isLoadoutNode(target));
       if (existingNode || existingEdge) {
         errors.splice(index, 1);
@@ -1286,7 +1298,7 @@ export function classifyDocumentDiff(
   const slotRisk = (edge: FlowEdge, graphNodes: Map<string, FlowNode>) => {
     const source = graphNodes.get(edge.source), target = graphNodes.get(edge.target);
     if (!source || edge.kind !== "reference" || target?.kind !== "agent" && !isLoadoutNode(target)) return false;
-    return ["identity", "skill", "check", "tool"].includes(effectiveReferenceSlot(source, edge));
+    return ["identity", "skill", "prompt", "check", "tool"].includes(effectiveReferenceSlot(source, edge));
   };
 
   for (const id of [...createdNodeIds, ...updatedNodeIds]) {
@@ -1420,7 +1432,7 @@ export function classifyDocumentDiff(
     if (edge.kind === "reference" && (isContainerNode(source) || isContainerNode(target)) && (edge.permission === "edit" || edge.permission === "advance" || edge.ask === false)) approve("container_reference", `引用容器「${source?.title ?? target?.title ?? edge.target}」的写入权限需要确认`, `edges.${id}`);
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", `引用执行节点需要确认`, `edges.${id}`);
     if (source && isAgentToolReference(source, edge)) approve("tool_reference", "引用节点工具需要确认", `edges.${id}`);
-    if (slotRisk(edge, afterNodes)) approve("agent_slot", "为 Agent 挂载身份、技能、能力或收尾检查需要确认", `edges.${id}`);
+    if (slotRisk(edge, afterNodes)) approve("agent_slot", "为 Agent 挂载身份、技能、消息指令、能力或收尾检查需要确认", `edges.${id}`);
   }
   for (const id of updatedEdgeIds) {
     const before = beforeEdges.get(id)!;
@@ -1436,7 +1448,7 @@ export function classifyDocumentDiff(
     if (isExecNode(source) || isExecNode(target)) approve("exec_reference", "引用执行节点需要确认", `edges.${id}`);
     if (source && isAgentToolReference(source, after)) approve("tool_reference", "修改节点工具引用需要确认", `edges.${id}`);
     if (slotRisk(before, beforeNodes) || slotRisk(after, afterNodes))
-      approve("agent_slot", "修改 Agent 身份、技能、能力或收尾检查引用需要确认", `edges.${id}`);
+      approve("agent_slot", "修改 Agent 身份、技能、消息指令、能力或收尾检查引用需要确认", `edges.${id}`);
   }
   if ((phaseLimit === "collaborate" || phaseLimit === "full") && (createdEdgeIds.length || updatedEdgeIds.length)) {
     const gated = new Set<string>();

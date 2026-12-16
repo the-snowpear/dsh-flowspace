@@ -1,0 +1,407 @@
+/* Display card (docs/node-cards/display.md). The card face stays neutral: one meta row,
+   one hero area with the content, and a footer that says where the content goes. */
+
+.fs-root .fs-display {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Meta row: provenance + mode ---------- */
+.fs-root .fs-display-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 10px 6px 14px;
+}
+.fs-root .fs-display-prov {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text-3);
+  font: 400 12px/1.4 var(--font-ui);
+}
+.fs-root .fs-display-prov > * {
+  flex: none;
+}
+.fs-root .fs-display-prov > :is(.fs-display-source, .fs-display-warn) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-display-dot {
+  color: var(--text-faint);
+}
+.fs-root :is(.fs-display-source, .fs-display-hint, .fs-display-link) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.fs-root .fs-display-source {
+  color: var(--text-2);
+}
+.fs-root .fs-display-source:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fs-root :is(.fs-display-hint, .fs-display-link) {
+  color: var(--accent);
+}
+.fs-root :is(.fs-display-hint, .fs-display-link):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fs-root .fs-display-warn {
+  color: var(--amber);
+}
+.fs-root .fs-display-running {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+}
+.fs-root .fs-display-running > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--running);
+  animation: omp-pulse 1.6s var(--ease) infinite;
+}
+
+.fs-root .fs-display-mode {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 5px 0 8px;
+  border: 0;
+  border-radius: var(--r-4);
+  background: none;
+  color: var(--text-2);
+  font: 500 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fs-root .fs-display-mode:hover,
+.fs-root .fs-display-mode[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.fs-root .fs-display-mode .ic {
+  width: 12px;
+  height: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- Hero: the content ---------- */
+.fs-root .fs-display-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px 12px;
+  padding: 12px 14px;
+  border-top: 0;
+  border-radius: var(--r-8);
+  background: var(--surface-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text-2);
+  font: 400 13px/1.65 var(--font-ui);
+  user-select: text;
+}
+.fs-root .fs-display-body.is-fresh > * {
+  animation: omp-fade-in 360ms var(--ease-out);
+}
+.fs-root .fs-display-empty {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  white-space: normal;
+  color: var(--text-3);
+}
+.fs-root .fs-display-empty p {
+  margin: 0;
+  max-width: 28ch;
+}
+.fs-root .fs-display-count {
+  margin: 0 0 6px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.fs-root .fs-display-items {
+  margin: 0;
+  padding-left: 1.6em;
+}
+.fs-root .fs-display-items > li + li {
+  margin-top: 3px;
+}
+.fs-root .fs-display-items > li::marker {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.fs-root .fs-display-record {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.fs-root .fs-display-record > div {
+  display: grid;
+  grid-template-columns: minmax(64px, 34%) minmax(0, 1fr);
+  gap: 10px;
+}
+.fs-root .fs-display-record dt {
+  color: var(--text-3);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-display-record dd {
+  margin: 0;
+  color: var(--text);
+}
+.fs-root .fs-display-files {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fs-root .fs-display-files li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.fs-root .fs-display-files .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+.fs-root .fs-display-files span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 400 12px var(--font-mono);
+  color: var(--text);
+}
+.fs-root :is(.fs-display-diff, .fs-display-raw) {
+  margin: 0;
+  font: 400 12px/1.55 var(--font-mono);
+  color: var(--text-2);
+}
+.fs-root .fs-display-diff {
+  white-space: pre;
+  overflow-x: auto;
+}
+.fs-root .fs-display-raw {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fs-root .fs-display-diff [data-line="add"] {
+  color: var(--green);
+}
+.fs-root .fs-display-diff [data-line="del"] {
+  color: var(--red);
+}
+.fs-root .fs-display-diff [data-line="hunk"] {
+  color: var(--text-3);
+}
+.fs-root .fs-display-diff [data-line="file"] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ---------- Footer: where the content goes ---------- */
+.fs-root .fs-display-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font: 400 12px/1.4 var(--font-ui);
+}
+.fs-root .fs-display-sends {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fs-root .fs-display-sends > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-display-sends > span:first-child:not(:only-child) {
+  flex: none;
+  max-width: 60%;
+}
+.fs-root .fs-display-size {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  font: 400 11px var(--font-mono);
+}
+.fs-root .fs-display-foot > .fs-display-link {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---------- Compact ---------- */
+.fs-root .fs-display-compact-meta {
+  display: block;
+  margin: 4px 12px 0 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+  font: 400 11px/1.4 var(--font-ui);
+}
+
+/* ---------- Markdown (read-only content) ---------- */
+.fs-root .md {
+  overflow-wrap: anywhere;
+}
+.fs-root .md > *,
+.fs-root .md blockquote > * {
+  margin: 0;
+}
+.fs-root .md > * + *,
+.fs-root .md blockquote > * + * {
+  margin-top: 0.6em;
+}
+.fs-root .md > .md-h + * {
+  margin-top: 0.3em;
+}
+.fs-root .md-h {
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.fs-root .md > * + .md-h {
+  margin-top: 1em;
+}
+.fs-root .md-h1 {
+  font-size: 15px;
+}
+.fs-root .md-h2 {
+  font-size: 14px;
+}
+.fs-root :is(.md-h3, .md-h4) {
+  font-size: 13px;
+}
+.fs-root .md strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.fs-root .md a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.fs-root .md a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fs-root .md :not(pre) > code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: 400 0.92em var(--font-mono);
+}
+.fs-root .md-code {
+  padding: 8px 10px;
+  border-radius: var(--r-6);
+  background: var(--surface);
+  white-space: pre;
+  overflow-x: auto;
+  font: 400 12px/1.55 var(--font-mono);
+  color: var(--text);
+}
+.fs-root .md-code code {
+  font: inherit;
+}
+.fs-root .md :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.fs-root .md li {
+  list-style-type: disc;
+}
+.fs-root .md li[value] {
+  list-style-type: decimal;
+}
+.fs-root .md li + li {
+  margin-top: 2px;
+}
+.fs-root .md li::marker {
+  color: var(--text-3);
+}
+.fs-root .md li[data-depth="1"] {
+  margin-left: 1.2em;
+}
+.fs-root .md li[data-depth="2"] {
+  margin-left: 2.4em;
+}
+.fs-root .md li[data-depth="3"] {
+  margin-left: 3.6em;
+}
+.fs-root .md blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-3);
+}
+.fs-root .md hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+}
+.fs-root .md-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.fs-root .md-table table {
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.fs-root .md-table :is(th, td) {
+  padding: 4px 10px 4px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.fs-root .md-table th {
+  color: var(--text-3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fs-root .md-table td {
+  color: var(--text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-display-running > i,
+  .fs-root .fs-display-body.is-fresh > * {
+    animation: none;
+  }
+}

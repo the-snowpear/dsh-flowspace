@@ -789,6 +789,14 @@
   margin-left: calc(-1 * var(--slot-rail)); padding: 4px 4px 5px var(--slot-rail);
 }
 .fs-root .fs-agent-slot-list > * { pointer-events: auto; }
+.fs-root .fs-slot-group { margin: 5px 6px 2px 12px; padding-top: 5px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 10px; font-weight: 650; }
+.fs-root .fs-slot-group:first-child { border-top: 0; margin-top: 0; }
+.fs-root .fs-slot-timing { display: block; margin: -2px 6px 3px 30px; color: var(--text-3); font-size: 10px; line-height: 1.3; }
+.fs-root .fs-reference-mode { display: grid; gap: 5px; }
+.fs-root .fs-reference-mode .button-row { flex-wrap: wrap; gap: 8px; }
+.fs-root .fs-slot-badge { flex-shrink: 0; font-size: 9px; padding: 1px 4px; border-radius: 3px; color: var(--text-2); background: var(--hover); }
+.fs-root .fs-slot-badge.is-write { color: var(--amber); }
+.fs-root .fs-agent-slot-source:is(:hover, :focus-within) .fs-slot-badge { display: none; }
 
 .fs-root .fs-agent-slot {
   --slot-color: var(--text-3);
@@ -797,6 +805,7 @@
 }
 .fs-root .fs-agent-slot.slot-identity, .fs-root .fs-agent-slot.slot-skill { --slot-color: var(--violet); }
 .fs-root .fs-agent-slot.slot-context { --slot-color: var(--accent-2); }
+.fs-root .fs-agent-slot.slot-prompt { --slot-color: var(--accent); }
 .fs-root .fs-agent-slot.slot-inject { --slot-color: var(--teal); }
 .fs-root .fs-agent-slot.slot-tool { --slot-color: var(--amber); }
 .fs-root .fs-agent-slot.slot-check { --slot-color: var(--green); }
@@ -926,6 +935,17 @@
 
 .fs-root .fs-agent-slot-corridor { z-index: 23; }
 
+.fs-root .fs-node-ref-slots .fs-agent-slot-heading { min-height: 30px; cursor: grab; touch-action: none; }
+.fs-root .fs-node-ref-slots .fs-agent-slot-heading:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fs-root .fs-node-ref-slots .fs-agent-slot-heading strong { overflow: hidden; text-overflow: ellipsis; }
+.fs-root .fs-node-ref-slots .fs-agent-slot-heading small { padding: 3px 5px; border-radius: 4px; background: var(--hover); }
+.fs-root .fs-node-ref-slots[data-side="right"]::before { content: ""; position: absolute; inset: 12px auto 12px -2px; width: 3px; border-radius: 3px; background: var(--accent); }
+.fs-root .fs-node-ref-slots[data-side="right"] .fs-agent-slot-list { margin: 0 calc(-1 * var(--slot-rail)) 0 0; padding: 4px var(--slot-rail) 5px 4px; }
+.fs-root .fs-node-ref-slots[data-side="right"] .fs-agent-slot-heading { padding: 0 13px 0 6px; }
+.fs-root .fs-node-ref-slots[data-side="right"] .fs-slot-socket { left: auto; right: -6.5px; }
+.fs-root .fs-node-ref-slots[data-side="right"] .fs-agent-slot-heading::before { left: auto; right: -12px; }
+.fs-root .fs-ref-port-count { position: absolute; left: 65%; bottom: 60%; padding: 1px 3px; min-width: 12px; border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); font: 600 9px/12px var(--font-mono); pointer-events: none; }
+
 /* The reference port that owns an open slot panel holds its hover pose instead of springing back. */
 .fs-root .port.is-slot-port.is-hub-open { opacity: 1; scale: 1; color: var(--accent); z-index: 9; }
 .fs-root .port.is-slot-port.is-hub-open > .port-mark { scale: 1.28; }
@@ -974,9 +994,10 @@
 .fs-root .capsule-slot-tool { --slot-color: var(--amber); }
 .fs-root .capsule-slot-check { --slot-color: var(--green); }
 .fs-root .capsule-slot-loadout { --slot-color: var(--accent); }
-.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject) { color: var(--text-2); background: color-mix(in oklab, var(--slot-color) 9%, var(--surface)); border-color: color-mix(in oklab, var(--slot-color) 29%, transparent); }
-.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject):hover { border-color: var(--slot-color); background: color-mix(in oklab, var(--slot-color) 15%, var(--surface)); }
-.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject) > .ic { color: var(--slot-color); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject, .capsule-slot-prompt) { color: var(--text-2); background: color-mix(in oklab, var(--slot-color) 9%, var(--surface)); border-color: color-mix(in oklab, var(--slot-color) 29%, transparent); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject, .capsule-slot-prompt):hover { border-color: var(--slot-color); background: color-mix(in oklab, var(--slot-color) 15%, var(--surface)); }
+.fs-root .capsule[class*="capsule-slot-"]:not(.capsule-slot-inject, .capsule-slot-prompt) > .ic { color: var(--slot-color); }
+.fs-root .capsule-slot-prompt > .ic:first-child { color: var(--accent); }
 .fs-root .fs-slot-origin { min-width: 0; max-width: 94px; padding: 2px 4px; border-radius: var(--r-4); background: var(--hover); color: var(--text-3); font-size: 9px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-root .fs-agent-slot-source .fs-slot-origin { flex-shrink: 1; max-width: 88px; }
 .fs-root .fs-loadout-readonly { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--text-3); font-size: 9.5px; cursor: pointer; }
@@ -989,3 +1010,1030 @@
 
 .fs-root .fs-loadout-field > .text-button { grid-column: 2; grid-row: 1; justify-self: end; font-size: 10px; }
 .fs-root .fs-loadout-field > strong { padding-right: 70px; }
+
+/* ============================================================
+   Agent card · round 4 (docs/node-cards/agent.md §4.2–4.11)
+   A neutral card: slot colours live only in the icon squares (and on
+   the wires), status colours only in the status dot and the border.
+   Two rules inside the card: under the tabs and above the footer.
+   The header lines are centred on the fixed port rows
+   (geometry.ts portY: continuation 25, error 49, reference 63).
+   ============================================================ */
+
+/* Card shell */
+.fs-root .node-agent.full .node-body {
+  border-radius: 0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px);
+}
+.fs-root .node-agent.full.status-draft {
+  border-style: dashed;
+}
+.fs-root .node-agent.full.status-draft:not(.selected, :hover) {
+  border-color: color-mix(in oklab, var(--text-3) 45%, transparent);
+}
+.fs-root .node-agent.full:is(.status-completed, .status-done, .status-aborted, .status-cancelled, .status-interrupted):not(.selected, :hover) {
+  border-color: var(--card-border);
+}
+.fs-root .node-agent.full.fs-needs-repair:not(.selected) {
+  border-color: color-mix(in oklab, var(--red) 45%, var(--card-border));
+}
+.fs-root .node-agent.is-bypassed {
+  opacity: 0.72;
+}
+
+/* Avatar: the identity's initial on violet, otherwise the node colour; it no longer follows the run state. */
+.fs-root .node-agent .node-avatar {
+  animation: none;
+}
+.fs-root .node-agent .agent-avatar {
+  --kc: var(--k-agent);
+}
+.fs-root .node-agent.canvas-director .agent-avatar,
+.fs-root .node-agent .agent-avatar[data-identity] {
+  --kc: var(--violet);
+  color: var(--violet);
+}
+.fs-root .node-agent.canvas-operator .agent-avatar {
+  --kc: var(--teal);
+}
+.fs-root .node-agent .agent-avatar::before {
+  display: none;
+}
+.fs-root .node-agent.full.status-draft .agent-avatar {
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--kc) 26%, var(--surface)) 0%,
+    color-mix(in oklab, var(--kc) 9%, var(--surface)) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--kc) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.fs-root .node-agent.compact.status-draft .agent-avatar {
+  background: color-mix(in oklab, var(--kc) 9%, var(--surface));
+  box-shadow: none;
+}
+.fs-root .fs-agent-initial {
+  font: 500 15px/1 var(--font-display);
+}
+.fs-root .node-agent.compact .fs-agent-initial {
+  font-size: 12px;
+}
+.fs-root .node-agent.compact[data-fs-semantic] .fs-agent-initial {
+  font-size: 17px;
+}
+.fs-root .node-agent.full > .fs-bp-marker {
+  top: 18px;
+  left: 17px;
+  width: 8px;
+  height: 8px;
+}
+
+/* Header: two lines centred on the port rows 25 and 49; the tabs start at 63. */
+.fs-root .node-agent.full .node-header {
+  height: 62px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 12px 0 16px;
+  border-bottom: 0;
+}
+.fs-root .node-agent.full .node-header > .node-avatar {
+  width: 36px;
+  height: 36px;
+  margin-top: 3px;
+}
+.fs-root .node-agent.full .node-header > .node-avatar .ic {
+  width: 17px;
+  height: 17px;
+}
+.fs-root .node-agent.full .node-heading {
+  display: grid;
+  grid-template-rows: 20px 16px;
+  align-items: center;
+  align-content: start;
+  gap: 6px 0;
+}
+.fs-root .node-agent.full .node-heading > strong {
+  min-width: 0;
+  color: var(--text);
+  font: 500 15px/20px var(--font-display);
+  letter-spacing: -0.01em;
+}
+.fs-root .fs-agent-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 16px;
+  color: var(--text-3);
+  font: 400 12px/16px var(--font-ui);
+  white-space: nowrap;
+}
+.fs-root .fs-agent-subtitle-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-agent-flag {
+  flex: none;
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-agent-flag::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--text-3);
+}
+.fs-root .fs-agent-flag.is-warn {
+  color: var(--amber);
+}
+.fs-root .fs-agent-flag.is-danger {
+  color: var(--red);
+}
+.fs-root .fs-agent-subtitle .fs-team-node-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.fs-root .fs-agent-subtitle .fs-watch-waiting-capsule {
+  flex: none;
+  height: 18px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+.fs-root .node-agent.full .node-header > .node-actions {
+  margin-top: -3px; /* 26px controls centred on line 1 */
+  gap: 4px;
+}
+.fs-root .node-agent.full .node-actions > .fs-agent-run {
+  opacity: 1;
+  color: var(--text-2);
+}
+.fs-root .node-agent.full .node-actions > .fs-agent-run:not(:disabled):hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Status: a dot and words; the colour stays in the dot. */
+.fs-root .fs-agent-state.status {
+  --sc: var(--glyph);
+  height: 20px;
+  margin-right: 6px;
+  padding: 0;
+  gap: 6px;
+  border-radius: 0;
+  background: none;
+  color: var(--text-3);
+  font: 400 12px/20px var(--font-ui);
+  letter-spacing: 0;
+}
+.fs-root .fs-agent-state.status > i {
+  width: 7px;
+  height: 7px;
+  background: var(--sc);
+  box-shadow: none;
+}
+.fs-root .fs-agent-state:is(.status-running, .status-settling) {
+  --sc: var(--running);
+}
+.fs-root .fs-agent-state:is(.status-waiting, .status-input, .status-paused) {
+  --sc: var(--amber);
+}
+.fs-root .fs-agent-state:is(.status-completed, .status-done) {
+  --sc: var(--green);
+}
+.fs-root .fs-agent-state.status-error {
+  --sc: var(--red);
+}
+.fs-root .fs-agent-state.status-draft > i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--glyph);
+}
+.fs-root .fs-agent-state.status-settling > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--running);
+  animation: cv-halo var(--loop-pulse) var(--ease-out) infinite;
+}
+.fs-root .fs-agent-elapsed,
+.fs-root .fs-agent-queue {
+  color: var(--text-3);
+  font: 400 11px/20px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabs: quiet words over the first of the card's two rules. */
+.fs-root .fs-agent-tabs {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  height: 36px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.fs-root .fs-agent-tabs > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-3);
+  font: 400 13px/1 var(--font-ui);
+  white-space: nowrap;
+  transition: color 160ms var(--ease);
+}
+.fs-root .fs-agent-tabs > button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  scale: 0 1;
+  transition: scale 240ms var(--ease-out);
+}
+.fs-root .fs-agent-tabs > button:hover {
+  color: var(--text-2);
+}
+.fs-root .fs-agent-tabs > button[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 500;
+}
+.fs-root .fs-agent-tabs > button[aria-selected="true"]::after {
+  scale: 1 1;
+}
+.fs-root .fs-agent-tabs small {
+  color: var(--text-3);
+  font: 400 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.fs-root .fs-agent-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fs-root .fs-agent-tab-dot.is-danger {
+  background: var(--red);
+}
+.fs-root .fs-agent-card .agent-embedded-wrap {
+  border-top: 0;
+}
+
+/* Pending strip: the one area that may carry a coloured fill (§4.8). */
+.fs-root .fs-agent-pending {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  max-height: 46%;
+  margin: 12px 16px 0;
+  padding: 12px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-8);
+  background: var(--amber-soft);
+}
+.fs-root .fs-agent-pending.is-error {
+  background: var(--red-soft);
+}
+.fs-root .fs-agent-gate {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.fs-root .fs-agent-gate.is-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.fs-root .fs-agent-pending-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fs-root .fs-agent-pending-title > b {
+  flex: none;
+  font-weight: 500;
+}
+.fs-root .fs-agent-pending-title > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-pending-text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.fs-root .fs-agent-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fs-root .fs-agent-pending :is(.fs-agent-pending-actions, .fs-agent-gate.is-inline) .button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-6);
+  font-size: 12px;
+}
+.fs-root .fs-agent-pending-more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.fs-root .fs-agent-pending-more:hover {
+  color: var(--text);
+}
+.fs-root .fs-agent-pending .fs-bp-box {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.fs-root .fs-agent-pending .fs-agent-check-gate {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Overview */
+.fs-root .fs-agent-overview.node-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px 16px 18px;
+}
+.fs-root .fs-agent-overview > * {
+  flex: none;
+}
+.fs-root .fs-agent-overview > .fs-director-context {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.fs-root .fs-agent-overview > .fs-director-quick-prompts {
+  padding: 0;
+}
+.fs-root :is(.fs-agent-task-head, .fs-agent-section-head) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 20px;
+}
+.fs-root :is(.fs-agent-task-head, .fs-agent-section-head) > .fs-agent-label + * {
+  margin-left: auto;
+}
+.fs-root .fs-agent-label {
+  flex: none;
+  color: var(--text-3);
+  font: 500 12px/16px var(--font-ui);
+}
+.fs-root .fs-agent-task-head > .fs-agent-label {
+  cursor: help;
+}
+.fs-root .fs-agent-num {
+  flex: none;
+  color: var(--text-3);
+  font: 400 11px/16px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-section-head > .icon-button {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-block: -2px;
+  margin-right: -6px;
+  border-radius: var(--r-6);
+  color: var(--glyph);
+}
+.fs-root .fs-agent-section-head > .icon-button:not(:disabled):hover {
+  color: var(--text);
+}
+.fs-root .fs-agent-section-head > .icon-button .ic {
+  width: 14px;
+  height: 14px;
+}
+
+/* Task: the overview's one neutral fill — the task and what rides with the next message. */
+.fs-root .fs-agent-task {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r-8);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: box-shadow 160ms var(--ease);
+}
+.fs-root .fs-agent-task:focus-within {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.fs-root .fs-agent-dirty {
+  flex: none;
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 16px;
+}
+.fs-root .fs-agent-task-input {
+  display: block;
+  width: 100%;
+  min-height: 66px;
+  max-height: 176px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 400 14px/22px var(--font-ui);
+  field-sizing: content;
+}
+.fs-root .fs-agent-task-input::placeholder {
+  color: var(--text-3);
+}
+.fs-root .fs-agent-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fs-root .fs-agent-sent {
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: 400 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fs-root .fs-agent-sent:hover {
+  color: var(--text);
+}
+
+/* Slot items: one vocabulary for attachments, assembly, the composer tray and records. */
+.fs-root .fs-slot-mark {
+  --slot: var(--text-3);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-4);
+  background: color-mix(in oklab, var(--slot) 15%, transparent);
+  color: var(--slot);
+  font-style: normal;
+}
+.fs-root .fs-slot-mark.is-small {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+.fs-root .fs-slot-mark .ic {
+  width: 13px;
+  height: 13px;
+}
+.fs-root .fs-slot-mark.is-small .ic {
+  width: 11px;
+  height: 11px;
+}
+.fs-root .fs-slot-mark:is([data-slot="identity"], [data-slot="skill"]) {
+  --slot: var(--violet);
+}
+.fs-root .fs-slot-mark[data-slot="context"] {
+  --slot: var(--accent-2);
+}
+.fs-root .fs-slot-mark:is([data-slot="prompt"], [data-slot="loadout"]) {
+  --slot: var(--accent);
+}
+.fs-root .fs-slot-mark[data-slot="inject"] {
+  --slot: var(--teal);
+}
+.fs-root .fs-slot-mark[data-slot="tool"] {
+  --slot: var(--amber);
+}
+.fs-root .fs-slot-mark[data-slot="check"] {
+  --slot: var(--green);
+}
+.fs-root .fs-slot-mark[data-slot="continuation"] {
+  --slot: var(--text-2);
+}
+.fs-root .fs-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 9px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface);
+  color: var(--text-2);
+  font: 400 12px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+.fs-root .fs-slot-chip:not(.is-static):hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.fs-root .fs-slot-chip.is-continuation {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: none;
+}
+.fs-root .fs-slot-chip.is-static {
+  cursor: default;
+}
+.fs-root .fs-slot-chip.is-more {
+  padding: 0 10px;
+  color: var(--text-3);
+}
+.fs-root .fs-slot-chip[data-repair] {
+  border-color: color-mix(in oklab, var(--red) 60%, transparent);
+}
+.fs-root .fs-slot-chip .fs-slot-name {
+  min-width: 0;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-slot-words {
+  flex: none;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.fs-root .fs-slot-words > span + span::before {
+  content: "·";
+  margin: 0 4px;
+  color: var(--text-3);
+}
+.fs-root .fs-slot-words > .is-warn {
+  color: var(--amber);
+}
+.fs-root .fs-slot-words > .is-danger {
+  color: var(--red);
+}
+
+/* Assembly: standing setup as a two-column list beside group gutters. */
+.fs-root :is(.fs-agent-assembly, .fs-agent-outcome) {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.fs-root .fs-agent-assembly-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 14px 12px;
+  align-items: start;
+}
+.fs-root .fs-agent-gutter {
+  color: var(--text-3);
+  font: 400 12px/22px var(--font-ui);
+  white-space: nowrap;
+}
+.fs-root .fs-agent-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  min-width: 0;
+}
+.fs-root .fs-agent-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+  min-width: 0;
+  margin: -4px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-6);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+.fs-root .fs-agent-item:hover {
+  background: var(--hover);
+}
+.fs-root .fs-agent-item[data-repair] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--red) 60%, transparent);
+}
+.fs-root .fs-agent-item-text {
+  display: grid;
+  min-width: 0;
+}
+.fs-root .fs-agent-item .fs-slot-name {
+  overflow: hidden;
+  color: var(--text);
+  font: 400 13px/22px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-item .fs-slot-words {
+  overflow: hidden;
+  font: 400 12px/16px var(--font-ui);
+  text-overflow: ellipsis;
+}
+.fs-root .fs-agent-item:is(.is-ghost, .is-more) {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 26px;
+  margin: -2px 0 0;
+  padding: 0 10px;
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-item.is-ghost {
+  border: 1px dashed var(--border-strong);
+}
+.fs-root .fs-agent-item.is-ghost:hover {
+  background: none;
+  border-color: var(--text-3);
+  color: var(--text-2);
+}
+.fs-root :is(.fs-agent-warning, .fs-agent-hint) {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.fs-root .fs-agent-warning {
+  color: var(--amber);
+}
+.fs-root .fs-agent-hint {
+  color: var(--text-3);
+}
+
+/* Latest conclusion, or live activity while running. */
+.fs-root :is(.fs-agent-conclusion, .fs-agent-activity) {
+  margin: 0;
+  color: var(--text-2);
+  font: 400 13px/20px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.fs-root .fs-agent-conclusion {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.fs-root .fs-agent-activity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Footer: the second rule — where it runs and what the last round cost. */
+.fs-root .fs-agent-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font: 400 12px/16px var(--font-ui);
+}
+.fs-root .fs-agent-affiliation {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 4 auto;
+  min-width: 0;
+  height: 24px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-6);
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+}
+.fs-root button.fs-agent-affiliation {
+  cursor: pointer;
+}
+.fs-root button.fs-agent-affiliation:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.fs-root .fs-agent-affiliation .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+/* Truncate the path from the left so the branch stays readable; <bdi> keeps the words in order. */
+.fs-root .fs-agent-affiliation > span {
+  min-width: 0;
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-foot-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-foot-meta > span:not(.fs-agent-num) {
+  min-width: 0;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-agent-toggle {
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-6);
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  cursor: pointer;
+}
+.fs-root .fs-agent-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.fs-root .fs-agent-toggle[aria-pressed="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+}
+.fs-root .fs-agent-foot-meta > .fs-agent-toggle:last-child {
+  margin-right: -8px;
+}
+
+/* Conversation without a session: a fork draft's note, or the button that creates one. */
+.fs-root .fs-agent-unbound {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+.fs-root .fs-agent-unbound > p {
+  max-width: 260px;
+  margin: 0;
+}
+
+/* Records: one entry per round, newest first — what it got and what it handed back. */
+.fs-root .fs-agent-records.node-scroll {
+  display: grid;
+  align-content: start;
+  padding: 16px 16px 18px;
+}
+.fs-root .fs-agent-round {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 0 0 20px 20px;
+}
+.fs-root .fs-agent-round::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  bottom: -3px;
+  left: 4px;
+  width: 1px;
+  background: var(--border-strong);
+}
+.fs-root .fs-agent-round:last-child {
+  padding-bottom: 0;
+}
+.fs-root .fs-agent-round:last-child::before {
+  display: none;
+}
+.fs-root .fs-agent-round-dot {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--glyph);
+}
+.fs-root .fs-agent-round:is([data-state="completed"], [data-state="done"]) .fs-agent-round-dot {
+  background: var(--green);
+}
+.fs-root .fs-agent-round[data-state="error"] .fs-agent-round-dot {
+  background: var(--red);
+}
+.fs-root .fs-agent-round:is([data-state="running"], [data-state="settling"]) .fs-agent-round-dot {
+  background: var(--running);
+}
+.fs-root .fs-agent-round:is([data-state="waiting"], [data-state="awaiting"], [data-state="input"]) .fs-agent-round-dot {
+  background: var(--amber);
+}
+.fs-root .fs-agent-round[data-state="queued"] .fs-agent-round-dot {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--glyph);
+}
+.fs-root .fs-agent-round-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 20px;
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.fs-root .fs-agent-round-head > b {
+  flex: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.fs-root .fs-agent-round-head > span:not(.fs-agent-num, .fs-agent-round-state) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-root .fs-agent-round-state {
+  flex: none;
+  margin-left: auto;
+}
+.fs-root .fs-agent-round-row {
+  display: contents;
+}
+.fs-root .fs-agent-round-row > .fs-agent-gutter {
+  line-height: 20px;
+}
+.fs-root .fs-agent-round-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fs-root :is(.fs-agent-round-task, .fs-agent-round-output) {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: 400 13px/20px var(--font-ui);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+}
+.fs-root .fs-agent-round-task {
+  color: var(--text);
+  -webkit-line-clamp: 3;
+}
+.fs-root .fs-agent-round-output {
+  color: var(--text-2);
+  -webkit-line-clamp: 2;
+}
+.fs-root .fs-agent-outdated {
+  margin-left: 6px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.fs-root .fs-agent-round-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.fs-root .fs-agent-round-body .fs-agent-check-results {
+  margin-top: 2px;
+}
+.fs-root .fs-agent-round-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.fs-root .fs-agent-round-actions .text-button {
+  color: var(--text-3);
+}
+.fs-root .fs-agent-round-actions .text-button:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Compact (§4.7): icon · title · status, one line of instance content, one meta line. */
+.fs-root .node-agent.compact .node-header > .fs-agent-state {
+  flex: none;
+  margin-right: 0;
+}
+.fs-root .node-agent.compact .compact-summary {
+  margin: 4px 14px 0;
+}
+.fs-root .compact-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 18px;
+  color: var(--text-3);
+  font: 400 11.5px/18px var(--font-ui);
+}
+.fs-root .compact-meta > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: auto;
+}
+.fs-root .compact-meta-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-root .compact-meta-num {
+  flex: none;
+  font: 400 11px/18px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.fs-root .fs-agent-repair-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.fs-root .node-agent.compact.needs-confirmation .compact-meta {
+  right: 110px;
+}
+/* Overview chip: icon, title and the status dot; teams keep their staffing summary. */
+.fs-root .node-agent.compact[data-fs-semantic] .node-header > .fs-agent-state > span {
+  display: none;
+}
+.fs-root .node-agent.compact[data-fs-semantic] .node-header > .fs-agent-state > i {
+  width: calc(8px * min(var(--fs-type-scale, 1), 2.1));
+  height: calc(8px * min(var(--fs-type-scale, 1), 2.1));
+}
+.fs-root .node-agent:not(.node-team).compact[data-fs-semantic] .compact-meta,
+.fs-root .node-agent.compact[data-fs-semantic] .compact-meta > :not(.fs-team-node-summary) {
+  display: none;
+}
+.fs-root .node-agent.compact[data-fs-semantic] .compact-meta {
+  position: static;
+  height: auto;
+  padding: 0 18px;
+}
+.fs-root .node-team.compact[data-fs-semantic] .compact-meta .fs-team-node-summary {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font-size: calc(10.5px * min(var(--fs-type-scale, 1), 2.2));
+  line-height: 1.2;
+}

@@ -6,11 +6,11 @@ import type { SessionId } from "@deepseek-ai/dsh-session";
 import type {} from "@deepseek-ai/dsh-subagent";
 import type { FlowNode, TeamMemberView, TeamModel, TeamReference, TeamRuntimeBrief, TeamTaskView } from "../types.ts";
 import type { flowspaceDomain, TeamSessionRecord } from "./storage.ts";
-import type { DraftRoster, TeamAssets } from "./teamAssets.ts";
+import { settleRoster, type DraftRoster, type TeamAssets } from "./teamAssets.ts";
 import { isTeamNode, staffedIds } from "../core/team.ts";
 import { canonicalJson as stableJson } from "../core/utils.ts";
 import { KeyedSerialQueue } from "./serialQueue.ts";
-import { planDelegation, registerTeamDelegate, rosterSlots, slotOf, teamAgentOptions } from "./teamDelegate.ts";
+import { memberSeats, planDelegation, registerTeamDelegate, rosterSlots, slotOf, teamAgentOptions } from "./teamDelegate.ts";
 
 type Board = { enabled: boolean; tasks: TeamTaskView[] };
 const delegationTools = ["subagent", "subagent_fork", "workflow"];
@@ -113,10 +113,11 @@ export class TeamRuntime {
     return isTeamNode(node, staffedIds(this.nodes()));
   }
 
+  /** Models still unknown here follow the new session's default, which needs no check. */
   async validateRoster(node: FlowNode): Promise<DraftRoster> {
     const roster = this.assets.rosterForNode(node, this.nodes());
-    const lead = roster.team.lead.model;
-    await this.assets.validateModels([...lead ? [lead] : [], ...rosterSlots(roster).map((slot) => slot.model)]);
+    const models = [roster.team.lead.model, ...rosterSlots(roster).map((slot) => slot.model)];
+    await this.assets.validateModels(models.filter((model) => model !== undefined));
     return roster;
   }
 
@@ -125,8 +126,7 @@ export class TeamRuntime {
     if (!service) throw new Error("DSH Agent Teams service is unavailable");
     const result = await this.ctx.sessionController.resolveAgent(sessionId);
     if ("error" in result) throw result.error;
-    const model = draft.team.lead.model ?? leadDefault(result.agent);
-    const roster = { ...draft, team: { ...draft.team, lead: { ...draft.team.lead, model } } };
+    const roster = settleRoster(draft, () => leadDefault(result.agent));
     // Members from an earlier spell as a team come back to their roles; any other
     // subagent the session already has stays a plain subagent.
     const earlier = this.dormant.get(sessionId);
@@ -238,9 +238,7 @@ export class TeamRuntime {
     const node = nodes.find((candidate) => candidate.id === record.nodeId);
     if (!node) return;
     try {
-      const draft = this.assets.rosterForNode(node, nodes, record.roster.team.lead.model);
-      const model = draft.team.lead.model ?? record.roster.team.lead.model;
-      return { ...draft, team: { ...draft.team, lead: { ...draft.team.lead, model } } };
+      return settleRoster(this.assets.rosterForNode(node, nodes), () => record.roster.team.lead.model);
     } catch (error) {
       this.warn(error);
       return;
@@ -352,11 +350,13 @@ export class TeamRuntime {
       const rows = tree.filter((row) => !prior.has(row.id));
       const delegations = new Map(record.delegations.map((child) => [child.sessionId, child]));
       const slots = rosterSlots(record.roster);
+      const seats = memberSeats(slots, record.delegations);
       const members = await Promise.all(rows.flatMap((row) => row.kind !== "child" ? [] : [(
         async (): Promise<TeamMemberView> => {
           this.leafRoots.set(row.id, sessionId);
           const delegated = delegations.get(row.id);
           const slot = delegated && slotOf(slots, delegated);
+          const seat = seats.get(row.id);
           const agent = this.ctx.agents.get(row.id);
           const model = delegated?.model ?? agent?.model.current() ?? await this.memberModel(row.id, row.mode);
           return {
@@ -365,6 +365,7 @@ export class TeamRuntime {
             activity: agent?.status === "running" || (row.mode === "external" && this.activations.has(row.id))
               ? "running" : "idle",
             slotId: slot?.slotId ?? null, ...(slot?.nodeId ? { nodeId: slot.nodeId } : {}),
+            ...(seat ? { ordinal: seat.ordinal } : {}), ...(seat?.stale ? { stale: true } : {}),
             provider: model?.provider, model: model?.model,
           };
         })()]));
@@ -376,7 +377,8 @@ export class TeamRuntime {
         revision: team.revision, enabled: board?.enabled ?? false, tasks: board?.tasks ?? [],
         leadModel: team.lead.model,
         slots: slots.map(({ slotId, label, role, model, maxInstances, nodeId }) => ({
-          slotId, label, roleTitle: role.title, model, maxInstances, ...(nodeId ? { nodeId } : {}),
+          slotId, label, roleTitle: role.title, description: role.description, persona: role.persona,
+          model, maxInstances, ...(nodeId ? { nodeId } : {}),
         })),
         members,
         capacity: { active: rows.filter((row) => row.kind === "child" &&

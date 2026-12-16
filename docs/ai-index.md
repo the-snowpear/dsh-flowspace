@@ -1,6 +1,6 @@
 # FlowSpace AI 项目索引
 
-FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Agent 卡片绑定原生会话，画布组织任务、上下文和连线，Host 负责推进工作流。插件包名为 `dsh-flowspace`，目标环境是已发布的 DSH `0.2.2-rc.3`。开发环境使用 Node.js `>=24.9.0` 和 `pnpm@11.21.0`。 [工作区清单](../package.json) · [插件清单](../packages/flowspace/package.json)
+FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Agent 卡片绑定原生会话，画布组织任务、上下文和连线，Host 负责推进工作流。插件包名为 `dsh-flowspace`，目标环境是已发布的 DSH `0.2.2-rc.5`。开发环境使用 Node.js `>=24.9.0` 和 `pnpm@11.21.0`。 [工作区清单](../package.json) · [插件清单](../packages/flowspace/package.json)
 
 接手任务时先读仓库约定，按下表定位源码和测试。编辑前查看 `git status --short`，保留工作区里的其他修改。当前行为以源码和测试为准，设计稿和阶段计划用于查询需求与取舍。 [仓库约定](../AGENTS.md)
 
@@ -24,7 +24,7 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 | 卡片、主题、双语与动效 | [节点和卡片组件](../packages/flowspace/src/client/nodes/)， [i18n.ts](../packages/flowspace/src/client/i18n.ts)， [样式入口](../packages/flowspace/src/client/style.css) 与 [主题变量](../packages/flowspace/src/client/styles/tokens.css) | `pnpm dev:mock` 目视确认 · [按需浏览器交互验证](../scripts/canvas-interactions.mjs) |
 | 结构化产出、数据变换、预览与文件刷新 | [flowEmit.ts](../packages/flowspace/src/host/flowEmit.ts) 的 `flow_emit`， [数据节点描述](../packages/flowspace/src/core/nodes/data/)， [Host 执行器](../packages/flowspace/src/host/nodes/data.ts)， [dataPreview.ts](../packages/flowspace/src/host/dataPreview.ts)， [dataFileWatch.ts](../packages/flowspace/src/host/dataFileWatch.ts)， [内容落盘](../packages/flowspace/src/host/content.ts) | [content-emission.test.ts](../packages/flowspace/test/content-emission.test.ts) · [data-transforms.test.ts](../packages/flowspace/test/data-transforms.test.ts) · [data-preview.test.ts](../packages/flowspace/test/data-preview.test.ts) |
 | 扇出母版、泳道、合并分拣与恢复 | [fanout.ts](../packages/flowspace/src/core/fanout.ts) 的 `reconcileFanout` 处理画布泳道， [runFanout.ts](../packages/flowspace/src/core/runFanout.ts) 的 `FanoutExecution` 处理运行批次， [fanoutDrafts.ts](../packages/flowspace/src/host/fanoutDrafts.ts) 处理 Host 草稿同步 | [fanout.test.ts](../packages/flowspace/test/fanout.test.ts) · [原生冒烟](../scripts/integration.ts) |
-| 看板、便签、文件容器及变量 | [board.ts](../packages/flowspace/src/core/board.ts) 的条目和引用， [containers.ts](../packages/flowspace/src/host/containers.ts) 的授权、投递与回滚， [variables.ts](../packages/flowspace/src/host/variables.ts) 的读写与作用域 | [board.test.ts](../packages/flowspace/test/board.test.ts) · [taint-security.test.ts](../packages/flowspace/test/taint-security.test.ts) · [原生冒烟](../scripts/integration.ts) |
+| 看板、便签、文件容器及变量 | [board.ts](../packages/flowspace/src/core/board.ts) 的条目和引用， [note.ts](../packages/flowspace/src/core/note.ts) 的标题、追加段落和 front matter， [noteCardModel.ts](../packages/flowspace/src/client/canvas/noteCardModel.ts) 的便签卡视图模型， [containers.ts](../packages/flowspace/src/host/containers.ts) 的授权、投递与回滚， [variables.ts](../packages/flowspace/src/host/variables.ts) 的读写与作用域 | [board.test.ts](../packages/flowspace/test/board.test.ts) · [note-cards.test.ts](../packages/flowspace/test/note-cards.test.ts) · [taint-security.test.ts](../packages/flowspace/test/taint-security.test.ts) · [原生冒烟](../scripts/integration.ts) |
 | 人工输入、触发器、通知、Git 和终端执行 | [交互执行器](../packages/flowspace/src/host/nodes/interactions.ts) 的 `humanExecutor`，统一 [TriggerRuntime](../packages/flowspace/src/host/triggerRuntime.ts)， [operations.ts](../packages/flowspace/src/host/nodes/operations.ts) 的 `OperationService` | [trigger-runtime.test.ts](../packages/flowspace/test/trigger-runtime.test.ts) · [flow-nodes.test.ts](../packages/flowspace/test/flow-nodes.test.ts) · [pack-tools-policy.test.ts](../packages/flowspace/test/pack-tools-policy.test.ts) |
 | 运行回放、断点、预算与战报 | [PlayViews.tsx](../packages/flowspace/src/client/nodes/PlayViews.tsx) 的 `replayAt`， [scheduler.ts](../packages/flowspace/src/core/scheduler.ts) 的 `debugStep`， [budget.ts](../packages/flowspace/src/core/budget.ts) 的 `budgetHit`， [play.ts](../packages/flowspace/src/host/nodes/play.ts) 的 `buildReport` | [scheduler.test.ts](../packages/flowspace/test/scheduler.test.ts) · [operator-watch.test.ts](../packages/flowspace/test/operator-watch.test.ts) · `pnpm dev:mock` 查看回放 |
 | 团队角色、编制、派活与成员状态 | [teamAssets.ts](../packages/flowspace/src/host/teamAssets.ts)、[teamRuntime.ts](../packages/flowspace/src/host/teamRuntime.ts)、[teamDelegate.ts](../packages/flowspace/src/host/teamDelegate.ts) 的 `team_delegate`， [TeamCanvas.tsx](../packages/flowspace/src/client/TeamCanvas.tsx) | [team.test.ts](../packages/flowspace/test/team.test.ts) · [原生冒烟](../scripts/integration.ts) |
@@ -48,10 +48,10 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 | `pnpm check` 或 `pnpm check:fast` | 日常门禁。先增量构建，再并行执行 Host/Client 类型检查和快速单测。UI 样式在 `pnpm dev:mock` 中目视确认。 |
 | `pnpm build` / `pnpm build:full` | 常规构建校验契约及生成物指纹。完整构建强制重新生成 Typert、SDK 声明及许可证。 |
 | `pnpm typecheck` | 两个独立增量缓存并行检查 Host 和 Client。可分别运行 `typecheck:host`、`typecheck:client`。 |
-| `pnpm test` | 分片运行 24 个快速领域文件。单文件用 `node scripts/test-runner.mjs packages/flowspace/test/scheduler.test.ts`。 |
+| `pnpm test` | 分片运行 27 个快速领域文件。单文件用 `node scripts/test-runner.mjs packages/flowspace/test/scheduler.test.ts`。 |
 | `pnpm test:heavy` / `pnpm test:all` | 前者独立运行 4 个真实子进程文件，修改 Runner 或 HostGitService 时使用。后者依次运行 fast 和 heavy。 |
 | `pnpm check:full` | 强制完整构建，然后执行双端类型检查和两层单测。 |
-| `pnpm test:smoke` 或 `pnpm test:integration` | DSH 胶水、调度核心改动和阶段合入前执行。两个真实 rc.3 Host 进程共享一个临时 profile，验证首次运行、冷恢复、消息源与原生请求不重放。 |
+| `pnpm test:smoke` 或 `pnpm test:integration` | DSH 胶水、调度核心改动和阶段合入前执行。两个真实 rc.5 Host 进程共享一个临时 profile，验证首次运行、冷恢复、消息源与原生请求不重放。 |
 | `pnpm test:smoke:process` | 发版时验证 Python 包与 Node 常驻进程消息。缺少 Python 3.10+ 时仅跳过 Python 用例。 |
 | `pnpm pack:plugin` 后运行 `node scripts/package-smoke.mjs` | 从实际 tarball 验证 SDK、Host 和生成的 Remote 接口。冒烟成功后回收沙盒，失败保留现场。 |
 | `pnpm test:real` 或 `pnpm test:team:real` | 使用已配置的真实模型验证工作流或团队，会产生模型用量。 |
@@ -67,6 +67,8 @@ FlowSpace 是 DeepSeek Harness（DSH）Web 的持久化 Agent 画布插件。Age
 - 历史验收、浏览器证据及性能复现方法见验证记录；线与运行模型收口及后续阶段进度见架构后续记录。 [验证记录](verification.md) · [架构后续实施记录](architecture-followup-progress.md)
 
 ## 可扩展节点包、Agent 插槽与消息线
+
+- 节点的具名引用出口从 `edge.sourcePort` 传到 `read(request.portId)`。接续行和引用锚点见 [outletLayout.ts](../packages/flowspace/src/core/nodes/outletLayout.ts) 与 [geometry.ts](../packages/flowspace/src/core/geometry.ts)，双向插槽布局与拖线面板见 [nodeReferenceSlots.ts](../packages/flowspace/src/client/canvas/nodeReferenceSlots.ts) 与 [NodeReferenceSlotPanel.tsx](../packages/flowspace/src/client/canvas/NodeReferenceSlotPanel.tsx)。
 
 - 组合节点的选区校验（消息线关联选区明确拒绝）、端口和参数映射、版本升级在 [composites.ts](../packages/flowspace/src/core/composites.ts)。[CompositeService](../packages/flowspace/src/host/compositeService.ts) 保存并发现版本，调度器通过 [expandComposites.ts](../packages/flowspace/src/host/expandComposites.ts) 展开冻结运行图。实例化、存储、调度及嵌套回归见 [packs-catalog.test.ts](../packages/flowspace/test/packs-catalog.test.ts) 和 [scheduler.test.ts](../packages/flowspace/test/scheduler.test.ts)。
 - 内联脚本由 [script.ts](../packages/flowspace/src/core/nodes/script.ts) 描述，[ScriptView.tsx](../packages/flowspace/src/client/nodes/ScriptView.tsx) 编辑。[scriptService.ts](../packages/flowspace/src/host/packs/scriptService.ts) 处理指纹与导出，`PackService.scriptExecutor` 共用现有沙箱和权限桥。组合定义与脚本导出使用 [AuthorNodeDialog.tsx](../packages/flowspace/src/client/surfaces/AuthorNodeDialog.tsx)。[作者操作指南](pack-authoring.md)

@@ -16,7 +16,7 @@ export interface BuiltinNodeSpec {
   /** Whether outgoing continuation wires negotiate structured list/record output with the receiver. */
   negotiatesStructuredOutput?: boolean;
   /** Natural default slot when wired as a reference source to an Agent/Loadout. */
-  defaultReferenceSlot?: Exclude<AgentReferenceSlot, "task">;
+  defaultReferenceSlot?: AgentReferenceSlot;
   /** Whether this node can be used as an ordinary text/context reference source. */
   ordinaryTextSource?: boolean;
 }

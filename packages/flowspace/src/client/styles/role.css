@@ -1,0 +1,136 @@
+/* Role card (docs/node-cards/role.md): the duty first; settings before the team runs, its seats while it does. */
+
+/* ---------- Shell ---------- */
+.fs-root .node-role { --role-accent: var(--hue, var(--team-ink)); --kc: var(--role-accent); }
+.fs-root .node-role .node-heading { align-items: center; }
+.fs-root .node-role .fs-role-avatar { background: none; box-shadow: none; padding: 0; }
+.fs-root .node-role[data-staff-hot] { box-shadow: var(--card-shadow), 0 0 0 2px color-mix(in oklab, var(--role-accent) 60%, transparent); }
+.fs-root .node-role.is-role-running { border-color: color-mix(in oklab, var(--role-accent) 55%, var(--card-border)); }
+.fs-root .fs-role-title {
+  width: 100%; min-width: 0; padding: 1px 4px; margin-inline-start: -4px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text);
+  font: 600 13.5px/1.3 inherit;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.fs-root .fs-role-title:hover { background: var(--surface-2); }
+.fs-root .fs-role-title:focus { outline: none; background: var(--surface); box-shadow: 0 0 0 1.5px var(--accent-border); }
+
+/* The state in words, right of the name. */
+.fs-root .fs-role-state { flex: none; margin-inline-end: 6px; color: var(--text-3); font: 400 12px/20px var(--font-ui); white-space: nowrap; }
+.fs-root .fs-role-state[data-state="working"] { color: var(--team-ink); }
+.fs-root .fs-role-state[data-state="blocked"] { color: var(--amber); }
+.fs-root .node-role.compact .node-header > .fs-role-state { margin-inline-end: 0; }
+
+/* ---------- Body ---------- */
+.fs-root .fs-role { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fs-root .fs-role-main.node-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 14px; }
+.fs-root .fs-role-main > * { flex: none; }
+.fs-root .fs-role .is-empty,
+.fs-root .node-role .compact-summary.is-empty { color: var(--text-3); }
+
+/* The duty: the card's one neutral fill, since the lead delegates by it. */
+.fs-root .fs-role-duty {
+  padding: 10px 12px; border-radius: var(--r-8); background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow 160ms var(--ease);
+}
+.fs-root .fs-role-duty:focus-within { box-shadow: inset 0 0 0 1px var(--border-strong); }
+.fs-root .fs-role-duty-input {
+  display: block; width: 100%; min-height: 44px; max-height: 132px; margin: 0; padding: 0;
+  overflow-y: auto; border: 0; border-radius: 0; outline: 0; resize: none; background: none; box-shadow: none;
+  color: var(--text); font: 400 13.5px/22px var(--font-ui); field-sizing: content;
+}
+.fs-root .fs-role-duty-input::placeholder { color: var(--text-3); }
+.fs-root .fs-role-duty-text {
+  display: -webkit-box; margin: 0; overflow: hidden; color: var(--text); font: 400 13.5px/22px var(--font-ui);
+  overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 5;
+}
+
+/* Settings: a gutter of names, quiet values that open on click. */
+.fs-root .fs-role-setup { display: grid; gap: 2px; }
+.fs-root .fs-role-setting { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 32px; }
+.fs-root .fs-role-key { color: var(--text-3); font: 400 12px/22px var(--font-ui); }
+.fs-root .fs-role-value,
+.fs-root .fs-role-setting .fs-mselect-trigger {
+  display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: calc(100% + 8px); min-width: 0; min-height: 30px;
+  margin: 0 0 0 -8px; padding: 0 8px; border: 0; border-radius: var(--r-6); background: none; box-shadow: none;
+  color: var(--text-2); font: 400 13px/20px var(--font-ui); text-align: start;
+}
+.fs-root button.fs-role-value { cursor: pointer; transition: background var(--dur) var(--ease); }
+.fs-root :is(button.fs-role-value, .fs-role-setting .fs-mselect-trigger):hover,
+.fs-root .fs-role-setting .fs-mselect[data-open] .fs-mselect-trigger { background: var(--hover); box-shadow: none; }
+.fs-root .fs-role-value > span:first-child,
+.fs-root .fs-role-model-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fs-root :is(.fs-role-value, .fs-role .fs-mselect-trigger) > .ic { flex: none; width: 12px; height: 12px; margin-inline-start: auto; color: var(--text-3); }
+.fs-root .fs-role-value[aria-expanded] > .ic { transition: rotate var(--dur) var(--ease-out); }
+.fs-root .fs-role-value[aria-expanded="true"] > .ic { rotate: 180deg; }
+.fs-root .fs-role-persona {
+  box-sizing: border-box; width: calc(100% - 50px); margin: 2px 0 6px 50px; padding: 8px 10px;
+  border: 0; border-radius: var(--r-6); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-2); font: 400 12.5px/20px var(--font-ui); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.fs-root p.fs-role-persona { max-height: 160px; overflow: auto; }
+.fs-root textarea.fs-role-persona { display: block; min-height: 84px; outline: 0; resize: vertical; }
+.fs-root textarea.fs-role-persona:focus { box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+/* Headcount: −/+ show on hover or focus; always on touch. */
+.fs-root .fs-role-count > span:first-child { font-variant-numeric: tabular-nums; }
+.fs-root .fs-role-steps { display: inline-flex; gap: 2px; margin-inline-start: auto; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.fs-root .fs-role-count:is(:hover, :focus-within) .fs-role-steps { opacity: 1; }
+@media (hover: none) { .fs-root .fs-role-steps { opacity: 1; } }
+.fs-root .fs-role-steps button {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: var(--r-6); background: none; color: var(--text-3); cursor: pointer;
+}
+.fs-root .fs-role-steps button:not(:disabled):hover { background: var(--hover); color: var(--text); }
+.fs-root .fs-role-steps button:disabled { opacity: .4; cursor: default; }
+.fs-root .fs-role-steps .ic { width: 12px; height: 12px; }
+
+/* The strip that says why the team cannot start: its model picker reads as one of the strip's buttons. */
+.fs-root .fs-role-pending .fs-mselect-trigger { min-height: 28px; padding: 0 12px; border-radius: var(--r-6); font-size: 12px; }
+.fs-root .fs-role-pending .fs-mselect-trigger > .ic { display: none; }
+
+/* ---------- Seats: one row per member a slot may hold (role cards and the lead's Crew tab) ---------- */
+.fs-root .fs-seats { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fs-root .fs-seat {
+  display: grid; grid-template-columns: 8px minmax(0, max-content) minmax(0, 1fr) auto 12px; align-items: center; gap: 8px;
+  box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 0 8px;
+  border: 0; border-radius: var(--r-6); background: none; color: var(--text); font: 400 12.5px/20px var(--font-ui); text-align: start;
+}
+.fs-root button.fs-seat { cursor: pointer; transition: background var(--dur) var(--ease); }
+.fs-root button.fs-seat:hover { background: var(--hover); }
+.fs-root .fs-seat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+.fs-root .fs-seat[data-running] .fs-seat-dot {
+  background: var(--team-ink); box-shadow: 0 0 0 3px color-mix(in oklab, var(--team-ink) 18%, transparent);
+  animation: fs-breathe 1.6s var(--ease-loop, ease-in-out) infinite;
+}
+.fs-root .fs-seat-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.fs-root .fs-seat-what { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-3); }
+.fs-root .fs-seat[data-running] .fs-seat-what { color: var(--text-2); }
+.fs-root .fs-seat.is-open { color: var(--text-3); }
+.fs-root .fs-seat.is-open .fs-seat-name { font-weight: 400; }
+.fs-root .fs-seat.is-open .fs-seat-dot { background: none; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.fs-root .fs-seat[data-stale] .fs-seat-name { color: var(--text-2); }
+.fs-root .fs-seat-tag { padding: 0 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-3); font-size: 11px; line-height: 18px; }
+.fs-root .fs-seat > .ic { grid-column: 5; width: 12px; height: 12px; color: var(--text-faint); }
+.fs-root .fs-seat-more { padding: 4px 8px; border: 0; background: none; color: var(--text-3); font: 400 12px/18px var(--font-ui); cursor: pointer; }
+.fs-root .fs-seat-more:hover { color: var(--text); }
+
+/* ---------- Footer: where the role comes from, and the one thing to do about it ---------- */
+.fs-root .fs-role-foot {
+  flex: none; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px;
+  border-top: 1px solid var(--border); color: var(--text-3); font: 400 12px/1.4 var(--font-ui);
+}
+.fs-root .fs-role-source { flex: 1; min-width: 0; display: flex; gap: 8px; overflow: hidden; white-space: nowrap; }
+.fs-root .fs-role-source > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fs-root .fs-role-source > .fs-role-warn { flex: none; }
+.fs-root :is(.fs-role-warn, .fs-role-next) { color: var(--amber); }
+.fs-root .fs-role-next { flex: none; cursor: help; }
+.fs-root .fs-role-link { flex: none; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.fs-root .fs-role-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Compact: one line of duty above what the role is up to ---------- */
+.fs-root .node-role.compact .compact-summary { margin: 4px 14px 0; -webkit-line-clamp: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-root .fs-seat[data-running] .fs-seat-dot { animation: none; }
+}

@@ -1,21 +1,54 @@
 import { nodeCapabilities, nodeFaces } from "./nodes/policy.ts";
 import type {
-  BoardCard, ContainerChange, ContainerEntry, ContainerPermission, FlowEdge, FlowNode, FlowspaceDocument,
+  BoardCard, ContainerChange, ContainerEntry, ContainerPermission, ContinuationEdge, DeliveryMode, FlowEdge, FlowNode, FlowspaceDocument,
+  FlowspaceRun, ReferenceEdge,
 } from "../types.ts";
 import { findBoardCard, normalizeBoardColumns, pruneBoardReferences, referenceColumns, removeBoardCard } from "./board.ts";
+import { joinNote, noteAddition, noteTextPatch } from "./note.ts";
 import { deepEqual as equal } from "./utils.ts";
 import { inheritTaint } from "./untrusted.ts";
 
+export const DELIVERY_MODES = ["lines", "paragraph", "list", "append", "replace"] as const satisfies readonly DeliveryMode[];
+
+/** A new wire adds to a note instead of replacing what is written there. */
+export const defaultDelivery = (target: FlowNode | undefined): ContinuationEdge["delivery"] =>
+  target?.kind === "note" ? { mode: "append" } : undefined;
+
+/** A mode only suits the kind of card it was chosen for: a wire moved to another kind takes that kind's default. */
+export const deliveryChange = (edge: FlowEdge, from: FlowNode | undefined, to: FlowNode | undefined): Pick<ContinuationEdge, "delivery"> =>
+  edge.kind !== "continuation" || from?.kind === to?.kind ? {} : { delivery: defaultDelivery(to) };
+
+/** Whether a finished turn adds a section to its target; a wire saved without a mode still replaces. */
+export const appendsToTarget = (target: FlowNode | undefined, edge: FlowEdge) =>
+  target?.kind === "note" && edge.kind === "continuation" && edge.delivery?.mode === "append";
+
 export const isContainer = (node: FlowNode | undefined) =>
   !!node && !!nodeCapabilities(node).writableContainer;
+
+/** Reverting a write and vouching for a note are the user's own changes; their ids say so. */
+export const isUserChange = (change: ContainerChange) => /^(?:undo|trust):/.test(change.id);
+
+/** Loop round of the step that wrote. Every native chat turn is a run of its own, so it has no round to tell. */
+export const writerRound = (run: FlowspaceRun | undefined, stepId: string | undefined) =>
+  run?.origin === "chat" ? undefined : run?.steps.find(step => step.id === stepId)?.iteration;
 
 export function receivesPackWrite(node: FlowNode, edge: FlowEdge): boolean {
   return isContainer(node) && nodeFaces(node).includes("write") &&
     !(edge.kind === "continuation" && edge.emitMode === "stream" && nodeCapabilities(node).acceptsStream && nodeFaces(node).includes("stream"));
 }
 
+export function readOnlyContainerSlot(slot: ReferenceEdge["slot"]): boolean {
+  return slot === "identity" || slot === "skill" || slot === "prompt";
+}
+
+/** Instruction-bearing slots revoke container write access and its approval. */
+export function referenceSlotChange(edge: ReferenceEdge, slot: ReferenceEdge["slot"]): Partial<ReferenceEdge> {
+  return readOnlyContainerSlot(slot) && (edge.permission !== undefined || edge.ask)
+    ? { slot, permission: undefined, ask: undefined } : { slot };
+}
+
 export function containerPermission(node: FlowNode | undefined, edge: FlowEdge): ContainerPermission {
-  if (edge.kind !== "reference" || !isContainer(node) || edge.snapshotText !== undefined || edge.snapshotContent)
+  if (edge.kind !== "reference" || readOnlyContainerSlot(edge.slot) || !isContainer(node) || edge.snapshotText !== undefined || edge.snapshotContent)
     return "read";
   if (edge.permission === "advance" && node?.kind !== "board") return "read";
   return edge.permission ?? "read";
@@ -43,7 +76,7 @@ export function canvasEntry(node: FlowNode, itemId?: string): ContainerEntry | n
 
 export function writeCanvasEntry(node: FlowNode, itemId: string | undefined, entry: ContainerEntry | null): boolean {
   if (node.kind === "note" && entry?.kind === "note") {
-    node.text = entry.text;
+    Object.assign(node, noteTextPatch(node, entry.text));
     if (entry.taint) node.taint = entry.taint; else delete node.taint;
     return true;
   }
@@ -69,7 +102,12 @@ function mergeEntry(
 ): ContainerEntry | null {
   const { before, after } = change;
   if (equal(current, before)) return after;
-  if (current?.kind === "note" && after?.kind === "note") return history ? after : current;
+  if (current?.kind === "note" && before?.kind === "note" && after?.kind === "note") {
+    const added = noteAddition(before.text, after.text);
+    // An added section fits below edits made meanwhile; a rewrite does not. A mark cleared on other text stays.
+    if (added === undefined) return history ? after : current;
+    return added ? inheritTaint({ ...current, text: joinNote(current.text, added) }, after) : current;
+  }
   if (current?.kind !== "board" || before?.kind !== "board") return current;
   if (after === null) return history || equal(current.card, before.card) ? null : current;
   if (after.kind !== "board") return current;

@@ -7,7 +7,7 @@ import type {
 import type { CanvasBridge } from "../bridge.ts";
 import { getLanguage, t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
-import { TeamLibrary } from "../TeamLibrary.tsx";
+import { TeamLibrary, type TeamLibraryFocus } from "../TeamLibrary.tsx";
 import { allTemplates, teamRevisionDifferences } from "../templates.ts";
 import { formatDate, templateCapabilityBadges } from "./formatters.ts";
 import { MiniGraph } from "./MiniGraph.tsx";
@@ -30,6 +30,7 @@ function Traits({ items }: { items: Trait[] }) {
 export function WorkflowsSurface({
   tab,
   onTabChange,
+  libraryFocus,
   bridge,
   doc,
   snapshot,
@@ -44,6 +45,8 @@ export function WorkflowsSurface({
 }: {
   tab: LibraryTab;
   onTabChange: (next: LibraryTab) => void;
+  /** The role or blueprint the team library should open. */
+  libraryFocus?: TeamLibraryFocus;
   bridge: CanvasBridge;
   doc: FlowspaceDocument;
   snapshot: FlowspaceSnapshot | null;
@@ -199,7 +202,7 @@ export function WorkflowsSurface({
         />
 
         {teams ? (
-          <TeamLibrary bridge={bridge} snapshot={snapshot} />
+          <TeamLibrary bridge={bridge} snapshot={snapshot} focus={libraryFocus} />
         ) : tab !== "snapshots" ? (
           shownTemplates.length ? (
             <div className="fs-wf-grid">{shownTemplates.map(templateCard)}</div>

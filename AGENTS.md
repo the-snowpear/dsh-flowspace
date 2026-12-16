@@ -1,6 +1,6 @@
 # FlowSpace
 
-- Target the published DeepSeek Harness `0.2.2-rc.3` packages. Check `git status --short` before editing and preserve other contributors' changes. Git provides the baseline for tracked files. Back up untracked work and high-risk batch edits as needed.
+- Target the published DeepSeek Harness `0.2.2-rc.5` packages. Check `git status --short` before editing and preserve other contributors' changes. Git provides the baseline for tracked files. Back up untracked work and high-risk batch edits as needed.
 - Use the native DSH Session, embedded Conversation factory, approvals and storage domain.
 - Keep the workflow scheduler in the Host. Rendering never drives execution. Runtime state and editable canvas documents are separate. Undo must not replay a prompt.
 - Validate inputs at the executing Host boundary. Reuse the existing validation there.

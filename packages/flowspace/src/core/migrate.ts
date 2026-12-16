@@ -1,3 +1,4 @@
+import { readOnlyContainerSlot, referenceSlotChange } from "./containers.ts";
 import type {
   ContinuationEdge,
   EventEdge,
@@ -8,9 +9,11 @@ import type {
   ReferenceEdge,
   RunMode,
 } from "../types.ts";
+import { migrateDisplayCards } from "./display.ts";
 import { migrateEventPolicy } from "./eventPolicy.ts";
 import { cyclesOf, reconcileLoopLimits } from "./graph.ts";
 import { portsOf } from "./nodes/registry.ts";
+import { syncUntitledNote } from "./note.ts";
 
 export interface MigratableGraph {
   nodes: FlowNode[];
@@ -69,6 +72,7 @@ const ALLOWED_EDGE_KEYS: Record<FlowEdge["kind"], ReadonlySet<string>> = {
     "snapshotTitle",
     "snapshotText",
     "snapshotContent",
+    "snapshotMeta",
     "placedCapsules",
   ]),
   event: new Set([
@@ -101,6 +105,7 @@ export function migrateNode(node: FlowNode): void {
   }
   delete raw.task;
   delete raw.continuationPrompt;
+  syncUntitledNote(node);
 }
 
 /** Strip fields that are meaningless for the edge's kind and normalize required fields (idempotent). */
@@ -126,7 +131,7 @@ export function normalizeEdgeShape(edge: FlowEdge): void {
 }
 
 /** Upgrade authored graphs in place without changing identities or frozen payloads. */
-export function migrateGraph(graph: MigratableGraph, options: { legacyContinuations?: boolean } = {}): void {
+export function migrateGraph(graph: MigratableGraph, options: { legacyContinuations?: boolean; legacySlotGrants?: boolean } = {}): void {
   for (const node of graph.nodes) migrateNode(node);
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const legacyMaxRounds = new Map<string, number>();
@@ -182,8 +187,11 @@ export function migrateGraph(graph: MigratableGraph, options: { legacyContinuati
     }
   }
 
-  // Strip irrelevant edge fields per kind (A9).
-  for (const edge of graph.edges) normalizeEdgeShape(edge);
+  // Legacy persona slots may carry a container write grant from before slot-scoped permissions.
+  for (const edge of graph.edges) {
+    normalizeEdgeShape(edge);
+    if (options.legacySlotGrants !== false && edge.kind === "reference" && readOnlyContainerSlot(edge.slot)) Object.assign(edge, referenceSlotChange(edge, edge.slot));
+  }
 
   // Reconcile loopLimits against active cycles so stale/non-cycle entries are discarded.
   const reconciled = reconcileLoopLimits(graph.nodes, graph.edges, graph.loopLimits);
@@ -211,9 +219,10 @@ export function migrateGraph(graph: MigratableGraph, options: { legacyContinuati
       edgeIds.add(id);
       referenceTargets.add(node.id);
     }
-    // The text, sequence and fixed/pinned flags remain the card's captured presentation.
+    // The text and sequence remain the card's captured presentation.
     delete node.sourceNodeId;
   }
+  migrateDisplayCards(graph);
 }
 
 /** Upgrade a persisted run in place: migrate run.graph and cleanly settle legacy boundary-parked tokens (A5). */

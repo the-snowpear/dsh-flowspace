@@ -28,6 +28,7 @@ import { subtypeGroupOf, switchNodeSubtype } from "../../core/nodes/subtypeSwitc
 import type { CanvasBridge } from "../bridge.ts";
 import type { EdgePatch } from "../canvas/canvasTypes.ts";
 import { InspectorExplainSection } from "../components/NodeExplainChip.tsx";
+import { RoleInspectorFields } from "../canvas/cards/RoleNodeBody.tsx";
 import { getLanguage, t } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { ConfigForm } from "../nodes/ConfigForm.tsx";
@@ -150,6 +151,8 @@ export function InspectorNodeSection({
             {bridge && <button type="button" className="button-quiet" onClick={() => setPreviewOpen(true)}><Icon name="eye" />{t("agent_prompt_preview")}</button>}
             {previewOpen && bridge && <PromptPreview node={selectedNode} bridge={bridge} onClose={() => setPreviewOpen(false)} />}
           </section>}
+          {selectedNode.kind === "role" && <RoleInspectorFields node={selectedNode} snapshot={snapshot} bridge={bridge}
+            onEdit={(patch) => onEditNode(selectedNode.id, patch)} />}
 
           {selectedNode.kind === "agent" && selectedNode.canvasRole && (
             <section className={`fs-control-inspector fs-control-${selectedNode.canvasRole}`}>

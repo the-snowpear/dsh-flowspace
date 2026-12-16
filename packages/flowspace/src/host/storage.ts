@@ -1,3 +1,4 @@
+import { agentReferenceSlots } from "../sdk/index.ts";
 import { z } from "zod";
 import { defineDomain, domainTable } from "@deepseek-ai/dsh-storage-domain";
 import { sanitizeDocumentForWire } from "../core/document.ts";
@@ -15,8 +16,9 @@ import { validateLoadouts } from "../core/agentSlots.ts";
 import { isLoadoutNode } from "../core/nodes/loadout.ts";
 import { tFor } from "../core/i18n.ts";
 import { BOARD_COLORS, BOARD_LIMITS, BOARD_PRIORITIES, BOARD_REF_SCOPES, BOARD_ROLES, pruneBoardReferences } from "../core/board.ts";
+import { DELIVERY_MODES } from "../core/containers.ts";
 import { VARIABLE_SCOPES, VARIABLE_TYPES } from "../core/nodes/variables.ts";
-import { SLOT_ID } from "../core/team.ts";
+import { MAX_ROLE_MEMBERS, MAX_TEAM_SLOTS, SLOT_ID } from "../core/team.ts";
 import { trustedPackSchema } from "./packs/trustStore.ts";
 import { familyMessageOwnersSchema, sessionFamilySchema, taintedSessionSchema } from "./taintGuard.ts";
 import { connectionAccountSchema } from "./connections.ts";
@@ -106,7 +108,6 @@ export const saveRoleSchema = z.object({
   revision: z.number().int().nonnegative(),
 });
 
-export const maxTeamSlots = 8;
 export const saveTeamSchema = z.object({
   id: assetId,
   title: assetId,
@@ -118,7 +119,7 @@ export const saveTeamSchema = z.object({
     model: teamModelSchema.optional(),
     maxInstances: z.number().int().positive().optional(),
     nodeId: assetId.optional(),
-  })).min(1).max(maxTeamSlots),
+  })).min(1).max(MAX_TEAM_SLOTS),
   norms: z.string(),
   revision: z.number().int().nonnegative(),
 }).refine((team) => new Set(team.slots.map((slot) => slot.slotId)).size === team.slots.length, {
@@ -365,7 +366,7 @@ const node = z.object({
   teamLayout: z.enum(["row", "orbit", "tree"]).optional(),
   roleRef: assetId.optional(),
   teamModel: teamModelSchema.optional(),
-  maxInstances: z.number().int().positive().max(8).optional(),
+  maxInstances: z.number().int().positive().max(MAX_ROLE_MEMBERS).optional(),
   staffOf: z.string().optional(),
   slotId: z.string().regex(SLOT_ID, "Invalid native subagent slot name").optional(),
   planMode: z.boolean().optional(),
@@ -379,6 +380,8 @@ const node = z.object({
   text: z.string(),
   sourceNodeId: z.string().optional(),
   sourceSeq: z.number().optional(),
+  sourceTurn: z.number().int().nonnegative().optional(),
+  sourceAt: z.number().finite().optional(),
   fixed: z.boolean(),
   collapsed: z.boolean(),
   lastSubmittedTask: z.string().optional(),
@@ -457,6 +460,12 @@ export const flowContentSchema: z.ZodType<FlowContent> = z.object({
   }
 });
 
+const snapshotMetaSchema = z.strictObject({
+  at: z.number().finite(),
+  turn: z.number().int().nonnegative().optional(),
+  excerpt: z.boolean().optional(),
+});
+
 const edgeBaseShape = {
   id: z.string(),
   source: z.string(),
@@ -468,7 +477,6 @@ const edgeBaseShape = {
   sourcePort: z.string().optional(),
   targetPort: z.string().optional(),
   waypoints: z.array(waypoint).optional(),
-  placedCapsules: z.array(z.string()).optional(),
   authoredByDirectorNodeId: z.string().optional(),
   directorRevision: z.number().int().nonnegative().optional(),
 };
@@ -488,7 +496,7 @@ const continuationEdgeSchema = z.strictObject({
   mode: z.enum(["conclusion", "session"]),
   trigger: z.enum(["auto", "confirm"]),
   emitMode: z.enum(["stream", "end"]).optional(),
-  delivery: z.object({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(),
+  delivery: z.object({ mode: z.enum(DELIVERY_MODES), columnId: z.string().optional() }).optional(),
   logic: z.object({
     negate: z.boolean().optional(),
     fromRound: z.number().int().nonnegative().optional(),
@@ -504,8 +512,9 @@ const continuationEdgeSchema = z.strictObject({
 const referenceEdgeSchema = z.strictObject({
   ...edgeBaseShape,
   kind: z.literal("reference"),
+  placedCapsules: z.array(z.string()).optional(),
   always: z.boolean(),
-  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z.enum(agentReferenceSlots).optional(),
   slotOrder: z.number().finite().optional(),
   slotLabel: z.string().optional(),
   slotPin: z.enum(["live", "turn"]).optional(),
@@ -519,6 +528,7 @@ const referenceEdgeSchema = z.strictObject({
   snapshotTitle: z.string().optional(),
   snapshotText: z.string().optional(),
   snapshotContent: flowContentSchema.optional(),
+  snapshotMeta: snapshotMetaSchema.optional(),
 });
 
 const eventEdgeSchema = z.strictObject({
@@ -548,14 +558,14 @@ const legacyEdge = z.object({
   kind: z.enum(["reference", "continuation", "event"]),
   loadoutSentVersions: z.record(z.string(), z.string()).optional(),
   readOnlyOverride: z.boolean().optional(),
-  slot: z.enum(["identity", "context", "inject", "skill", "tool", "check"]).optional(),
+  slot: z.enum(agentReferenceSlots).optional(),
   slotOrder: z.number().finite().optional(),
   slotLabel: z.string().optional(),
   slotPin: z.enum(["live", "turn"]).optional(),
   emitMode: z.enum(["stream", "end"]).optional(),
   permission: z.enum(["read", "advance", "edit"]).optional(),
   ask: z.boolean().optional(),
-  delivery: z.object({ mode: z.enum(["lines", "paragraph", "list"]), columnId: z.string().optional() }).optional(),
+  delivery: z.object({ mode: z.enum(DELIVERY_MODES), columnId: z.string().optional() }).optional(),
   logic: z.object({
     negate: z.boolean().optional(),
     fromRound: z.number().int().nonnegative().optional(),
@@ -573,6 +583,7 @@ const legacyEdge = z.object({
   snapshotTitle: z.string().optional(),
   snapshotText: z.string().optional(),
   snapshotContent: flowContentSchema.optional(),
+  snapshotMeta: snapshotMetaSchema.optional(),
   originMode: z.enum(["conclusion", "session", "fork"]).optional(),
   agentReleasePolicy: z.object({
     mode: z.enum(["allow", "confirm", "human-only"]),
@@ -938,7 +949,7 @@ const isLegacyToolEdge = (edge: FlowEdge, source: FlowNode | undefined, target: 
 export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): GraphDiagnostic[] {
   if (options.mode === "edit" && graph.edges.some(edge => edge.kind === "continuation" && edge.trigger !== "auto" && edge.trigger !== "confirm"))
     throw new Error("接续线仅支持自动或等待确认；静态材料请使用引用线");
-  migrateGraph(graph, { legacyContinuations: options.mode !== "edit" });
+  migrateGraph(graph, { legacyContinuations: options.mode !== "edit", legacySlotGrants: options.mode !== "edit" });
   validateLoadouts(graph);
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   if (nodes.size !== graph.nodes.length) throw new Error("节点身份重复");
@@ -951,7 +962,7 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
   const invalidNodes = new Set<string>();
   const report = (problem: GraphDiagnostic, node?: FlowNode, edge?: FlowEdge) => {
     const source = edge && nodes.get(edge.source), target = edge && nodes.get(edge.target);
-    const tolerable = problem.code === "flow_continuation_event_conflict" || isCustomNode(node) || isCustomNode(source) || isCustomNode(target) ||
+    const tolerable = problem.code === "flow_continuation_event_conflict" || (target?.flowType === "flowspace/script" && ["flow_type_mismatch", "flow_port_occupied", "flow_single_value_port"].includes(problem.code)) || isCustomNode(node) || isCustomNode(source) || isCustomNode(target) ||
       !!edge && isLegacyToolEdge(edge, source, target);
     const unchanged = edge
       ? !changedEdges.has(edge.id) && !changedNodes.has(edge.source) && !changedNodes.has(edge.target)
@@ -1039,11 +1050,15 @@ export function checkGraph(graph: GraphShape, options: GraphCheckOptions = {}): 
     }
     if (edge.kind === "reference" && target.kind === "agent" && edge.slot === undefined && isAgentToolReference(source, edge))
       edge.slot = "tool";
-    const result = isLegacyToolEdge(edge, source, target) ? { ok: false as const, reason: "flow_tool_agent_only" } : canConnect({
+    const result = canConnect({
       ...edge, source, target,
       edges: graph.edges, edgeId: edge.id,
     });
-    if (result.ok) {
+    // Existing graphs can deliver mutually exclusive records through separate branches.
+    // Check new bindings here and the actual arrival count in unpackNodeInputs at execution.
+    const existingSingleValue = !result.ok && result.reason === "flow_single_value_port" && (options.mode === "load" ||
+      options.previous && !changedEdges.has(edge.id) && !changedNodes.has(edge.target));
+    if (result.ok || existingSingleValue) {
       if (edge.kind === "event") {
         const seen = new Set([edge.target]);
         const pending = [edge.target];

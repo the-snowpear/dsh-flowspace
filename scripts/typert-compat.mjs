@@ -1,4 +1,4 @@
-// Adapt the published rc.3 generator in the local build cache; installed packages stay untouched.
+// Adapt the published Typert generator in the local build cache.
 function replaceOnce(source, before, after) {
   if (!source.includes(before)) throw new Error("Published Typert compatibility anchor not found");
   return source.replace(before, after);

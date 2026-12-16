@@ -72,7 +72,7 @@ export class PackService {
   private active = new Map<string, ActivePack>();
   private summaryIds = new Set<string>();
   private disposed = false;
-  private readCache = new Map<string, { fingerprint: string; at: number; result: Promise<JsonValue> }>();
+  private readCache = new Map<string, Map<string | undefined, { fingerprint: string; at: number; result: Promise<JsonValue> }>>();
 
   constructor(private readonly deps: PackServiceDependencies) {
     this.handles = new HostHandleStore({
@@ -186,6 +186,7 @@ export class PackService {
   private apply(result: PackScanResult): Promise<void> {
     return this.queue.run(async () => {
       if (this.disposed) return;
+      this.readCache.clear();
       this.packs = new Map(result.packs.map((pack) => [pack.manifest.id, pack]));
       for (const [id, active] of this.active) if (!this.packs.has(id)) { await active.dispose(); this.active.delete(id); }
       const nextIds = new Set<string>();
@@ -295,7 +296,6 @@ export class PackService {
         if (delivery.face === "write") {
           const result = z.strictObject({ version: z.union([z.string(), z.number()]).optional(), summary: z.string().optional(), data: z.json().optional() }).parse(await invoke("write", {
             operation: delivery.operation, source: source.sourceNodeId, content: source.content ?? { dataType: "text", value: source.text } }));
-          this.readCache.delete(node.id);
           return mark({ routes: [], source, writeResult: result, output: result.summary ?? JSON.stringify(result.data ?? result.version ?? "") });
         }
         const fragment = await invoke("stream", { chunk: inputs[step.sourcePorts?.[0] ?? "in"] ?? null, index: delivery.index, done: delivery.done });
@@ -456,21 +456,23 @@ export class PackService {
     })).digest("hex");
   }
 
-  /** Prompt reads are cached for 5 s per node fingerprint and time out after 2 s. */
-  read(node: FlowNode, signal: AbortSignal): Promise<JsonValue> {
+  /** Concurrent reads of one reference outlet share its five-second cache entry. */
+  read(node: FlowNode, signal: AbortSignal, portId?: string): Promise<JsonValue> {
     const id = packIdOf(node), pack = this.requirePack(id);
     if (!this.active.has(id) || this.deps.trust.status(pack) !== "trusted") throw new Error("节点包未获授权");
-    const key = this.fingerprint(node), current = this.readCache.get(node.id);
+    let outlets = this.readCache.get(node.id);
+    if (!outlets) this.readCache.set(node.id, outlets = new Map());
+    const key = this.fingerprint(node), current = outlets.get(portId);
     if (current && current.fingerprint === key && Date.now() - current.at < 5000) return current.result;
     const callId = crypto.randomUUID();
-    const result = this.invokeFace(node, "read", { callId }, AbortSignal.any([signal, AbortSignal.timeout(2000)])).then((value) => {
+    const result = this.invokeFace(node, "read", { callId, ...(portId === undefined ? {} : { portId }) }, AbortSignal.any([signal, AbortSignal.timeout(2000)])).then((value) => {
       const untrusted = this.deps.tainted?.(callId) || this.processOutputUntrusted(node);
       return untrusted && value && typeof value === "object" && !Array.isArray(value) ? { ...value, taint: "untrusted" } : value;
     }).catch((error) => {
-      if (this.readCache.get(node.id)?.result === result) this.readCache.delete(node.id);
+      if (outlets.get(portId)?.result === result) outlets.delete(portId);
       throw error;
     }).finally(() => { this.deps.tainted?.(callId); });
-    this.readCache.set(node.id, { fingerprint: key, at: Date.now(), result });
+    outlets.set(portId, { fingerprint: key, at: Date.now(), result });
     return result;
   }
 
@@ -487,11 +489,13 @@ export class PackService {
       const config = face === "migrate" ? node.config ?? {} : descriptorOf(node.flowType)!.configSchema.parse(node.config ?? {});
       const request: JsonObject = { ...params, config, flowType: node.flowType!, nodeId: node.id };
       const runId = typeof request.runId === "string" ? request.runId : undefined;
-      const capability = (method: string, capabilityParams: JsonObject, capabilitySignal: AbortSignal) => {
+      const capability = async (method: string, capabilityParams: JsonObject, capabilitySignal: AbortSignal) => {
         if (face === "run" && method === "ctx.yield" && options?.yieldResult) return options.yieldResult(capabilityParams.result).then(() => null);
         if (readOnly || face === "expand") throw new Error(face + " is read-only");
         if (face === "read" && READ_FORBIDDEN.has(method)) throw new Error("read 面不允许模型、网络或写入调用");
-        return this.deps.capability(pack, node.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
+        const value = await this.deps.capability(pack, node.id, runId, String(request.callId), options)(method, capabilityParams, capabilitySignal);
+        if (capabilityParams.scope === "node" && (method === "ctx.state.put" || method === "ctx.state.delete")) this.readCache.delete(node.id);
+        return value;
       };
       if (readOnly || pack.manifest.runtime === "sandbox") {
         const isolation = readOnly ? { timeoutMs: 2000, cpuSliceMs: 100, memoryLimitMb: 16 } : pack.manifest.isolation;
@@ -532,6 +536,8 @@ export class PackService {
       // Successful callers still need to consume the taint when they handle the output.
       this.deps.tainted?.(String(params.callId));
       throw error;
+    } finally {
+      if (face === "write") this.readCache.delete(node.id);
     }
   }
 

@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Select } from "../ui/Select.tsx";
 import { descriptorOf } from "../../core/nodes/registry.ts";
 import { isAgentToolReference } from "../../core/nodes/policy.ts";
 import { isLoadoutNode } from "../../core/nodes/loadout.ts";
-import { effectiveReferenceSlot, expandAgentReferences, isInjectReference } from "../../core/agentSlots.ts";
+import { effectiveReferenceSlot, expandAgentReferences, isMessageSlot } from "../../core/agentSlots.ts";
 import { editableAgentSlots, hasSlotPanel, slotAccepts } from "../canvas/agentSlotLayout.ts";
+import { referenceEndLabel } from "../nodes/edgeLabels.ts";
 import type { AgentReferenceSlot } from "../../sdk/index.ts";
 import { wirePortIds } from "../canvas/canvasGraphOps.ts";
 import { GraphDiagnostics } from "./GraphDiagnostics.tsx";
@@ -15,8 +17,8 @@ import type {
   FlowspaceSnapshot,
   FlowToken,
 } from "../../types.ts";
-import { canConnect, canStreamTo, structuredInput, supportsEmission } from "../../core/connect.ts";
-import { isContainer } from "../../core/containers.ts";
+import { canConnect, canStreamTo, singleValueInput, structuredInput, supportsEmission } from "../../core/connect.ts";
+import { deliveryChange, isContainer, readOnlyContainerSlot } from "../../core/containers.ts";
 import { cycleForEdge } from "../../core/graph.ts";
 import { canInsertFanout } from "../../core/fanout.ts";
 import type { CanvasBridge } from "../bridge.ts";
@@ -45,6 +47,37 @@ export interface InspectorEdgeSectionProps {
   onReleaseToken: (runId: string, tokenId: string, accept: boolean) => void;
 }
 
+function ReferenceSnapshotControls({ edge, bridge, edit, canFreeze }: {
+  edge: Extract<FlowEdge, { kind: "reference" }>; bridge?: CanvasBridge;
+  edit: InspectorEdgeSectionProps["onEditEdge"]; canFreeze: boolean;
+}) {
+  const frozen = edge.snapshotText !== undefined || edge.snapshotContent !== undefined;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const capture = async () => {
+    if (!bridge) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { title, text, content } = await bridge.readReferenceSnapshot({ edgeId: edge.id });
+      edit(edge.id, { snapshotTitle: title, snapshotText: text, snapshotContent: content, snapshotMeta: { at: Date.now() },
+        permission: undefined, ask: undefined });
+    } catch (cause) { setError(String(cause)); }
+    finally { setBusy(false); }
+  };
+  return <section className="fs-reference-mode">
+    <strong className="field-label">{t(frozen ? "reference_snapshot" : "reference_live")}</strong>
+    <div className="button-row">
+      {(frozen || canFreeze) && <button type="button" className="text-button" disabled={!bridge || busy} onClick={capture}>
+        <Icon name={frozen ? "refresh" : "pin"} />{t(frozen ? "refreshSnapshot" : "reference_freeze")}</button>}
+      {frozen && <button type="button" className="text-button" disabled={busy} onClick={() => edit(edge.id,
+        { snapshotTitle: undefined, snapshotText: undefined, snapshotContent: undefined, snapshotMeta: undefined })}>{t("reference_unfreeze")}</button>}
+    </div>
+    {!frozen && canFreeze && edge.permission && edge.permission !== "read" && <p className="inspector-description">{t("reference_freeze_grant_hint")}</p>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
+}
+
 export function InspectorEdgeSection({
   doc,
   snapshot,
@@ -70,13 +103,14 @@ export function InspectorEdgeSection({
         : undefined;
       const mergedCount = runtimeIndex(snapshot).latestToken.get(selectedEdge.id)?.source.meta?.mergedCount ?? 0;
       const toolReference = Boolean(refEdge && sourceNode && hasSlotPanel(targetNode) && isAgentToolReference(sourceNode, refEdge));
-      const injectReference = Boolean(!loadoutMount && refEdge && sourceNode && isInjectReference(sourceNode, refEdge));
+      const messageReference = !!(!loadoutMount && refEdge && sourceNode && isMessageSlot(effectiveReferenceSlot(sourceNode, refEdge)));
       const referenceSlot = !loadoutMount && refEdge && sourceNode && hasSlotPanel(targetNode)
         ? effectiveReferenceSlot(sourceNode, refEdge) : undefined;
       const diagnostics = runtimeIndex(snapshot).edgeDiagnostics.get(selectedEdge.id);
       const reconnect = (direction: "in" | "out") => doc.nodes.flatMap((candidate) =>
         wirePortIds(candidate, selectedEdge.kind, direction).flatMap((portId) => {
-          const change = direction === "in" ? { target: candidate, targetPort: portId } : { source: candidate, sourcePort: portId };
+          const change = direction === "in"
+            ? { target: candidate, targetPort: portId, ...deliveryChange(selectedEdge, targetNode, candidate) } : { source: candidate, sourcePort: portId };
           return canConnect({ ...selectedEdge, source: sourceNode, target: targetNode, ...change, edges: doc.edges, edgeId: selectedEdge.id }).ok
             ? [{ value: JSON.stringify([candidate.id, portId]), title: candidate.title + " · " + portId }] : [];
         }));
@@ -99,10 +133,11 @@ export function InspectorEdgeSection({
         <div className="inspector-content">
           <span className="eyebrow">{t(selectedEdge.kind === "event" ? "flow_evt_wire" : selectedEdge.kind)}</span>
           <h2 className="user-content">
-            {titleOf(selectedEdge.source)}
+            {[titleOf(selectedEdge.source), referenceEndLabel(selectedEdge, sourceNode, "out")].filter(Boolean).join(" · ")}
             <span>→</span>
-            {titleOf(selectedEdge.target)}
+            {[titleOf(selectedEdge.target), referenceEndLabel(selectedEdge, targetNode, "in")].filter(Boolean).join(" · ")}
           </h2>
+          {targetNode && singleValueInput(targetNode, selectedEdge.kind, selectedEdge.targetPort) && <p className="inspector-description">{t("single_value_input_hint")}</p>}
           {mergedCount > 1 && <p className="inspector-description" role="status">{t("flow_merged_inputs", { count: mergedCount })}</p>}
 
           <GraphDiagnostics edge diagnostics={diagnostics}>
@@ -133,6 +168,9 @@ export function InspectorEdgeSection({
               {reference.edge.readOnlyOverride && <small>{t("loadout_read_only")}</small>}
             </div>)}</div>
           </section>}
+          {refEdge && sourceNode && !loadoutMount && !toolReference && referenceSlot !== "check" && <ReferenceSnapshotControls
+            key={refEdge.id} edge={refEdge} bridge={bridge} edit={onEditEdge}
+            canFreeze={referenceSlot === "prompt" || ["git", "changes", "terminal", "note", "display"].includes(sourceNode.kind)} />}
           {referenceSlot && refEdge && sourceNode && <section className="fs-edge-slot-settings">
             <label className="fs-field"><span className="field-label">{t("agent_slots_title")}</span>
               <Select className="text-field select-field" value={referenceSlot} onChange={event => onEditEdge(refEdge.id, { slot: event.target.value as AgentReferenceSlot })}>
@@ -279,10 +317,11 @@ export function InspectorEdgeSection({
           ) : (
             <>
               {sourceNode && hasSlotPanel(targetNode) && isContainer(sourceNode) &&
-                <PermissionSettings edge={selectedEdge} source={sourceNode} edit={onEditEdge} />}
+                (readOnlyContainerSlot(referenceSlot) ? <p className="inspector-description">{t("slot_read_only")}</p>
+                  : <PermissionSettings edge={selectedEdge} source={sourceNode} edit={onEditEdge} />)}
               {toolReference && <ToolPermissionSettings edge={selectedEdge} edit={onEditEdge}
                 tainted={!!targetNode?.sessionId && runtimeIndex(snapshot).taintedSessions.has(targetNode.sessionId)} />}
-              {injectReference && <>
+              {messageReference && <>
               <p className="inspector-description">
                 {t(selectedEdge.always ? "alwaysTip" : "pendingTip")}
               </p>

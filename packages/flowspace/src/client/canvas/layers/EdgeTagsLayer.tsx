@@ -1,3 +1,4 @@
+import { NodeReferenceSlotPanel } from "../NodeReferenceSlotPanel.tsx";
 import { AgentSlotPanel } from "../AgentSlotPanel.tsx";
 import { effectiveReferenceSlot } from "../../../core/agentSlots.ts";
 import { cyclesOf, setCycleMaxRounds } from "../../../core/graph.ts";
@@ -8,13 +9,13 @@ import { memo, useMemo, useState, useSyncExternalStore } from "react";
 import { previewDragWire } from "./dragWires.tsx";
 import type { WireLayout } from "../ViewportCard.tsx";
 import type { CanvasWorldProps } from "../canvasWorldTypes.ts";
-import { containerPermission, isContainer } from "../../../core/containers.ts";
+import { appendsToTarget, containerPermission, isContainer } from "../../../core/containers.ts";
 import { referenceTitle } from "../../../core/document.ts";
 import { collapsedAncestor, exchangeRoute, groupBox, hubFilamentPath, nodeBox } from "../../geometry.ts";
-import { t } from "../../i18n.ts";
+import { getLanguage, subscribeLanguage, t } from "../../i18n.ts";
 import { Icon, kindIconName } from "../../icons.tsx";
 import { WireListLabel } from "../../nodes/DataPreview.tsx";
-import { edgeLabels } from "../../nodes/edgeLabels.ts";
+import { edgeLabels, referenceEndLabel } from "../../nodes/edgeLabels.ts";
 import { isRemovedLaneWire } from "../../nodes/FanoutView.tsx";
 import { intersects, runtimeIndex } from "../../sceneModel.ts";
 import { findTokenPendingItem, pendingActionLabel } from "../../surfaces/PendingItemsView.tsx";
@@ -36,6 +37,8 @@ type EdgeTagsLayerProps = Pick<CanvasWorldProps,
   | "exchanges"
   | "activeHubLayout"
   | "activeAgentSlotLayout"
+  | "activeReferenceLayout"
+  | "startPortDrag"
   | "edit"
   | "edgeVisualState"
   | "editEdge"
@@ -53,6 +56,7 @@ type EdgeTagsLayerProps = Pick<CanvasWorldProps,
 >;
 
 export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerProps) {
+  useSyncExternalStore(subscribeLanguage, getLanguage);
   const {
     doc,
     bridge,
@@ -68,7 +72,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     wireLayouts,
     exchanges,
     activeHubLayout,
-    activeAgentSlotLayout,
+    activeAgentSlotLayout, activeReferenceLayout, startPortDrag,
     edit,
     edgeVisualState,
     editEdge,
@@ -86,6 +90,21 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
   } = props;
   const runtime = runtimeIndex(snapshot);
   const hoveredEdgeId = useHoveredEdge();
+  const language = useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
+  const namedReferences = useMemo(() => {
+    const names = new Map<string, { label: string; dy: number }>();
+    const bundles = new Map<string, string[]>();
+    for (const { edge, geom } of wireLayouts) {
+      const label = [referenceEndLabel(edge, nodesById.get(edge.source), "out"), referenceEndLabel(edge, nodesById.get(edge.target), "in")].filter(Boolean).join(" → ");
+      if (!label) continue;
+      names.set(edge.id, { label, dy: 0 });
+      const key = `${geom.label.x},${geom.label.y}`;
+      const bundle = bundles.get(key);
+      if (bundle) bundle.push(edge.id); else bundles.set(key, [edge.id]);
+    }
+    for (const bundle of bundles.values()) bundle.forEach((id, i) => { names.get(id)!.dy = (i - (bundle.length - 1) / 2) * 28; });
+    return names;
+  }, [wireLayouts, nodesById, language]);
   const [editingCycle, setEditingCycle] = useState<{ key: string; value: string } | null>(null);
   const cycleBadges = useMemo(() => {
     if (lod) return [];
@@ -113,9 +132,9 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     intersects(wire.extent, wireViewport) &&
     ((!rasterScene && !lod) || ["waiting", "skipped", "broken"].includes(wire.evState) ||
       wire.edge.id === selection.edge || wire.edge.id === hoveredEdgeId ||
-      (!lod && !!referenceWireBadge(wire.edge, nodesById.get(wire.edge.source), nodesById.get(wire.edge.target))) ||
+      (!lod && (namedReferences.has(wire.edge.id) || !!referenceWireBadge(wire.edge, nodesById.get(wire.edge.source), nodesById.get(wire.edge.target)))) ||
       (!rasterScene && !!wire.edge.waypoints?.length))),
-  [wireLayouts, wireViewport, rasterScene, lod, selection.edge, hoveredEdgeId, nodesById]);
+  [wireLayouts, wireViewport, rasterScene, lod, selection.edge, hoveredEdgeId, nodesById, namedReferences]);
   const renderWire = ({ edge, geom, evState }: WireLayout) => {
     if (connecting?.reconnectingEdge?.id === edge.id) {
       return null;
@@ -123,9 +142,10 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
     const waitingTok = runtime.waitingByEdge.get(edge.id);
     const isSpotlight = hoveredEdgeId === edge.id;
     const badge = referenceWireBadge(edge, nodesById.get(edge.source), nodesById.get(edge.target));
+    const named = namedReferences.get(edge.id);
     const showTag =
       (!rasterScene && !lod) || !!waitingTok || evState === "skipped" || evState === "broken" ||
-      selection.edge === edge.id || isSpotlight || !lod && !!badge;
+      selection.edge === edge.id || isSpotlight || !lod && (!!badge || !!named);
     const waypoints = edge.waypoints ?? [];
     if (!showTag && !waypoints.length) return null;
 
@@ -149,15 +169,17 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
             ? t("flow_skipped")
             : edge.kind === "continuation"
               ? t(
-                  isContainer(edgeTarget)
+                  edgeTarget?.kind === "note"
+                    ? appendsToTarget(edgeTarget, edge) ? "note_delivery_append" : "note_delivery_replace"
+                    : isContainer(edgeTarget)
                     ? "flow_delivery"
                     : edge.sourcePort === "error" ? "flow_error" : edge.mode,
                 )
-              : loadout ? t("loadout_title") : referenceSlot && referenceSlot !== "inject" ? t("agent_slot_" + referenceSlot) : t(edge.always ? "always" : evState);
+              : badge ? t(badge.labelKey) : loadout ? t("loadout_title") : referenceSlot && referenceSlot !== "inject" ? t("agent_slot_" + referenceSlot) : t(edge.always ? "always" : evState);
       const tagTitle =
         evState === "broken" ? (runtime.edgeDiagnostics.get(edge.id)?.map(item => item.message).join("\n") ?? modeLabel) : edge.kind === "continuation"
           ? `${modeLabel} · ${t(edge.trigger === "auto" ? "automatic" : edge.trigger)}`
-          : modeLabel;
+          : referenceSlot === "prompt" ? `${t("agent_slot_prompt")} · ${t(evState)}${badge ? " · " + t(badge.labelKey) : ""}` : modeLabel;
       const dimmed = hoveredEdgeId
         ? !isSpotlight
         : selection.edge
@@ -193,7 +215,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
             {
               left: 0,
               top: 0,
-              transform: `translate3d(${geom.label.x}px, ${geom.label.y}px, 0)`,
+              transform: `translate3d(${geom.label.x}px, ${geom.label.y + (named?.dy ?? 0)}px, 0)`,
               "--tag-lift":
                 geom.portLabel && `${geom.portLabel.lift}px`,
               "--tag-idle-width":
@@ -204,8 +226,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
         >
           <button
             type="button"
-            title={tagTitle}
-            aria-label={tagTitle}
+            title={named ? `${named.label} · ${tagTitle}` : tagTitle}
+            aria-label={named ? `${named.label} · ${tagTitle}` : tagTitle}
             onClick={(ev) => {
               ev.stopPropagation();
               setSelection({
@@ -239,7 +261,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
               )}
             </span>
             <span className={"fs-wire-mode-label" + (evState === "skipped" ? " fs-branch-skipped-label" : "")}>
-              {badge ? t(badge.labelKey) : modeLabel}
+              {named?.label ?? (badge ? t(badge.labelKey) : modeLabel)}
             </span>
             {labels.conversion && (
               <span className="fs-branch-edge-convert">
@@ -475,7 +497,11 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
             );
           })}
 
-        {activeAgentSlotLayout && activeAgentSlotLayout.progress > 0.01 && <AgentSlotPanel
+        {activeReferenceLayout && <NodeReferenceSlotPanel layout={activeReferenceLayout} doc={doc} connecting={connecting} edit={edit}
+          startPortDrag={startPortDrag} startInputEdgeDrag={startInputEdgeDrag} close={scheduleCloseInputHub}
+          open={() => openInputHub(activeReferenceLayout.nodeId, "reference", activeReferenceLayout.direction)}
+          inspect={edge => { setSelection({ nodes: [], groups: [], edge }); setInspectorOpen(true); }} />}
+        {activeAgentSlotLayout && activeAgentSlotLayout.progress > 0.01 && <AgentSlotPanel editEdge={editEdge}
           layout={activeAgentSlotLayout} doc={doc} snapshot={snapshot} bridge={bridge} connecting={connecting} edit={edit}
           open={() => openInputHub(activeAgentSlotLayout.nodeId, "reference")} close={scheduleCloseInputHub}
           pull={(event, edge) => startInputEdgeDrag(event, edge, { keepHub: true })}
@@ -501,6 +527,8 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                 openInputHub(
                   activeHubLayout.nodeId,
                   activeHubLayout.kind,
+                  "in",
+                  activeHubLayout.portId,
                 )
               }
               onPointerLeave={() => scheduleCloseInputHub()}
@@ -539,7 +567,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                       d={fPath}
                       className={[
                         "fs-hub-filament",
-                        `kind-${activeHubLayout.kind}`,
+                        `kind-${sat.edge.kind}`,
                         isHot ? "is-hot" : "",
                         isDim ? "is-dim" : "",
                       ]
@@ -550,7 +578,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                       d={fPath}
                       className={[
                         "fs-hub-filament-pulse",
-                        `kind-${activeHubLayout.kind}`,
+                        `kind-${sat.edge.kind}`,
                         isHot ? "is-hot" : "",
                       ]
                         .filter(Boolean)
@@ -569,7 +597,7 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                   ? sat.edge.mode === "session"
                     ? "⏱"
                     : "→"
-                  : "@";
+                  : sat.edge.kind === "event" ? "ϟ" : "@";
               return (
                 <button
                   key={`sat-${sat.edge.id}`}
@@ -594,11 +622,13 @@ export const EdgeTagsLayer = memo(function EdgeTagsLayer(props: EdgeTagsLayerPro
                     opacity: sat.opacity,
                     transform: `translate(-50%, -50%) scale(${sat.scale})`,
                   }}
-                  title={`${label} · ${t("dragInputTip")}`}
+                  title={`${label} · ${t(sat.edge.kind === "event" ? "flow_evt_wire" : sat.edge.kind)} · ${t("dragInputTip")}`}
                   onPointerEnter={() => {
                     openInputHub(
                       activeHubLayout.nodeId,
                       activeHubLayout.kind,
+                      "in",
+                      activeHubLayout.portId,
                     );
                     setHoveredEdgeId(sat.edge.id);
                   }}

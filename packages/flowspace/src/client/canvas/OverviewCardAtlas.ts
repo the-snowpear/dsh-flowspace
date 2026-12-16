@@ -20,16 +20,23 @@ export interface OverviewVisual {
   status: string;
   runMode?: string;
   accent?: string;
+  /** The latest run changed what this note or display shows; neither has a run state of its own to report. */
+  written?: boolean;
   width: number;
   height: number;
   ports: OverviewPort[];
 }
 
-export interface OverviewPalette {
+interface SheetColors {
   surface: string;
   border: string;
   text: string;
   secondary: string;
+}
+
+export interface OverviewPalette extends SheetColors {
+  /** Note paper, with the ink it is written in. */
+  note: SheetColors;
   accent: string;
   running: string;
   amber: string;
@@ -47,13 +54,19 @@ export function readOverviewPalette(root: Element): OverviewPalette {
   const color = (name: string, fallback = "") => style.getPropertyValue(`--${name}`).trim() || fallback;
   const accent = color("accent", "#3b82f6");
   const radius = Number.parseFloat(color("r-group", "26"));
+  const paper = color("note-bg", "#fcf3cc"), pen = color("note-ink", "#2b2513");
   return {
+    note: {
+      surface: paper, text: pen,
+      border: `color-mix(in oklab, ${pen} 20%, ${paper})`, secondary: `color-mix(in oklab, ${pen} 74%, ${paper})`,
+    },
     surface: color("surface", "#1c1f26"), border: color("border-strong", "#3a4150"), text: color("text", "#f5f7fa"),
     secondary: color("text-3", "#8b93a6"), accent, running: color("running", accent),
     amber: color("amber", "#f59e0b"), red: color("red", "#ef4444"), green: color("green", "#22c55e"),
     font: color("font-ui", "sans-serif"), groupRadius: Number.isFinite(radius) ? radius : 26,
     kinds: {
-      ...Object.fromEntries(["agent", "note", "file", "display", "board", "detail", "git", "changes", "terminal", "role", "flow", "project", "branch", "worktree", "sub"].map(kind => [kind, color(`k-${kind}`, accent)])),
+      ...Object.fromEntries(["agent", "file", "display", "board", "detail", "git", "changes", "terminal", "role", "flow", "project", "branch", "worktree", "sub"].map(kind => [kind, color(`k-${kind}`, accent)])),
+      note: `color-mix(in oklab, ${color("k-note", accent)} 45%, ${pen})`,
       blue: accent, violet: color("violet", accent), teal: color("teal", accent), amber: color("amber", "#f59e0b"),
     },
   };
@@ -109,10 +122,12 @@ export function overviewStatusColor(status: string, palette: OverviewPalette) {
 export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, palette: OverviewPalette, scale: number) {
   const { width, height } = visual;
   const ink = (visual.accent && (palette.kinds[visual.accent] || visual.accent)) || palette.kinds[visual.kind] || palette.accent;
+  const isNote = visual.kind === "note";
+  const sheet = isNote ? palette.note : palette;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(0.5, 0.5, width - 1, height - 1, 16);
-  ctx.fillStyle = visual.kind === "note" ? `color-mix(in oklab, ${ink} 4%, ${palette.surface})` : palette.surface;
+  ctx.fillStyle = sheet.surface;
   ctx.fill();
   if (visual.runMode === "bypass") {
     ctx.save();
@@ -126,13 +141,13 @@ export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, pale
     ctx.restore();
   }
   ctx.strokeStyle = visual.status && !["idle", "draft"].includes(visual.status)
-    ? `color-mix(in oklab, ${overviewStatusColor(visual.status, palette)} 55%, ${palette.border})` : palette.border;
+    ? `color-mix(in oklab, ${overviewStatusColor(visual.status, palette)} 55%, ${sheet.border})` : sheet.border;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(0.5, 0.5, width - 1, height - 1, 16);
   ctx.stroke();
   const centerY = height * 0.29 + 2.5;
-  ctx.fillStyle = `color-mix(in oklab, ${ink} 9%, ${palette.surface})`;
+  ctx.fillStyle = `color-mix(in oklab, ${ink} 9%, ${sheet.surface})`;
   ctx.beginPath();
   ctx.roundRect(18, centerY - 17, 34, 34, 10);
   ctx.fill();
@@ -151,24 +166,30 @@ export function rasterizeOverviewCard(ctx: Context, visual: OverviewVisual, pale
   }
   const size = 12 * Math.min(scale, 2.1);
   ctx.font = `500 ${size}px ${palette.font}`;
-  ctx.fillStyle = palette.text;
+  ctx.fillStyle = sheet.text;
   ctx.textBaseline = "middle";
   const lines = overviewTextLines(visual.title, width - 82, text => ctx.measureText(text).width);
   lines.forEach((line, index) => ctx.fillText(line, 64, centerY + (index - (lines.length - 1) / 2) * size * 1.2));
   const baseline = Math.max(height * 0.72, height * 0.58 + 13);
-  ctx.fillStyle = overviewStatusColor(visual.status, palette);
-  ctx.beginPath();
-  ctx.arc(22, baseline, 3.5, 0, Math.PI * 2);
-  ctx.fill();
+  const runless = isNote || visual.kind === "display";
+  // A role shows a dot only while its members work or the team cannot start with it.
+  const hasDot = runless ? visual.written : visual.kind !== "role" || !!visual.status;
+  if (hasDot) {
+    ctx.fillStyle = runless ? ink : overviewStatusColor(visual.status, palette);
+    ctx.beginPath();
+    ctx.arc(22, baseline, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const detailX = hasDot ? 35 : 20;
   ctx.font = `450 ${10 * Math.min(scale, 2)}px ${palette.font}`;
-  ctx.fillStyle = palette.secondary;
-  ctx.fillText(overviewTextLines(visual.detail, width - 53, text => ctx.measureText(text).width, 1)[0], 35, baseline);
+  ctx.fillStyle = sheet.secondary;
+  ctx.fillText(overviewTextLines(visual.detail, width - detailX - 18, text => ctx.measureText(text).width, 1)[0], detailX, baseline);
   for (const port of visual.ports) {
     if (!port.linked) continue;
     ctx.beginPath();
     if (port.kind === "message") ctx.roundRect(port.x - 5, port.y - 3, 10, 7, 2);
     else ctx.arc(port.x, port.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = palette.surface;
+    ctx.fillStyle = sheet.surface;
     ctx.fill();
     ctx.strokeStyle = port.kind === "message" ? palette.kinds.teal : port.kind === "reference" ? palette.accent : ink;
     ctx.lineWidth = 2;

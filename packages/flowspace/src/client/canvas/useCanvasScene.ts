@@ -22,7 +22,7 @@ import {
   viewportBox,
   type GeometryEdit,
 } from "../sceneModel.ts";
-import { edgeRouteTask, groupExchanges, SceneWires, type EdgeRouteTask, type ExchangePair } from "../sceneWires.ts";
+import { edgeRouteTask, groupExchanges, messageEndpoint, SceneWires, staffExchanges, type EdgeRouteTask } from "../sceneWires.ts";
 import { WireWorker } from "../wireWorker.ts";
 import { buildDerivedStructure } from "../structure.ts";
 import { isWaitingNodeStatus, nodeStatusOf } from "../surfaces/formatters.ts";
@@ -253,7 +253,6 @@ export function useCanvasScene({
     () =>
       buildChildTree({
         nodes: doc.nodes.filter((n) => isNodeVisible(n)),
-        allNodes: doc.nodes,
         box: (n) => nodeBox(n, lod, keepExpandedIds.has(n.id)),
         obstacles: [
           ...visibleGroups
@@ -276,41 +275,22 @@ export function useCanvasScene({
     ],
   );
 
-  const exchanges = useMemo<ExchangePair[]>(() => {
-    const teams = new Map<string, string>();
-    for (const team of Object.values(snapshot?.teams ?? {})) {
-      for (const member of team.members) teams.set(member.sessionId, team.nodeId);
-    }
-    const nodeIdForSession = (sid: string): string | undefined => {
-      const direct = doc.nodes.find((n) => n.sessionId === sid)?.id;
-      if (direct) return direct;
-      if (teams.has(sid)) return teams.get(sid);
-      const sub = snapshot?.subagents?.find((s) => s.sessionId === sid);
-      if (sub) {
-        return doc.nodes.find((n) => n.sessionId === sub.parentSessionId)?.id;
-      }
-      return undefined;
-    };
-    return groupExchanges(
-      snapshot?.nativeMessages ?? [],
-      nodeIdForSession,
-    ).filter(
-      (ex) =>
-        ex.items.length > 0 &&
-        isNodeVisible(
-          doc.nodes.find((n) => n.id === ex.from),
-          true,
-        ) &&
-        isNodeVisible(
-          doc.nodes.find((n) => n.id === ex.to),
-          true,
-        ),
-    );
+  // Native messages between cards; a role card and its lead share theirs as pulses on the staffing wire.
+  const { lines: exchanges, pulses: staffPulses } = useMemo(() => {
+    const shown = (node: FlowNode | undefined) => isNodeVisible(node, true);
+    const endpoint = messageEndpoint(doc.nodes, snapshot, shown);
+    const pairs = groupExchanges(snapshot?.nativeMessages ?? [], endpoint)
+      .filter((ex) => shown(nodesById.get(ex.from)) && shown(nodesById.get(ex.to)));
+    return staffExchanges(pairs, (id) => {
+      const node = nodesById.get(id);
+      return node?.kind === "role" ? node.staffOf : undefined;
+    });
   }, [
     snapshot?.nativeMessages,
     snapshot?.subagents,
     snapshot?.teams,
     doc.nodes,
+    nodesById,
     isNodeVisible,
   ]);
 
@@ -622,6 +602,7 @@ export function useCanvasScene({
     derivedStructure,
     childTree,
     exchanges,
+    staffPulses,
     routingBoxes,
     routingBoxesById,
     wireViewport,

@@ -214,11 +214,11 @@ const JsonObjectRemoteCodec$schema13 = () => (JsonObjectRemoteCodec$schema13$val
 let JsonObjectRemoteCodec$schema14$value
 const JsonObjectRemoteCodec$schema14 = () => (JsonObjectRemoteCodec$schema14$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema31())), z.lazy(() => JsonObjectRemoteCodec$schema14())])))
 let JsonObjectRemoteCodec$schema15$value
-const JsonObjectRemoteCodec$schema15 = () => (JsonObjectRemoteCodec$schema15$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.lazy(() => JsonObjectRemoteCodec$schema15())])))
+const JsonObjectRemoteCodec$schema15 = () => (JsonObjectRemoteCodec$schema15$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema15())])))
 let JsonObjectRemoteCodec$schema16$value
-const JsonObjectRemoteCodec$schema16 = () => (JsonObjectRemoteCodec$schema16$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.lazy(() => JsonObjectRemoteCodec$schema16())])))
+const JsonObjectRemoteCodec$schema16 = () => (JsonObjectRemoteCodec$schema16$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema35())), z.lazy(() => JsonObjectRemoteCodec$schema16())])))
 let JsonObjectRemoteCodec$schema17$value
-const JsonObjectRemoteCodec$schema17 = () => (JsonObjectRemoteCodec$schema17$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())])))
+const JsonObjectRemoteCodec$schema17 = () => (JsonObjectRemoteCodec$schema17$value ??= z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())])))
 let JsonValueRemoteCodec$schema15$value
 const JsonValueRemoteCodec$schema15 = () => (JsonValueRemoteCodec$schema15$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema15())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema15()))]))
 let JsonValueRemoteCodec$schema16$value
@@ -254,11 +254,15 @@ const JsonValueRemoteCodec$schema30 = () => (JsonValueRemoteCodec$schema30$value
 let JsonValueRemoteCodec$schema31$value
 const JsonValueRemoteCodec$schema31 = () => (JsonValueRemoteCodec$schema31$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema31())), z.lazy(() => JsonObjectRemoteCodec$schema14())]))
 let JsonValueRemoteCodec$schema32$value
-const JsonValueRemoteCodec$schema32 = () => (JsonValueRemoteCodec$schema32$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))
+const JsonValueRemoteCodec$schema32 = () => (JsonValueRemoteCodec$schema32$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema32()))]))
 let JsonValueRemoteCodec$schema33$value
-const JsonValueRemoteCodec$schema33 = () => (JsonValueRemoteCodec$schema33$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))
+const JsonValueRemoteCodec$schema33 = () => (JsonValueRemoteCodec$schema33$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema33()))]))
 let JsonValueRemoteCodec$schema34$value
-const JsonValueRemoteCodec$schema34 = () => (JsonValueRemoteCodec$schema34$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))
+const JsonValueRemoteCodec$schema34 = () => (JsonValueRemoteCodec$schema34$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))
+let JsonValueRemoteCodec$schema35$value
+const JsonValueRemoteCodec$schema35 = () => (JsonValueRemoteCodec$schema35$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema35())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))
+let JsonValueRemoteCodec$schema36$value
+const JsonValueRemoteCodec$schema36 = () => (JsonValueRemoteCodec$schema36$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))
 let dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema$value
 const dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema = () => (dsh_flowspace_flowspace_agentPromptPreview_parameter_0$schema$value ??= z.object({
   'nodeId': z.string(),
@@ -272,7 +276,7 @@ const dsh_flowspace_flowspace_agentPromptPreview_result$schema = () => (dsh_flow
   'id': z.string(),
   'title': z.string(),
   'text': z.string(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'edgeId': z.union([z.undefined(), z.string()]).optional(),
   'tokens': z.number(),
 })),
@@ -420,7 +424,7 @@ const dsh_flowspace_flowspace_bind_result$schema = () => (dsh_flowspace_flowspac
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema15())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -567,7 +571,9 @@ const dsh_flowspace_flowspace_bind_result$schema = () => (dsh_flowspace_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -928,7 +934,7 @@ const dsh_flowspace_flowspace_catalog_result$schema = () => (dsh_flowspace_flows
   'capabilities': z.object({
   'humanKind': z.union([z.undefined(), z.literal("approval"), z.literal("select"), z.literal("form"), z.literal("score"), z.literal("review")]).optional(),
   'staticReadable': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'defaultReferenceSlot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("context"), z.literal("inject")]).optional(),
+  'defaultReferenceSlot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'accumulates': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('Built-in scheduler semantics.'),
   'eventSink': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'resourceOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -1079,7 +1085,7 @@ const dsh_flowspace_flowspace_display_result$schema = () => (dsh_flowspace_flows
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema35())), z.lazy(() => JsonObjectRemoteCodec$schema16())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -1226,7 +1232,9 @@ const dsh_flowspace_flowspace_display_result$schema = () => (dsh_flowspace_flows
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -1433,7 +1441,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -1580,7 +1588,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -1672,9 +1682,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -1702,9 +1712,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -1720,11 +1729,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -1738,6 +1747,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -1925,7 +1939,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -2072,7 +2086,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -2164,9 +2180,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -2194,9 +2210,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -2212,11 +2227,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2230,6 +2245,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -2367,7 +2387,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -2514,7 +2534,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -2606,9 +2628,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -2636,9 +2658,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -2654,11 +2675,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -2672,6 +2693,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -2936,7 +2962,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'canvasToolsOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'kind': z.union([z.literal("flow"), z.literal("agent"), z.literal("role"), z.literal("file"), z.literal("board"), z.literal("note"), z.literal("display"), z.literal("detail"), z.literal("group"), z.literal("git"), z.literal("changes"), z.literal("terminal")]),
   'flowType': z.union([z.undefined(), z.string()]).optional(),
-  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'config': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'configVersion': z.union([z.undefined(), z.number()]).optional(),
   'configUiPatch': z.union([z.undefined(), z.record(z.string(), z.object({
   'label': z.union([z.undefined(), z.string(), z.intersection(z.object({
@@ -3083,7 +3109,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -3175,9 +3203,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -3205,9 +3233,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -3223,11 +3250,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'snapshotContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3241,6 +3268,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -3295,7 +3327,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'writeResult': z.union([z.undefined(), z.object({
   'version': z.union([z.undefined(), z.string(), z.number()]).optional(),
   'summary': z.union([z.undefined(), z.string()]).optional(),
-  'data': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'data': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
 })]).optional(),
   'cacheKey': z.union([z.undefined(), z.string()]).optional(),
   'skippedInputs': z.union([z.undefined(), z.array(z.string())]).optional(),
@@ -3320,6 +3352,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'references': z.array(z.object({
   'edgeId': z.string(),
   'version': z.string(),
+  'binding': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
   'startedAt': z.union([z.undefined(), z.number()]).optional(),
@@ -3352,9 +3385,9 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
 }))]).optional(),
-  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'resolvedConfig': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'id': z.string(),
   'nodeId': z.string(),
   'fanoutId': z.union([z.undefined(), z.string()]).optional(),
@@ -3402,6 +3435,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
+  'promptInput': z.union([z.undefined(), z.object({
+  'handwritten': z.string(),
+  'bindings': z.record(z.string(), z.string()),
+})]).optional().describe('Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions.'),
   'sources': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -3416,11 +3453,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3466,11 +3503,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3505,10 +3542,10 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'approved': z.boolean(),
   'reason': z.union([z.literal("agent-authored"), z.literal("tainted"), z.literal("script")]),
 })]).optional(),
-  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
-  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
+  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]),
   'version': z.string(),
   'hash': z.string(),
   'bytes': z.number(),
@@ -3520,11 +3557,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'outputContent': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3565,7 +3602,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'items': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3604,7 +3641,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'required': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'choices': z.union([z.undefined(), z.array(z.string())]).optional(),
 }))]).optional(),
-  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'initial': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'question': z.string(),
   'options': z.array(z.string()),
   'deadline': z.union([z.undefined(), z.number()]).optional(),
@@ -3614,7 +3651,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'actorNodeId': z.string(),
   'actorSessionId': z.string(),
   'option': z.string(),
-  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'values': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'rationale': z.string(),
   'proposedAt': z.number(),
   'submitAt': z.union([z.undefined(), z.number()]).optional(),
@@ -3651,11 +3688,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3710,7 +3747,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'item': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3732,11 +3769,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3781,11 +3818,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -3832,11 +3869,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4293,8 +4330,8 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'id': z.string(),
   'writer': z.string(),
   'at': z.number(),
-  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
-  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
+  'from': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
+  'to': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
   'version': z.number(),
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'stepId': z.union([z.undefined(), z.string()]).optional(),
@@ -4308,7 +4345,7 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'runId': z.union([z.undefined(), z.string()]).optional(),
   'lane': z.union([z.undefined(), z.string()]).optional(),
   'version': z.number(),
-  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
+  'value': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]),
 }))]).optional(),
   'triggers': z.union([z.undefined(), z.array(z.object({
   'id': z.string(),
@@ -4329,11 +4366,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4385,11 +4422,11 @@ const dsh_flowspace_flowspace_follow_result$schema = () => (dsh_flowspace_flowsp
   'content': z.union([z.undefined(), z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'items': z.union([z.undefined(), z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'key': z.string(),
-  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema34())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema36())), z.lazy(() => JsonObjectRemoteCodec$schema17())]))]).optional(),
   'spill': z.union([z.undefined(), z.object({
   'locator': z.string(),
   'preview': z.string(),
@@ -4910,7 +4947,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -5002,9 +5041,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -5032,9 +5071,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -5068,6 +5106,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -5402,7 +5445,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -5494,9 +5539,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -5524,9 +5569,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -5560,6 +5604,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -5844,7 +5893,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -5936,9 +5987,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -5966,9 +6017,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -6002,6 +6052,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -6302,7 +6357,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -6394,9 +6451,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -6424,9 +6481,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -6460,6 +6516,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0$schema = () => (dsh_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -6808,7 +6869,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -6900,9 +6963,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -6930,9 +6993,8 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -6966,6 +7028,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -7300,7 +7367,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -7392,9 +7461,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -7422,9 +7491,8 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -7458,6 +7526,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -7742,7 +7815,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -7834,9 +7909,9 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -7864,9 +7939,8 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -7900,6 +7974,11 @@ const dsh_flowspace_flowspace_importWorkflow_result$schema = () => (dsh_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -8020,7 +8099,7 @@ const dsh_flowspace_flowspace_inspectEdgePayload_result$schema = () => (dsh_flow
   'willSpill': z.boolean(),
   'itemCount': z.union([z.undefined(), z.number()]).optional(),
   'originalCount': z.union([z.undefined(), z.number()]).optional(),
-  'freshness': z.union([z.literal("pending"), z.literal("always"), z.literal("live"), z.literal("sent"), z.literal("updated")]),
+  'freshness': z.union([z.literal("pending"), z.literal("always"), z.literal("live"), z.literal("sent"), z.literal("updated"), z.literal("event_waiting_payload"), z.literal("event_delivered_payload")]),
   'summary': z.string(),
   'content': z.string(),
 }))
@@ -8346,7 +8425,9 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -8438,9 +8519,9 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -8468,9 +8549,8 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -8504,6 +8584,11 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -8583,6 +8668,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'references': z.array(z.object({
   'edgeId': z.string(),
   'version': z.string(),
+  'binding': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
   'startedAt': z.union([z.undefined(), z.number()]).optional(),
@@ -8665,6 +8751,10 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
+  'promptInput': z.union([z.undefined(), z.object({
+  'handwritten': z.string(),
+  'bindings': z.record(z.string(), z.string()),
+})]).optional().describe('Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions.'),
   'sources': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -8771,7 +8861,7 @@ const dsh_flowspace_flowspace_launchTrigger_result$schema = () => (dsh_flowspace
   'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema25())), z.lazy(() => JsonObjectRemoteCodec$schema8())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
-  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
+  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]),
   'version': z.string(),
   'hash': z.string(),
   'bytes': z.number(),
@@ -9329,6 +9419,36 @@ const dsh_flowspace_flowspace_projectStructures_result$schema = () => (dsh_flows
   'isMain': z.boolean(),
 })),
 })))
+let dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0$schema$value
+const dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0$schema = () => (dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0$schema$value ??= z.object({
+  'edgeId': z.string(),
+}))
+let dsh_flowspace_flowspace_readReferenceSnapshot_result$schema$value
+const dsh_flowspace_flowspace_readReferenceSnapshot_result$schema = () => (dsh_flowspace_flowspace_readReferenceSnapshot_result$schema$value ??= z.object({
+  'title': z.string(),
+  'text': z.string(),
+  'content': z.union([z.undefined(), z.object({
+  'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
+  'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema32()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema32()))]).optional(),
+  'items': z.union([z.undefined(), z.array(z.object({
+  'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
+  'key': z.string(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema32())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema32()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema32()))]).optional(),
+  'spill': z.union([z.undefined(), z.object({
+  'locator': z.string(),
+  'preview': z.string(),
+  'bytes': z.number(),
+})]).optional(),
+}))]).optional(),
+  'originalCount': z.union([z.undefined(), z.number()]).optional(),
+  'spill': z.union([z.undefined(), z.object({
+  'locator': z.string(),
+  'preview': z.string(),
+  'bytes': z.number(),
+})]).optional(),
+})]).optional(),
+}))
 let dsh_flowspace_flowspace_readTerminalScreen_parameter_0$schema$value
 const dsh_flowspace_flowspace_readTerminalScreen_parameter_0$schema = () => (dsh_flowspace_flowspace_readTerminalScreen_parameter_0$schema$value ??= z.object({
   'sessionId': z.string(),
@@ -9355,6 +9475,40 @@ const dsh_flowspace_flowspace_readWorkspaceFile_result$schema = () => (dsh_flows
   'path': z.string(),
   'content': z.string(),
   'truncated': z.boolean(),
+}))
+let dsh_flowspace_flowspace_refreshDisplay_parameter_0$schema$value
+const dsh_flowspace_flowspace_refreshDisplay_parameter_0$schema = () => (dsh_flowspace_flowspace_refreshDisplay_parameter_0$schema$value ??= z.object({
+  'nodeId': z.string(),
+  'read': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+}))
+let dsh_flowspace_flowspace_refreshDisplay_result$schema$value
+const dsh_flowspace_flowspace_refreshDisplay_result$schema = () => (dsh_flowspace_flowspace_refreshDisplay_result$schema$value ??= z.object({
+  'at': z.union([z.undefined(), z.number()]).optional().describe('When the shown content was produced (epoch ms), when known.'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round (Agent turn), when known.'),
+  'pending': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The Host kept the previous version because the source is still running.'),
+  'title': z.string(),
+  'text': z.string(),
+  'content': z.union([z.undefined(), z.object({
+  'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
+  'dataType': z.union([z.literal("file"), z.templateLiteral(["", z.string(), "/", z.string(), ""]), z.literal("text"), z.literal("list"), z.literal("record"), z.literal("signal")]),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema33()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema33()))]).optional(),
+  'items': z.union([z.undefined(), z.array(z.object({
+  'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
+  'key': z.string(),
+  'value': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema33())), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema33()))])), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema33()))]).optional(),
+  'spill': z.union([z.undefined(), z.object({
+  'locator': z.string(),
+  'preview': z.string(),
+  'bytes': z.number(),
+})]).optional(),
+}))]).optional(),
+  'originalCount': z.union([z.undefined(), z.number()]).optional(),
+  'spill': z.union([z.undefined(), z.object({
+  'locator': z.string(),
+  'preview': z.string(),
+  'bytes': z.number(),
+})]).optional(),
+})]).optional(),
 }))
 let dsh_flowspace_flowspace_release_parameter_0$schema$value
 const dsh_flowspace_flowspace_release_parameter_0$schema = () => (dsh_flowspace_flowspace_release_parameter_0$schema$value ??= z.object({
@@ -9641,7 +9795,7 @@ const dsh_flowspace_flowspace_reloadPacks_result$schema = () => (dsh_flowspace_f
   'capabilities': z.object({
   'humanKind': z.union([z.undefined(), z.literal("approval"), z.literal("select"), z.literal("form"), z.literal("score"), z.literal("review")]).optional(),
   'staticReadable': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
-  'defaultReferenceSlot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("context"), z.literal("inject")]).optional(),
+  'defaultReferenceSlot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'accumulates': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('Built-in scheduler semantics.'),
   'eventSink': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'resourceOnly': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
@@ -10006,7 +10160,9 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -10098,9 +10254,9 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -10128,9 +10284,8 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -10164,6 +10319,11 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -10243,6 +10403,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'references': z.array(z.object({
   'edgeId': z.string(),
   'version': z.string(),
+  'binding': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
   'startedAt': z.union([z.undefined(), z.number()]).optional(),
@@ -10325,6 +10486,10 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
+  'promptInput': z.union([z.undefined(), z.object({
+  'handwritten': z.string(),
+  'bindings': z.record(z.string(), z.string()),
+})]).optional().describe('Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions.'),
   'sources': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -10431,7 +10596,7 @@ const dsh_flowspace_flowspace_rerunFailed_result$schema = () => (dsh_flowspace_f
   'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema29())), z.lazy(() => JsonObjectRemoteCodec$schema12())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
-  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
+  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]),
   'version': z.string(),
   'hash': z.string(),
   'bytes': z.number(),
@@ -11008,7 +11173,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -11100,9 +11267,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -11130,9 +11297,8 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -11166,6 +11332,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -11500,7 +11671,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -11592,9 +11765,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -11622,9 +11795,8 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -11658,6 +11830,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -11942,7 +12119,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -12034,9 +12213,9 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -12064,9 +12243,8 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -12100,6 +12278,11 @@ const dsh_flowspace_flowspace_restoreSnapshot_result$schema = () => (dsh_flowspa
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -12491,7 +12674,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -12583,9 +12768,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -12613,9 +12798,8 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -12649,6 +12833,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -12983,7 +13172,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -13075,9 +13266,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -13105,9 +13296,8 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -13141,6 +13331,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -13425,7 +13620,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -13517,9 +13714,9 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -13547,9 +13744,8 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -13583,6 +13779,11 @@ const dsh_flowspace_flowspace_save_parameter_0$schema = () => (dsh_flowspace_flo
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -13878,7 +14079,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -13970,9 +14173,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -14000,9 +14203,8 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -14036,6 +14238,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -14370,7 +14577,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -14462,9 +14671,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -14492,9 +14701,8 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -14528,6 +14736,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -14812,7 +15025,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -14904,9 +15119,9 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -14934,9 +15149,8 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -14970,6 +15184,11 @@ const dsh_flowspace_flowspace_save_result$schema = () => (dsh_flowspace_flowspac
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -15518,7 +15737,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -15610,9 +15831,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -15640,9 +15861,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -15676,6 +15896,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -16010,7 +16235,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -16102,9 +16329,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -16132,9 +16359,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -16168,6 +16394,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -16452,7 +16683,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -16544,9 +16777,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -16574,9 +16807,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -16610,6 +16842,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -17021,7 +17258,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -17113,9 +17352,9 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -17143,9 +17382,8 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -17179,6 +17417,11 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -17258,6 +17501,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'references': z.array(z.object({
   'edgeId': z.string(),
   'version': z.string(),
+  'binding': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
   'startedAt': z.union([z.undefined(), z.number()]).optional(),
@@ -17340,6 +17584,10 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
+  'promptInput': z.union([z.undefined(), z.object({
+  'handwritten': z.string(),
+  'bindings': z.record(z.string(), z.string()),
+})]).optional().describe('Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions.'),
   'sources': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -17446,7 +17694,7 @@ const dsh_flowspace_flowspace_snapshot_result$schema = () => (dsh_flowspace_flow
   'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema20())), z.lazy(() => JsonObjectRemoteCodec$schema4())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
-  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
+  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]),
   'version': z.string(),
   'hash': z.string(),
   'bytes': z.number(),
@@ -18779,7 +19027,9 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -18871,9 +19121,9 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.object({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.object({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -18901,9 +19151,8 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.object({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -18937,6 +19186,11 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.object({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -19016,6 +19270,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'references': z.array(z.object({
   'edgeId': z.string(),
   'version': z.string(),
+  'binding': z.union([z.undefined(), z.string()]).optional(),
 })),
 })]).optional(),
   'startedAt': z.union([z.undefined(), z.number()]).optional(),
@@ -19098,6 +19353,10 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'state': z.union([z.literal("running"), z.literal("error"), z.literal("completed"), z.literal("interrupted"), z.literal("queued"), z.literal("settling"), z.literal("awaiting"), z.literal("skipped"), z.literal("aborted")]),
   'iteration': z.number(),
   'task': z.string(),
+  'promptInput': z.union([z.undefined(), z.object({
+  'handwritten': z.string(),
+  'bindings': z.record(z.string(), z.string()),
+})]).optional().describe('Re-read these prompt bindings on an explicit failed-step retry, including previously sent versions.'),
   'sources': z.array(z.object({
   'taint': z.union([z.undefined(), z.literal("untrusted")]).optional(),
   'id': z.string(),
@@ -19204,7 +19463,7 @@ const dsh_flowspace_flowspace_start_result$schema = () => (dsh_flowspace_flowspa
   'triggerValues': z.union([z.undefined(), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema28())), z.lazy(() => JsonObjectRemoteCodec$schema11())]))]).optional(),
   'slotManifest': z.union([z.undefined(), z.array(z.object({
   'edgeId': z.string(),
-  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill")]),
+  'slot': z.union([z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]),
   'version': z.string(),
   'hash': z.string(),
   'bytes': z.number(),
@@ -19573,6 +19832,13 @@ let dsh_flowspace_flowspace_triggerWebhook_result$schema$value
 const dsh_flowspace_flowspace_triggerWebhook_result$schema = () => (dsh_flowspace_flowspace_triggerWebhook_result$schema$value ??= z.object({
   'url': z.string(),
 }))
+let dsh_flowspace_flowspace_trustNote_parameter_0$schema$value
+const dsh_flowspace_flowspace_trustNote_parameter_0$schema = () => (dsh_flowspace_flowspace_trustNote_parameter_0$schema$value ??= z.object({
+  'nodeId': z.string(),
+  'text': z.string(),
+}))
+let dsh_flowspace_flowspace_trustNote_result$schema$value
+const dsh_flowspace_flowspace_trustNote_result$schema = () => (dsh_flowspace_flowspace_trustNote_result$schema$value ??= z.void())
 let dsh_flowspace_flowspace_trustPack_parameter_0$schema$value
 const dsh_flowspace_flowspace_trustPack_parameter_0$schema = () => (dsh_flowspace_flowspace_trustPack_parameter_0$schema$value ??= z.object({
   'packId': z.string(),
@@ -20007,7 +20273,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -20099,9 +20367,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -20129,9 +20397,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -20165,6 +20432,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -20499,7 +20771,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -20591,9 +20865,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -20621,9 +20895,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -20657,6 +20930,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -20941,7 +21219,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -21033,9 +21313,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -21063,9 +21343,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -21099,6 +21378,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -21399,7 +21683,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -21491,9 +21777,9 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -21521,9 +21807,8 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -21557,6 +21842,11 @@ const dsh_flowspace_flowspace_importWorkflow_parameter_0_strict$schema = () => (
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -21755,6 +22045,10 @@ const dsh_flowspace_flowspace_previewData_parameter_0_strict$schema = () => (dsh
   'nodeId': z.string(),
   'tryModel': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
 }))
+let dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0_strict$schema$value ??= z.strictObject({
+  'edgeId': z.string(),
+}))
 let dsh_flowspace_flowspace_readTerminalScreen_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_readTerminalScreen_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_readTerminalScreen_parameter_0_strict$schema$value ??= z.strictObject({
   'sessionId': z.string(),
@@ -21765,6 +22059,11 @@ let dsh_flowspace_flowspace_readWorkspaceFile_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_readWorkspaceFile_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_readWorkspaceFile_parameter_0_strict$schema$value ??= z.strictObject({
   'path': z.string(),
   'cwd': z.union([z.undefined(), z.string()]).optional(),
+}))
+let dsh_flowspace_flowspace_refreshDisplay_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_refreshDisplay_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_refreshDisplay_parameter_0_strict$schema$value ??= z.strictObject({
+  'nodeId': z.string(),
+  'read': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
 }))
 let dsh_flowspace_flowspace_release_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_release_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_release_parameter_0_strict$schema$value ??= z.strictObject({
@@ -22023,7 +22322,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -22115,9 +22416,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -22145,9 +22446,8 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -22181,6 +22481,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -22515,7 +22820,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -22607,9 +22914,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -22637,9 +22944,8 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -22673,6 +22979,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -22957,7 +23268,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'text': z.string(),
   'sourceNodeId': z.union([z.undefined(), z.string()]).optional(),
   'sourceSeq': z.union([z.undefined(), z.number()]).optional(),
-  'fixed': z.boolean(),
+  'sourceTurn': z.union([z.undefined(), z.number()]).optional().describe('Display: source round (Agent turn) of the content shown while following.'),
+  'sourceAt': z.union([z.undefined(), z.number()]).optional().describe('Display: when the content shown while following was produced (epoch ms).'),
+  'fixed': z.boolean().describe('Retired for displays, whose snapshot lives on the input wire; still used by other kinds.'),
   'collapsed': z.boolean(),
   'lastSubmittedTask': z.union([z.undefined(), z.string()]).optional().describe('Read-only history of last submitted prompt.'),
   'tab': z.union([z.undefined(), z.literal("task"), z.literal("conversation"), z.literal("execution"), z.literal("crew")]).optional().describe('Optional rich canvas UI metadata persisted in DSH storageDomain'),
@@ -23049,9 +23362,9 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'trigger': z.union([z.literal("confirm"), z.literal("auto")]),
   'emitMode': z.union([z.undefined(), z.literal("stream"), z.literal("end")]).optional(),
   'delivery': z.union([z.undefined(), z.strictObject({
-  'mode': z.union([z.literal("list"), z.literal("lines"), z.literal("paragraph")]),
+  'mode': z.union([z.literal("append"), z.literal("list"), z.literal("lines"), z.literal("paragraph"), z.literal("replace")]),
   'columnId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
+})]).optional().describe('How a container takes the result. Wires without it keep the original behaviour: lines on a board, replace elsewhere.'),
   'logic': z.union([z.undefined(), z.strictObject({
   'negate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'fromRound': z.union([z.undefined(), z.number()]).optional(),
@@ -23079,9 +23392,8 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'directorRevision': z.union([z.undefined(), z.number()]).optional(),
 }), z.strictObject({
   'kind': z.literal("reference"),
-  'mode': z.union([z.undefined(), z.literal("conclusion"), z.literal("session")]).optional(),
   'always': z.boolean(),
-  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("context"), z.literal("inject"), z.literal("skill"), z.literal("task")]).optional(),
+  'slot': z.union([z.undefined(), z.literal("tool"), z.literal("check"), z.literal("identity"), z.literal("skill"), z.literal("context"), z.literal("prompt"), z.literal("inject")]).optional(),
   'slotOrder': z.union([z.undefined(), z.number()]).optional(),
   'slotLabel': z.union([z.undefined(), z.string()]).optional(),
   'slotPin': z.union([z.undefined(), z.literal("live"), z.literal("turn")]).optional(),
@@ -23115,6 +23427,11 @@ const dsh_flowspace_flowspace_save_parameter_0_strict$schema = () => (dsh_flowsp
   'bytes': z.number(),
 })]).optional(),
 })]).optional(),
+  'snapshotMeta': z.union([z.undefined(), z.strictObject({
+  'at': z.number().describe('When the snapshotted content was produced or captured (epoch ms).'),
+  'turn': z.union([z.undefined(), z.number()]).optional().describe('Source round the snapshot shows (Agent turn or run step round), when known.'),
+  'excerpt': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional().describe('The snapshot is a selection from the source rather than its whole output.'),
+})]).optional().describe('Where a snapshot on this wire came from. Absent for live wires and for snapshots without known provenance.'),
   'placedCapsules': z.union([z.undefined(), z.array(z.string())]).optional(),
   'id': z.string(),
   'source': z.string(),
@@ -23348,6 +23665,11 @@ const dsh_flowspace_flowspace_triggerWebhook_parameter_0_strict$schema = () => (
   'nodeId': z.string(),
   'rotate': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
 }))
+let dsh_flowspace_flowspace_trustNote_parameter_0_strict$schema$value
+const dsh_flowspace_flowspace_trustNote_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_trustNote_parameter_0_strict$schema$value ??= z.strictObject({
+  'nodeId': z.string(),
+  'text': z.string(),
+}))
 let dsh_flowspace_flowspace_trustPack_parameter_0_strict$schema$value
 const dsh_flowspace_flowspace_trustPack_parameter_0_strict$schema = () => (dsh_flowspace_flowspace_trustPack_parameter_0_strict$schema$value ??= z.strictObject({
   'packId': z.string(),
@@ -23394,9 +23716,9 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#AgentPromptPreview',
         create: dsh_flowspace_flowspace_agentPromptPreview_result$schema,
-        jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"sessionId":{"type":"string"},"draft":{"type":"boolean"},"sections":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"slot":{"type":"string","enum":["tool","check","identity","context","inject","skill","task"]},"edgeId":{"type":"string"},"tokens":{"type":"number"}},"required":["id","title","text","tokens"],"additionalProperties":true}},"contextUpdates":{"type":"number"},"warnings":{"type":"array","items":{"type":"string"}},"effectiveIdentityMode":{"type":"string","enum":["append","persona","exclusive"]}},"required":["nodeId","draft","sections","contextUpdates","warnings","effectiveIdentityMode"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"sessionId":{"type":"string"},"draft":{"type":"boolean"},"sections":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"slot":{"type":"string","enum":["tool","check","identity","skill","context","prompt","inject"]},"edgeId":{"type":"string"},"tokens":{"type":"number"}},"required":["id","title","text","tokens"],"additionalProperties":true}},"contextUpdates":{"type":"number"},"warnings":{"type":"array","items":{"type":"string"}},"effectiveIdentityMode":{"type":"string","enum":["append","persona","exclusive"]}},"required":["nodeId","draft","sections","contextUpdates","warnings","effectiveIdentityMode"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1155,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1150,"column":9},
     },
     'flowspace/answerHuman': {
       service: 'flowspace',
@@ -23425,7 +23747,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_answerHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1621,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1619,"column":3},
     },
     'flowspace/approveScript': {
       service: 'flowspace',
@@ -23454,7 +23776,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_approveScript_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1197,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1190,"column":9},
     },
     'flowspace/archiveRole': {
       service: 'flowspace',
@@ -23483,7 +23805,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1503,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1496,"column":9},
     },
     'flowspace/archiveTeam': {
       service: 'flowspace',
@@ -23512,7 +23834,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_archiveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1528,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1521,"column":9},
     },
     'flowspace/beginConnectionOAuth': {
       service: 'flowspace',
@@ -23541,7 +23863,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_beginConnectionOAuth_result$schema,
         jsonSchema: {"type":"object","properties":{"pendingId":{"type":"string"},"authorizationUrl":{"type":"string"},"redirectUri":{"type":"string"},"expiresAt":{"type":"number"}},"required":["pendingId","authorizationUrl","redirectUri","expiresAt"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1255,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1248,"column":3},
     },
     'flowspace/bind': {
       service: 'flowspace',
@@ -23570,7 +23892,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_bind_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1715,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1769,"column":3},
     },
     'flowspace/canvasPresence': {
       service: 'flowspace',
@@ -23599,7 +23921,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_canvasPresence_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1802,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1856,"column":3},
     },
     'flowspace/catalog': {
       service: 'flowspace',
@@ -23612,7 +23934,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_catalog_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1335,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1328,"column":3},
     },
     'flowspace/command': {
       service: 'flowspace',
@@ -23641,7 +23963,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_command_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1611,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1609,"column":3},
     },
     'flowspace/completeConnectionOAuth': {
       service: 'flowspace',
@@ -23670,7 +23992,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_completeConnectionOAuth_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1260,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1253,"column":3},
     },
     'flowspace/createPack': {
       service: 'flowspace',
@@ -23699,7 +24021,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_createPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1181,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1174,"column":9},
     },
     'flowspace/debugStep': {
       service: 'flowspace',
@@ -23728,7 +24050,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_debugStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1562,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1560,"column":3},
     },
     'flowspace/discardMessage': {
       service: 'flowspace',
@@ -23757,7 +24079,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_discardMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1332,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1325,"column":9},
     },
     'flowspace/dismissPresentation': {
       service: 'flowspace',
@@ -23770,7 +24092,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_dismissPresentation_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1682,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1680,"column":3},
     },
     'flowspace/display': {
       service: 'flowspace',
@@ -23799,7 +24121,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_display_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1720,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1774,"column":3},
     },
     'flowspace/draft': {
       service: 'flowspace',
@@ -23828,7 +24150,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_draft_result$schema,
         jsonSchema: {"type":"object","properties":{"draft":{"type":"string"},"docRevision":{"type":"number"},"draftRevision":{"type":"number"}},"required":["draft","docRevision","draftRevision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1584,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1582,"column":3},
     },
     'flowspace/drainTrigger': {
       service: 'flowspace',
@@ -23857,7 +24179,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_drainTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1308,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1301,"column":9},
     },
     'flowspace/explainNode': {
       service: 'flowspace',
@@ -23886,7 +24208,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_explainNode_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1359,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1352,"column":3},
     },
     'flowspace/exportScriptAsPack': {
       service: 'flowspace',
@@ -23915,7 +24237,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_exportScriptAsPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1203,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1196,"column":9},
     },
     'flowspace/extendLoop': {
       service: 'flowspace',
@@ -23944,7 +24266,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_extendLoop_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1606,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1604,"column":3},
     },
     'flowspace/follow': {
       service: 'flowspace',
@@ -23959,7 +24281,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_follow_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1819,"column":10},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1873,"column":10},
     },
     'flowspace/generateReport': {
       service: 'flowspace',
@@ -23988,7 +24310,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_generateReport_result$schema,
         jsonSchema: {"type":"object","properties":{"summary":{"type":"string"},"seconds":{"type":"number"},"tokens":{"type":"number"},"rounds":{"type":"number"},"bestNode":{"type":"string"},"artifacts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"nodeId":{"type":"string"},"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"time":{"type":"number"},"path":{"type":"string"},"description":{"type":"string"}},"required":["id","nodeId","sessionId","turn","seq","time","path"],"additionalProperties":true}}},"required":["summary","seconds","tokens","rounds","artifacts"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1572,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1570,"column":3},
     },
     'flowspace/gitAction': {
       service: 'flowspace',
@@ -24017,7 +24339,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitAction_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1750,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1804,"column":3},
     },
     'flowspace/gitDiff': {
       service: 'flowspace',
@@ -24046,7 +24368,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"truncated":{"type":"boolean"}},"required":["title","text","hunks","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1745,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1799,"column":3},
     },
     'flowspace/gitInspect': {
       service: 'flowspace',
@@ -24075,7 +24397,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_gitInspect_result$schema,
         jsonSchema: {"type":"object","properties":{"isGitRepo":{"type":"boolean"},"cwd":{"type":"string"},"topLevel":{"type":"string"},"commonDir":{"type":"string"},"branch":{"type":"string"},"detached":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"revision":{"type":"string"},"staged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"unstaged":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"origPath":{"type":"string"},"status":{"type":"string","enum":["M","A","D","R","U","?"]},"staged":{"type":"boolean"},"added":{"type":"number"},"deleted":{"type":"number"}},"required":["path","status","staged"],"additionalProperties":true}},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}},"commits":{"type":"array","items":{"type":"object","properties":{"oid":{"type":"string"},"shortOid":{"type":"string"},"parents":{"type":"array","items":{"type":"string"}},"subject":{"type":"string"},"author":{"type":"string"},"relativeTime":{"type":"string"},"timestamp":{"type":"number"},"refs":{"type":"array","items":{"type":"string"}}},"required":["oid","shortOid","parents","subject","author","relativeTime","timestamp","refs"],"additionalProperties":true}}},"required":["isGitRepo","cwd","branch","detached","ahead","behind","revision","staged","unstaged","branches","worktrees","commits"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1740,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1794,"column":3},
     },
     'flowspace/holdHuman': {
       service: 'flowspace',
@@ -24104,7 +24426,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_holdHuman_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1631,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1629,"column":3},
     },
     'flowspace/importWorkflow': {
       service: 'flowspace',
@@ -24133,7 +24455,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_importWorkflow_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1577,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1575,"column":3},
     },
     'flowspace/inspectEdgePayload': {
       service: 'flowspace',
@@ -24160,9 +24482,9 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: 'dsh-flowspace/types#EdgePayloadPreview',
         create: dsh_flowspace_flowspace_inspectEdgePayload_result$schema,
-        jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["pending","always","live","sent","updated"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"},"kind":{"type":"string","enum":["continuation","reference","event"]},"mode":{"type":"string"},"sourceTitle":{"type":"string"},"targetTitle":{"type":"string"},"sessionId":{"type":"string"},"seq":{"type":"number"},"byteLength":{"type":"number"},"willSpill":{"type":"boolean"},"itemCount":{"type":"number"},"originalCount":{"type":"number"},"freshness":{"type":"string","enum":["pending","always","live","sent","updated","event_waiting_payload","event_delivered_payload"]},"summary":{"type":"string"},"content":{"type":"string"}},"required":["edgeId","kind","mode","sourceTitle","targetTitle","byteLength","willSpill","freshness","summary","content"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1697,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1751,"column":3},
     },
     'flowspace/interceptHumanProposal': {
       service: 'flowspace',
@@ -24191,7 +24513,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_interceptHumanProposal_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1636,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1634,"column":3},
     },
     'flowspace/launchTrigger': {
       service: 'flowspace',
@@ -24220,7 +24542,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_launchTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1557,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1555,"column":9},
     },
     'flowspace/listConnectionAccounts': {
       service: 'flowspace',
@@ -24249,7 +24571,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listConnectionAccounts_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1245,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1238,"column":3},
     },
     'flowspace/listModelRoutes': {
       service: 'flowspace',
@@ -24262,7 +24584,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listModelRoutes_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"provider":{"type":"string"},"providerName":{"type":"string"},"model":{"type":"string"},"name":{"type":"string"}},"required":["provider","providerName","model","name"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1537,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1530,"column":9},
     },
     'flowspace/listRoles': {
       service: 'flowspace',
@@ -24275,7 +24597,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listRoles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1489,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1482,"column":3},
     },
     'flowspace/listTeams': {
       service: 'flowspace',
@@ -24288,7 +24610,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_listTeams_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1514,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1507,"column":3},
     },
     'flowspace/messageHistory': {
       service: 'flowspace',
@@ -24317,7 +24639,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_messageHistory_result$schema,
         jsonSchema: {"type":"object","properties":{"messages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"linkId":{"type":"string"},"seq":{"type":"number"},"from":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"to":{"type":"object","properties":{"nodeId":{"type":"string"},"portId":{"type":"string","const":"message"}},"required":["nodeId","portId"],"additionalProperties":true},"parts":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true}},"replyTo":{"type":"string"},"hop":{"type":"number"},"taint":{"type":"string","const":"untrusted"},"state":{"type":"string","enum":["pending","held","accepted","delivered","failed","expired","cancelled"]},"reason":{"type":"string"},"attempts":{"type":"number"},"createdAt":{"type":"number"},"updatedAt":{"type":"number"}},"required":["id","linkId","seq","from","to","parts","hop","state","attempts","createdAt","updatedAt"],"additionalProperties":true}},"nextCursor":{"type":"string"}},"required":["messages"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1326,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1319,"column":3},
     },
     'flowspace/nodeAction': {
       service: 'flowspace',
@@ -24346,7 +24668,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeAction_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1276,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1269,"column":9},
     },
     'flowspace/nodeOptions': {
       service: 'flowspace',
@@ -24375,7 +24697,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_nodeOptions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1292,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1285,"column":9},
     },
     'flowspace/openSessionTerminal': {
       service: 'flowspace',
@@ -24404,7 +24726,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_openSessionTerminal_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["agent","user"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1774,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1828,"column":3},
     },
     'flowspace/plan': {
       service: 'flowspace',
@@ -24433,7 +24755,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_plan_result$schema,
         jsonSchema: {"type":"object","properties":{"roots":{"type":"array","items":{"type":"string"}},"later":{"type":"array","items":{"type":"string"}},"confirmation":{"type":"array","items":{"type":"string"}},"skipped":{"type":"array","items":{"type":"object","properties":{"nodeId":{"type":"string"},"reason":{"type":"string"}},"required":["nodeId","reason"],"additionalProperties":true}}},"required":["roots","later","confirmation","skipped"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1589,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1587,"column":3},
     },
     'flowspace/previewData': {
       service: 'flowspace',
@@ -24463,7 +24785,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_previewData_result$schema,
         jsonSchema: {"type":"object","properties":{"state":{"type":"string","enum":["error","waiting","ready","trial"]},"lines":{"type":"array","items":{"type":"string"}},"count":{"type":"number"},"remaining":{"type":"number"},"originalCount":{"type":"number"},"message":{"type":"string"},"telemetry":{"type":"object","properties":{"stepCount":{"type":"number"},"inputTokens":{"type":"number"},"outputTokens":{"type":"number"},"durationMs":{"type":"number"}},"required":["stepCount","inputTokens","outputTokens"],"additionalProperties":true}},"required":["state","lines","count","remaining"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1646,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1644,"column":3},
     },
     'flowspace/projectStructures': {
       service: 'flowspace',
@@ -24476,7 +24798,36 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_projectStructures_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"},"isGitRepo":{"type":"boolean"},"currentBranch":{"type":"string"},"branches":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"current":{"type":"boolean"},"upstream":{"type":"string"},"ahead":{"type":"number"},"behind":{"type":"number"},"commitOid":{"type":"string"},"worktreePath":{"type":"string"}},"required":["name","current","ahead","behind","commitOid"],"additionalProperties":true}},"worktrees":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"head":{"type":"string"},"branch":{"type":"string"},"bare":{"type":"boolean"},"detached":{"type":"boolean"},"locked":{"type":"boolean"},"isMain":{"type":"boolean"}},"required":["path","head","bare","detached","locked","isMain"],"additionalProperties":true}}},"required":["id","name","path","isGitRepo","branches","worktrees"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1735,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1789,"column":3},
+    },
+    'flowspace/readReferenceSnapshot': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/readReferenceSnapshot:request',
+            create: dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"}},"required":["edgeId"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/readReferenceSnapshot:request',
+            create: dsh_flowspace_flowspace_readReferenceSnapshot_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"edgeId":{"type":"string"}},"required":["edgeId"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace/types#ReferenceSnapshot',
+        create: dsh_flowspace_flowspace_readReferenceSnapshot_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1695,"column":9},
     },
     'flowspace/readTerminalScreen': {
       service: 'flowspace',
@@ -24505,7 +24856,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readTerminalScreen_result$schema,
         jsonSchema: {"type":"object","properties":{"sessionId":{"type":"string"},"terminalId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"text":{"type":"string"},"totalLines":{"type":"number"},"truncated":{"type":"boolean"}},"required":["sessionId","terminalId","title","state","text","totalLines","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1781,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1835,"column":3},
     },
     'flowspace/readWorkspaceFile': {
       service: 'flowspace',
@@ -24534,7 +24885,37 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_readWorkspaceFile_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"truncated":{"type":"boolean"}},"required":["path","content","truncated"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1793,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1847,"column":3},
+    },
+    'flowspace/refreshDisplay': {
+      service: 'flowspace',
+      description: 'Re-read what a following display shows and keep the card\'s cached copy current. Reading never runs a node: a running Agent keeps its last conclusion, and pack read faces are read only when the card asks explicitly.',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/refreshDisplay:request',
+            create: dsh_flowspace_flowspace_refreshDisplay_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"read":{"type":"boolean","enum":[false,true]}},"required":["nodeId"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/refreshDisplay:request',
+            create: dsh_flowspace_flowspace_refreshDisplay_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"read":{"type":"boolean","enum":[false,true]}},"required":["nodeId"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace/types#DisplayRefresh',
+        create: dsh_flowspace_flowspace_refreshDisplay_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1714,"column":9},
     },
     'flowspace/release': {
       service: 'flowspace',
@@ -24563,7 +24944,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_release_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1661,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1659,"column":3},
     },
     'flowspace/releaseMessage': {
       service: 'flowspace',
@@ -24592,7 +24973,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_releaseMessage_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1330,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1323,"column":9},
     },
     'flowspace/reloadPacks': {
       service: 'flowspace',
@@ -24605,7 +24986,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_reloadPacks_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1233,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1226,"column":9},
     },
     'flowspace/remindEmission': {
       service: 'flowspace',
@@ -24634,7 +25015,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_remindEmission_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1641,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1639,"column":3},
     },
     'flowspace/rerunFailed': {
       service: 'flowspace',
@@ -24663,7 +25044,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_rerunFailed_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1601,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1599,"column":3},
     },
     'flowspace/resetPack': {
       service: 'flowspace',
@@ -24692,7 +25073,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resetPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1208,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1201,"column":9},
     },
     'flowspace/resolvePending': {
       service: 'flowspace',
@@ -24721,7 +25102,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resolvePending_result$schema,
         jsonSchema: {"type":"object","properties":{"openSessionId":{"type":"string"}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1367,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1360,"column":9},
     },
     'flowspace/restoreSnapshot': {
       service: 'flowspace',
@@ -24750,7 +25131,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_restoreSnapshot_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1670,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1668,"column":3},
     },
     'flowspace/resumeWatchedStep': {
       service: 'flowspace',
@@ -24779,7 +25160,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_resumeWatchedStep_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1616,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1614,"column":3},
     },
     'flowspace/revertContainerChange': {
       service: 'flowspace',
@@ -24808,7 +25189,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertContainerChange_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1547,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1540,"column":9},
     },
     'flowspace/revertDirectorBatch': {
       service: 'flowspace',
@@ -24837,7 +25218,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorBatch_result$schema,
         jsonSchema: {"type":"object","properties":{"batchId":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["batchId","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1687,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1685,"column":3},
     },
     'flowspace/revertDirectorTurn': {
       service: 'flowspace',
@@ -24866,7 +25247,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revertDirectorTurn_result$schema,
         jsonSchema: {"type":"object","properties":{"turnKey":{"type":"string"},"revertedIds":{"type":"array","items":{"type":"string"}},"skippedIds":{"type":"array","items":{"type":"string"}}},"required":["turnKey","revertedIds","skippedIds"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1692,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1690,"column":3},
     },
     'flowspace/reviewScript': {
       service: 'flowspace',
@@ -24895,7 +25276,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_reviewScript_result$schema,
         jsonSchema: {"type":"object","properties":{"hash":{"type":"string"},"required":{"type":"boolean"},"approved":{"type":"boolean"}},"required":["hash","required","approved"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1192,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1185,"column":3},
     },
     'flowspace/revokeConnectionAccount': {
       service: 'flowspace',
@@ -24924,7 +25305,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_revokeConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1265,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1258,"column":9},
     },
     'flowspace/sampleTrigger': {
       service: 'flowspace',
@@ -24953,7 +25334,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sampleTrigger_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1303,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1296,"column":3},
     },
     'flowspace/save': {
       service: 'flowspace',
@@ -24982,7 +25363,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_save_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1542,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1535,"column":3},
     },
     'flowspace/saveComposite': {
       service: 'flowspace',
@@ -25011,7 +25392,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveComposite_result$schema,
         jsonSchema: {"type":"string"},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1240,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1233,"column":9},
     },
     'flowspace/saveConnectionAccount': {
       service: 'flowspace',
@@ -25040,7 +25421,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveConnectionAccount_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported selected template-literal type',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1250,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1243,"column":3},
     },
     'flowspace/saveRole': {
       service: 'flowspace',
@@ -25069,7 +25450,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveRole_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","description","persona","model","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1494,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1487,"column":9},
     },
     'flowspace/saveTeam': {
       service: 'flowspace',
@@ -25098,7 +25479,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_saveTeam_result$schema,
         jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"lead":{"type":"object","properties":{"persona":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["persona","model"],"additionalProperties":true},"slots":{"type":"array","items":{"type":"object","properties":{"slotId":{"type":"string"},"roleId":{"type":"string"},"label":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"},"reasoningEffort":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"maxInstances":{"type":"number"},"nodeId":{"type":"string","description":"Role node on the canvas that staffs this slot."}},"required":["slotId","roleId","label"],"additionalProperties":true}},"norms":{"type":"string"},"revision":{"type":"number"},"archived":{"type":"boolean","enum":[false,true]}},"required":["id","title","lead","slots","norms","revision"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1519,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1512,"column":9},
     },
     'flowspace/sessionChangeDiff': {
       service: 'flowspace',
@@ -25127,7 +25508,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChangeDiff_result$schema,
         jsonSchema: {"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"kind":{"type":"string","enum":["text","binary","oversized"]},"hunks":{"type":"array","items":{"type":"object","properties":{"oldStart":{"type":"number"},"oldLines":{"type":"number"},"newStart":{"type":"number"},"newLines":{"type":"number"},"lines":{"type":"array","items":{"type":"string"}}},"required":["oldStart","oldLines","newStart","newLines","lines"],"additionalProperties":true}},"formatted":{"type":"string"}},"required":["path","display","kind","hunks","formatted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1762,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1816,"column":3},
     },
     'flowspace/sessionChanges': {
       service: 'flowspace',
@@ -25156,7 +25537,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionChanges_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"turn":{"type":"number"},"seq":{"type":"number"},"cwd":{"type":"string"},"total":{"type":"number"},"added":{"type":"number"},"deleted":{"type":"number"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"display":{"type":"string"},"added":{"type":"number"},"deleted":{"type":"number"},"binary":{"type":"boolean","enum":[false,true]},"oversized":{"type":"boolean","enum":[false,true]}},"required":["path","display","added","deleted"],"additionalProperties":true}}},"required":["sessionId","turn","seq","cwd","total","added","deleted","files"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1755,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1809,"column":3},
     },
     'flowspace/sessions': {
       service: 'flowspace',
@@ -25169,7 +25550,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessions_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"running":{"type":"boolean"},"updatedAt":{"type":"number"}},"required":["sessionId","title","running"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1725,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1779,"column":3},
     },
     'flowspace/sessionTerminals': {
       service: 'flowspace',
@@ -25198,7 +25579,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_sessionTerminals_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sessionId":{"type":"string"},"title":{"type":"string"},"cwd":{"type":"string"},"state":{"type":"string","enum":["running","failed","exited"]},"exitCode":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"origin":{"type":"string","enum":["agent","user"]}},"required":["id","sessionId","title","cwd","state","exitCode","origin"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1769,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1823,"column":3},
     },
     'flowspace/setDirectorFocus': {
       service: 'flowspace',
@@ -25227,7 +25608,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setDirectorFocus_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1677,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1675,"column":3},
     },
     'flowspace/setMessageGrant': {
       service: 'flowspace',
@@ -25256,7 +25637,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setMessageGrant_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1328,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1321,"column":9},
     },
     'flowspace/setPackDevMode': {
       service: 'flowspace',
@@ -25285,7 +25666,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackDevMode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1228,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1221,"column":9},
     },
     'flowspace/setPackEnabled': {
       service: 'flowspace',
@@ -25314,7 +25695,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackEnabled_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1223,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1216,"column":9},
     },
     'flowspace/setPackOutputTrust': {
       service: 'flowspace',
@@ -25343,7 +25724,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_setPackOutputTrust_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1213,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1206,"column":9},
     },
     'flowspace/skipTriggerInbox': {
       service: 'flowspace',
@@ -25372,7 +25753,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_skipTriggerInbox_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1313,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1306,"column":9},
     },
     'flowspace/snapshot': {
       service: 'flowspace',
@@ -25385,7 +25766,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_snapshot_result$schema,
         jsonSchemaError: 'typert tool schema: selected dictionaries require string keys and unconstrained JSON values',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1434,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1427,"column":3},
     },
     'flowspace/start': {
       service: 'flowspace',
@@ -25414,7 +25795,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_start_result$schema,
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1595,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1593,"column":3},
     },
     'flowspace/stopNode': {
       service: 'flowspace',
@@ -25443,7 +25824,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_stopNode_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1807,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1861,"column":9},
     },
     'flowspace/triggerWebhook': {
       service: 'flowspace',
@@ -25472,7 +25853,36 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_triggerWebhook_result$schema,
         jsonSchema: {"type":"object","properties":{"url":{"type":"string"}},"required":["url"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1318,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1311,"column":9},
+    },
+    'flowspace/trustNote': {
+      service: 'flowspace',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/trustNote:request',
+            create: dsh_flowspace_flowspace_trustNote_parameter_0$schema,
+            jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"text":{"type":"string"}},"required":["nodeId","text"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: 'dsh-flowspace#flowspace/trustNote:request',
+            create: dsh_flowspace_flowspace_trustNote_parameter_0_strict$schema,
+            jsonSchema: {"type":"object","properties":{"nodeId":{"type":"string"},"text":{"type":"string"}},"required":["nodeId","text"],"additionalProperties":false},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: 'dsh-flowspace#flowspace/trustNote:result',
+        create: dsh_flowspace_flowspace_trustNote_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported void value',
+      },
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1545,"column":9},
     },
     'flowspace/trustPack': {
       service: 'flowspace',
@@ -25501,7 +25911,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_trustPack_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1218,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1211,"column":9},
     },
     'flowspace/workspaceFiles': {
       service: 'flowspace',
@@ -25530,7 +25940,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaceFiles_result$schema,
         jsonSchema: {"type":"array","items":{"type":"string"}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1788,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1842,"column":3},
     },
     'flowspace/workspaces': {
       service: 'flowspace',
@@ -25543,7 +25953,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_workspaces_result$schema,
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"path":{"type":"string"}},"required":["id","name","path"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1730,"column":3},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1784,"column":3},
     },
     'flowspace/writeVariable': {
       service: 'flowspace',
@@ -25572,7 +25982,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: dsh_flowspace_flowspace_writeVariable_result$schema,
         jsonSchemaError: 'typert tool schema: unsupported void value',
       },
-      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1552,"column":9},
+      sourceLocation: {"file":"packages/flowspace/src/index.ts","line":1550,"column":9},
     },
   },
 }, z)

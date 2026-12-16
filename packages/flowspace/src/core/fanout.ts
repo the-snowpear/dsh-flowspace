@@ -170,9 +170,9 @@ export function staticFanoutContent(doc: SourceGraph, fanId: string, overrides?:
       if (source.kind === "board") content = boardContent(source, refEdge?.sourceItemKey, limit);
       else if (source.kind === "file") {
         content = selectedFileContent(source, limit);
-      } else if (source.kind === "note" || (source.kind === "display" && source.fixed)) {
+      } else if (source.kind === "note") {
         content = inheritTaint(contentList(lines(refEdge?.snapshotText ?? source.text), limit), source);
-      } else if (source.kind === "flow") {
+      } else if (source.kind === "flow" || source.kind === "display") {
         resolver ??= createStaticResolver(doc, overrides);
         const result = resolver.edge(edge.id);
         if (result.state !== "ready") return undefined;

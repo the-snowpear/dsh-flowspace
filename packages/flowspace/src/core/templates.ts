@@ -1629,12 +1629,15 @@ export function synchronizeTemplate(
   if (doc.messageLinks || template.messageLinks) {
     const keep = (doc.messageLinks ?? []).filter(link => !(mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId)));
     const internal = (doc.messageLinks ?? []).filter(link => mappedIds.has(link.a.nodeId) && mappedIds.has(link.b.nodeId));
+    const claimed = new Set<string>();
     const synced = (template.messageLinks ?? []).flatMap(link => {
       const a = slotToNodeId.get(link.a.nodeId), b = slotToNodeId.get(link.b.nodeId);
       // A live channel belongs to its endpoints, including its local delivery
       // policy, grants and message history. Template sync must not recreate it.
-      const previous = internal.find(old =>
-        (old.a.nodeId === a && old.b.nodeId === b) || (old.a.nodeId === b && old.b.nodeId === a));
+      const previous = internal.find(old => !claimed.has(old.id) && (
+        old.a.nodeId === a && old.a.portId === link.a.portId && old.b.nodeId === b && old.b.portId === link.b.portId ||
+        old.b.nodeId === a && old.b.portId === link.a.portId && old.a.nodeId === b && old.a.portId === link.b.portId));
+      if (previous) claimed.add(previous.id);
       return previous ? [previous] : cloneMessageLinks([link], slotToNodeId, { x: group.x, y: group.y });
     });
     doc.messageLinks = [...keep, ...synced];

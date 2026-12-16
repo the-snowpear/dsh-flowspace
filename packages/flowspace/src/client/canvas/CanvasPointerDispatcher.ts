@@ -3,6 +3,7 @@ import { BoxIndex } from "../boxIndex.ts";
 import { toWorld, type Box } from "../geometry.ts";
 import { overviewGroupBox, type OverviewCard, type OverviewScene } from "./overviewScene.ts";
 import type { OverviewPort } from "./OverviewCardAtlas.ts";
+import { hasReferencePanel } from "./nodeReferenceSlots.ts";
 import type { CanvasWorldProps } from "./canvasWorldTypes.ts";
 import { useCanvasInteractionStore } from "./interactionStore.ts";
 import { currentPointerHover, useWirePointer, type WireHoverPoint } from "./useWirePointer.ts";
@@ -99,7 +100,7 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
           if (port.kind === "message") { props.startMessageDrag(event, card.id); return true; }
           const incoming = port.direction === "in" && props.edgeIndex.incoming.get(card.id)?.filter(edge =>
             edge.kind === port.kind && (edge.targetPort ?? "in") === port.id).at(-1);
-          if (incoming) props.startInputEdgeDrag(event, incoming);
+          if (incoming && !(port.kind === "reference" && hasReferencePanel(target.card.node, port.direction))) props.startInputEdgeDrag(event, incoming);
           else props.startPortDrag(event, [card.id], port.kind, undefined, undefined, port.id, port.direction);
         } else if (target.card.node) props.startNodeMove(event, target.card.id);
         else { props.setSelectedStructureId(target.card.id); props.setSelection({ nodes: [], groups: [], edge: null }); }
@@ -137,6 +138,8 @@ export function useCanvasPointerDispatcher(props: CanvasWorldProps, overviewScen
         const target = !point.blocked && enabled()
           ? latest.current.dispatcher.cardAt(world(point), store.getCamera().zoom) : undefined;
         if (target) {
+          if (target.port?.kind === "reference" && target.card.node && hasReferencePanel(target.card.node, target.port.direction))
+            latest.current.props.openInputHub(target.card.id, "reference", target.port.direction);
           store.setHover({
             nodeId: target.card.id,
             edgeId: null,

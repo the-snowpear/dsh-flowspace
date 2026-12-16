@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-import { access, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline/promises";
+import workspaceManifest from "../package.json" with { type: "json" };
 
 const root = resolve(import.meta.dirname, "..");
+const dshVersion = workspaceManifest.devDependencies["@deepseek-ai/dsh"];
 
 const ANSI = {
   reset: "\x1b[0m",
@@ -41,7 +43,7 @@ function checkNodeVersion() {
   if (major < 24 || (major === 24 && minor < 9)) {
     console.error(
       red(
-        `[错误] 当前 Node.js 版本为 v${process.versions.node}，DSH 0.2.2-rc.3 需要 Node.js >= 24.9.0。`,
+        `[错误] 当前 Node.js 版本为 v${process.versions.node}，DSH ${dshVersion} 需要 Node.js >= 24.9.0。`,
       ),
     );
     process.exit(1);
@@ -87,8 +89,11 @@ function runPnpm(pnpmArgs) {
 
 async function ensureDependencies() {
   const dshPkg = resolve(root, "node_modules/@deepseek-ai/dsh/package.json");
-  if (await exists(dshPkg)) return;
-  console.log(yellow("检测到尚未安装项目依赖，正在执行 pnpm install ..."));
+  if (await exists(dshPkg)) {
+    const { version } = JSON.parse(await readFile(dshPkg, "utf8"));
+    if (version === dshVersion) return;
+  }
+  console.log(yellow(`正在安装项目依赖（DSH ${dshVersion}）⋯`));
   const code = await runPnpm(["install"]);
   if (code !== 0) {
     console.error(red("依赖安装失败，请检查网络或 pnpm 环境后重试。"));
@@ -203,7 +208,7 @@ async function printDashboard(envMod) {
     bold(cyan("│")) +
       "  " +
       bold("FlowSpace 独立测试 DSH 启动与管理台") +
-      dim("  (DSH 0.2.2-rc.3 隔离沙盒)") +
+      dim(`  (DSH ${dshVersion} 隔离沙盒)`) +
       "  " +
       bold(cyan("│")),
   );
@@ -275,7 +280,7 @@ ${bold("三、隔离沙盒多插件联调（完全不碰电脑全局 ~/.dsh）�
 
 ${bold("四、质量校验与打包发布：")}
   ${cyan("flowspace check")}                             完整构建 + 双端 TypeScript 检查 + 单元测试
-  ${cyan("flowspace test")}                              运行 DSH 0.2.2-rc.3 端到端集成冒烟测试
+  ${cyan("flowspace test")}                              运行 DSH ${dshVersion} 端到端集成冒烟测试
   ${cyan("flowspace pack")}                              打包可分发插件产物至 artifacts/*.tgz
   ${cyan("flowspace install-global")} [--profile web]    打包并安装到你电脑日常使用的正式全局 DSH
 `);
@@ -640,7 +645,7 @@ async function runInteractiveMenu(envMod) {
 
       if (choice === "7") {
         console.log("\n  [1] 运行全量构建 + 双端类型检查 + 单元测试 (pnpm check)");
-        console.log("  [2] 运行 DSH 0.2.2-rc.3 集成冒烟测试 (pnpm test:integration)");
+        console.log(`  [2] 运行 DSH ${dshVersion} 集成冒烟测试 (pnpm test:integration)`);
         console.log("  [3] 两者依次全部运行");
         console.log("  [0] 返回");
         const sub = (await rl.question("请选择 [1]: ")).trim() || "1";

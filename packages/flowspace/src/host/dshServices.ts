@@ -108,9 +108,14 @@ export interface HostWorkingDirectory {
   set(agent: unknown, path: string, signal?: AbortSignal): Promise<string>;
 }
 
-export interface HostPlanMode {
-  get?(agent: unknown): { active: boolean; pending?: boolean };
-  set?(agent: unknown, active: boolean): unknown;
+/** The host's human-command registry; it resolves each agent's preset commands, such as `/plan`. */
+export interface HostCommands {
+  execute(
+    agent: Agent,
+    line: string,
+    attachments: readonly never[],
+    signal: AbortSignal,
+  ): Promise<{ result: { kind: "success" | "error"; text?: string } } | undefined>;
 }
 
 export interface HostSandboxPolicy {
@@ -183,8 +188,8 @@ export const getTerminalController = (ctx: Context) =>
 export const getWorkingDirectory = (ctx: Context) =>
   optionalService<HostWorkingDirectory>(ctx, "workingDirectory");
 
-export const getPlanMode = (ctx: Context) =>
-  optionalService<HostPlanMode>(ctx, "planMode");
+export const getCommands = (ctx: Context) =>
+  optionalService<HostCommands>(ctx, "commands");
 
 export const getSandboxPolicy = (ctx: Context) =>
   optionalService<HostSandboxPolicy>(ctx, "sandboxPolicy");

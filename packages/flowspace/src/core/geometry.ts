@@ -6,7 +6,7 @@ import type {
   FlowspaceDocument,
   GroupPort,
 } from "../types.ts";
-import { DEFAULT_NODE_FULL_SIZE, groupDescendants, members } from "./document.ts";
+import { CREATED_CARD_SIZE, DEFAULT_NODE_FULL_SIZE, groupDescendants, members } from "./document.ts";
 import { judges } from "./nodes/judge/index.ts";
 import { DEFAULT_FLOW_SIZE, descriptorOf, portsOf, sizeOf } from "./nodes/registry.ts";
 import { dataMode } from "./nodes/data/descriptors.ts";
@@ -84,23 +84,24 @@ export function isCompactNode(
 // Every flow card is header 48 → summary band 48 → outlet rows → work area, so answering a
 // question or growing a preview never moves an outlet socket.
 const judgeTypes = new Set([...judges.map(judge => judge.flowType), "flowspace/merge-sort"]);
-const rowHeight = 32;
+export const flowRowHeight = 32;
+export const flowBottomPadding = 48;
 const branchTop = (_node: FlowNode) => 1 + 48 + 48;
 /** World-space top of the first outlet row inside a full flow card. */
 export const flowBranchTop = branchTop;
-const branchBottom = (height: number) => height - 1 - 12;
+const branchBottom = (height: number) => height - 1 - flowBottomPadding;
 
 function judgeHeight(node: FlowNode, minHeight: number) {
-  const rows = flowOutletLayout(node).rows.length;
-  return clamp(Math.max(node.height ?? 0, branchTop(node) + rows * rowHeight + 13), minHeight, 480);
+  const rows = flowOutletLayout(node).rowCount;
+  return clamp(Math.max(node.height ?? 0, branchTop(node) + rows * flowRowHeight + flowBottomPadding + 1), minHeight, 480);
 }
 
 /** Total card height for the currently visible preview lines, footnotes and trial button. */
 export function dataCardHeight(node: FlowNode, lines: number, notes: number, button: boolean): number {
-  const ports = flowOutletLayout(node).rows.length;
+  const ports = flowOutletLayout(node).rowCount;
   const blocks = Number(lines > 0) + notes + Number(button);
   const preview = (lines ? Math.min(6, lines) * 16 + 18 : 0) + notes * 16 + (button ? 28 : 0) + blocks * 4;
-  return clamp(Math.max(node.height, branchTop(node) + ports * rowHeight + 12 + preview), 200, 480);
+  return clamp(Math.max(node.height, branchTop(node) + ports * flowRowHeight + flowBottomPadding + preview), 200, 480);
 }
 
 export function nodeBox(
@@ -114,15 +115,20 @@ export function nodeBox(
   const flowSize = node.kind === "flow" ? sizeOf(node, compact) : undefined;
   if (compact) {
     const [cw, ch] = flowSize ?? COMPACT_SIZE[node.kind] ?? [280, 110];
-    return { x: node.x, y: node.y, w: cw, h: ch, compact: true };
+    const layout = node.kind === "flow" ? flowOutletLayout(node) : undefined;
+    const count = layout ? Math.max(layout.inputs.length, layout.rows.length) : 0;
+    return { x: node.x, y: node.y, w: cw, h: Math.max(ch, 32 + count * 28), compact: true };
   }
   const [fw, fh] = flowSize ?? FULL_SIZE[node.kind] ?? [320, 280];
   const inLiveChat =
     node.kind === "agent" &&
     Boolean(node.sessionId) &&
     (node.tab ?? "task") === "conversation";
-  const minW = inLiveChat ? 420 : node.kind === "board" ? BOARD_MIN_SIZE[0] : fw;
-  const minH = inLiveChat ? 490 : node.kind === "board" ? BOARD_MIN_SIZE[1] : fh;
+  // The live chat keeps the card's own minimum width, like 概览 and 记录; only its height grows.
+  const minW = node.kind === "board" ? BOARD_MIN_SIZE[0] : fw;
+  const flow = node.kind === "flow" ? flowOutletLayout(node) : undefined;
+  const minH = flow ? Math.max(fh, Math.min(480, branchTop(node) + flow.rowCount * flowRowHeight + flowBottomPadding + 1))
+    : inLiveChat ? 490 : node.kind === "board" ? BOARD_MIN_SIZE[1] : fh;
   const data = node.kind === "flow" && descriptorOf(node.flowType)?.family === "data";
   // Keep the six-line preview below the outlet rows at the same world coordinates as portY.
   const dataHeight = data ? previewHeight ?? dataCardHeight(node, 6, 1, dataMode(node) === "ai") : 0;
@@ -245,27 +251,19 @@ export function portY(
   direction?: "in" | "out",
 ): number {
   const border = 1;
+  if (node.kind === "flow" && kind === "reference") {
+    const fallback = compact ? COMPACT_SIZE[node.kind][1] : node.height || FULL_SIZE[node.kind][1];
+    return (height ?? fallback) - (compact ? 16 : 26);
+  }
   if (node.kind === "flow" && portId) {
-    const ports = portsOf(node);
-    const { rows: outputs, auxiliary } = flowOutletLayout(node, ports);
-    const auxiliaryIndex = direction === "in" ? -1 : auxiliary.findIndex(port => port.id === portId && port.role === kind);
-    if (auxiliaryIndex >= 0) return border + (compact ? 10 : 62) + auxiliaryIndex * 18;
-    const index = direction === "in" ? -1 : outputs.findIndex(port => port.id === portId && port.role === kind);
+    const { rows: outputs, inputs } = flowOutletLayout(node);
+    const rows = direction === "in" ? inputs : outputs;
+    const index = rows.findIndex(port => port.id === portId && port.role === kind);
     if (index >= 0) {
-      if (compact) return border + 12 + (index + 0.5) * 70 / outputs.length;
-      const center = branchTop(node) + (index + 0.5) * rowHeight - scrollTop;
+      if (direction === "in" && inputs.length === 1) return compact ? 22 : 25;
+      if (compact) return 22 + index * 28;
+      const center = branchTop(node) + (index + 0.5) * flowRowHeight - scrollTop;
       return height === undefined ? center : clamp(center, branchTop(node), branchBottom(height));
-    }
-    if (direction !== "out") {
-      const inputs = ports.filter(port => port.direction === "in");
-      const i = inputs.findIndex(port => port.id === portId && port.role === kind);
-      // Single sockets keep the familiar header/reference positions. Named inputs
-      // share the left edge; both their DOM buttons and SVG endpoints use this spacing.
-      if (i >= 0 && (inputs.length > 2 || inputs.filter(port => port.role === kind).length > 1)) {
-        if (compact) return border + 12 + (i + 0.5) * 70 / inputs.length;
-        const available = Math.max(node.height, sizeOf(node, false)[1]) - 48;
-        return border + 24 + i * Math.min(rowHeight, available / (inputs.length - 1));
-      }
     }
   }
   if (kind === "continuation") return border + (compact ? 21 : 24) +
@@ -303,7 +301,7 @@ export function inferGroupPorts(
               p.nodes.includes(nodeId),
           )
         ) {
-          const port = portId && portsOf(targetNode).find((item) => item.id === portId);
+          const port = portId && portsOf(targetNode).find((item) => item.id === portId && item.role === kind && item.direction === direction);
           inferred.push({
             id: `${kind}-${direction}-${nodeId}${portId && portId !== direction ? "-" + portId : ""}`,
             ...(portId ? { portId } : {}),
@@ -525,7 +523,7 @@ export function alignedWireDropPosition(
   );
   const [targetW] = targetCompact
     ? (COMPACT_SIZE[targetKind] ?? [280, 118])
-    : (FULL_SIZE[targetKind] ?? [312, 392]);
+    : CREATED_CARD_SIZE[targetKind] ?? FULL_SIZE[targetKind] ?? [312, 392];
 
   const rawX =
     direction === "out"
@@ -972,7 +970,13 @@ export interface HubSatelliteItem {
   wireOut: { x: number; y: number };
 }
 
+export function edgeAtInputPort(node: FlowNode, edge: FlowEdge, kind: FlowEdge["kind"], portId: string): boolean {
+  const role = edge.kind === "event" && !node.flowType?.startsWith("flowspace/composite.") ? "continuation" : edge.kind;
+  return edge.target === node.id && role === kind && (edge.targetPort ?? "in") === portId;
+}
+
 export interface InputHubLayout {
+  portId: string;
   nodeId: string;
   kind: FlowEdge["kind"];
   portPoint: { x: number; y: number; box: Box };
@@ -986,6 +990,8 @@ export interface InputHubLayout {
  * sorted top-to-bottom by upstream Y so bundled wires uncross cleanly.
  */
 export function computeInputHubLayout(params: {
+  portId?: string;
+  endpointIndex?: Parameters<typeof endpoint>[6];
   doc: FlowspaceDocument;
   nodeId: string;
   kind: FlowEdge["kind"];
@@ -1002,6 +1008,7 @@ export function computeInputHubLayout(params: {
     nodeId,
     kind,
     progress,
+    portId = "in",
     closing = false,
     reducedMotion = false,
     excludeEdgeId,
@@ -1015,8 +1022,7 @@ export function computeInputHubLayout(params: {
   const incoming = doc.edges
     .filter(
       (e) =>
-        e.target === nodeId &&
-        e.kind === kind &&
+        edgeAtInputPort(targetNode, e, kind, portId) &&
         e.id !== excludeEdgeId,
     )
     .map((edge) => {
@@ -1024,7 +1030,7 @@ export function computeInputHubLayout(params: {
       if (!sourceNode || (isNodeVisible && !isNodeVisible(sourceNode, true))) {
         return null;
       }
-      const srcOut = endpoint(doc, sourceNode.id, kind, "out", lod, keepExpandedIds);
+      const srcOut = endpoint(doc, sourceNode.id, edge.kind, "out", lod, keepExpandedIds, params.endpointIndex, edge.sourcePort);
       return { edge, sourceNode, srcOut };
     })
     .filter(
@@ -1040,7 +1046,7 @@ export function computeInputHubLayout(params: {
 
   if (incoming.length < 2) return null;
 
-  const portPoint = endpoint(doc, nodeId, kind, "in", lod, keepExpandedIds);
+  const portPoint = endpoint(doc, nodeId, kind, "in", lod, keepExpandedIds, params.endpointIndex, portId);
   const satW = 148;
   const satH = 30;
   const stepY = 38;
@@ -1106,6 +1112,7 @@ export function computeInputHubLayout(params: {
   return {
     nodeId,
     kind,
+    portId,
     portPoint,
     progress: clampedP,
     satellites,

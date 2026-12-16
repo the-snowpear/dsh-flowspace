@@ -294,6 +294,24 @@ test("merge item and list sockets stay individually selectable in both levels of
   }
 });
 
+test("agent reference socket stays below the continuation port instead of sinking to card bottom", () => {
+  const doc = emptyDocument();
+  const agent = { ...newNode("agent", 100, 100, "Agent"), expanded: true, height: 520 };
+  const note = { ...newNode("note", 0, 100, "Note"), expanded: true, height: 320 };
+  doc.nodes.push(agent, note);
+  for (const compact of [false, true]) {
+    const contIn = endpoint(doc, agent.id, "continuation", "in", compact);
+    const refIn = endpoint(doc, agent.id, "reference", "in", compact);
+    assert.ok(refIn.y > contIn.y, "reference socket sits below continuation socket");
+    assert.equal(refIn.y - refIn.box.y, portY(agent, "reference", compact, "in", 0, 280, "in"),
+      "reference socket offset does not drift with card height");
+    if (!compact) {
+      const noteOut = endpoint(doc, note.id, "reference", "out", false);
+      assert.equal(noteOut.y, refIn.y, "expanded note and agent reference ports align horizontally");
+    }
+  }
+});
+
 test("subgraph paste and fork drafts stay runtime-free and Host-valid", () => {
   const doc = emptyDocument();
   const bound = {

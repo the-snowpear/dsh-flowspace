@@ -12,14 +12,26 @@ export function teamAgentOptions(model: TeamModel) {
   return { ...model, reasoningEffort: model.reasoningEffort as AgentOptions["reasoningEffort"] };
 }
 
-export function rosterSlots(roster: Pick<TeamSessionRecord["roster"], "roles"> & { team: { slots: TeamSlot[] } }) {
+/** Each slot with its role and effective model; a draft role that follows the lead may not have one yet. */
+export function rosterSlots<R extends { id: string; model?: TeamModel }>(roster: { roles: readonly R[]; team: { slots: readonly TeamSlot[] } }) {
   return roster.team.slots.map((slot) => {
-    const role = roster.roles.find((role) => role.id === slot.roleId)!;
-    return { ...slot, role, model: slot.model ?? role.model, maxInstances: slot.maxInstances ?? 1 };
+    const role: R = roster.roles.find((role) => role.id === slot.roleId)!;
+    const model: TeamModel | R["model"] = slot.model ?? role.model;
+    return { ...slot, role, model, maxInstances: slot.maxInstances ?? 1 };
   });
 }
 
 type Delegation = TeamSessionRecord["delegations"][number];
+
+/**
+ * The member was delegated under the slot's current role revision and model.
+ * Members from an earlier configuration keep theirs and hold no seat.
+ */
+export function holdsSeat(slot: { roleId: string; role: { revision: number }; model: TeamModel }, child: Delegation): boolean {
+  return child.roleId === slot.roleId && child.roleRevision === slot.role.revision &&
+    child.model.provider === slot.model.provider && child.model.model === slot.model.model &&
+    child.model.reasoningEffort === slot.model.reasoningEffort;
+}
 
 /**
  * The slot a member fills in the current roster: the role node it was delegated
@@ -33,19 +45,31 @@ export function slotOf<T extends TeamSlot>(slots: readonly T[], child: Delegatio
     : slots.find((slot) => !slot.nodeId && slot.slotId === child.slotId && slot.roleId === child.roleId);
 }
 
+/**
+ * Members numbered per slot in delegation order (1-based, so names read "审校员 1"),
+ * and whether each was delegated under an earlier configuration of its slot.
+ */
+export function memberSeats<T extends TeamSlot & { role: { revision: number }; model: TeamModel }>(
+  slots: readonly T[], delegations: readonly Delegation[],
+) {
+  const counts = new Map<string, number>();
+  const seats = new Map<string, { ordinal: number; stale: boolean }>();
+  for (const child of delegations) {
+    const slot = slotOf(slots, child);
+    if (!slot) continue;
+    const ordinal = (counts.get(slot.slotId) ?? 0) + 1;
+    counts.set(slot.slotId, ordinal);
+    seats.set(child.sessionId, { ordinal, stale: !holdsSeat(slot, child) });
+  }
+  return seats;
+}
+
 export function planDelegation(record: TeamSessionRecord, args: unknown, names: Set<string>) {
   const { slot: slotId, task } = inputSchema.parse(args);
   const slots = rosterSlots(record.roster);
   const slot = slots.find((slot) => slot.slotId === slotId);
   if (!slot) throw new Error(`Unknown team slot "${slotId}". Use a slot ID from <team-brief>.`);
-  const count = record.delegations.filter((child) =>
-    slotOf(slots, child)?.slotId === slotId &&
-    child.roleId === slot.roleId &&
-    child.roleRevision === slot.role.revision &&
-    child.model.provider === slot.model.provider &&
-    child.model.model === slot.model.model &&
-    child.model.reasoningEffort === slot.model.reasoningEffort,
-  ).length;
+  const count = record.delegations.filter((child) => slotOf(slots, child)?.slotId === slotId && holdsSeat(slot, child)).length;
   if (count >= slot.maxInstances) {
     throw new Error(`Slot "${slotId}" reached its ${slot.maxInstances}-member limit. Use send_message to reuse a member.`);
   }

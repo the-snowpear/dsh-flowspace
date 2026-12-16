@@ -18,6 +18,7 @@ import { clamp, inferGroupPorts } from "../geometry.ts";
 import { t, tr } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import type { ExchangePair } from "../sceneWires.ts";
+import { memberNames } from "../teamCrew.ts";
 import { formatTime, MiniGraph, nodeStatusOf } from "../SurfaceViews.tsx";
 import {
   synchronizeTemplate,
@@ -821,7 +822,16 @@ export function CanvasDialogsHost({
       })()}
 
       {/* 9. Exchange History Viewer Modal */}
-      {exchangeModal && (
+      {exchangeModal && (() => {
+        // A role card speaks for several members: name each one, and quote through the lead.
+        const members = memberNames(snapshot?.teams);
+        const speaker = (nodeId: string, sessionId: string) =>
+          members.get(sessionId) ?? doc.nodes.find((n) => n.id === nodeId)?.title ?? nodeId;
+        const quoted = (nodeId: string) => {
+          const node = doc.nodes.find((n) => n.id === nodeId);
+          return node?.kind === "role" && node.staffOf ? node.staffOf : nodeId;
+        };
+        return (
         <CanvasDialog
           onClose={() => setExchangeModal(null)}
           title={t("nativeExchange")}
@@ -830,11 +840,8 @@ export function CanvasDialogsHost({
         >
           <div className="exchange-messages">
             {exchangeModal.items.map((item) => {
-              const fromTitle =
-                doc.nodes.find((n) => n.id === item.fromId)?.title ??
-                item.fromId;
-              const toTitle =
-                doc.nodes.find((n) => n.id === item.toId)?.title ?? item.toId;
+              const fromTitle = speaker(item.fromId, item.fromSession);
+              const toTitle = speaker(item.toId, item.toSession);
               return (
                 <article key={item.id} className="exchange-message">
                   <header>
@@ -850,7 +857,7 @@ export function CanvasDialogsHost({
                     onClick={() => {
                       setExchangeModal(null);
                       extractDisplayFrom(
-                        item.fromId,
+                        quoted(item.fromId),
                         item.text,
                         item.seq,
                         true,
@@ -865,7 +872,8 @@ export function CanvasDialogsHost({
             })}
           </div>
         </CanvasDialog>
-      )}
+        );
+      })()}
 
       {/* 10. Help & Wire Legend Modal */}
       {helpModal && (
@@ -899,6 +907,7 @@ export function CanvasDialogsHost({
               [
                 "shortcutSectionEdit",
                 [
+                  ["note_edit", "Enter"],
                   ["copySelection", "Ctrl C"],
                   ["pasteSelection", "Ctrl V"],
                   ["duplicateSelection", "Ctrl D"],

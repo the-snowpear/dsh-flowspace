@@ -16,6 +16,8 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { root, boot, canBindPort } from "./environment.mjs";
 
+const dshVersion = createRequire(import.meta.url)("@deepseek-ai/dsh/package.json").version;
+
 async function verifyPackage(output) {
   const { default: ts } = await import("typescript");
   const pkgMeta = JSON.parse(
@@ -79,6 +81,7 @@ async function verifyPackage(output) {
 
   // Consumers resolve the SDK from the packed package without loading the DSH Host.
   const packageRequire = createRequire(join(pkg, "package.json"));
+  assert.equal(packageRequire("dsh-flowspace/package.json").engines.dsh, dshVersion);
   const sdk = await import(pathToFileURL(packageRequire.resolve("dsh-flowspace/sdk")).href);
   const nodeDefinition = { run: async () => ({ outputs: { out: "hello" } }) };
   assert.equal(sdk.defineNode(nodeDefinition), nodeDefinition);
@@ -116,9 +119,9 @@ async function verifyPackage(output) {
     assert.ok(ctx.typert.local.get("flowspace/gitInspect"));
     assert.ok(ctx.typert.local.get("flowspace/rerunFailed"));
     console.log(
-      "PASS: packed plugin loads Host service and generated Remote contracts in rc.3.",
+      `PASS: packed plugin loads Host service and generated Remote contracts in DSH ${dshVersion}.`,
     );
-    await writeFile(join(output, "verified"), "rc.3\n");
+    await writeFile(join(output, "verified"), dshVersion);
     exitCode = 0;
   } finally {
     await shutdown.shutdown(exitCode);
@@ -132,11 +135,11 @@ if (process.argv[2] === "--verify") {
   await mkdir(local, { recursive: true });
   const output = await mkdtemp(join(local, "package-smoke-"));
   try {
-    // The rc.3 Host exits on shutdown. Its parent owns both the extraction and profile directories.
+    // The DSH Host exits on shutdown. Its parent owns both the extraction and profile directories.
     const child = spawnSync(process.execPath, [import.meta.filename, "--verify", basename(output)], {stdio: "inherit", windowsHide: true});
     if (child.error) throw child.error;
     assert.equal(child.status, 0, `Packed Host exited with ${child.signal ?? child.status}`);
-    assert.equal(await readFile(join(output,"verified"), "utf8"), "rc.3\n");
+    assert.equal(await readFile(join(output,"verified"), "utf8"), dshVersion);
     await rm(output, { recursive:true, force:true });
   } catch (error) { console.error(`Package smoke retained at ${output}`); throw error; }
 }

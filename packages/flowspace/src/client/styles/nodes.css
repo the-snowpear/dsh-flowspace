@@ -124,8 +124,6 @@
 }
 .fs-root .node-note {
   --kc: var(--k-note);
-  background: var(--note-bg);
-  border-color: var(--note-border);
 }
 
 /* Off (off) & Bypass (bypass) RunMode Treatments */
@@ -484,9 +482,6 @@
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease);
 }
-.fs-root .node-note.compact .node-actions {
-  background: linear-gradient(90deg, transparent, var(--note-bg) 14px);
-}
 .fs-root .node.compact:hover .node-actions,
 .fs-root .node.compact.selected .node-actions,
 .fs-root .node.compact:focus-within .node-actions {
@@ -522,10 +517,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.fs-root .node-note .compact-summary {
-  margin-top: 0;
-  color: var(--text);
-}
 .fs-root .compact-tool {
   padding: 0 12px 0 44px;
   line-height: 20px;
@@ -544,16 +535,6 @@
 .fs-root .compact-tool b {
   color: var(--text);
   font-weight: 600;
-}
-.fs-root .compact-display-mode {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  color: var(--k-display);
-  font-size: 10.5px;
-  padding: 0 7px;
-  border-radius: var(--r-full);
-  background: color-mix(in srgb, var(--k-display) 12%, transparent);
 }
 .fs-root .compact-release {
   position: absolute;
@@ -736,8 +717,7 @@
   flex-direction: column;
   gap: 6px;
 }
-.fs-root .task-editor::placeholder,
-.fs-root .note-editor::placeholder {
+.fs-root .task-editor::placeholder {
   color: var(--text-faint);
 }
 .fs-root .latest-output-preview {
@@ -1118,17 +1098,7 @@
 }
 
 /* Wire-Drag Compatibility Spotlight & Invalid-Target Dimming */
-.fs-root .connecting .node.is-invalid-target,
-.fs-root .connecting-continuation .node:not(.node-agent):not(.is-dragging-source),
-.fs-root .connecting-reference .node:is(
-    .node-file,
-    .node-note,
-    .node-board,
-    .node-git,
-    .node-changes,
-    .node-terminal,
-    .node-detail
-  ):not(.is-dragging-source) {
+.fs-root .connecting .node.is-invalid-target {
   opacity: 0.36;
   filter: saturate(0.5);
 }
@@ -1181,32 +1151,7 @@
   opacity: 1;
 }
 
-/* ---------- Note, Display, Detail, File & Board Cards ---------- */
-.fs-root .node-note .node-header {
-  border-bottom-color: var(--note-border);
-}
-.fs-root .note-editor {
-  background: transparent;
-  border: 0;
-  flex: 1;
-  min-height: 0;
-  padding: 11px 13px;
-  line-height: 1.7;
-  user-select: text;
-  caret-color: var(--k-note);
-}
-.fs-root .display-content {
-  flex: 1;
-  min-height: 0;
-  margin: 12px 13px;
-  padding: 1px 0 1px 12px;
-  border-left: 2px solid var(--k-display);
-  overflow-y: auto;
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: var(--text-2);
-  user-select: text;
-}
+/* ---------- Display, Detail, File & Board Cards ---------- */
 .fs-root .display-footer {
   display: flex;
   gap: 8px;
@@ -1218,24 +1163,6 @@
 }
 .fs-root .display-footer > :last-child {
   margin-left: auto;
-}
-.fs-root .display-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 9px 0 7px;
-  border-radius: var(--r-full);
-  color: var(--k-display);
-  background: color-mix(in srgb, var(--k-display) 12%, transparent);
-  font-size: 11px;
-}
-.fs-root .display-mode:hover {
-  background: color-mix(in srgb, var(--k-display) 20%, transparent);
-}
-.fs-root .display-mode .ic {
-  width: 12px;
-  height: 12px;
 }
 .fs-root .detail-summary {
   display: flex;
@@ -1723,10 +1650,6 @@
     translate: 0 8px;
   }
 }
-.fs-root .node-note {
-  background: var(--note-bg);
-  border-color: var(--note-border);
-}
 /* Drafts read as "not started" through the avatar, not a dashed outline. */
 .fs-root .node.status-draft {
   border-style: solid;
@@ -1987,9 +1910,6 @@
 }
 .fs-root .port-continuation {
   --pc: var(--text-2);
-}
-.fs-root .node-note > .port {
-  --ko: var(--note-bg);
 }
 .fs-root .port-mark {
   position: relative;

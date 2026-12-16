@@ -1,6 +1,7 @@
+import { capturedVersion, collectInjectReferences, collectPromptReferences, formatPromptSlotTexts, readReferenceInput } from "./injectReferences.ts";
 import { canAdvanceOnly } from "./graph.ts";
 import { edgeFires } from "./schedulerTokens.ts";
-import { expandAgentReferences, isInjectReference, markAgentReferenceSent } from "./agentSlots.ts";
+import { displayReplacements, expandAgentReferences, isInjectReference, referenceBindingKey, markAgentReferenceSent } from "./agentSlots.ts";
 import type {
   ContextSnapshot,
   DataCallTrace,
@@ -55,7 +56,7 @@ import {
 import { HumanGateController } from "./humanGate.ts";
 import { mergePrimaryInputs, snapshotWithContent, withSnapshotMeta } from "./nodes/input.ts";
 import { inheritTaint } from "./untrusted.ts";
-import { emitsTriggers, isAgentToolReference, nodeFaces, nodeCapabilities, isVariableNode } from "./nodes/policy.ts";
+import { emitsTriggers, isAgentToolReference, nodeFaces, nodeCapabilities } from "./nodes/policy.ts";
 import { descriptorOf, isExecutable, portsOf } from "./nodes/registry.ts";
 import type { ExecResult } from "./nodes/types.ts";
 import { FanoutExecution, laneSessionTitle } from "./runFanout.ts";
@@ -483,7 +484,7 @@ export class Scheduler {
           }
         }
         await this.enqueue(run, id, sources, treatAsContinuation, undefined,
-          sourcePorts.length ? { sourcePorts } : {}, false, request.inputText);
+          sourcePorts.length ? { sourcePorts } : {}, undefined, request.inputText);
       }
       if (run.fanouts?.length) await this.advance(run);
       settleRun(run);
@@ -753,7 +754,7 @@ export class Scheduler {
           undefined,
           { sourcePorts: failedStep?.sourcePorts && kept.map(({ index }) => failedStep.sourcePorts![index]),
             ...(failedStep?.triggerValues ? { triggerValues: structuredClone(failedStep.triggerValues) } : {}) },
-          !!failedStep,
+          failedStep,
         );
       }
       settleRun(run);
@@ -2020,7 +2021,7 @@ export class Scheduler {
       RunStep,
       "deliveryFace" | "skippedInputs" | "streamFrom" | "fanoutBatchId" | "sourcePorts" | "upstreamStepIds" | "triggerValues"
     > = {},
-    reuseReferences = false,
+    retry?: RunStep,
     overrideTask?: string,
   ): Promise<void> {
     const liveDoc = this.store.document();
@@ -2039,12 +2040,7 @@ export class Scheduler {
       ? `请调用 flow_emit 补交上一轮任务要求的结构化内容。\n\n${reminder.task}`
       : isContinuation
         ? node.instruction.trim() || node.draft.trim()
-        : node.draft.trim() || node.instruction.trim());
-    if (!task && node.kind !== "flow") {
-      run.notes.push(`${node.title}：尚未填写指令或消息`);
-      run.state = "error";
-      return;
-    }
+        : node.draft.trim() || node.instruction.trim()) || retry?.promptInput?.handwritten || "";
     const step: RunStep = {
       id: uid(),
       nodeId,
@@ -2076,67 +2072,63 @@ export class Scheduler {
     if (reminder?.emission) reminder.emission.reminderStepId = step.id;
     try {
       const pendingSentUpdates: { edge: ReferenceEdge; version: string }[] = [];
+      let promptText = "";
       const owners = run.graph.compositeOwners;
       const usesComposite = owners && (owners[node.id] || run.graph.edges.some(e => e.kind === "reference" && e.target === node.id && owners[e.source]));
       const referenceGraph = usesComposite ? { ...liveDoc, edges: run.graph.edges, nodes: [...liveDoc.nodes, ...run.graph.nodes.filter(n => owners[n.id])] } : liveDoc;
-      const references = reminder ? [] : node.kind === "agent"
-        ? expandAgentReferences(referenceGraph, nodeId).map(entry => ({ edge: entry.edge, source: entry.source }))
-        : referenceGraph.edges
-            .filter((edge): edge is ReferenceEdge => edge.kind === "reference" && edge.target === nodeId)
-            .map(edge => ({ edge, source: referenceGraph.nodes.find(source => source.id === edge.source) }));
-      for (const { edge, source } of references) {
-        if (!source || (node.kind === "agent" && !isInjectReference(source, edge)) || isAgentToolReference(source, edge)) continue;
-        const referencePort = edge.targetPort ?? connectionPort(liveNode ?? node, "reference", "in")?.id ?? "ref";
-        if (
-          reuseReferences &&
-          sources.some(
-            (saved, index) =>
-              saved.sourceNodeId === edge.source &&
-              (!origin.sourcePorts ||
-                origin.sourcePorts[index] === referencePort),
-          )
-        ) {
-          continue;
+      const variables = this.store.variables?.(run, step);
+      const defaultPort = connectionPort(liveNode ?? node, "reference", "in")?.id ?? "ref";
+      const removeReplacedInputs = (replace: (sourceId: string, port: string) => boolean) => {
+        const keep = step.sources.map((source, i) => !replace(source.sourceNodeId, step.sourcePorts?.[i] ?? defaultPort));
+        step.sources = step.sources.filter((_, i) => keep[i]);
+        if (step.sourcePorts) step.sourcePorts = step.sourcePorts.filter((_, i) => keep[i]);
+      };
+      if (!reminder && node.kind === "agent") {
+        const prompts = await collectPromptReferences(referenceGraph, liveNode ?? node, this.runtime, variables, run.listLimit, retry?.promptInput?.bindings);
+        run.notes.push(...prompts.warnings);
+        if (prompts.entries.length) {
+          promptText = formatPromptSlotTexts(prompts.entries);
+          step.promptInput = { handwritten: task, bindings: Object.fromEntries(prompts.entries.map(({ edge }) => [edge.id, referenceBindingKey(edge)])) };
+          pendingSentUpdates.push(...prompts.entries);
         }
-        const variable =
-          isVariableNode(source) &&
-          this.store.variableReference?.(run, step, source);
-        const fanoutInput = node.flowType === "flowspace/fanout"
-          ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge], settings: liveDoc.settings }, nodeId)
-          : undefined;
-        if (fanoutInput?.items && references.length > 1) {
-          fanoutInput.items = fanoutInput.items.map(item => ({ ...item, key: JSON.stringify([edge.id, item.key]) }));
+        if (!task && !promptText) throw new Error(`${node.title}：尚未填写指令或消息`);
+        const { entries, replaced } = await collectInjectReferences(referenceGraph, liveNode ?? node, this.runtime,
+          variables, run.listLimit, retry ? sources : []);
+        if (replaced.size) removeReplacedInputs(sourceId => replaced.has(sourceId));
+        for (const entry of entries) {
+          step.sources.push(entry.snapshot);
+          step.sourcePorts?.push(entry.edge.targetPort ?? defaultPort);
+          pendingSentUpdates.push(entry);
         }
-        const captured =
-          variable ||
-          (source.kind === "agent"
-            ? await this.runtime.capture(source, edge.mode ?? "conclusion")
-            : await this.runtime.reference(source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge, liveNode ?? node, run.listLimit, usesComposite ? referenceGraph : undefined));
-        if (captured.referenceKind === "board-card" && captured.missing)
-          continue;
-        const version = `${captured.sourceSessionId ?? captured.sourceNodeId}:${captured.version ?? captured.seq ?? captured.text}`;
-        edge.currentVersion = version;
-        if (source.kind === "display") {
-          const replaced = referenceGraph.edges.find(candidate => candidate.kind === "reference" && candidate.target === source.id)?.source;
-          if (step.sourcePorts) {
-            step.sourcePorts = step.sourcePorts.filter(
-              (_, i) => step.sources[i].sourceNodeId !== replaced,
-            );
+      } else if (!reminder) {
+        const nodes = new Map(referenceGraph.nodes.map(source => [source.id, source]));
+        const references = referenceGraph.edges.flatMap(edge => {
+          if (edge.kind !== "reference" || edge.target !== nodeId) return [];
+          const source = nodes.get(edge.source);
+          return source && !isAgentToolReference(source, edge) ? [{ source, edge, port: edge.targetPort ?? defaultPort }] : [];
+        });
+        const replacedByPort = new Map<string, Set<string>>();
+        for (const ref of references) {
+          if (ref.source.kind === "display" && !replacedByPort.has(ref.port)) {
+            replacedByPort.set(ref.port, displayReplacements(referenceGraph, references.filter(other => other.port === ref.port)));
           }
-          step.sources = step.sources.filter(
-            (s) => s.sourceNodeId !== replaced,
-          );
         }
-        if (
-          node.kind !== "flow" &&
-          !edge.always &&
-          edge.sentVersion === version
-        ) {
-          continue;
+        if (replacedByPort.size) removeReplacedInputs((sourceId, port) => replacedByPort.get(port)?.has(sourceId) ?? false);
+        for (const { source, edge, port } of references) {
+          if (replacedByPort.get(port)?.has(source.id)) continue;
+          if (retry && sources.some((saved, i) => saved.sourceNodeId === source.id && (!origin.sourcePorts || origin.sourcePorts[i] === port))) continue;
+          const fanoutInput = node.flowType === "flowspace/fanout" && edge.snapshotContent === undefined && edge.snapshotText === undefined
+            ? staticFanoutContent({ nodes: referenceGraph.nodes, edges: [edge], settings: liveDoc.settings }, nodeId) : undefined;
+          if (fanoutInput?.items && references.length > 1) {
+            fanoutInput.items = fanoutInput.items.map(item => ({ ...item, key: JSON.stringify([edge.id, item.key]) }));
+          }
+          const captured = await readReferenceInput(referenceGraph, source, fanoutInput ? { ...edge, snapshotContent: fanoutInput } : edge,
+            liveNode ?? node, this.runtime, variables, run.listLimit);
+          if (captured.referenceKind === "board-card" && captured.missing) continue;
+          step.sources.push(captured);
+          step.sourcePorts?.push(port);
+          pendingSentUpdates.push({ edge, version: capturedVersion(captured) });
         }
-        step.sources.push(captured);
-        step.sourcePorts?.push(referencePort);
-        pendingSentUpdates.push({ edge, version });
       }
       if (
         new Set(
@@ -2148,11 +2140,15 @@ export class Scheduler {
         throw new Error("一次会话引用最多包含三个来源；更多来源可改用结论");
       }
       await this.store.prepareStep?.(run, step, node);
+      // Only the handwritten task is a workflow template here. Notes already had their variables filled in when
+      // they were collected, and every other prompt message keeps its literal text.
+      if (promptText) step.task = [promptText, step.task].filter(Boolean).join("\n\n");
       const debug = {
         originalTask: task,
         continuation: isContinuation,
         references: pendingSentUpdates.map(({ edge, version }) => ({
           edgeId: edge.id,
+          binding: referenceBindingKey(edge),
           version,
         })),
         tools: this.store.toolsFor?.(run, step) ?? [],
@@ -2189,10 +2185,10 @@ export class Scheduler {
   ): Promise<void> {
     const { originalTask, continuation, references } = prepared;
     const liveDoc = this.store.document();
-    const pendingSentUpdates = references.flatMap(({ edgeId, version }) => {
-      const edge = liveDoc.edges.find((e): e is ReferenceEdge => e.kind === "reference" && e.id === edgeId) ??
+    const pendingSentUpdates = references.flatMap(({ edgeId, version, binding }) => {
+      const edge = liveDoc.edges.find((e): e is ReferenceEdge => e.kind === "reference" && e.id === edgeId && e.target === node.id) ??
         (node.kind === "agent" ? expandAgentReferences(liveDoc, node.id).find(reference => reference.edge.id === edgeId)?.edge : undefined);
-      return edge ? [{ edge, version }] : [];
+      return edge && (!binding || binding === referenceBindingKey(edge)) ? [{ edge, version, binding }] : [];
     });
     const nodeId = node.id;
     let fork = step.sources.find((s) => s.kind === "fork");
@@ -2242,8 +2238,8 @@ export class Scheduler {
     await this.store.changed();
     await this.runtime.send(step);
     const currentDoc = this.store.document();
-    for (const { edge, version } of pendingSentUpdates) {
-      markAgentReferenceSent(currentDoc, nodeId, edge.id, version);
+    for (const { edge, version, binding } of pendingSentUpdates) {
+      markAgentReferenceSent(currentDoc, nodeId, edge.id, version, binding);
     }
     if (!step.reminderFor) {
       await this.store.submitted(nodeId, originalTask, continuation);

@@ -21,6 +21,8 @@ export const MAX_INJECTED_STEPS = 4000;
 export const MAX_CONTROL_AUDIT = 500;
 
 export interface PreparedReferenceEntry {
+  slot: "prompt" | "inject";
+  binding: string;
   snapshot: ContextSnapshot;
   edgeId: string;
   version: string;

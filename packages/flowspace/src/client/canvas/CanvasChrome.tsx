@@ -40,6 +40,7 @@ import {
   WorkflowsSurface,
 } from "../SurfaceViews.tsx";
 import { AvatarStack, ModelChip, TeamAvatar } from "../TeamControls.tsx";
+import type { TeamLibraryFocus } from "../TeamLibrary.tsx";
 import { TeamView } from "../TeamView.tsx";
 import { PacksSurface } from "../surfaces/PacksSurface.tsx";
 import { ContextMenu, type MenuItem, type MenuState } from "../ui/ContextMenu.tsx";
@@ -199,6 +200,7 @@ export interface CanvasRouteSurfacesProps {
   setLibraryTab: Dispatch<
     SetStateAction<"patterns" | "mine" | "snapshots" | "teams">
   >;
+  libraryFocus: TeamLibraryFocus | undefined;
   activityTab: "runs" | "outputs" | "waiting" | "audit";
   setActivityTab: Dispatch<SetStateAction<"runs" | "outputs" | "waiting" | "audit">>;
   activityRunId?: string;
@@ -266,6 +268,7 @@ export function CanvasRouteSurfaces({
   teamFocus,
   libraryTab,
   setLibraryTab,
+  libraryFocus,
   activityTab,
   setActivityTab,
   activityRunId,
@@ -347,6 +350,7 @@ export function CanvasRouteSurfaces({
         <WorkflowsSurface
           tab={libraryTab}
           onTabChange={setLibraryTab}
+          libraryFocus={libraryFocus}
           bridge={bridge}
           doc={doc}
           snapshot={snapshot}

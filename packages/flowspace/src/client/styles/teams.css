@@ -121,6 +121,7 @@
   box-shadow: 0 0 0 2px var(--surface);
 }
 .fs-root .fs-tstack > i + i { margin-inline-start: 2px; }
+.fs-root .fs-tstack > i[data-warn] { background: var(--amber); }
 .fs-root .fs-tstack-more { margin-inline-start: 4px; color: var(--text-3); font: 650 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 .fs-root .fs-team-asset-row[aria-pressed="true"] .fs-tstack > i { box-shadow: 0 0 0 2px var(--team-sel); }
 

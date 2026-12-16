@@ -5,12 +5,15 @@
 @import "./styles/select.css";
 @import "./styles/shell.css" layer(base);
 @import "./styles/nodes.css" layer(components);
+@import "./styles/display.css" layer(components);
+@import "./styles/note.css" layer(components);
 @import "./styles/board.css" layer(components);
 @import "./styles/wires.css" layer(components);
 @import "./styles/surfaces.css" layer(surfaces);
 @import "./styles/teams.css" layer(surfaces);
 @import "./styles/team-room.css" layer(surfaces);
 @import "./styles/team-canvas.css" layer(surfaces);
+@import "./styles/role.css" layer(surfaces);
 @import "./styles/pages.css" layer(surfaces);
 @import "./styles/compact.css" layer(compact);
 @import "./styles/extensions.css" layer(extensions);

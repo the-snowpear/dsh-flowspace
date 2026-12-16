@@ -1,6 +1,4 @@
-import { condition } from "../core/nodes/judge/condition.ts";
-import { assignmentNode } from "../core/nodes/variables.ts";
-import { noticeNode } from "../core/nodes/interactions.ts";
+import { allNodePorts } from "../core/connect.ts";
 import type { ContinuationEdge, EventEdge, FlowEdge, FlowNode, FlowspaceDocument, NodeKind, ReferenceEdge, WorkflowTemplate } from "../types.ts";
 import { emptyDocument, newFlowNode, newNode } from "../core/document.ts";
 import { isOperation } from "../core/nodes/operations.ts";
@@ -36,7 +34,6 @@ export type QuickCreateSelection =
     }
   | {
       action: "create-display";
-      fixed: boolean;
     }
   | {
       action: "instantiate-template";
@@ -280,16 +277,16 @@ function standardWireEntries(catalog: readonly QuickCreateEntry[], wire: WireDro
         { label: translate("qcAutoAgent"), description: translate("qcAutoAgentDesc"), icon: "bolt", badge: translate("automatic") }),
       nodeVariant("node-agent", "cont-out-confirm", { kind: "continuation", mode: "conclusion", trigger: "confirm" },
         { label: translate("qcConfirmAgent"), description: translate("qcConfirmAgentDesc"), icon: "pause", badge: translate("confirm"), nodePatch: { roleLabel: "review" } }),
-      nodeVariant("node-agent", "cont-out-session", { kind: "continuation", mode: "session", trigger: "auto" },
-        { label: translate("qcSessionAgent"), description: translate("qcSessionAgentDesc"), icon: "clock", badge: translate("session") }),
-      nodeVariant("node-agent", "cont-out-fork", { kind: "continuation", mode: "conclusion", trigger: "confirm" },
+      ...(wire.sourceNode?.kind === "agent" ? [nodeVariant("node-agent", "cont-out-session", { kind: "continuation", mode: "session", trigger: "auto" },
+        { label: translate("qcSessionAgent"), description: translate("qcSessionAgentDesc"), icon: "clock", badge: translate("session") })] : []),
+      ...(wire.sourceNode?.kind === "agent" ? [nodeVariant("node-agent", "cont-out-fork", { kind: "continuation", mode: "conclusion", trigger: "confirm" },
         {
           label: translate("qcForkAgent"),
           description: translate("qcForkAgentDesc"),
           icon: "fork",
           badge: translate("fork"),
-          nodePatch: wire.sourceNode?.kind === "agent" ? { sessionOrigin: { fork: wire.sourceNode.id } } : undefined,
-        }),
+          nodePatch: { sessionOrigin: { fork: wire.sourceNode.id } },
+        })] : []),
     ];
     const existing = byId.get("node-existing");
     if (existing) items.push({ ...existing, id: "cont-out-existing" });
@@ -300,10 +297,8 @@ function standardWireEntries(catalog: readonly QuickCreateEntry[], wire: WireDro
     return [
       nodeVariant("node-agent", "ref-out-agent", { kind: "reference", always: false },
         { label: translate("qcRefConsumerAgent"), description: translate("qcRefConsumerAgentDesc") }),
-      { ...display, id: "ref-out-follow", label: translate("qcFollowDisplay"), description: translate("qcFollowDisplayDesc"),
-        badge: wire.sourceNode?.kind === "agent" ? translate("follow") : undefined, selection: { action: "create-display", fixed: false } },
-      { ...display, id: "ref-out-pinned", label: translate("qcPinnedDisplay"), description: translate("qcPinnedDisplayDesc"), icon: "pin",
-        badge: translate("fixed"), selection: { action: "create-display", fixed: true } },
+      { ...display, id: "ref-out-display", label: translate("qcFollowDisplay"), description: translate("qcFollowDisplayDesc"),
+        selection: { action: "create-display" } },
       ...templates, ...flowEntries,
     ];
   }
@@ -325,10 +320,17 @@ function eventEdgePatch(): Partial<EventEdge> {
 }
 
 export function eventQuickCreateEntries(catalog: readonly QuickCreateEntry[] = nodeCreateCatalog(emptyDocument())): QuickCreateEntry[] {
-  return [noticeNode.flowType, assignmentNode.flowType, condition.flowType, "node-note", "node-board", "node-agent"].map(id => {
-    const entry = findEntryOrSubtype(catalog, id)!;
-    return { ...entry, id: "event-" + (id.startsWith("node-") ? id.slice(5) : id),
-      selection: { ...entry.selection, edgePatch: eventEdgePatch() } as QuickCreateSelection };
+  const source = newNode("agent", 0, 0);
+  return catalog.flatMap(entry => entry.subtypes?.length ? entry.subtypes : [entry]).flatMap(entry => {
+    const selection = entry.selection;
+    if (selection.action !== "create-node") return [];
+    const target = selection.flowType ? newFlowNode(selection.flowType, 0, 0) : newNode(selection.nodeKind, 0, 0);
+    const ports = allNodePorts(target).filter(port => port.direction === "in" && canCreateWire({ source, target, kind: "event", targetPort: port.id }).ok);
+    return ports.filter((p, i) => ports.findIndex(other => other.id === p.id) === i).map(port => ({ ...entry,
+      id: "event-" + entry.id.replace(/^node-/, "") + (ports.length > 1 ? ":" + port.id : ""),
+      label: ports.length > 1 ? `${entry.label} · ${port.id}` : entry.label,
+      selection: { ...selection, edgePatch: { ...eventEdgePatch(), targetPort: port.id } },
+    }));
   });
 }
 

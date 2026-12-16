@@ -13,7 +13,9 @@
   box-shadow: 0 2px 5px -2px var(--shadow), 0 8px 20px -12px var(--shadow);
 }
 .fs-root .node-note.compact {
-  --compact-bg: color-mix(in oklab, var(--k-note) 4%, var(--surface));
+  --compact-bg: var(--note-bg);
+  border-color: var(--card-border);
+  background: var(--card-bg);
 }
 .fs-root .node.compact::before,
 .fs-root .node.compact::after {

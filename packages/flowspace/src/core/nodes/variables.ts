@@ -12,6 +12,9 @@ export const VARIABLE_OPERATIONS = ["set", "append", "increment", "decrement", "
 export const variableName = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 export const variableTemplate = /\{\{\s*var\.([\p{L}_][\p{L}\p{N}_]*)\s*\}\}/gu;
 
+/** The variables a text quotes, each once, in order of appearance. */
+export const variableNames = (text: string): string[] => [...new Set(Array.from(text.matchAll(variableTemplate), match => match[1]))];
+
 export function variableValue(type: VariableType, input: JsonValue): JsonValue {
   let value = input;
   if (type === "text") return typeof value === "string" ? value : JSON.stringify(value);

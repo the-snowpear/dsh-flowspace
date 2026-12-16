@@ -7,14 +7,14 @@ import type {
   FlowspaceRun,
   FlowspaceSnapshot,
   FlowToken,
-  TeamMemberView,
   TeamModelRoute,
   TeamRuntimeBrief,
   WorkspaceBrief,
   WorkspaceFilePreview,
 } from "../../../types.ts";
 import { normalizeBoardColumns } from "../../../core/board.ts";
-import { newNode } from "../../../core/document.ts";
+import { snapshotPatch } from "../../../core/display.ts";
+import { newEdge, newNode } from "../../../core/document.ts";
 import { descriptorOf } from "../../../core/nodes/registry.ts";
 import { BoardCompactSummary } from "../../BoardControls.tsx";
 import { BoardNodeView } from "../../BoardNodeView.tsx";
@@ -25,11 +25,17 @@ import { Icon } from "../../icons.tsx";
 import { viewOf } from "../../nodes/index.ts";
 import { formatTime, nodeStatusOf } from "../../SurfaceViews.tsx";
 import { findTokenPendingItem, pendingActionLabel } from "../../surfaces/PendingItemsView.tsx";
-import { RoleNodeBody, RoleNodeSummary } from "../../TeamCanvas.tsx";
+import { roleStateText, type RoleCardModel } from "../../roleCard.ts";
 import { ChangesNodeBody, GitNodeBody, TerminalNodeBody } from "../../ToolNodeViews.tsx";
 import type { PromptDialogSpec } from "../../ui/PromptDialog.tsx";
 import type { CardActionHandlers } from "../canvasTypes.ts";
 import type { CardUiState } from "../ViewportCard.tsx";
+import { noteSummary } from "../noteCardModel.ts";
+import { DisplayCompactBody, DisplayNodeBody, displaySummary } from "./DisplayNodeBody.tsx";
+import { NoteCompactBody, NoteNodeBody } from "./NoteNodeBody.tsx";
+import { RoleCompactBody, RoleNodeBody } from "./RoleNodeBody.tsx";
+import { runtimeIndex } from "../../sceneModel.ts";
+import { formatTokenCount } from "../agentCardModel.ts";
 
 export interface NodeCompactBodyProps {
   node: FlowNode;
@@ -45,9 +51,7 @@ export interface NodeCompactBodyProps {
   isTeam: boolean;
   team: TeamRuntimeBrief | undefined;
   completedTasks: number;
-  staffTeam: FlowNode | undefined;
-  roleMembers: TeamMemberView[];
-  openRoleMember: (sessionId: string) => void;
+  roleCard: RoleCardModel | undefined;
   emissionReminder: ReactNode;
   reportError: (err: unknown) => void;
 }
@@ -66,9 +70,7 @@ export function renderNodeCompactBody({
   isTeam,
   team,
   completedTasks,
-  staffTeam,
-  roleMembers,
-  openRoleMember,
+  roleCard,
   emissionReminder,
   reportError,
 }: NodeCompactBodyProps): ReactNode {
@@ -104,10 +106,10 @@ export function renderNodeCompactBody({
     let detailStatus = "";
     switch (node.kind) {
       case "note":
-        detail = node.text.trim().split("\n")[0];
+        detail = noteSummary(node);
         break;
       case "display":
-        detail = t(node.fixed ? "fixed" : "follow");
+        detail = displaySummary(node);
         break;
       case "file":
         detail = t("selectedCount", {
@@ -127,7 +129,7 @@ export function renderNodeCompactBody({
         detail = t(detailStatus);
         break;
       case "role":
-        detail = staffTeam?.title ?? node.teamModel?.model ?? "";
+        detail = roleCard ? roleStateText(roleCard) || roleCard.lead?.title || "" : "";
         break;
     }
     return (
@@ -150,22 +152,21 @@ export function renderNodeCompactBody({
       workspaces.find((w) => w.id === node.workspaceId)?.name ||
       node.cwd?.split(/[\\/]/).filter(Boolean).pop() ||
       t("currentWorkspace");
+    // Compact Agent (agent.md §4.7): the header carries icon, title and status; the body is one piece of
+    // instance content (pending > live activity > latest conclusion > task) and one meta line.
+    const runtime = runtimeIndex(snapshot);
+    const lastTelemetry = runtime.steps.get(node.id)?.findLast((step) => step.telemetry)?.telemetry;
+    const lastTokens = lastTelemetry ? (lastTelemetry.inputTokens || 0) + (lastTelemetry.outputTokens || 0) : 0;
+    const activity = state === "running" || state === "settling"
+      ? latestOutput.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).at(-1)
+      : "";
     const summary = waitingGates.length
       ? `${waitingGates[0].token.source.title} → ${t("waitingConfirmation")}`
-      : node.draft.trim() ||
-        (state === "draft"
-          ? node.instruction || t("taskPlaceholder")
-          : latestOutput || node.instruction);
+      : activity || latestOutput.trim() || node.instruction.trim().split(/\r?\n/)[0] || t("taskPlaceholder");
     return (
       <>
-        <div className="compact-status">
-          <span className={`compact-kind ${!emissionReminder && team ? "has-team-summary" : "has-detail"}`}>
-            {t(isTeam ? "teamLibrary" : "nodeKind_agent")}
-          </span>
-          <span className={`status status-${state}`}>
-            <i />
-            {t(state)}
-          </span>
+        <p className="compact-summary user-content">{summary}</p>
+        <div className="compact-meta">
           {emissionReminder ||
             (team ? (
               <small className="fs-team-node-summary">
@@ -195,10 +196,15 @@ export function renderNodeCompactBody({
                 </span>
               </small>
             ) : (
-              <span>{wsName}</span>
+              <span className="compact-meta-text" title={node.cwd || wsName}>{wsName}</span>
             ))}
+          {lastTokens > 0 && (
+            <span className="compact-meta-num">{t("agent_card_tokens", { count: formatTokenCount(lastTokens) })}</span>
+          )}
+          {runtime.nodeDiagnostics.has(node.id) && (
+            <i className="fs-agent-repair-dot" title={t("agent_card_repair_hint")} aria-label={t("agent_card_repair_hint")} />
+          )}
         </div>
-        <p className="compact-summary user-content">{summary}</p>
         {waitingGates.length > 0 && (() => {
           const pending = findTokenPendingItem(snapshot, waitingGates[0].run.id, waitingGates[0].token.id);
           const primaryAction = pending?.actions.find((a) => a.primary) ?? pending?.actions[0];
@@ -224,39 +230,15 @@ export function renderNodeCompactBody({
             </button>
           );
         })()}
-        <div
-          className={`progress-line ${state === "running" ? "is-running" : ""}`}
-        >
-          <i />
-        </div>
       </>
     );
   }
-  if (node.kind === "role") {
-    return (
-      <RoleNodeSummary
-        node={node}
-        team={staffTeam}
-        snapshot={snapshot}
-        members={roleMembers}
-        onOpenMember={openRoleMember}
-      />
-    );
+  if (roleCard) return <RoleCompactBody node={node} card={roleCard} />;
+  if (node.kind === "display") {
+    return <DisplayCompactBody node={node} doc={doc} snapshot={snapshot} bridge={bridge} />;
   }
-  if (node.kind === "note" || node.kind === "display") {
-    return (
-      <>
-        <p className="compact-summary user-content">
-          {node.text ||
-            t(node.kind === "note" ? "notePlaceholder" : "noOutput")}
-        </p>
-        {node.kind === "display" && (
-          <span className="compact-display-mode">
-            {t(node.fixed ? "fixed" : "follow")}
-          </span>
-        )}
-      </>
-    );
+  if (node.kind === "note") {
+    return <NoteCompactBody node={node} doc={doc} snapshot={snapshot} />;
   }
   if (node.kind === "detail") {
     const srcState = node.sourceNodeId
@@ -327,10 +309,9 @@ export interface BasicNodeFullBodyProps {
   flowRun: FlowspaceRun | undefined;
   bridge: CanvasBridge;
   cardActions: CardActionHandlers;
-  staffTeam: FlowNode | undefined;
-  roleRunning: boolean;
-  roleMembers: TeamMemberView[];
-  openRoleMember: (sessionId: string) => void;
+  roleCard: RoleCardModel | undefined;
+  /** Opens the team room on a member of this role, or on the whole team. */
+  openRoleMember: (sessionId?: string) => void;
   modelRoutes: TeamModelRoute[];
   workspaceFilesList: string[];
   activeWorkspaceCwd: string | undefined;
@@ -339,7 +320,6 @@ export interface BasicNodeFullBodyProps {
   setFormModal: Dispatch<SetStateAction<PromptDialogSpec | null>>;
   setFileInputDrafts: Dispatch<SetStateAction<Record<string, string>>>;
   setFileModal: Dispatch<SetStateAction<WorkspaceFilePreview | null>>;
-  setEditingNodeId: Dispatch<SetStateAction<string | null>>;
 }
 
 export function renderBasicNodeFullBody({
@@ -354,9 +334,7 @@ export function renderBasicNodeFullBody({
   flowRun,
   bridge,
   cardActions,
-  staffTeam,
-  roleRunning,
-  roleMembers,
+  roleCard,
   openRoleMember,
   modelRoutes,
   workspaceFilesList,
@@ -366,7 +344,6 @@ export function renderBasicNodeFullBody({
   setFormModal,
   setFileInputDrafts,
   setFileModal,
-  setEditingNodeId,
 }: BasicNodeFullBodyProps): ReactNode {
   const {
     editNode,
@@ -389,15 +366,20 @@ export function renderBasicNodeFullBody({
     );
   }
   const bodyBox = placement === "canvas" ? nodeBox(node, false, true) : box;
+  // A quoted part of a tool card is an excerpt snapshot on the new display's input wire.
   const extractDisplay = (title: string, text: string) => {
+    const at = Date.now();
     const disp: FlowNode = {
       ...newNode("display", bodyBox.x + bodyBox.w + 36, bodyBox.y, title),
-      sourceNodeId: node.id,
       text,
-      fixed: true,
+      sourceAt: at,
       expanded: true,
     };
-    edit((d) => d.nodes.push(disp));
+    const wire = { ...newEdge(node.id, disp.id, "reference"), ...snapshotPatch(text, undefined, { at, excerpt: true }) };
+    edit((d) => {
+      d.nodes.push(disp);
+      d.edges.push(wire);
+    });
     selectNode(disp.id);
     showToast(t("nodeCreated"));
   };
@@ -441,17 +423,14 @@ export function renderBasicNodeFullBody({
     );
   }
 
-  if (node.kind === "role") {
+  if (roleCard) {
     return (
       <RoleNodeBody
         node={node}
-        team={staffTeam}
-        snapshot={snapshot}
+        card={roleCard}
         routes={modelRoutes}
-        running={roleRunning}
-        members={roleMembers}
+        deps={{ ...cardActions, doc: liveDoc, snapshot, bridge, reportError }}
         onOpenMember={openRoleMember}
-        onEdit={(patch) => editNode(node.id, patch)}
       />
     );
   }
@@ -561,54 +540,28 @@ export function renderBasicNodeFullBody({
 
   if (node.kind === "note") {
     return (
-      <textarea
-        className="note-editor user-content"
-        aria-label={node.title}
-        placeholder={t("notePlaceholder")}
-        value={node.text}
-        onFocus={() => setEditingNodeId(node.id)}
-        onBlur={() => setEditingNodeId(null)}
-        onChange={(e) => editNode(node.id, { text: e.target.value })}
+      <NoteNodeBody
+        node={node}
+        placement={placement}
+        width={bodyBox.w}
+        doc={doc}
+        snapshot={snapshot}
+        cardActions={cardActions}
       />
     );
   }
 
   if (node.kind === "display") {
-    const sourceId = doc.edges.find(edge => edge.kind === "reference" && edge.target === node.id)?.source;
     return (
-      <>
-        <div className="display-content user-content">
-          {node.text || t("noOutput")}
-        </div>
-        <footer className="display-footer">
-          <button
-            type="button"
-            className="display-mode"
-            onClick={() =>
-              editNode(node.id, {
-                fixed: !node.fixed,
-                text:
-                  node.fixed && sourceId
-                    ? snapshot?.live.find((l) => l.nodeId === sourceId)
-                        ?.output || node.text
-                    : node.text,
-              })
-            }
-          >
-            <Icon name={node.fixed ? "pin" : "undo"} />
-            <span>{t(node.fixed ? "fixed" : "follow")}</span>
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            disabled={!sourceId || !nodesById.has(sourceId)}
-            onClick={() => sourceId && revealNode(sourceId)}
-          >
-            <Icon name="chev" />
-            <span>{t("viewSource")}</span>
-          </button>
-        </footer>
-      </>
+      <DisplayNodeBody
+        node={node}
+        placement={placement}
+        doc={doc}
+        snapshot={snapshot}
+        bridge={bridge}
+        cardActions={cardActions}
+        reportError={reportError}
+      />
     );
   }
 

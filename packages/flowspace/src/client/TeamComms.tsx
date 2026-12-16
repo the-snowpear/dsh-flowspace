@@ -64,7 +64,7 @@ export function TeamComms({ rows, messages, now, query = "", selectedId, onSelec
         </button>
         {people.map(({ row, count }) => <button key={row.id} type="button" className="fs-person" aria-pressed={focus === row.id}
           onClick={() => setFocus((current) => current === row.id ? undefined : row.id)}>
-          {face(row.id, "xs")}<span className="user-content">{row.label}</span>{row.instance && <small>{row.instance}</small>}<em>{count}</em>
+          {face(row.id, "xs")}<span className="user-content" title={row.instance}>{row.label}</span><em>{count}</em>
         </button>)}
       </div>}
       <div className="fs-comms-scroll" ref={scroller} onScroll={onScroll} onWheel={(event) => { if (event.deltaY < 0) unpin(); }}

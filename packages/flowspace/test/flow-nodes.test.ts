@@ -383,3 +383,19 @@ test("switchNodeSubtype migrates compatible fields within each family and report
   // Cross-group switch must reject
   assert.throws(() => switchNodeSubtype(cond, "flowspace/human-choice", "zh"), /不能切换/);
 });
+
+test("event inspection distinguishes pending records and frozen run endpoints after reconnection", async () => {
+  const f = fixture({ ...newNode("agent", 0, 0), draft: "private draft" });
+  const edge = newEdge(f.source.id, f.target.id, "event"); f.state.doc.edges = [edge];
+  const inspect = (runId?: string) => inspectEdgePayload(f.deps, { edgeId: edge.id, runId });
+  assert.equal((await inspect()).content, "");
+  const graph = structuredClone(f.state.doc);
+  const record = snapshotWithContent(f.source, { dataType: "record", value: { kind: "done" } });
+  f.state.runs.push({ id: "history", graph, steps: [], tokens: [{ edgeId: edge.id, source: record }] } as unknown as FlowspaceRun);
+  const newTarget = newNode("agent", 200, 0, "different receiver");
+  f.state.doc.nodes.push(newTarget); edge.target = newTarget.id;
+  assert.equal((await inspect()).freshness, "event_waiting_payload");
+  const sent = await inspect("history");
+  assert.equal(sent.freshness, "event_delivered_payload");
+  assert.equal(sent.targetTitle, f.target.title); assert.equal(sent.content, record.text);
+});

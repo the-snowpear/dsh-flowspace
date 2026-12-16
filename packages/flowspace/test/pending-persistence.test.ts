@@ -10,7 +10,7 @@ import { FlowspaceService } from "../src/index.ts";
 import { installNativePending } from "../src/host/nativePending.ts";
 import { Scheduler } from "../src/core/scheduler.ts";
 import { createDraftPersistence, reconcileCanvasDrafts } from "../src/client/draftPersistence.ts";
-import { type CanvasBridge } from "../src/client/bridge.ts";
+import { FlowClient, type CanvasBridge } from "../src/client/bridge.ts";
 import { pendingActions } from "../src/client/surfaces/PendingItemsView.tsx";
 import { explanationText, getLanguage, setLanguage } from "../src/client/i18n.ts";
 
@@ -604,6 +604,37 @@ test("rapid native submit/clear/new input keeps the empty acknowledgement before
   assert.equal(f.state.draftRevs.get("a"), f.state.doc.docRevision);
 });
 
+test("a freshly bound agent opens its native composer with the card's unsent draft, once", async () => {
+  const listeners = new Set<() => void>();
+  let nativeDraft = "";
+  const composer = {
+    state: { getSnapshot: () => ({ draft: nativeDraft }), subscribe: (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); } },
+    setDraft: (text: string) => { nativeDraft = text; listeners.forEach(fn => fn()); },
+    notify: () => {},
+  };
+  const bound = { ...newNode("agent", 0, 0, "Agent"), id: "a", sessionId: "s1", draft: "card draft" };
+  const client = new FlowClient({
+    locale: { getLocale: () => ({ active: getLanguage() }) },
+    effect: () => {},
+    on: () => {},
+    remote: { flowspace: {
+      bind: async () => ({ ok: true, value: structuredClone(bound) }),
+      draft: async (request: DraftRequest) => ({ ok: true, value: { draft: request.draft, docRevision: 1, draftRevision: 1 } }),
+    } },
+    conversation: { input: { for: () => composer } },
+  } as never);
+  await client.bind({ nodeId: "a" });
+  client.watchDraft({} as never, "a")();
+  assert.equal(nativeDraft, "card draft");
+  composer.setDraft("");
+  client.watchDraft({} as never, "a")();
+  assert.equal(nativeDraft, "", "a composer cleared after the first open stays empty");
+  composer.setDraft("typed in chat");
+  await client.bind({ nodeId: "a" });
+  client.watchDraft({} as never, "a")();
+  assert.equal(nativeDraft, "typed in chat", "a draft already in the composer wins");
+});
+
 test("save acknowledgements preserve concurrent local text without granting a conflicting draft a fresh base", () => {
   const base = { ...emptyDocument(), docRevision: 1, nodes: [{ ...newNode("agent", 0, 0, "A"), id: "a", draft: "base" }] };
   const sent = structuredClone(base); sent.nodes[0].x = 50;
@@ -792,4 +823,16 @@ test("Host resolvePending dispatches every PendingItem action kind and rejects s
     ["msg.release", "msg-1"],
     ["trig.drain", "source"],
   ]);
+});
+
+test("reconnecting an attachment clears its receipt even when an old client resubmits it", async t => {
+  const { state, a, b, service } = persistenceFixture(t);
+  const source = { ...newNode("note", 0, 0), text: "one attachment" };
+  const edge = { ...newEdge(source.id, a.id, "reference"), sentVersion: "delivered-to-a" };
+  state.doc.nodes.push(source); state.doc.edges.push(edge);
+  const next = structuredClone(state.doc);
+  next.edges[0].target = b.id;
+  await service.save(next);
+  assert.equal(state.doc.edges[0].id, edge.id);
+  assert.equal(state.doc.edges[0].kind === "reference" && state.doc.edges[0].sentVersion, undefined);
 });

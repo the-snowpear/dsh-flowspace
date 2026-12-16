@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { TeamModel, TeamModelRoute } from "../../types.ts";
 import { useAnchoredPopover } from "../hooks/useAnchoredPopover.ts";
 import { useListboxNavigation } from "../hooks/useListboxNavigation.ts";
@@ -17,6 +17,7 @@ export function ModelSelect({
   label,
   placeholder,
   allowEmpty,
+  summary,
 }: {
   value?: TeamModel;
   routes: TeamModelRoute[];
@@ -25,6 +26,8 @@ export function ModelSelect({
   placeholder?: string;
   /** Adds a first option that clears the value (e.g. "use the role's model"). */
   allowEmpty?: string;
+  /** Trigger content in place of the chosen model, for a row that says where the model comes from. */
+  summary?: ReactNode;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -141,16 +144,20 @@ export function ModelSelect({
           }
         }}
       >
-        {value?.model ? (
-          <ModelChip model={value} missing={routes.length > 0 && !known} />
-        ) : (
-          <span className="fs-mselect-placeholder">
-            {allowEmpty ?? placeholder ?? t("teamChooseModel")}
-          </span>
-        )}
-        {value?.model && known && <small>{known.providerName}</small>}
-        {value?.model && routes.length > 0 && !known && (
-          <small className="fs-mselect-warn">{t("teamModelUnavailable")}</small>
+        {summary ?? (
+          <>
+            {value?.model ? (
+              <ModelChip model={value} missing={routes.length > 0 && !known} />
+            ) : (
+              <span className="fs-mselect-placeholder">
+                {allowEmpty ?? placeholder ?? t("teamChooseModel")}
+              </span>
+            )}
+            {value?.model && known && <small>{known.providerName}</small>}
+            {value?.model && routes.length > 0 && !known && (
+              <small className="fs-mselect-warn">{t("teamModelUnavailable")}</small>
+            )}
+          </>
         )}
         <Icon name="chev" />
       </button>

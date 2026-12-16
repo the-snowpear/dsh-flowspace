@@ -2,6 +2,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { SessionEvent, SessionId } from "@deepseek-ai/dsh-session";
 import type { Scheduler } from "../core/scheduler.ts";
 import type { SessionChangeTurn } from "../types.ts";
+import { isSnapshotReference } from "../core/display.ts";
 import { formatTurnChangesSummary, getWorkspaceChanges } from "./dshServices.ts";
 import { DshRuntime, plainText } from "./runtime.ts";
 import {
@@ -499,22 +500,45 @@ export class SessionIngestor {
         effectiveCwd: old?.effectiveCwd,
         changesTurns: old?.changesTurns,
       });
-      let displayMutated = false;
+      // Detail cards stream every message; display cards wait for the turn's conclusion (turn/end below).
+      let detailMutated = false;
       if (!event.data.interrupted && effectiveOutput.trim().length > 0) {
-        const displayTargets = new Set(state.doc.edges.filter(edge => edge.kind === "reference" &&
-          edge.source === node.id && !edge.snapshotContent && edge.snapshotText === undefined).map(edge => edge.target));
-        for (const display of state.doc.nodes.filter(
-          (n) =>
-            (n.kind === "display" && !n.fixed && !n.pinned && displayTargets.has(n.id)) ||
-              (n.kind === "detail" && !n.pinned && n.sourceNodeId === node.id),
+        for (const detail of state.doc.nodes.filter(
+          (n) => n.kind === "detail" && !n.pinned && n.sourceNodeId === node.id,
         )) {
-          display.text = effectiveOutput;
-          display.sourceSeq = event.seq;
-          displayMutated = true;
+          detail.text = effectiveOutput;
+          detail.sourceSeq = event.seq;
+          detailMutated = true;
         }
       }
       publish();
-      if (displayMutated) schedulePersist();
+      if (detailMutated) schedulePersist();
+    }
+
+    if (event.type === "turn/end" && event.data.reason.kind === "completed") {
+      // A following display shows the latest completed conclusion; while the next turn runs it keeps this one.
+      const conclusion = state.turnOutput.get(sessionId) ?? "";
+      let displayMutated = false;
+      if (conclusion.trim()) {
+        const followers = new Set(state.doc.edges.filter(edge => edge.kind === "reference" &&
+          edge.source === node.id && !isSnapshotReference(edge)).map(edge => edge.target));
+        // The cached copy keeps the session's provenance, so it stays marked once the wire is gone.
+        const tainted = this.deps.runtime.isTaintedSession(sessionId);
+        for (const display of state.doc.nodes.filter(n => n.kind === "display" && followers.has(n.id))) {
+          if (display.text === conclusion && display.sourceTurn === event.data.turn && (display.taint === "untrusted") === tainted) continue;
+          display.text = conclusion;
+          display.sourceSeq = event.seq;
+          display.sourceTurn = event.data.turn;
+          display.sourceAt = event.time;
+          if (tainted) display.taint = "untrusted";
+          else delete display.taint;
+          displayMutated = true;
+        }
+      }
+      if (displayMutated) {
+        publish();
+        schedulePersist();
+      }
     }
 
     if (event.type === "turn/start") {
